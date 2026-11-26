@@ -54,13 +54,10 @@ M.setup = function(opts)
   enable_ui2()
   history.record()
   for lhs, action in pairs(config.keys) do
-    if action then
-      local unknown =
-        "pantry.messages: %s maps to unknown action %q, expected history, history_buffer or history_snacks"
-      vim.keymap.set("n", lhs, actions[action] or error(unknown:format(lhs, action)), {
-        desc = "messages: Show the message history",
-      })
-    end
+    local unknown = "pantry.messages: %s maps to unknown action %q, expected history, history_buffer or history_snacks"
+    vim.keymap.set("n", lhs, actions[action] or error(unknown:format(lhs, action)), {
+      desc = "messages: Show the message history",
+    })
   end
 end
 

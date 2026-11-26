@@ -57,11 +57,6 @@ T["a listed key shows the history"] = function()
   eq(child.api.nvim_buf_get_lines(0, 0, -1, false), { "--:--:-- info plain" })
 end
 
-T["a key set to false stays unmapped"] = function()
-  m.setup({ keys = { ["<leader>nh"] = false } })
-  eq(mapped("<leader>nh"), false)
-end
-
 T["a misspelt action fails setup with the key and the valid actions"] = function()
   local ok, err = pcall(m.setup, { keys = { ["<leader>x"] = "histroy" } })
   eq(ok, false)
