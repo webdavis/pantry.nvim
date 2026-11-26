@@ -100,7 +100,7 @@ These options set ui2, the view and the keys.
 | ------ | -------- | ------------------------------------------------------------- |
 | `ui2`  | `true`   | `false` leaves ui2 alone. A table goes to ui2 as its options. |
 | `view` | `"auto"` | `"snacks"`, `"buffer"` or `"auto"`.                           |
-| `keys` | `{}`     | Maps a key to an action, or to `false` to leave it unmapped.  |
+| `keys` | `{}`     | Maps each key you list to an action.                          |
 
 With `ui2 = false`, the jar records nothing, and the history lists the lines of `:messages`.
 

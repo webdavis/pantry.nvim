@@ -462,8 +462,7 @@ view
     and the buffer view otherwise. Default: `"auto"`.
 
 keys
-    Maps each key to an action. Set a key to `false` to leave it unmapped.
-    Default: `{}`, which maps no key.
+    Maps each key you list to an action. Default: `{}`, which maps no key.
     The actions are `"history"`, which uses `view`, `"history_buffer"` and
     `"history_snacks"`.
 >lua
