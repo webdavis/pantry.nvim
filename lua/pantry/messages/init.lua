@@ -5,7 +5,7 @@ local M = {}
 local config = {
   ui2 = true,
   view = "auto",
-  keys = { ["<leader>nh"] = "history" },
+  keys = {},
 }
 
 local views = {

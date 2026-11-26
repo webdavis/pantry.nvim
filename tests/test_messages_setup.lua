@@ -45,6 +45,18 @@ T["calling setup twice records each message once"] = function()
   eq(#m.history(), 1)
 end
 
+T["setup without keys maps no key"] = function()
+  child.lua([[require("pantry").setup({ messages = {} })]])
+  eq(mapped("<leader>nh"), false)
+end
+
+T["a listed key shows the history"] = function()
+  m.setup({ ui2 = false, view = "buffer", keys = { ["<leader>mh"] = "history" } })
+  child.cmd("echomsg 'plain'")
+  child.type_keys("<Bslash>mh")
+  eq(child.api.nvim_buf_get_lines(0, 0, -1, false), { "--:--:-- info plain" })
+end
+
 T["a key set to false stays unmapped"] = function()
   m.setup({ keys = { ["<leader>nh"] = false } })
   eq(mapped("<leader>nh"), false)
