@@ -1,7 +1,7 @@
 # messages
 
-The messages jar shows every message in Neovim's ui2 message window. It adds a key that lists every
-message since startup, each with the time it arrived, its level and its kind.
+The messages jar shows every message in Neovim's ui2 message window. It lists every message since
+startup on a key you choose, each with the time it arrived, its level and its kind.
 
 ## Turn it on
 
@@ -18,11 +18,26 @@ is installed. Without it, the history opens in a plain buffer.
 
 ## Keys
 
-The key works in normal mode.
+The jar has no key of its own. List a key for each action you want in `keys`. The keys work in
+normal mode.
 
-| Key          | Action                                  |
-| ------------ | --------------------------------------- |
-| `<leader>nh` | Show the message history, newest first. |
+```lua
+require("pantry").setup({
+  messages = {
+    keys = {
+      ["<leader>nh"] = "history",
+      ["<leader>nb"] = "history_buffer",
+      ["<leader>ns"] = "history_snacks",
+    },
+  },
+})
+```
+
+| Action           | What it does                                                           |
+| ---------------- | ---------------------------------------------------------------------- |
+| `history`        | Show the message history, newest first, in the view that `view` names. |
+| `history_buffer` | Show the message history in the buffer view.                           |
+| `history_snacks` | Show the message history in the snacks view.                           |
 
 ## How it turns on ui2
 
@@ -81,33 +96,27 @@ The buffer view opens a read-only buffer in a split:
 
 These options set ui2, the view and the keys.
 
-| Option | Default                          | Meaning                                                       |
-| ------ | -------------------------------- | ------------------------------------------------------------- |
-| `ui2`  | `true`                           | `false` leaves ui2 alone. A table goes to ui2 as its options. |
-| `view` | `"auto"`                         | `"snacks"`, `"buffer"` or `"auto"`.                           |
-| `keys` | `{ ["<leader>nh"] = "history" }` | Maps a key to an action, or to `false` to unmap it.           |
+| Option | Default  | Meaning                                                       |
+| ------ | -------- | ------------------------------------------------------------- |
+| `ui2`  | `true`   | `false` leaves ui2 alone. A table goes to ui2 as its options. |
+| `view` | `"auto"` | `"snacks"`, `"buffer"` or `"auto"`.                           |
+| `keys` | `{}`     | Maps a key to an action, or to `false` to leave it unmapped.  |
 
 With `ui2 = false`, the jar records nothing, and the history lists the lines of `:messages`.
 
 With `view = "auto"`, the history opens in the snacks view when snacks.nvim loads, and in the buffer
 view otherwise.
 
-The actions are:
+An action name that is not in the table under Keys stops setup with an error that names the key and
+the valid actions.
 
-- `"history"` shows the history in the view that `view` names.
-- `"history_buffer"` shows the history in the buffer view.
-- `"history_snacks"` shows the history in the snacks view.
-
-Any other action name stops setup with an error that names the key and the valid actions.
-
-This makes the buffer view the default, turns off `<leader>nh`, and maps `<leader>sm` to the snacks
-view:
+This makes the buffer view the default and maps `<leader>sm` to the snacks view:
 
 ```lua
 require("pantry").setup({
   messages = {
     view = "buffer",
-    keys = { ["<leader>nh"] = false, ["<leader>sm"] = "history_snacks" },
+    keys = { ["<leader>sm"] = "history_snacks" },
   },
 })
 ```
