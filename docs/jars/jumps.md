@@ -219,3 +219,10 @@ require("pantry").setup({
   },
 })
 ```
+
+## Functions
+
+| Function       | What it does                                                     |
+| -------------- | ---------------------------------------------------------------- |
+| `disable()`    | Removes the keys that setup mapped. A key you mapped over stays. |
+| `is_enabled()` | Says whether the keys from setup are mapped.                     |

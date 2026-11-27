@@ -112,18 +112,23 @@ require("pantry").setup({
 | `enabled`   | `true`                  | Set to `false` to leave the jar out                                             |
 
 `enabled = false` leaves the jar out, as it does for every jar. pantry then does not set it up, and
-`:checkhealth pantry` does not list it.
+`:checkhealth pantry` does not list it. When an earlier `pantry.setup` set the jar up, pantry turns
+it off with `disable()`.
+
+Each setup starts from these defaults. An option you leave out of a later setup goes back to its
+default instead of keeping the value from the earlier one, and the jar runs in the new `mode`.
 
 ## Functions
 
 Call these from a mapping or from the command line.
 
-| Function    | What it does                                                    |
-| ----------- | --------------------------------------------------------------- |
-| `enable()`  | Turns saving on, in the mode from your setup.                   |
-| `disable()` | Turns saving off and drops any pause save that is waiting.      |
-| `toggle()`  | Turns saving on when it is off, and off when it is on.          |
-| `status()`  | Says what the jar would do with the current buffer, and why.    |
+| Function       | What it does                                                 |
+| -------------- | ------------------------------------------------------------ |
+| `enable()`     | Turns saving on, in the mode from your setup.                |
+| `disable()`    | Turns saving off and drops any pause save that is waiting.   |
+| `toggle()`     | Turns saving on when it is off, and off when it is on.       |
+| `status()`     | Says what the jar would do with the current buffer, and why. |
+| `is_enabled()` | Says whether saving is on.                                   |
 
 `status()` returns a table. `saves` is whether the mode and its rules allow a save, `reason` is the
 rule that decided, and `pending` is whether a pause save is waiting:

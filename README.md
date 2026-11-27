@@ -94,7 +94,9 @@ require("pantry").setup({
 })
 ```
 
-Every other option goes in the jar's table the same way.
+Every other option goes in the jar's table the same way. Calling setup again sets each jar you name
+up from its defaults with the new options. To turn a jar off again, call setup with
+`enabled = false` in its table.
 
 ### Plugins and parsers that add more
 
@@ -118,7 +120,7 @@ nvim-treesitter builds the parser on your machine. See
 
 ### Check that it works
 
-List the jars pantry has set up:
+List the jars that `pantry.setup` set up, and whether each is on:
 
 ```vim
 :checkhealth pantry

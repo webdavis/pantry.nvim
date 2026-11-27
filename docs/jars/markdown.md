@@ -74,3 +74,10 @@ require("pantry").setup({
   },
 })
 ```
+
+## Functions
+
+| Function       | What it does                                                            |
+| -------------- | ----------------------------------------------------------------------- |
+| `disable()`    | Removes the keys from every markdown buffer and stops mapping new ones. |
+| `is_enabled()` | Says whether the jar maps its keys in markdown buffers.                 |

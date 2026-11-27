@@ -113,14 +113,20 @@ It would make deploy executable, because bin is in executable.always.
 | `enabled`    | `true`                               | Set to `false` to leave the jar out                        |
 
 `enabled = false` leaves the jar out, as it does for every jar. pantry then does not set it up, and
-`:checkhealth pantry` does not list it.
+`:checkhealth pantry` does not list it. When an earlier `pantry.setup` set the jar up, pantry turns
+it off with `disable()`.
+
+Each setup starts from these defaults. An option you leave out of a later setup goes back to its
+default instead of keeping the value from the earlier one.
 
 ## Functions
 
 Call these from a mapping or from the command line.
 
-| Function    | What it does                                                   |
-| ----------- | -------------------------------------------------------------- |
-| `sudo()`    | Saves the current buffer through sudo.                         |
-| `plain()`   | Saves the current buffer once, marked as a plain save.         |
-| `explain()` | Shows what a save of the current buffer would do, and returns it. |
+| Function       | What it does                                                         |
+| -------------- | -------------------------------------------------------------------- |
+| `sudo()`       | Saves the current buffer through sudo.                               |
+| `plain()`      | Saves the current buffer once, marked as a plain save.               |
+| `explain()`    | Shows what a save of the current buffer would do, and returns it.    |
+| `disable()`    | Stops tending saves. `sudo()`, `plain()` and `explain()` still work. |
+| `is_enabled()` | Says whether the jar tends saves.                                    |
