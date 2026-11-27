@@ -30,7 +30,7 @@ M.disable = function()
 end
 
 M.setup = function(opts)
-  local off = keys.turned_off(opts or {})
+  local off = keys.turned_off(opts, "pantry.markdown")
   M.disable()
   vim.api.nvim_create_autocmd("FileType", {
     group = vim.api.nvim_create_augroup(group, {}),

@@ -1,8 +1,13 @@
 local M = {}
 
-M.turned_off = function(opts)
+M.turned_off = function(opts, name)
+  vim.validate(name, opts, "table", true)
+  local keys = (opts or {}).keys
+  vim.validate(name .. ".keys", keys, "table", true)
   local off = {}
-  for lhs, on in pairs(opts.keys or {}) do
+  for lhs, on in pairs(keys or {}) do
+    vim.validate(name .. ".keys", lhs, "string", false, "key names")
+    vim.validate(("%s.keys[%q]"):format(name, lhs), on, "boolean")
     off[vim.keycode(lhs)] = on == false
   end
   return off

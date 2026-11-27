@@ -51,4 +51,10 @@ T["checkhealth pantry lists jumps"] = function()
   eq(report:find("jumps is on", 1, true) ~= nil, true)
 end
 
+T["setup() names a keys option of the wrong type"] = function()
+  MiniTest.expect.error(function()
+    child.lua([[require("pantry.jumps").setup({ keys = { ["]n"] = 0 } })]])
+  end, 'pantry%.jumps%.keys%["%]n"%]: expected boolean, got number')
+end
+
 return T

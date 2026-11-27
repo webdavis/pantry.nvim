@@ -4,8 +4,7 @@ local view = require("pantry.focus.view")
 
 local M = {}
 
-local defaults = { keys = {}, enabled = false }
-local config = defaults
+local off = {}
 local on = false
 local group = "pantry.focus"
 
@@ -24,7 +23,7 @@ local follow = function()
   vim.api.nvim_create_autocmd("BufEnter", {
     group = id,
     callback = function(event)
-      keys.map(event.buf, config)
+      keys.map(event.buf, off)
     end,
   })
   vim.api.nvim_create_autocmd("ColorScheme", {
@@ -45,7 +44,7 @@ M.enable = function()
   view.reset()
   provider.attach()
   follow()
-  keys.map(vim.api.nvim_get_current_buf(), config)
+  keys.map(vim.api.nvim_get_current_buf(), off)
   vim.api.nvim__redraw({ valid = false })
 end
 
@@ -81,10 +80,13 @@ M.narrow = function()
 end
 
 M.setup = function(opts)
-  config = vim.tbl_extend("force", defaults, opts or {})
+  local turned_off = require("pantry.keys").turned_off(opts, "pantry.focus")
+  local enabled = (opts or {}).enabled
+  vim.validate("pantry.focus.enabled", enabled, "boolean", true)
+  off = turned_off
   M.disable()
   define_highlights()
-  if config.enabled then
+  if enabled then
     M.enable()
   end
 end

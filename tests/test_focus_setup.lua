@@ -88,4 +88,13 @@ T["checkhealth pantry says focus is set up and off until it is enabled"] = funct
   eq(health():find("focus is on", 1, true) ~= nil, true)
 end
 
+T["setup() names an option of the wrong type"] = function()
+  MiniTest.expect.error(function()
+    child.lua([[require("pantry.focus").setup({ keys = { ["<M-o>"] = "off" } })]])
+  end, 'pantry%.focus%.keys%["<M%-o>"%]: expected boolean, got string')
+  MiniTest.expect.error(function()
+    child.lua([[require("pantry.focus").setup({ enabled = 1 })]])
+  end, "pantry%.focus%.enabled: expected boolean, got number")
+end
+
 return T

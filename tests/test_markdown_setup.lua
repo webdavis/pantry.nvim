@@ -56,4 +56,10 @@ T["checkhealth pantry lists markdown"] = function()
   eq(report:find("markdown is on", 1, true) ~= nil, true)
 end
 
+T["setup() names a keys option of the wrong type"] = function()
+  MiniTest.expect.error(function()
+    child.lua([[require("pantry.markdown").setup({ keys = "]x" })]])
+  end, "pantry%.markdown%.keys: expected table, got string")
+end
+
 return T

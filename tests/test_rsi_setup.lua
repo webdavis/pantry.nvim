@@ -51,4 +51,14 @@ T["disable() leaves a key the user mapped over"] = function()
   eq(child.fn.maparg("<C-a>", "c"), "<Home>")
 end
 
+T["setup() names a keys option of the wrong type and maps nothing"] = function()
+  MiniTest.expect.error(function()
+    child.lua([[require("pantry.rsi").setup({ keys = { ["<C-b>"] = "no" } })]])
+  end, 'pantry%.rsi%.keys%["<C%-b>"%]: expected boolean, got string')
+  MiniTest.expect.error(function()
+    child.lua([[require("pantry.rsi").setup({ keys = false })]])
+  end, "pantry%.rsi%.keys: expected table, got boolean")
+  eq(child.fn.maparg("<C-f>", "c"), "")
+end
+
 return T

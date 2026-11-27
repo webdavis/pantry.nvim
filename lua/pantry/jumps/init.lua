@@ -39,7 +39,7 @@ M.disable = function()
 end
 
 M.setup = function(opts)
-  local off = keys.turned_off(opts or {})
+  local off = keys.turned_off(opts, "pantry.jumps")
   M.disable()
   for _, kind in ipairs(require("pantry.jumps.registry")) do
     map_both_ways(kind, off)

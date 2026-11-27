@@ -9,8 +9,7 @@ local registry = {
 
 local mapped = {}
 
-M.map = function(buf, opts)
-  local off = keys.turned_off(opts)
+M.map = function(buf, off)
   local owned = {}
   for _, key in ipairs(registry) do
     if not off[vim.keycode(key.lhs)] then

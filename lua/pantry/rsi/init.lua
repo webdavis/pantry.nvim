@@ -18,7 +18,7 @@ M.disable = function()
 end
 
 M.setup = function(opts)
-  local off = keys.turned_off(opts or {})
+  local off = keys.turned_off(opts, "pantry.rsi")
   M.disable()
   for _, key in ipairs(require("pantry.rsi.keys").new()) do
     if not off[vim.keycode(key.lhs)] then
