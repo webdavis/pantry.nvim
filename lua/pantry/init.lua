@@ -13,6 +13,9 @@ M.setup = function(config)
     if opts.enabled ~= false then
       require("pantry." .. name).setup(opts)
       M.enabled[name] = true
+    elseif M.enabled[name] then
+      require("pantry." .. name).disable()
+      M.enabled[name] = nil
     end
   end
 end

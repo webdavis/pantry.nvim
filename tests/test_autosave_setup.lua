@@ -54,6 +54,15 @@ T["each setup starts from the defaults and runs in its own mode"] = function()
   eq(s.status().mode, "on")
 end
 
+T["a later pantry.setup with enabled = false stops autosave"] = function()
+  s.setup()
+  local path = s.changed_file()
+  s.setup({ enabled = false })
+  s.leave()
+  eq(s.on_disk(path), { "on disk" })
+  eq(health():find("autosave", 1, true), nil)
+end
+
 T["checkhealth pantry says whether autosave is on"] = function()
   s.setup({ mode = "off" })
   eq(health():find("autosave is set up and off", 1, true) ~= nil, true)
