@@ -18,6 +18,21 @@ T["ui2 sends messages to the message window by default"] = function()
   eq(target(), "msg")
 end
 
+T["a view function cannot change the recorded history"] = function()
+  m.with_ui()
+  child.lua([[require("pantry.messages").setup({
+    view = function(entries)
+      _G.newest = entries[1].msg
+      entries[1].msg = "changed"
+    end,
+    keys = { ["<leader>nh"] = "history" },
+  })]])
+  child.cmd("echomsg 'one'")
+  child.type_keys("<Bslash>nh")
+  child.type_keys("<Bslash>nh")
+  eq(child.lua_get("_G.newest"), "one")
+end
+
 T["a ui2 table is passed to ui2 as its options"] = function()
   m.setup({ ui2 = { msg = { target = "cmd" } } })
   eq(target(), "cmd")
@@ -79,6 +94,22 @@ T["a later setup removes the keys it no longer lists"] = function()
   eq({ mapped("<leader>ma"), mapped("<leader>mb") }, { false, true })
   child.lua([[require("pantry.messages").setup({ ui2 = false, keys = {} })]])
   eq(mapped("<leader>mb"), false)
+end
+
+T["a view function gets the entries newest first, and the buffer view is the default"] = function()
+  child.lua(
+    [[_G.seen = nil
+    require("pantry.messages").setup({ ui2 = false, view = function(entries) _G.seen = entries end, keys = { ["<leader>nh"] = "history" } })]]
+  )
+  child.cmd("echomsg 'one'")
+  child.cmd("echomsg 'two'")
+  child.type_keys("<Bslash>nh")
+  eq(
+    child.lua_get("_G.seen"),
+    { { kind = "", msg = "two", level = "info" }, { kind = "", msg = "one", level = "info" } }
+  )
+  m.setup({ ui2 = false })
+  eq(m.history(), { "--:--:-- info two", "--:--:-- info one" })
 end
 
 return T

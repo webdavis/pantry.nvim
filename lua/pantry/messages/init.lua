@@ -4,27 +4,17 @@ local M = {}
 
 local defaults = {
   ui2 = true,
-  view = "auto",
+  view = "buffer",
   keys = {},
 }
 local config = defaults
 local installed = {}
 
-local views = {
-  buffer = function()
-    return require("pantry.messages.buffer")
-  end,
-  snacks = function()
-    return require("pantry.messages.snacks")
-  end,
-  auto = function()
-    local has_snacks = pcall(require, "snacks")
-    return require("pantry.messages." .. (has_snacks and "snacks" or "buffer"))
-  end,
-}
-
 local show = function(view)
-  views[view]()(history.newest_first())
+  if view == "buffer" then
+    return require("pantry.messages.buffer")(history.newest_first())
+  end
+  view(vim.deepcopy(history.newest_first()))
 end
 
 local actions = {
@@ -33,9 +23,6 @@ local actions = {
   end,
   history_buffer = function()
     show("buffer")
-  end,
-  history_snacks = function()
-    show("snacks")
   end,
 }
 
@@ -66,7 +53,7 @@ M.setup = function(opts)
   history.record()
   unmap()
   for lhs, action in pairs(config.keys) do
-    local unknown = "pantry.messages: %s maps to unknown action %q, expected history, history_buffer or history_snacks"
+    local unknown = "pantry.messages: %s maps to unknown action %q, expected history or history_buffer"
     local callback = actions[action] or error(unknown:format(lhs, action))
     vim.keymap.set("n", lhs, callback, { desc = "messages: Show the message history" })
     table.insert(installed, { lhs = lhs, callback = callback })
