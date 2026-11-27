@@ -13,10 +13,16 @@ local files_in = function(dir)
 end
 
 local ignored_by_git = function(dir, names)
-  local result = vim
-    .system({ "git", "-C", dir, "check-ignore", "--stdin" }, { stdin = table.concat(names, "\n") })
-    :wait()
   local ignored = {}
+  local started, git = pcall(
+    vim.system,
+    { "git", "-C", dir, "check-ignore", "--stdin" },
+    { stdin = table.concat(names, "\n") }
+  )
+  if not started then
+    return ignored
+  end
+  local result = git:wait()
   if result.code == 0 then
     for line in vim.gsplit(result.stdout, "\n", { trimempty = true }) do
       ignored[line] = true
