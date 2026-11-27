@@ -63,6 +63,15 @@ T["enabled = false leaves drawing off"] = function()
   eq(screen.cell(1, 21), " ")
 end
 
+T["each setup starts from the defaults, and is_enabled() says whether it draws"] = function()
+  show({ ("a"):rep(15) }, [[require("pantry.linelimit").setup({ near = 2 })]])
+  child.lua([[require("pantry.linelimit").setup()]])
+  eq(screen.cell(1, 21), "│")
+  eq(child.lua_get([[require("pantry.linelimit").is_enabled()]]), true)
+  child.lua([[require("pantry.linelimit").disable()]])
+  eq(child.lua_get([[require("pantry.linelimit").is_enabled()]]), false)
+end
+
 T["a colorscheme can set its own highlights"] = function()
   child.lua([[vim.api.nvim_set_hl(0, "PantryLineLimit", { fg = "#ff0000" })]])
   show({ ("a"):rep(15) })

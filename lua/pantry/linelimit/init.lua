@@ -3,7 +3,9 @@ local window = require("pantry.linelimit.window")
 
 local M = {}
 
-local config = { near = 10, filetypes = {}, skip = { "help", "qf", "man", "terminal", "prompt" } }
+local defaults = { near = 10, filetypes = {}, skip = { "help", "qf", "man", "terminal", "prompt" } }
+local config = defaults
+local on = false
 
 local define_highlights = function()
   vim.api.nvim_set_hl(0, "PantryLineLimit", { link = "NonText", default = true })
@@ -38,9 +40,18 @@ local watch_colorcolumn = function()
       window.copy_colorcolumn(vim.fn.win_getid(vim.fn.winnr("#")), vim.api.nvim_get_current_win())
     end,
   })
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = id,
+    callback = define_highlights,
+  })
+end
+
+M.is_enabled = function()
+  return on
 end
 
 M.enable = function()
+  on = true
   provider.attach(config)
   watch_colorcolumn()
   for _, win in ipairs(vim.api.nvim_list_wins()) do
@@ -49,6 +60,7 @@ M.enable = function()
 end
 
 M.disable = function()
+  on = false
   provider.detach()
   vim.api.nvim_create_augroup(group, {})
   for _, win in ipairs(vim.api.nvim_list_wins()) do
@@ -57,12 +69,9 @@ M.disable = function()
 end
 
 M.setup = function(opts)
-  config = vim.tbl_extend("force", config, opts or {})
+  config = vim.tbl_extend("force", defaults, opts or {})
+  M.disable()
   define_highlights()
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("pantry.linelimit.highlights", {}),
-    callback = define_highlights,
-  })
   if config.enabled ~= false then
     M.enable()
   end
