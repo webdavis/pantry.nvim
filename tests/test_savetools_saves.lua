@@ -134,4 +134,17 @@ T["plain() saves once and says the save is plain while it writes"] = function()
   eq(child.lua_get("_G.kinds"), { "plain", "by hand" })
 end
 
+T["setup() names an option of the wrong type and stays off"] = function()
+  local fails = function(opts, pattern)
+    MiniTest.expect.error(function()
+      child.lua("require('pantry.savetools').setup(...)", { opts })
+    end, pattern)
+  end
+  fails({ notify = "no" }, "pantry%.savetools%.notify: expected boolean, got string")
+  fails({ folders = 0 }, "pantry%.savetools%.folders: expected boolean, got number")
+  fails({ executable = true }, "pantry%.savetools%.executable: expected false or a table, got true")
+  fails({ executable = { always = "bin" } }, "pantry%.savetools%.executable%.always: expected a list of folders")
+  eq(child.lua_get([[require("pantry.savetools").is_enabled()]]), false)
+end
+
 return T

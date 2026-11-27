@@ -1,4 +1,5 @@
 local disk = require("pantry.disk")
+local strings = require("pantry.validate").strings
 
 local M = {}
 
@@ -112,7 +113,25 @@ M.disable = function()
   on = false
 end
 
+local validate = function(opts)
+  vim.validate("pantry.savetools", opts, "table", true)
+  opts = opts or {}
+  vim.validate("pantry.savetools.notify", opts.notify, "boolean", true)
+  for _, name in ipairs({ "folders", "vanished", "typos", "filetype" }) do
+    vim.validate("pantry.savetools." .. name, opts[name], "boolean", true)
+  end
+  local executable = opts.executable
+  vim.validate("pantry.savetools.executable", executable, function(value)
+    return value == false or type(value) == "table"
+  end, true, "false or a table")
+  if executable then
+    vim.validate("pantry.savetools.executable.always", executable.always, strings, true, "a list of folders")
+    vim.validate("pantry.savetools.executable.never", executable.never, strings, true, "a list of folders")
+  end
+end
+
 M.setup = function(opts)
+  validate(opts)
   config = vim.tbl_deep_extend("force", defaults, opts or {})
   M.disable()
   disk.watch()
