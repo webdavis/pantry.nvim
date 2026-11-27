@@ -59,10 +59,31 @@ T["checkhealth pantry lists the modules that are on"] = function()
   eq(report:find("linelimit", 1, true) ~= nil, false)
 end
 
-T["checkhealth pantry says when no jar is on"] = function()
+T["checkhealth pantry reports a linelimit turned off by disable() as off"] = function()
+  child.lua([[require("pantry").setup({ linelimit = {} })]])
+  child.lua([[require("pantry.linelimit").disable()]])
   child.cmd("checkhealth pantry")
   local report = table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
-  eq(report:find("No jars are on", 1, true) ~= nil, true)
+  eq(report:find("linelimit is set up and off", 1, true) ~= nil, true)
+end
+
+T["checkhealth pantry never calls a jar without is_enabled on"] = function()
+  child.lua([[
+    package.preload["pantry.fake"] = function()
+      return { setup = function() end }
+    end
+    require("pantry").setup({ fake = {} })
+  ]])
+  child.cmd("checkhealth pantry")
+  local report = table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+  eq(report:find("fake is set up, state unknown", 1, true) ~= nil, true)
+  eq(report:find("fake is on", 1, true), nil)
+end
+
+T["checkhealth pantry says when pantry.setup set up no jar"] = function()
+  child.cmd("checkhealth pantry")
+  local report = table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+  eq(report:find("No jars were set up through pantry.setup", 1, true) ~= nil, true)
 end
 
 return T
