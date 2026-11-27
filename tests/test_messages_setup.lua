@@ -112,4 +112,12 @@ T["a view function gets the entries newest first, and the buffer view is the def
   eq(m.history(), { "--:--:-- info two", "--:--:-- info one" })
 end
 
+T["history() opens the history in the configured view"] = function()
+  child.lua([[_G.seen = nil
+    require("pantry.messages").setup({ ui2 = false, view = function(entries) _G.seen = entries end })]])
+  child.cmd("echomsg 'one'")
+  child.lua([[require("pantry.messages").history()]])
+  eq(child.lua_get("_G.seen"), { { kind = "", msg = "one", level = "info" } })
+end
+
 return T

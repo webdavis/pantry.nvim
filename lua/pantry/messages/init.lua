@@ -17,10 +17,12 @@ local show = function(view)
   view(vim.deepcopy(history.newest_first()))
 end
 
+M.history = function()
+  show(config.view)
+end
+
 local actions = {
-  history = function()
-    show(config.view)
-  end,
+  history = M.history,
   history_buffer = function()
     show("buffer")
   end,
