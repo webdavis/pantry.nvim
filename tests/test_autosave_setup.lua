@@ -70,4 +70,20 @@ T["checkhealth pantry says whether autosave is on"] = function()
   eq(health():find("autosave is on", 1, true) ~= nil, true)
 end
 
+T["setup() names an option of the wrong type and stays off"] = function()
+  local fails = function(opts, pattern)
+    MiniTest.expect.error(function()
+      child.lua("require('pantry.autosave').setup(...)", { opts })
+    end, pattern)
+  end
+  fails({ mode = "atuo" }, 'pantry%.autosave%.mode: expected "on", "off" or "auto", got atuo')
+  fails({ mode = false }, 'pantry%.autosave%.mode: expected "on", "off" or "auto", got false')
+  fails({ delay = -5 }, "pantry%.autosave%.delay: expected a whole number of milliseconds, 0 or more, got %-5")
+  fails({ skip = "lua" }, "pantry%.autosave%.skip: expected a list of filetypes, got lua")
+  fails({ condition = true }, "pantry%.autosave%.condition: expected function, got boolean")
+  fails({ when = "auto" }, "pantry%.autosave%.when: expected function, got string")
+  fails({ paths = { on = "~/notes/**" } }, "pantry%.autosave%.paths%.on: expected a list of globs")
+  eq(child.lua_get([[require("pantry.autosave").is_enabled()]]), false)
+end
+
 return T

@@ -1,6 +1,7 @@
 local disk = require("pantry.disk")
 local rules = require("pantry.autosave.rules")
 local writer = require("pantry.autosave.writer")
+local strings = require("pantry.validate").strings
 
 local M = {}
 
@@ -131,7 +132,26 @@ M.status = function(buf)
   return { mode = mode, saves = decided.saves, reason = decided.reason, pending = pending[buf] ~= nil }
 end
 
+local validate = function(opts)
+  vim.validate("pantry.autosave", opts, "table", true)
+  opts = opts or {}
+  vim.validate("pantry.autosave.mode", opts.mode, function(value)
+    return value == "on" or value == "off" or value == "auto"
+  end, true, '"on", "off" or "auto"')
+  vim.validate("pantry.autosave.delay", opts.delay, function(value)
+    return type(value) == "number" and value >= 0 and value % 1 == 0
+  end, true, "a whole number of milliseconds, 0 or more")
+  vim.validate("pantry.autosave.skip", opts.skip, strings, true, "a list of filetypes")
+  vim.validate("pantry.autosave.condition", opts.condition, "function", true)
+  vim.validate("pantry.autosave.when", opts.when, "function", true)
+  vim.validate("pantry.autosave.paths", opts.paths, "table", true)
+  local paths = opts.paths or {}
+  vim.validate("pantry.autosave.paths.on", paths.on, strings, true, "a list of globs")
+  vim.validate("pantry.autosave.paths.off", paths.off, strings, true, "a list of globs")
+end
+
 M.setup = function(opts)
+  validate(opts)
   config = vim.tbl_deep_extend("force", defaults, opts or {})
   M.disable()
   disk.watch()
