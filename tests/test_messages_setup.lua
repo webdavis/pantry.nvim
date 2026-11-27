@@ -71,4 +71,14 @@ T["checkhealth pantry says messages is on"] = function()
   eq(report:find("messages is on", 1, true) ~= nil, true)
 end
 
+T["a later setup removes the keys it no longer lists"] = function()
+  child.lua(
+    [[require("pantry.messages").setup({ ui2 = false, keys = { ["<leader>ma"] = "history", ["<leader>mb"] = "history" } })]]
+  )
+  child.lua([[require("pantry.messages").setup({ ui2 = false, keys = { ["<leader>mb"] = "history" } })]])
+  eq({ mapped("<leader>ma"), mapped("<leader>mb") }, { false, true })
+  child.lua([[require("pantry.messages").setup({ ui2 = false, keys = {} })]])
+  eq(mapped("<leader>mb"), false)
+end
+
 return T

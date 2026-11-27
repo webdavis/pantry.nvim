@@ -2,11 +2,13 @@ local history = require("pantry.messages.history")
 
 local M = {}
 
-local config = {
+local defaults = {
   ui2 = true,
   view = "auto",
   keys = {},
 }
+local config = defaults
+local installed = {}
 
 local views = {
   buffer = function()
@@ -49,15 +51,25 @@ local enable_ui2 = function()
   ui2.enable(options)
 end
 
+local unmap = function()
+  for _, map in ipairs(installed) do
+    if vim.fn.maparg(map.lhs, "n", false, true).callback == map.callback then
+      vim.keymap.del("n", map.lhs)
+    end
+  end
+  installed = {}
+end
+
 M.setup = function(opts)
-  config = vim.tbl_deep_extend("force", config, opts or {})
+  config = vim.tbl_deep_extend("force", defaults, opts or {})
   enable_ui2()
   history.record()
+  unmap()
   for lhs, action in pairs(config.keys) do
     local unknown = "pantry.messages: %s maps to unknown action %q, expected history, history_buffer or history_snacks"
-    vim.keymap.set("n", lhs, actions[action] or error(unknown:format(lhs, action)), {
-      desc = "messages: Show the message history",
-    })
+    local callback = actions[action] or error(unknown:format(lhs, action))
+    vim.keymap.set("n", lhs, callback, { desc = "messages: Show the message history" })
+    table.insert(installed, { lhs = lhs, callback = callback })
   end
 end
 
