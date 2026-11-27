@@ -1,5 +1,6 @@
 local provider = require("pantry.linelimit.provider")
 local window = require("pantry.linelimit.window")
+local strings = require("pantry.validate").strings
 
 local M = {}
 
@@ -68,7 +69,27 @@ M.disable = function()
   end
 end
 
+local columns = function(value)
+  return type(value) == "number" and value >= 0 and value % 1 == 0
+end
+
+local validate = function(opts)
+  vim.validate("pantry.linelimit", opts, "table", true)
+  opts = opts or {}
+  vim.validate("pantry.linelimit.near", opts.near, columns, true, "a whole number, 0 or more")
+  vim.validate("pantry.linelimit.filetypes", opts.filetypes, "table", true)
+  for filetype, limit in pairs(opts.filetypes or {}) do
+    vim.validate("pantry.linelimit.filetypes", filetype, "string", false, "filetype names")
+    vim.validate("pantry.linelimit.filetypes." .. filetype, limit, function(value)
+      return columns(value) and value > 0
+    end, false, "a whole number above 0")
+  end
+  vim.validate("pantry.linelimit.skip", opts.skip, strings, true, "a list of filetypes")
+  vim.validate("pantry.linelimit.enabled", opts.enabled, "boolean", true)
+end
+
 M.setup = function(opts)
+  validate(opts)
   config = vim.tbl_extend("force", defaults, opts or {})
   M.disable()
   define_highlights()
