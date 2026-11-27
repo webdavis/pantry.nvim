@@ -4,7 +4,8 @@ local view = require("pantry.focus.view")
 
 local M = {}
 
-local config = { keys = {}, enabled = false }
+local defaults = { keys = {}, enabled = false }
+local config = defaults
 local on = false
 local group = "pantry.focus"
 
@@ -25,6 +26,10 @@ local follow = function()
     callback = function(event)
       keys.map(event.buf, config)
     end,
+  })
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = id,
+    callback = define_highlights,
   })
 end
 
@@ -76,12 +81,9 @@ M.narrow = function()
 end
 
 M.setup = function(opts)
-  config = vim.tbl_extend("force", config, opts or {})
+  config = vim.tbl_extend("force", defaults, opts or {})
+  M.disable()
   define_highlights()
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("pantry.focus.highlights", {}),
-    callback = define_highlights,
-  })
   if config.enabled then
     M.enable()
   end

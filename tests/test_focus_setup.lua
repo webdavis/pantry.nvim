@@ -66,6 +66,14 @@ T["disable() leaves the user's own map on a key set to false"] = function()
   eq(child.fn.maparg("<M-i>", "n"), "<Cmd>echo 'mine'<CR>")
 end
 
+T["each setup starts from the defaults and applies its keys while focus is on"] = function()
+  child.lua([[require("pantry.focus").setup({ enabled = true })]])
+  child.lua([[require("pantry.focus").setup({ enabled = true, keys = { ["<M-o>"] = false } })]])
+  eq({ mapped("<M-o>"), mapped("<M-i>") }, { false, true })
+  child.lua([[require("pantry.focus").setup({ keys = { ["<M-o>"] = false } })]])
+  eq({ child.lua_get([[require("pantry.focus").is_enabled()]]), mapped("<M-i>") }, { false, false })
+end
+
 T["enabled = true turns focus on at setup"] = function()
   f.open("lua", lua)
   f.at(3)
