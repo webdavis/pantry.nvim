@@ -436,7 +436,6 @@ The jar has no key of its own. List a key for each action you want in
         keys = {
           ["<leader>nh"] = "history",
           ["<leader>nb"] = "history_buffer",
-          ["<leader>ns"] = "history_snacks",
         },
       },
     })
@@ -444,35 +443,58 @@ The jar has no key of its own. List a key for each action you want in
 Action           Shows the message history, newest first ~
 history          in the view that `view` names
 history_buffer   in the buffer view
-history_snacks   in the snacks view
 
-The snacks view opens a snacks.nvim picker laid out like the snacks
-notifications picker. The buffer view opens a read-only buffer in a split,
-one line per message with its time, level and kind. A message of several
-lines continues on indented lines. `q` closes the buffer. The level is
-`error` for errors, `warn` for warnings and `info` for every other message.
+The buffer view opens a read-only buffer in a split, one line per message
+with its time, level and kind. A message of several lines continues on
+indented lines. `q` closes the buffer. The buffer has the filetype
+`pantry-messages`. The level is `error` for errors, `warn` for warnings and
+`info` for every other message.
+
+                                                *pantry.messages.history()*
+pantry.messages.history()
+    Shows the message history in the view that `view` names.
+>lua
+    vim.keymap.set("n", "<leader>nh", function()
+      require("pantry.messages").history()
+    end, { desc = "messages: Show history" })
+<
+                                                *pantry.messages.disable()*
+pantry.messages.disable()
+    Removes the keys setup mapped and stops recording. Your keys stay.
+    Turns ui2 off when setup turned it on. A ui2 that was on before setup
+    stays on.
+
+                                             *pantry.messages.is_enabled()*
+pantry.messages.is_enabled()
+    Returns `true` while the jar is set up and not disabled.
 
                                                   *pantry-messages-options*
 ui2
-    Set to `false` to leave ui2 alone. Set to a table to pass it to ui2 as
-    its options. Default: `true`.
+    Set to `false` to leave ui2 alone: the jar does not change it. When ui2
+    is not active, the history comes from |:messages|. A ui2 that is already
+    active is still recorded. Set to a table to pass it to ui2 as its
+    options. Default: `true`.
 
 view
-    `"snacks"`, `"buffer"`, or `"auto"`. `"auto"` uses snacks when it loads
-    and the buffer view otherwise. Default: `"auto"`.
-
-keys
-    Maps each key you list to an action. Default: `{}`, which maps no key.
-    The actions are `"history"`, which uses `view`, `"history_buffer"` and
-    `"history_snacks"`.
+    `"buffer"`, or a function that gets the entries newest first. Each entry
+    has `added` (seconds, or `nil` for a line of |:messages|), `kind`, `msg`
+    and `level` (`"error"`, `"warn"` or `"info"`). Default: `"buffer"`.
 >lua
     require("pantry").setup({
       messages = {
-        view = "buffer",
-        keys = { ["<leader>sm"] = "history_snacks" },
+        view = function(entries)
+          vim.print(entries)
+        end,
       },
     })
 <
+keys
+    Maps each key you list to an action. Default: `{}`, which maps no key.
+    The actions are `"history"`, which uses `view`, and `"history_buffer"`.
+
+A bad option stops setup before it changes anything, with an error that
+names the option. Each setup starts from the defaults and removes the keys
+an earlier setup mapped that it leaves out.
 
 ==============================================================================
 AUTOSAVE                                                     *pantry-autosave*
