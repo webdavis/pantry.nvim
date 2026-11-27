@@ -7,6 +7,7 @@ local defaults = {
   view = "buffer",
   keys = {},
 }
+local MAX_KEY_LENGTH = 50
 local config = defaults
 local installed = {}
 
@@ -49,14 +50,33 @@ local unmap = function()
   installed = {}
 end
 
+local mappable = function(lhs)
+  return type(lhs) == "string" and lhs ~= "" and #vim.keycode(lhs) <= MAX_KEY_LENGTH
+end
+
+local validate = function(opts)
+  vim.validate("pantry.messages", opts, "table")
+  vim.validate("pantry.messages.ui2", opts.ui2, { "boolean", "table" }, true)
+  vim.validate("pantry.messages.view", opts.view, function(view)
+    return view == "buffer" or type(view) == "function"
+  end, true, '"buffer" or a function')
+  vim.validate("pantry.messages.keys", opts.keys, "table", true)
+  for lhs, action in pairs(opts.keys or {}) do
+    vim.validate(("pantry.messages.keys[%s]"):format(lhs), lhs, mappable, false, "a key of 1 to 50 characters")
+    vim.validate(("pantry.messages.keys[%s]"):format(lhs), action, function(name)
+      return actions[name] ~= nil
+    end, '"history" or "history_buffer"')
+  end
+end
+
 M.setup = function(opts)
+  validate(opts or {})
   config = vim.tbl_deep_extend("force", defaults, opts or {})
   enable_ui2()
   history.record()
   unmap()
   for lhs, action in pairs(config.keys) do
-    local unknown = "pantry.messages: %s maps to unknown action %q, expected history or history_buffer"
-    local callback = actions[action] or error(unknown:format(lhs, action))
+    local callback = actions[action]
     vim.keymap.set("n", lhs, callback, { desc = "messages: Show the message history" })
     table.insert(installed, { lhs = lhs, callback = callback })
   end

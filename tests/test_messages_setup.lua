@@ -33,6 +33,17 @@ T["a view function cannot change the recorded history"] = function()
   eq(child.lua_get("_G.newest"), "one")
 end
 
+T["setup refuses a key that cannot be mapped and keeps the keys it had"] = function()
+  child.lua([[require("pantry.messages").setup({ ui2 = false, keys = { ["<leader>ma"] = "history" } })]])
+  local refuses = function(keys)
+    local ok, err = pcall(child.lua, "require('pantry.messages').setup({ ui2 = false, keys = " .. keys .. " })")
+    eq({ ok, err:find("pantry.messages.keys", 1, true) ~= nil, mapped("<leader>ma") }, { false, true, true })
+  end
+  refuses([[{ [1] = "history" }]])
+  refuses([[{ [""] = "history" }]])
+  refuses([[{ [("a"):rep(51)] = "history" }]])
+end
+
 T["a ui2 table is passed to ui2 as its options"] = function()
   m.setup({ ui2 = { msg = { target = "cmd" } } })
   eq(target(), "cmd")
@@ -118,6 +129,24 @@ T["history() opens the history in the configured view"] = function()
   child.cmd("echomsg 'one'")
   child.lua([[require("pantry.messages").history()]])
   eq(child.lua_get("_G.seen"), { { kind = "", msg = "one", level = "info" } })
+end
+
+T["setup refuses a bad option by its full name before changing anything"] = function()
+  child.lua([[require("vim._core.ui2").enable = function() _G.enabled = true end]])
+  local refuses = function(opts, path)
+    local ok, err = pcall(child.lua, "require('pantry.messages').setup(...)", { opts })
+    eq({ ok, err:find(path, 1, true) ~= nil }, { false, true })
+  end
+  refuses({ view = "snacks" }, "pantry.messages.view")
+  refuses({ view = "auto" }, "pantry.messages.view")
+  refuses({ ui2 = "yes" }, "pantry.messages.ui2")
+  refuses({ keys = "x" }, "pantry.messages.keys")
+  refuses(
+    { keys = { ["<leader>ma"] = "history", ["<leader>x"] = "history_snacks" } },
+    "pantry.messages.keys[<leader>x]"
+  )
+  eq(mapped("<leader>ma"), false)
+  eq(child.lua_get("_G.enabled"), vim.NIL)
 end
 
 return T
