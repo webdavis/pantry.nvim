@@ -35,6 +35,21 @@ T["folders = false leaves a missing folder to Neovim"] = function()
   eq(child.fn.filereadable(path), 0)
 end
 
+T["each setup starts from the defaults, and disable() stops the tools"] = function()
+  local write_into_new_folder = function()
+    s.open(s.folder() .. "/new/note.txt")
+    s.change()
+    return pcall(child.cmd, "silent write")
+  end
+  s.setup({ folders = false })
+  s.setup()
+  eq(write_into_new_folder(), true)
+  eq(child.lua_get([[require("pantry.savetools").is_enabled()]]), true)
+  s.call("disable")
+  eq(write_into_new_folder(), false)
+  eq(child.lua_get([[require("pantry.savetools").is_enabled()]]), false)
+end
+
 T["a slip such as :w] saves the buffer and leaves no stray file"] = function()
   s.setup()
   local path = s.changed_file()

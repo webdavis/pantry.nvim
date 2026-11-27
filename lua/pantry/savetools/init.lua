@@ -2,10 +2,12 @@ local disk = require("pantry.disk")
 
 local M = {}
 
-local config = { notify = true, executable = { always = { "bin" }, never = {} } }
+local defaults = { notify = true, executable = { always = { "bin" }, never = {} } }
+local config = defaults
 local group = "pantry.savetools"
 local tools = { "folders", "vanished", "typos", "executable", "filetype" }
 local in_progress = {}
+local on = false
 
 local note = function(text)
   if config.notify then
@@ -100,10 +102,22 @@ M.explain = function()
   return lines
 end
 
+M.is_enabled = function()
+  return on
+end
+
+M.disable = function()
+  vim.api.nvim_create_augroup(group, {})
+  in_progress = {}
+  on = false
+end
+
 M.setup = function(opts)
-  config = vim.tbl_deep_extend("force", config, opts or {})
+  config = vim.tbl_deep_extend("force", defaults, opts or {})
+  M.disable()
   disk.watch()
   watch()
+  on = true
 end
 
 return M
