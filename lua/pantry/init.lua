@@ -3,7 +3,13 @@ local M = {}
 M.enabled = {}
 
 M.setup = function(config)
-  for name, opts in pairs(config or {}) do
+  vim.validate("pantry", config, "table", true)
+  config = config or {}
+  for name, opts in pairs(config) do
+    vim.validate("pantry." .. name, opts, "table")
+    vim.validate("pantry." .. name .. ".enabled", opts.enabled, "boolean", true)
+  end
+  for name, opts in pairs(config) do
     if opts.enabled ~= false then
       require("pantry." .. name).setup(opts)
       M.enabled[name] = true

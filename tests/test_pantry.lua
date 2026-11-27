@@ -39,6 +39,18 @@ T["setup() loads any module name that resolves"] = function()
   eq(child.lua_get("_G.fake_opts.answer"), 42)
 end
 
+T["setup() names an option of the wrong type and loads no jar"] = function()
+  local fails = function(config, pattern)
+    MiniTest.expect.error(function()
+      child.lua("require('pantry').setup(...)", { config })
+    end, pattern)
+  end
+  fails("rsi", "pantry: expected table, got string")
+  fails({ jumps = {}, rsi = true }, "pantry%.rsi: expected table, got boolean")
+  fails({ jumps = {}, rsi = { enabled = "no" } }, "pantry%.rsi%.enabled: expected boolean, got string")
+  eq(is_loaded("pantry.jumps"), false)
+end
+
 T["checkhealth pantry lists the modules that are on"] = function()
   child.lua([[require("pantry").setup({ rsi = {}, linelimit = { enabled = false } })]])
   child.cmd("checkhealth pantry")
