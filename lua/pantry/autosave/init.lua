@@ -4,7 +4,8 @@ local writer = require("pantry.autosave.writer")
 
 local M = {}
 
-local config = { mode = "on", delay = 1000, skip = {}, paths = { on = {}, off = {} } }
+local defaults = { mode = "on", delay = 1000, skip = {}, paths = { on = {}, off = {} } }
+local config = defaults
 local mode = "off"
 local group = "pantry.autosave"
 local pending = {}
@@ -131,7 +132,8 @@ M.status = function(buf)
 end
 
 M.setup = function(opts)
-  config = vim.tbl_deep_extend("force", config, opts or {})
+  config = vim.tbl_deep_extend("force", defaults, opts or {})
+  M.disable()
   disk.watch()
   if config.mode ~= "off" then
     M.enable()

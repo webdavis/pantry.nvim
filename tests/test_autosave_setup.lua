@@ -44,6 +44,16 @@ T["toggle turns a jar set up with mode = 'off' on"] = function()
   eq(s.status().mode, "on")
 end
 
+T["each setup starts from the defaults and runs in its own mode"] = function()
+  s.setup({ mode = "on" })
+  s.setup({ mode = "auto" })
+  eq(s.status().mode, "auto")
+  s.setup({ mode = "off" })
+  eq(s.status().mode, "off")
+  s.setup({})
+  eq(s.status().mode, "on")
+end
+
 T["checkhealth pantry says whether autosave is on"] = function()
   s.setup({ mode = "off" })
   eq(health():find("autosave is set up and off", 1, true) ~= nil, true)
