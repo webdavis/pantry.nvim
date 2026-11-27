@@ -10,6 +10,8 @@ local defaults = {
 local MAX_KEY_LENGTH = 50
 local config = defaults
 local installed = {}
+local enabled = false
+local ui2_is_ours = false
 
 local show = function(view)
   if view == "buffer" then
@@ -29,22 +31,37 @@ local actions = {
   end,
 }
 
+local is_active = function(ui2)
+  return ui2.msg ~= nil and (ui2.cfg or {}).enable ~= false
+end
+
+local disable_ui2 = function()
+  if ui2_is_ours then
+    require("vim._core.ui2").enable({ enable = false })
+  end
+  ui2_is_ours = false
+end
+
 local enable_ui2 = function()
   if config.ui2 == false then
-    return
+    return disable_ui2()
   end
   local ok, ui2 = pcall(require, "vim._core.ui2")
   if not ok then
     return
   end
+  local was_active = is_active(ui2)
   local options = config.ui2 == true and { msg = { target = "msg" } } or config.ui2
-  ui2.enable(options)
+  ui2.enable(vim.tbl_extend("keep", options, { enable = true }))
+  ui2_is_ours = ui2_is_ours or not was_active and is_active(ui2)
 end
 
 local unmap = function()
-  for _, map in ipairs(installed) do
-    if vim.fn.maparg(map.lhs, "n", false, true).callback == map.callback then
-      vim.keymap.del("n", map.lhs)
+  for _, found in ipairs(vim.api.nvim_get_keymap("n")) do
+    for _, map in ipairs(installed) do
+      if found.callback == map.callback and vim.keycode(found.lhs) == map.lhs then
+        vim.keymap.del("n", found.lhs)
+      end
     end
   end
   installed = {}
@@ -78,8 +95,21 @@ M.setup = function(opts)
   for lhs, action in pairs(config.keys) do
     local callback = actions[action]
     vim.keymap.set("n", lhs, callback, { desc = "messages: Show the message history" })
-    table.insert(installed, { lhs = lhs, callback = callback })
+    table.insert(installed, { lhs = vim.keycode(lhs), callback = callback })
   end
+  enabled = true
+end
+
+M.disable = function()
+  unmap()
+  history.stop()
+  disable_ui2()
+  config = defaults
+  enabled = false
+end
+
+M.is_enabled = function()
+  return enabled
 end
 
 return M

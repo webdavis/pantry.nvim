@@ -44,6 +44,66 @@ T["setup refuses a key that cannot be mapped and keeps the keys it had"] = funct
   refuses([[{ [("a"):rep(51)] = "history" }]])
 end
 
+T["disable turns off the ui2 that setup turned on"] = function()
+  m.with_ui()
+  child.lua([[
+    local detach = vim.ui_detach
+    vim.ui_detach = function(...)
+      _G.detached = true
+      return detach(...)
+    end
+  ]])
+  m.setup()
+  child.lua([[require("pantry.messages").disable()]])
+  eq(child.lua_get("_G.detached"), true)
+end
+
+T["disable leaves on a ui2 that was on before setup"] = function()
+  m.with_ui()
+  child.lua([[
+    require("vim._core.ui2").enable({})
+    vim.ui_detach = function()
+      _G.detached = true
+    end
+  ]])
+  m.setup()
+  child.lua([[require("pantry.messages").disable()]])
+  eq(child.lua_get("_G.detached"), vim.NIL)
+end
+
+T["disable removes its key under a buffer mapping of the same key"] = function()
+  child.lua([[require("pantry.messages").setup({ ui2 = false, keys = { gh = "history" } })]])
+  child.lua([[vim.keymap.set("n", "gh", "<Nop>", { buffer = 0 })]])
+  child.lua([[require("pantry.messages").disable()]])
+  child.lua([[vim.keymap.del("n", "gh", { buffer = 0 })]])
+  eq(mapped("gh"), false)
+end
+
+T["disable removes its key after the leader changes"] = function()
+  child.lua([[require("pantry.messages").setup({ ui2 = false, keys = { ["<leader>ma"] = "history" } })]])
+  child.g.mapleader = ","
+  child.lua([[require("pantry.messages").disable()]])
+  eq(mapped("<Bslash>ma"), false)
+end
+
+T["disable stops recording under a wrapper added after setup"] = function()
+  m.with_ui()
+  m.setup({ view = "buffer" })
+  child.lua([[
+    local messages = require("vim._core.ui2.messages")
+    local inner = messages.msg_show
+    messages.msg_show = function(...)
+      return inner(...)
+    end
+  ]])
+  child.lua([[require("pantry.messages").disable()]])
+  child.cmd("echomsg 'after'")
+  m.setup({ view = "buffer" })
+  child.cmd("echomsg 'again'")
+  local lines = m.history()
+  eq({ #lines, lines[1]:find("again", 1, true) ~= nil, lines[2] }, { 2, true, "--:--:-- info after" })
+end
+
 T["a ui2 table is passed to ui2 as its options"] = function()
   m.setup({ ui2 = { msg = { target = "cmd" } } })
   eq(target(), "cmd")
@@ -147,6 +207,19 @@ T["setup refuses a bad option by its full name before changing anything"] = func
   )
   eq(mapped("<leader>ma"), false)
   eq(child.lua_get("_G.enabled"), vim.NIL)
+end
+
+T["disable removes its keys and its recording, leaves your own key, and is_enabled reports it"] = function()
+  m.with_ui()
+  child.lua([[require("pantry.messages").setup({ keys = { ["<leader>ma"] = "history", ["<leader>mb"] = "history" } })]])
+  eq(child.lua_get([[require("pantry.messages").is_enabled()]]), true)
+  child.lua([[vim.keymap.set("n", "<leader>mb", "<Nop>")]])
+  child.lua([[require("pantry.messages").disable()]])
+  eq({ mapped("<leader>ma"), mapped("<leader>mb") }, { false, true })
+  eq(child.lua_get([[require("pantry.messages").is_enabled()]]), false)
+  child.cmd("echomsg 'after'")
+  child.lua([[require("pantry.messages").history()]])
+  eq(child.api.nvim_buf_get_lines(0, 0, -1, false), { "--:--:-- info after" })
 end
 
 return T
