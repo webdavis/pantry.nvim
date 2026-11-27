@@ -58,6 +58,14 @@ T["a key set to false stays unmapped"] = function()
   eq({ mapped("<M-o>"), mapped("<M-i>") }, { false, true })
 end
 
+T["disable() leaves the user's own map on a key set to false"] = function()
+  child.cmd("nnoremap <buffer> <M-i> <Cmd>echo 'mine'<CR>")
+  child.lua([[require("pantry.focus").setup({ keys = { ["<M-i>"] = false } })]])
+  f.call("enable")
+  f.call("disable")
+  eq(child.fn.maparg("<M-i>", "n"), "<Cmd>echo 'mine'<CR>")
+end
+
 T["enabled = true turns focus on at setup"] = function()
   f.open("lua", lua)
   f.at(3)
