@@ -25,6 +25,17 @@ t.describe("sticky-context llvm coverage", function()
     t.eq({ [1] = true }, files["src/main"])
   end)
 
+  t.it("maps a counted region starting after a skip on the same line", function()
+    local read, report = make_sut({
+      { 2, 1, 0, false, true, false },
+      { 2, 10, 2, true, true, false },
+    })
+
+    local files = read(report)
+
+    t.eq({ [2] = true }, files["src/main"])
+  end)
+
   t.it("does not map a line with only a gap continuation", function()
     local read, report = make_sut({ { 2, 1, 9, true, false, true } })
 
