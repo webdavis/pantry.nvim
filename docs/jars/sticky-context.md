@@ -29,15 +29,16 @@ require("pantry").setup({ ["sticky-context"] = {} })
 
 The jar reads the blocks around the cursor from the file's tree-sitter tree.
 
-- Bash, Elixir, Go, JavaScript, JSON, Lua, Markdown, Python, Ruby, Rust, Swift, TOML, TSX, TypeScript,
-  YAML and Zig have their own lists of blocks.
+- Bash, CSS, DTD, Elixir, Go, GraphQL, HEEx, HTML, HTTP, JavaScript, JSON, LaTeX, Lua, Markdown,
+  Python, Ruby, Rust, SCSS, Svelte, Swift, TOML, TSX, TypeScript, Typst, Vue, XML, YAML and Zig have
+  their own lists of blocks.
 - Other languages use the folds that their parser gives. A language with no folds uses every node
   that spans more than one line.
 - A line that holds only brackets, such as `{` in JSON, is not pinned.
 
 When there are more blocks than the header holds, the jar keeps the blocks nearest the cursor. It
-always keeps the outermost function. In a file with no functions, such as JSON, it keeps the
-top-level key. `+3` before the teeth says that three blocks are not shown.
+always keeps the outermost function. If there is no function, it keeps the outermost section or
+the top-level key. `+3` before the teeth says that three blocks are not shown.
 
 The header never covers the cursor line. Near the top of the window it holds fewer lines. A closed
 fold between a pinned line and the cursor counts as one line.
@@ -159,7 +160,7 @@ mapped yourself before setup.
 There are two views:
 
 - Everything: every block.
-- Definitions: classes, functions, keys and Markdown sections only.
+- Definitions: classes, functions, keys and sections only.
 
 ### Peek
 

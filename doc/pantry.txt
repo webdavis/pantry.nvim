@@ -244,9 +244,10 @@ cursor move or an edit, } goes to the first block inside the block under the
 cursor. In a buffer with no parser, { and } keep their paragraph motion.
 Visual and operator-pending { and } always keep it.
 
-pantry has its own list of blocks for Bash, Elixir, Go, JavaScript, JSON,
-Lua, Markdown, Python, Ruby, Rust, Swift, TOML, TSX, TypeScript, YAML and
-Zig. For another language it uses the folding rules.
+pantry has its own list of blocks for Bash, CSS, DTD, Elixir, Go, GraphQL,
+HEEx, HTML, HTTP, JavaScript, JSON, LaTeX, Lua, Markdown, Python, Ruby, Rust,
+SCSS, Svelte, Swift, TOML, TSX, TypeScript, Typst, Vue, XML, YAML and Zig.
+For another language it uses the folding rules.
 Without folding rules, every node that spans lines is a block.
 
                                                      *pantry-jumps-siblings*
@@ -1511,18 +1512,19 @@ the blocks around the cursor scroll off the top of the window, the jar shows
 them again in a header over the top rows. Each number says how many lines
 the pinned line is above the cursor. A row of teeth ends the header.
 
-The jar reads the blocks from the file's |treesitter| tree. Bash, Elixir, Go,
-JavaScript, JSON, Lua, Markdown, Python, Ruby, Rust, Swift, TOML, TSX,
-TypeScript, YAML and Zig have their own lists of blocks.
+The jar reads the blocks from the file's |treesitter| tree. Bash, CSS, DTD,
+Elixir, Go, GraphQL, HEEx, HTML, HTTP, JavaScript, JSON, LaTeX, Lua, Markdown,
+Python, Ruby, Rust, SCSS, Svelte, Swift, TOML, TSX, TypeScript, Typst, Vue,
+XML, YAML and Zig have their own lists of blocks.
 Other languages use the folds of their parser, or else every node that spans
 more than one line. A line that holds only brackets is not pinned.
 
 When there are more blocks than fit, the jar keeps the blocks nearest the
-cursor and always the outermost function, or the top-level key in a file
-with no functions. `+3` before the teeth says that three blocks are not
-shown. The header never covers the cursor line. A closed fold counts as one
-line. Each window has its own header, and the teeth of a window that is not
-the current one are grey.
+cursor and always the outermost function. If there is no function, it keeps
+the outermost section or the top-level key. `+3` before the teeth says that
+three blocks are not shown. The header never covers the cursor line. A
+closed fold counts as one line. Each window has its own header, and the
+teeth of a window that is not the current one are grey.
 
 Key           Mode     Action ~
 <M-->         normal   show fewer lines; at 0 the header goes
@@ -1534,8 +1536,8 @@ Key           Mode     Action ~
 <LeftMouse>   normal   go to the pinned line under the mouse
 
 The views are everything, and definitions only: classes, functions, keys
-and Markdown sections. A click anywhere else does what it does without the
-jar. The jar does not replace a key that you mapped before setup.
+and sections. A click anywhere else does what it does without the jar. The
+jar does not replace a key that you mapped before setup.
 
 The path goes to the |quoteplus| register. In code it names the blocks, such
 as `Parser > run > for`. In JSON and YAML it is a `jq` path, such as
