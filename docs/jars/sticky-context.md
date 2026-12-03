@@ -43,7 +43,30 @@ fold between a pinned line and the cursor counts as one line.
 
 Each window has its own header. The teeth of a window that is not the current one are grey.
 
-## Keys
+## Facts
+
+The header also shows facts about the place the cursor is in. They sit to the right of the line of
+the function the cursor is in. In a file with no functions, they sit on the line nearest the cursor.
+Trouble comes first and calm facts last. A fact shows only when it has something to say.
+
+| Fact            | Example                    | When                                          |
+| --------------- | -------------------------- | --------------------------------------------- |
+| Problems        | `2 errors · 1 warning`     | The function has errors or warnings.          |
+| Nesting         | `nesting 6`                | The branches nest 5 deep or deeper.           |
+| Complexity      | `complexity 13`            | The function has more than 12 paths.          |
+| Exit points     | `7 exit points`            | The function returns from more than 6 places. |
+| Notes           | `2 TODO · 1 FIXME`         | Its comments hold `TODO` or `FIXME`.          |
+| Size            | `18 lines`                 | Always, in a function.                        |
+| Neighbours      | `↑ setup ↓ teardown`       | A function is above or below it.              |
+| List item       | `item 3 of 12`             | The cursor is in a list item of JSON or YAML. |
+| Keys            | `7 keys`                   | The cursor is in an object of JSON or YAML.   |
+| Words and tasks | `212 words · 3 of 7 tasks` | The cursor is in a Markdown section.          |
+
+Problems come from Neovim's diagnostics, and show only while diagnostics are on. Every other fact
+comes from the file's tree-sitter tree.
+
+Facts that do not fit beside the line are left out. At a height of 1, they go to a row under the
+line when there is room above the cursor.
 
 The keys work in normal mode.
 
@@ -88,15 +111,18 @@ The colour moves when focus shows more or less.
 
 ## Colors
 
-| Group                              | Colors                                    | Links to         |
-| ---------------------------------- | ----------------------------------------- | ---------------- |
-| `PantryStickyContext`              | The header                                | `NormalFloat`    |
-| `PantryStickyContextNumber`        | The numbers                               | `CursorLineNr`   |
-| `PantryStickyContextLit`           | The number of focus's lit block           | `DiagnosticWarn` |
-| `PantryStickyContextTeethStart`    | The first tooth                           | `Function`       |
-| `PantryStickyContextTeethMiddle`   | The middle tooth                          | `Keyword`        |
-| `PantryStickyContextTeethEnd`      | The last tooth                            | `Constant`       |
-| `PantryStickyContextTeethInactive` | The teeth of a window that is not current | `NonText`        |
+| Group                              | Colors                                    | Links to          |
+| ---------------------------------- | ----------------------------------------- | ----------------- |
+| `PantryStickyContext`              | The header                                | `NormalFloat`     |
+| `PantryStickyContextNumber`        | The numbers                               | `CursorLineNr`    |
+| `PantryStickyContextLit`           | The number of focus's lit block           | `DiagnosticWarn`  |
+| `PantryStickyContextFact`          | A calm fact                               | `Comment`         |
+| `PantryStickyContextFactWarn`      | A fact past its limit                     | `DiagnosticWarn`  |
+| `PantryStickyContextFactError`     | Errors                                    | `DiagnosticError` |
+| `PantryStickyContextTeethStart`    | The first tooth                           | `Function`        |
+| `PantryStickyContextTeethMiddle`   | The middle tooth                          | `Keyword`         |
+| `PantryStickyContextTeethEnd`      | The last tooth                            | `Constant`        |
+| `PantryStickyContextTeethInactive` | The teeth of a window that is not current | `NonText`         |
 
 The teeth between the first, middle and last tooth blend from one colour to the next. A colorscheme
 can set its own colour for each group. The jar keeps a colour that you set.
@@ -107,12 +133,16 @@ can set its own colour for each group. The jar keeps a colour that you set.
 | ---------- | --------- | ------------------------------------------------------------------ |
 | `height`   | `4`       | The most lines the header shows. `0` hides it.                     |
 | `heights`  | `{}`      | A height per filetype, such as `{ json = 6 }`.                     |
+| `limits`   | see below | When nesting, complexity and exit points show.                     |
 | `remember` | `false`   | Set to `true` to keep the height of each file after Neovim closes. |
 | `keys`     | see above | Set a key to another key, or to `false` to leave it unmapped.      |
 | `enabled`  | `true`    | Set to `false` to leave the jar out.                               |
 
 The names in `keys` are `fewer`, `more`, `previous_view`, `next_view`, `peek`, `copy_path` and
 `click`.
+
+`limits` holds `nesting = 5`, `complexity = 12` and `exits = 6`. Nesting shows at its limit or
+deeper. Complexity and exit points show past their limit.
 
 With `remember = true`, the jar writes the heights to `sticky-context.json` in the `pantry` folder
 of Neovim's state folder (`:echo stdpath("state")`).

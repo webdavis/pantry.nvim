@@ -1542,6 +1542,16 @@ as `Parser > run > for`. In JSON and YAML it is a `jq` path, such as
 When |pantry-focus| is on, the number of the pinned line that opens the lit
 block has its own colour.
 
+                                                *pantry-sticky-context-facts*
+The header also shows facts about the place the cursor is in, beside the
+line of the function the cursor is in, or else the line nearest the cursor.
+Trouble comes first. A fact shows only when it has something to say:
+problems from |vim.diagnostic| while diagnostics are on, nesting, complexity
+and exit points past their limits, `TODO` and `FIXME` notes, the size, the
+functions above and below, the place of a list item and the count of keys in
+JSON and YAML, and the words and tasks of a Markdown section. Facts that do
+not fit are left out. At a height of 1 they go to a row under the line.
+
                                           *pantry.sticky-context.enable()*
                                          *pantry.sticky-context.disable()*
                                       *pantry.sticky-context.is_enabled()*
@@ -1557,6 +1567,11 @@ height
 
 heights
     A height per filetype, such as `{ json = 6 }`. Default: `{}`.
+
+limits
+    When the shape facts show. Default:
+    `{ nesting = 5, complexity = 12, exits = 6 }`. Nesting shows at its
+    limit or deeper; complexity and exit points show past their limit.
 
 remember
     Set to `true` to keep the height of each file after Neovim closes. The
@@ -1580,6 +1595,10 @@ PantryStickyContext                The header. Links to |hl-NormalFloat|.
 PantryStickyContextNumber          The numbers. Links to |hl-CursorLineNr|.
 PantryStickyContextLit             The number of focus's lit block. Links to
                                    `DiagnosticWarn`.
+PantryStickyContextFact            A calm fact. Links to |hl-Comment|.
+PantryStickyContextFactWarn        A fact past its limit. Links to
+                                   `DiagnosticWarn`.
+PantryStickyContextFactError       Errors. Links to `DiagnosticError`.
 PantryStickyContextTeethStart      The first tooth. Links to `Function`.
 PantryStickyContextTeethMiddle     The middle tooth. Links to `Keyword`.
 PantryStickyContextTeethEnd        The last tooth. Links to `Constant`.
