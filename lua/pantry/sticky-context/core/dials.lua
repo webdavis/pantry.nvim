@@ -12,6 +12,10 @@ M.new = function(heights)
     set[file] = dials.height(file, filetype) + 1
   end
 
+  dials.fewer = function(file, filetype)
+    set[file] = dials.height(file, filetype) - 1
+  end
+
   return dials
 end
 
