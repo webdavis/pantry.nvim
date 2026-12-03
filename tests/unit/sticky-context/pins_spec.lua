@@ -35,4 +35,12 @@ t.describe("sticky-context pins", function()
 
     t.eq(1, chosen.hidden)
   end)
+
+  t.it("pins no more scopes than there is room above the cursor", function()
+    local chain = { scope(1), scope(4), scope(9) }
+
+    local chosen = pins.choose(chain, { height = 4, room = 2 })
+
+    t.eq({ 4, 9 }, lines_of(chosen))
+  end)
 end)
