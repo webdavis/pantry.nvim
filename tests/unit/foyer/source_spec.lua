@@ -133,6 +133,18 @@ t.describe("foyer source", function()
     eq({ { { "chores", "list", "--project", "/repo" }, "/repo" } }, fake.runs)
   end)
 
+  t.it("a source function cannot leave a hole in its command arguments", function()
+    local fake = runner(printed("[]"))
+    local source = function()
+      return { "chores", "list", [4] = "--json" }
+    end
+
+    local answers = load({ source = source }, fake)
+
+    eq({ { name = "source", problem = "source gave no file or argv" } }, answers)
+    eq({}, fake.runs)
+  end)
+
   t.it("a source function that raises an error, or gives no file or argv, says so", function()
     local fake = runner(printed("[]"))
     local raised = load({

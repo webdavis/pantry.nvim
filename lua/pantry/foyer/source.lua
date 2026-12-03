@@ -75,14 +75,6 @@ local resolve = function(source, root)
   return true, source
 end
 
-local is_source_argv = function(source)
-  return type(source) == "table"
-    and #source > 0
-    and vim.iter(source):all(function(word)
-      return type(word) == "string"
-    end)
-end
-
 M.is_argv = function(source)
   return strings(source) and #source > 0
 end
@@ -103,7 +95,7 @@ M.load = function(options, root, tools, done)
       item.path = path
     end
     return done({ name = source, items = items })
-  elseif is_source_argv(source) then
+  elseif M.is_argv(source) then
     local name = vim.fs.basename(source[1])
     return tools.run(source, root, function(result)
       done(M.answer(name, result, options.map, root))
