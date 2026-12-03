@@ -1,0 +1,63 @@
+local M = {}
+
+M.make_tools = function(overrides)
+  local fake = {
+    opened = {},
+    root = function()
+      return "/work/pantry"
+    end,
+    display_path = function(path)
+      return path
+    end,
+    recent = function()
+      return {}
+    end,
+    read = function() end,
+    exists = function()
+      return true
+    end,
+    realpath = function(path)
+      return path
+    end,
+    mtime = function() end,
+    now = function()
+      return 0
+    end,
+  }
+  fake.asked = {}
+  fake.git = function(_, question, done)
+    fake.asked[question[1] .. (question[2] == "--cached" and " --cached" or "")] = done
+  end
+  fake.answer = function(status)
+    fake.asked.status(status)
+  end
+  fake.open = function(path, line)
+    table.insert(fake.opened, { path, line })
+  end
+  for name, tool in pairs(overrides or {}) do
+    fake[name] = tool
+  end
+  return fake
+end
+
+local git = function(root, ...)
+  local identity = { "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false" }
+  local command = vim.list_extend(vim.list_extend({ "git", "-C", root }, identity), { ... })
+  local result = vim.system(command):wait()
+  assert(result.code == 0, table.concat(command, " ") .. " failed: " .. tostring(result.stderr))
+end
+
+M.repository = function(branch, files)
+  local root = vim.fn.tempname()
+  vim.fn.mkdir(root, "p")
+  root = vim.uv.fs_realpath(root)
+  git(root, "init", "--quiet", "--initial-branch=" .. branch)
+  for name, lines in pairs(files) do
+    vim.fn.writefile(lines, root .. "/" .. name)
+  end
+  git(root, "add", ".")
+  git(root, "commit", "--quiet", "-m", "first")
+  return root
+end
+
+return M

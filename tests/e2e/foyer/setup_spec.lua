@@ -1,29 +1,10 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
+local repository = require("tests.helpers.foyer").repository
 local n = Helpers.n
 local eq = t.eq
 
 t.describe("foyer setup", function()
-  local git = function(root, ...)
-    local identity = { "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false" }
-    local command = vim.list_extend(vim.list_extend({ "git", "-C", root }, identity), { ... })
-    local result = vim.system(command):wait()
-    assert(result.code == 0, table.concat(command, " ") .. " failed: " .. tostring(result.stderr))
-  end
-
-  local repository = function(branch, files)
-    local root = vim.fn.tempname()
-    vim.fn.mkdir(root, "p")
-    root = vim.uv.fs_realpath(root)
-    git(root, "init", "--quiet", "--initial-branch=" .. branch)
-    for name, lines in pairs(files) do
-      vim.fn.writefile(lines, root .. "/" .. name)
-    end
-    git(root, "add", ".")
-    git(root, "commit", "--quiet", "-m", "first")
-    return root
-  end
-
   local start = function(...)
     local arguments = { "-u", "scripts/minimal_init.lua" }
     for _, command in ipairs({ ... }) do

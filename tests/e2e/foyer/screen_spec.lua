@@ -1,5 +1,6 @@
 local t = require("test.testutil")
 local Highlights = require("pantry.foyer.highlights")
+local tools = require("tests.helpers.foyer").make_tools
 local eq = t.eq
 
 t.describe("foyer screen", function()
@@ -19,46 +20,6 @@ t.describe("foyer screen", function()
     vim.cmd("silent! %bwipeout!")
     vim.cmd("set number& relativenumber& signcolumn& foldcolumn& list& cursorline&")
   end)
-
-  local tools = function(overrides)
-    local fake = {
-      opened = {},
-      root = function()
-        return "/work/pantry"
-      end,
-      display_path = function(path)
-        return path
-      end,
-      recent = function()
-        return {}
-      end,
-      read = function() end,
-      exists = function()
-        return true
-      end,
-      realpath = function(path)
-        return path
-      end,
-      mtime = function() end,
-      now = function()
-        return 0
-      end,
-    }
-    fake.asked = {}
-    fake.git = function(_, question, done)
-      fake.asked[question[1] .. (question[2] == "--cached" and " --cached" or "")] = done
-    end
-    fake.answer = function(status)
-      fake.asked.status(status)
-    end
-    fake.open = function(path, line)
-      table.insert(fake.opened, { path, line })
-    end
-    for name, tool in pairs(overrides or {}) do
-      fake[name] = tool
-    end
-    return fake
-  end
 
   local show = function(overrides, fake)
     local config = {
