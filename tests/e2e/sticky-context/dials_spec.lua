@@ -69,6 +69,11 @@ t.describe("sticky-context dials", function()
     eq({ "  7 M.run = function(items)", " +2 " .. ("▼"):rep(76) }, header_lines())
   end)
 
+  t.it("a key set to false stays unmapped", function()
+    n.exec_lua([[require("pantry.sticky-context").setup({ keys = { more = false } })]])
+
+    eq("", n.fn.maparg("<M-=>", "n"))
+  end)
 
   t.it("disable() removes the keys", function()
     n.exec_lua([[require("pantry.sticky-context").disable()]])

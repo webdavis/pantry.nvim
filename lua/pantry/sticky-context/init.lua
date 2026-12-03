@@ -91,8 +91,10 @@ M.enable = function()
       end,
     }
   )
-  for dial, lhs in pairs(defaults.keys) do
-    keymaps.map("n", lhs, turn(dial), { desc = "sticky-context: " .. descriptions[dial] })
+  for dial, lhs in pairs(config.keys) do
+    if lhs then
+      keymaps.map("n", lhs, turn(dial), { desc = "sticky-context: " .. descriptions[dial] })
+    end
   end
   refresh(vim.api.nvim_get_current_win())
 end
@@ -116,12 +118,17 @@ local validate = function(opts)
   for filetype, height in pairs(opts.heights or {}) do
     vim.validate("pantry.sticky-context.heights." .. filetype, height, rows, false, "a whole number, 0 or more")
   end
+  vim.validate("pantry.sticky-context.keys", opts.keys, "table", true)
+  for dial, lhs in pairs(opts.keys or {}) do
+    vim.validate("pantry.sticky-context.keys." .. dial, descriptions[dial], "string", false, "fewer or more")
+    vim.validate("pantry.sticky-context.keys." .. dial, lhs, { "string", "boolean" })
+  end
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)
 end
 
 M.setup = function(opts)
   validate(opts)
-  config = vim.tbl_extend("force", defaults, opts or {})
+  config = vim.tbl_deep_extend("force", defaults, opts or {})
   M.disable()
   dials = Dials.new(vim.tbl_extend("force", config.heights, { default = config.height }))
   if config.enabled ~= false then
