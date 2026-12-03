@@ -92,6 +92,22 @@ t.describe("sticky-context idle facts", function()
 
     t.eq({}, started)
   end)
+
+  t.it("does not retain the first answer after visiting hundreds of functions", function()
+    local idle, timer = make_sut(function(value, done)
+      done(value)
+    end)
+
+    for key = 1, 300 do
+      idle.get(1, key, key)
+      timer.advance(80)
+    end
+    local latest = idle.get(1, 300)
+    local earliest = idle.get(1, 1, 1)
+
+    t.eq(300, latest)
+    t.eq(nil, earliest)
+  end)
 end)
 
 make_sut = function(read)
