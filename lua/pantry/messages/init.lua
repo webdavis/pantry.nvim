@@ -64,8 +64,9 @@ local validate = function(opts)
   end, true, '"buffer" or a function')
   vim.validate("pantry.messages.keys", opts.keys, "table", true)
   for lhs, action in pairs(opts.keys or {}) do
-    vim.validate(("pantry.messages.keys[%s]"):format(lhs), lhs, keys.mappable, false, "a key of 1 to 50 characters")
-    vim.validate(("pantry.messages.keys[%s]"):format(lhs), action, function(name)
+    local path = ("pantry.messages.keys[%s]"):format(lhs)
+    keys.validate_lhs(path, lhs)
+    vim.validate(path, action, function(name)
       return actions[name] ~= nil
     end, '"history" or "history_buffer"')
   end

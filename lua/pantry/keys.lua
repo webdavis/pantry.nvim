@@ -2,8 +2,10 @@ local M = {}
 
 local MAX_KEY_LENGTH = 50
 
-M.mappable = function(lhs)
-  return type(lhs) == "string" and lhs ~= "" and #vim.keycode(lhs) <= MAX_KEY_LENGTH
+M.validate_lhs = function(path, lhs)
+  vim.validate(path, lhs, function(key)
+    return type(key) == "string" and key ~= "" and #vim.keycode(key) <= MAX_KEY_LENGTH
+  end, ("a key encoded as 1 to %d bytes"):format(MAX_KEY_LENGTH))
 end
 
 M.turned_off = function(opts, name)
