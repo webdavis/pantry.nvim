@@ -54,14 +54,6 @@ local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "st
   unlink = vim.uv.fs_unlink,
 })
 
-local values_of = Source.new({
-  tree = blocks.tree,
-  text_of = vim.treesitter.get_node_text,
-  diagnostics = function(buf)
-    return vim.diagnostic.get(buf, { enabled = true })
-  end,
-})
-
 local refresh
 local git = Idle.new({
   read = Git.new({
@@ -102,8 +94,8 @@ local git = Idle.new({
 })
 
 local history_of = function(win, buf, scope, cursor)
-  local file = vim.api.nvim_buf_get_name(buf)
-  if scope.kind ~= "function" or file == "" or vim.bo[buf].buftype ~= "" then
+  local file = scope and vim.api.nvim_buf_get_name(buf)
+  if not file or file == "" or vim.bo[buf].buftype ~= "" then
     git.forget(win)
     return nil
   end
@@ -118,6 +110,15 @@ local history_of = function(win, buf, scope, cursor)
     name = vim.fs.basename(file),
   }, ("%d:%d"):format(cursor[1], cursor[2]))
 end
+
+local values_of = Source.new({
+  tree = blocks.tree,
+  text_of = vim.treesitter.get_node_text,
+  diagnostics = function(buf)
+    return vim.diagnostic.get(buf, { enabled = true })
+  end,
+  history = history_of,
+})
 
 local file_of = function(buf)
   local name = vim.api.nvim_buf_get_name(buf)
@@ -177,14 +178,7 @@ local facts_of = function(win, buf, cursor, steps, pinned, room)
     return nil
   end
   local row = facts.row(pinned)
-  local scope = pinned[row]
-  local values = values_of(buf, scope, cursor, steps)
-  local history = history_of(win, buf, scope, cursor)
-  if history then
-    for name, value in pairs(history) do
-      values[name] = value
-    end
-  end
+  local values = values_of(buf, pinned[row], cursor, steps, win)
   local chosen = facts.choose(values, config.limits)
   for _, fact in ipairs(chosen) do
     fact.text = wording.of(fact)
