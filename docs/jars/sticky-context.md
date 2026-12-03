@@ -36,10 +36,10 @@ vim.treesitter.language.register("powershell", "ps1")
 
 The jar reads the blocks around the cursor from the file's tree-sitter tree.
 
-- Bash, CMake, CSS, DTD, Elixir, fish, Go, GraphQL, HEEx, HTML, HTTP, JavaScript, JSON, just, LaTeX,
-  Lua, Make, Markdown, Ninja, Nushell, Perl, PowerShell, Python, R, Ruby, Rust, SCSS, Svelte, Swift,
-  TOML, TSX, TypeScript, Typst, Vim script, Vue, XML, YAML, Zig and Zsh have
-  their own lists of blocks.
+- Bash, C, C#, C++, CMake, CSS, Dart, DTD, Elixir, fish, Go, GraphQL, HEEx, HTML, HTTP, Java,
+  JavaScript, JSON, just, Kotlin, LaTeX, Lua, Make, Markdown, Ninja, Nushell, Perl, PHP, PowerShell,
+  Protocol Buffers, Python, R, Ruby, Rust, Scala, SCSS, Svelte, Swift, TOML, TSX, TypeScript, Typst,
+  Vim script, Vue, XML, YAML, Zig and Zsh have their own lists of blocks.
 - Other languages use the folds that their parser gives. A language with no folds uses every node
   that spans more than one line.
 - A line that holds only brackets, such as `{` in JSON, is not pinned.

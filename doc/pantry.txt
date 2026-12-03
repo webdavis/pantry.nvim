@@ -244,11 +244,12 @@ cursor move or an edit, } goes to the first block inside the block under the
 cursor. In a buffer with no parser, { and } keep their paragraph motion.
 Visual and operator-pending { and } always keep it.
 
-pantry has its own list of blocks for Bash, CMake, CSS, DTD, Elixir,
-fish, Go, GraphQL, HEEx, HTML, HTTP, JavaScript, JSON, just, LaTeX, Lua,
-Make, Markdown, Ninja, Nushell, Perl, PowerShell, Python, R, Ruby, Rust,
-SCSS, Svelte, Swift, TOML, TSX, TypeScript, Typst, Vim script, Vue, XML, YAML,
-Zig and Zsh. For another language it uses the folding rules.
+pantry has its own list of blocks for Bash, C, C#, C++, CMake, CSS, Dart,
+DTD, Elixir, fish, Go, GraphQL, HEEx, HTML, HTTP, Java, JavaScript, JSON,
+just, Kotlin, LaTeX, Lua, Make, Markdown, Ninja, Nushell, Perl, PHP,
+PowerShell, Protocol Buffers, Python, R, Ruby, Rust, Scala, SCSS, Svelte,
+Swift, TOML, TSX, TypeScript, Typst, Vim script, Vue, XML, YAML, Zig and Zsh.
+For another language it uses the folding rules.
 Without folding rules, every node that spans lines is a block.
 
 PowerShell buffers with filetype ps1 need the powershell parser registered
@@ -1517,11 +1518,12 @@ the blocks around the cursor scroll off the top of the window, the jar shows
 them again in a header over the top rows. Each number says how many lines
 the pinned line is above the cursor. A row of teeth ends the header.
 
-The jar reads the blocks from the file's |treesitter| tree. Bash, CMake,
-CSS, DTD, Elixir, fish, Go, GraphQL, HEEx, HTML, HTTP, JavaScript, JSON,
-just, LaTeX, Lua, Make, Markdown, Ninja, Nushell, Perl, PowerShell, Python,
-R, Ruby, Rust, SCSS, Svelte, Swift, TOML, TSX, TypeScript, Typst, Vim script,
-Vue, XML, YAML, Zig and Zsh have their own lists of blocks.
+The jar reads the blocks from the file's |treesitter| tree. Bash, C, C#,
+C++, CMake, CSS, Dart, DTD, Elixir, fish, Go, GraphQL, HEEx, HTML, HTTP,
+Java, JavaScript, JSON, just, Kotlin, LaTeX, Lua, Make, Markdown, Ninja,
+Nushell, Perl, PHP, PowerShell, Protocol Buffers, Python, R, Ruby, Rust,
+Scala, SCSS, Svelte, Swift, TOML, TSX, TypeScript, Typst, Vim script, Vue,
+XML, YAML, Zig and Zsh have their own lists of blocks.
 Other languages use the folds of their parser, or else every node that spans
 more than one line. A line that holds only brackets is not pinned.
 
