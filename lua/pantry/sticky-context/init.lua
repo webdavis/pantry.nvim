@@ -464,8 +464,9 @@ M.enable = function()
   }, {
     group = id,
     callback = function(event)
+      local lifecycle = event.event == "LspAttach" or event.event == "LspDetach" or event.event == "BufUnload"
       if
-        connections.temporary(event.buf)
+        lifecycle and connections.temporary(event.buf)
         or vim.bo[event.buf].buftype ~= ""
         or vim.api.nvim_buf_get_name(event.buf) == ""
       then
