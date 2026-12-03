@@ -72,3 +72,14 @@ for (let i = 0; i < 3; i++) {
     } while (busy());
   }
 }
+
+namespace Paint {
+  export enum Color {
+    Blue,
+    Red,
+  }
+
+  export type Palette = {
+    fallback: Color;
+  };
+}

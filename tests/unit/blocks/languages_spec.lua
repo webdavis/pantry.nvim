@@ -170,6 +170,11 @@ t.describe("blocks language constructs", function()
       chain_at("ruby", "sample.rb", 47)
     )
   end)
+
+  t.it("keeps TypeScript type declarations inside their namespace", function()
+    t.eq({ "80 class", "81 data" }, chain_at("typescript", "sample.ts", 82))
+    t.eq({ "80 class", "86 data" }, chain_at("typescript", "sample.ts", 87))
+  end)
 end)
 
 t.describe("blocks names", function()
