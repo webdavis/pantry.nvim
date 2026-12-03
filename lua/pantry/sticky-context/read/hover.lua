@@ -24,7 +24,11 @@ local function signature(value, language)
   local suffix = SUFFIX[language]
   local without_kind = value:gsub("^%s*%([%a ]+%)%s*", "")
   local _, last = without_kind:find("%b()")
-  local result = last and without_kind:sub(last + 1):match("^%s*" .. suffix .. "%s*(.+)")
+  local tail = last and without_kind:sub(last + 1)
+  local result = tail and tail:match("^%s*" .. suffix .. "%s*(.+)")
+  if not result and tail and suffix == ":" then
+    result = tail:match("^%s*=>%s*(.+)")
+  end
   if not result then
     return nil
   end
