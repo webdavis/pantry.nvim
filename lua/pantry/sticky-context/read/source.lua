@@ -57,7 +57,7 @@ M.new = function(deps)
         end
       end
       values.test_block = test
-      return values, columns
+      return values, columns, node, root, kind_of, language
     end
     local enclosing = at
     while enclosing and kind_of(enclosing) ~= "section" do

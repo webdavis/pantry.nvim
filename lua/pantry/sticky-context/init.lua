@@ -22,6 +22,7 @@ local Nextest = require("pantry.sticky-context.read.nextest")
 local Ctrf = require("pantry.sticky-context.read.ctrf")
 local Junit = require("pantry.sticky-context.read.junit")
 local defer = require("pantry.defer")(vim.defer_fn)
+local LspEditor = require("pantry.sticky-context.read.lsp_editor")
 
 local M = {}
 
@@ -177,17 +178,26 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
+local related = Idle.new({
+  defer = defer,
+  read = LspEditor.new(blocks),
+  changed = function(win)
+    refresh(win)
+  end,
+})
+
 local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   if #pinned == 0 then
     git.forget(win)
     coverage.forget(win)
     test_reports.forget(win)
+    related.forget(win)
     return nil
   end
   local row = facts.row(pinned)
   local subject = pinned[row]
   local history = history_of(win, buf, subject, cursor)
-  local values, columns = values_of(buf, subject, cursor, steps, history, file)
+  local values, columns, node, root, kind_of, language = values_of(buf, subject, cursor, steps, history, file)
   if facts.is_current_function(chain, subject) then
     values.coverage = coverage.get(win, buf, file, subject, cursor, columns)
   else
@@ -213,6 +223,28 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
     end
   else
     test_reports.forget(win)
+  end
+  if node and facts.is_current_function(chain, subject) then
+    local tick = vim.api.nvim_buf_get_changedtick(buf)
+    local line, col = node:start()
+    local key = table.concat({ buf, tick, line, col }, ":")
+    local answer = related.get(win, key, {
+      buf = buf,
+      tick = tick,
+      node = node,
+      root = root,
+      kind_of = kind_of,
+      language = language,
+    }, cursor[1] .. ":" .. cursor[2], buf, tick)
+    if answer then
+      for name, value in pairs(answer) do
+        if values[name] == nil then
+          values[name] = value
+        end
+      end
+    end
+  else
+    related.forget(win)
   end
   local chosen = facts.choose(values, config.limits, values.history and os.time())
   local separate
@@ -412,6 +444,17 @@ M.enable = function()
       end
     end,
   })
+  vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
+    group = id,
+    callback = function()
+      vim.schedule(function()
+        if augroup == id then
+          related.clear()
+          refresh_visible()
+        end
+      end)
+    end,
+  })
   vim.api.nvim_create_autocmd("WinScrolled", {
     group = id,
     callback = function()
@@ -445,6 +488,7 @@ M.enable = function()
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         git.forget(win)
         coverage.forget(win)
+        related.forget(win)
       end
     end,
   })
@@ -460,6 +504,7 @@ M.enable = function()
       git.forget(win)
       coverage.forget(win)
       test_reports.forget(win)
+      related.forget(win)
       draw.hide(win)
     end,
   })
@@ -488,6 +533,7 @@ M.disable = function()
   augroup = nil
   git.clear()
   test_reports.clear()
+  related.clear()
   draw.hide_all()
   draw.clear_highlights()
   dials = nil

@@ -63,7 +63,13 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 | Change frequency | `14 commits/90d`        | Git has a commit for the function in the past 90 days. |
 | Notes           | `2 TODO · 1 FIXME`         | Its comments hold `TODO` or `FIXME`.          |
 | Doc comment     | `Read the next record.`    | The function has a doc comment or docstring.  |
-| Return type     | `returns bool`             | Rust, Go, Swift or Zig puts the type below the pinned line. |
+| Return type     | `returns boolean`          | The pinned line omits a known result type.    |
+| Callers         | `3 callers in 2 files`     | The syntax tree confirms the server's call sites. |
+| Approximate callers | `~3 callers`           | No server is attached. The search finds callers in this file or a name defined once in the project. |
+| References      | `5 references`             | The server finds more references than callers. |
+| Calls           | `calls parse, render +3`   | The function calls other functions defined in the project. |
+| Implementations | `3 implementations`        | The server finds distinct implementing methods. |
+| Family          | `implements Display`, `overrides Base.checkout` | The method implements or overrides a known declaration. |
 | Size            | `18 lines`                 | Always, in a function.                        |
 | Neighbours      | `↑ setup ↓ teardown`       | A function is above or below it.              |
 | List item       | `item 3 of 12`             | The cursor is in a list item of JSON or YAML. |
@@ -72,10 +78,10 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 | Words and tasks | `212 words · 3 of 7 tasks` | The cursor is in a Markdown section.          |
 
 Problems come from enabled Neovim diagnostic namespaces. When you turn diagnostics off, the count
-updates at the next header refresh. Git facts show when Git answers after the cursor rests. They do
-not show outside a repository or when Git is not installed. Coverage and test results come from
-reports. Syntax facts come from the file's tree-sitter tree. Markdown counts include subsections.
+updates at the next header refresh. Coverage and test results come from reports.
+Syntax facts come from the file's tree-sitter tree. Markdown counts include subsections.
 
+Git facts do not show outside a repository or when Git is not installed.
 The uncommitted count compares the current buffer, including unsaved edits, with `HEAD`. It counts
 only lines in the function. It does not count staged changes separately. For a newly staged file,
 all lines in the function count as additions. If the jar cannot separate a function edit from an
@@ -96,6 +102,13 @@ If only the smaller report measures the function, it says `the last test run rea
 Go profiles count statements instead of lines. If nothing ran, it says `the last test run did not reach it`.
 If the jar still uses an older full report, it says `the last full test run did not reach it`.
 If the function has changed since the report, or the tested source is not available, coverage is hidden.
+
+The header groups calls by the function that contains them. In Bash it counts callers in the
+current script and does not ask the language server for references.
+Without a server, it can use `rg` in a Git project to look for callers by name.
+Lua, Python and TypeScript can get an inferred return type from hover. Rust, Go, Swift and Zig can
+get the type from the syntax tree when it is below the pinned line.
+The header asks for slow facts after the cursor rests and shows nothing while it waits.
 
 Facts that do not fit beside the line are left out. At a height of 1, they go to a row under the
 line when there is room above the cursor.

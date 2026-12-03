@@ -1599,6 +1599,17 @@ It refreshes when a report changes. Skipped tests and tests without a result
 show nothing. A failure turns yellow and says `test failed (stale)` if you
 have unsaved edits or the source file is newer than the result.
 
+The header shows callers, references, project calls, implementations, and
+known relationships such as `implements Display` or `overrides
+Base.checkout`. It groups call sites by the function that contains them.
+It shows references only when the count differs from the caller count.
+Bash callers come from the current script, not the server. With no server,
+`~3 callers` means an estimate by name. It shows only for calls in this file
+or a name defined once in the project. Project search uses `rg` in Git
+projects. Lua, Python and TypeScript can add an inferred return type when it
+is not on the pinned line. Slow facts wait for the cursor to rest. The
+header shows nothing for those facts until it has an answer.
+
 Facts that do not fit are left out. At a height of 1 they go to a row under
 the line when there is room above the cursor.
 
