@@ -1163,12 +1163,13 @@ github_lines           visual   a GitHub link to the selected lines
 code_block             visual   the selection as a fenced markdown code
                                 block, under its path and lines
 
-The paths and the git copies run git beside the buffer's file, or beside
-the file it points at when it is a symlink. A copy that cannot get what it
-needs says so and copies nothing. A file that git does not track has no
-GitHub link. A terminal, a scratch buffer and every other buffer that is not
-a file has no file. The URL keeps a closing bracket only when the URL opens
-it.
+Git commands run beside the buffer's file or its symlink target. GitHub
+links, commit lookups and paths from the Git root use that target. File
+names, absolute paths, folders and paths from the working directory use
+the buffer's path. A file outside the working directory keeps its absolute
+path when there is no Git root. A GitHub link needs a file in the current
+commit. A terminal, scratch buffer or other buffer that is not a file has
+no file. The URL keeps a closing bracket only when the URL opens it.
 
                                                     *pantry.clipboard.copy()*
 pantry.clipboard.copy({what})

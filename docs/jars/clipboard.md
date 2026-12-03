@@ -186,14 +186,15 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
 - `selection` keeps the kind of the selection: charwise, linewise or blockwise. A block taken to the
   end of the line with `$` keeps each line whole.
 - `path`, `path_line` and `path_lines` start from the root of the file's git repository. Outside a
-  git repository they start from the working directory.
-- `github_link` and `github_lines` build the link on the SHA of the current commit, so the link
-  keeps pointing at the same lines. They read the `origin` remote and work only for GitHub. A file
-  that git does not track has no link.
+  git repository, they start from the working directory. A file outside that directory keeps its
+  absolute path.
+- `github_link` and `github_lines` use the SHA of the current commit. They need a GitHub `origin`
+  remote and a file present in that commit. A staged new file has no link yet.
 - `commit` blames the buffer as it is now, so it finds the right line when you have not saved. A
   line that is not committed yet has no SHA.
-- When the buffer's file is a symlink, git runs beside the file it points at. The path copies, the
-  GitHub links and `commit` then name that file.
+- When the buffer's file is a symlink, git runs beside the target. GitHub links, `commit` and
+  repository-relative paths use the target. `filename`, `absolute_path`, `folder` and paths
+  relative to the working directory use the buffer's path.
 - A terminal, a scratch buffer and every other buffer that is not a file has no file. The path
   copies and the git copies copy nothing there. A help buffer is a file.
 - `symbol` gives the name of the nearest function, method or class around the cursor. A function
