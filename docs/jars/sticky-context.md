@@ -73,6 +73,8 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 | Family          | `implements Display`, `overrides Base.checkout` | The method implements or overrides a known declaration. |
 | Size            | `18 lines`                 | Always, in a function.                        |
 | Neighbours      | `↑ setup ↓ teardown`       | A function is above or below it.              |
+| Breakpoints     | `2 breakpoints`           | The function has breakpoint signs.           |
+| Search matches  | `3 of 17 matches`         | Search highlighting is active and the buffer has matches. |
 | List item       | `item 3 of 12`             | The cursor is in a list item of JSON or YAML. |
 | Keys            | `7 keys`                   | The cursor is in an object of JSON or YAML.   |
 | Path            | `.servers[2].tls`          | The cursor is at a key or list item in JSON or YAML. |
@@ -81,6 +83,10 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 Problems come from enabled Neovim diagnostic namespaces. When you turn diagnostics off, the count
 updates at the next header refresh. Coverage and test results come from reports.
 Syntax facts come from the file's tree-sitter tree. Markdown counts include subsections.
+
+`3 of 17 matches` means that three of the buffer's 17 search matches are in the function.
+The header skips the search fact if Neovim cannot finish counting within its time limit.
+Breakpoint and search counts update on the next cursor move.
 
 Git facts do not show outside a repository or when Git is not installed.
 The uncommitted count compares the current buffer, including unsaved edits, with `HEAD`. It counts
