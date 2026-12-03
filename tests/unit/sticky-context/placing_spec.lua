@@ -17,4 +17,12 @@ t.describe("sticky-context fact placing", function()
 
     t.eq({ beside = { "2 errors" }, below = { "18 lines", "↑ setup" } }, placed)
   end)
+
+  t.it("counts a character such as ↑ as one column", function()
+    local words = { "↑ setup" }
+
+    local placed = placing.place(words, { beside = 9, below = 0 })
+
+    t.eq({ beside = { "↑ setup" }, below = {} }, placed)
+  end)
 end)
