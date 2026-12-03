@@ -8,7 +8,7 @@ local scopes = require("pantry.sticky-context.read.scopes")
 
 local M = {}
 
-local defaults = { height = 4, keys = { fewer = "<M-->", more = "<M-=>" } }
+local defaults = { height = 4, heights = {}, keys = { fewer = "<M-->", more = "<M-=>" } }
 local config = defaults
 local on = false
 local dials = Dials.new({ default = defaults.height })
@@ -104,12 +104,18 @@ M.disable = function()
   draw.hide_all()
 end
 
+local rows = function(value)
+  return type(value) == "number" and value >= 0 and value % 1 == 0
+end
+
 local validate = function(opts)
   vim.validate("pantry.sticky-context", opts, "table", true)
   opts = opts or {}
-  vim.validate("pantry.sticky-context.height", opts.height, function(value)
-    return type(value) == "number" and value >= 0 and value % 1 == 0
-  end, true, "a whole number, 0 or more")
+  vim.validate("pantry.sticky-context.height", opts.height, rows, true, "a whole number, 0 or more")
+  vim.validate("pantry.sticky-context.heights", opts.heights, "table", true)
+  for filetype, height in pairs(opts.heights or {}) do
+    vim.validate("pantry.sticky-context.heights." .. filetype, height, rows, false, "a whole number, 0 or more")
+  end
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)
 end
 
@@ -117,7 +123,7 @@ M.setup = function(opts)
   validate(opts)
   config = vim.tbl_extend("force", defaults, opts or {})
   M.disable()
-  dials = Dials.new({ default = config.height })
+  dials = Dials.new(vim.tbl_extend("force", config.heights, { default = config.height }))
   if config.enabled ~= false then
     M.enable()
   end

@@ -60,6 +60,14 @@ t.describe("sticky-context dials", function()
     eq({ 3, 4 }, { fewer, #header_lines() })
   end)
 
+  t.it("a file starts at the height set for its filetype", function()
+    n.exec_lua([[require("pantry.sticky-context").setup({ heights = { lua = 1 } })]])
+    open_source()
+
+    scroll_to(6, 10)
+
+    eq({ "  7 M.run = function(items)", " +2 " .. ("▼"):rep(76) }, header_lines())
+  end)
 
 
   t.it("disable() removes the keys", function()
