@@ -13,13 +13,21 @@ local kinds = Kinds.new({
   end,
 })
 
-M.ranges = function(buf)
+M.tree = function(buf)
   local parser = vim.treesitter.get_parser(buf, nil, { error = false })
   if not parser then
     return nil
   end
   local root = parser:parse()[1]:root()
-  return scopes.all(root, kinds.at(parser:lang(), root, buf))
+  return root, kinds.at(parser:lang(), root, buf)
+end
+
+M.ranges = function(buf)
+  local root, kind_of = M.tree(buf)
+  if not root then
+    return nil
+  end
+  return scopes.all(root, kind_of)
 end
 
 M.chain = function(buf, cursor)
