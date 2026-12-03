@@ -15,7 +15,6 @@ local is_built = function(language)
 end
 
 local validate = function(opts)
-  vim.validate("pantry.parsers", opts, "table")
   vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, strings, true, "a list of language names")
   vim.validate("pantry.parsers.ignore", opts.ignore, function(ignore)
     return type(ignore) == "table"
@@ -27,6 +26,7 @@ local validate = function(opts)
 end
 
 M.setup = function(opts)
+  vim.validate("pantry.parsers", opts, "table", true)
   opts = opts or {}
   validate(opts)
   local treesitter = require("nvim-treesitter")

@@ -127,6 +127,16 @@ t.describe("parsers setup", function()
     eq(false, p.is_enabled())
   end)
 
+  t.it("setup rejects false without replacing the earlier setup", function()
+    p.setup({ ignore = { c = true } })
+
+    local message = t.pcall_err(n.exec_lua, "require('pantry.parsers').setup(false)")
+    local buf = p.open("c", "int main(void) {}")
+
+    t.matches("pantry%.parsers: expected table", message)
+    eq(false, p.highlighted(buf))
+  end)
+
   t.it("setup without nvim-treesitter fails and keeps the earlier setup", function()
     p.setup({}, {})
     n.exec_lua([[
