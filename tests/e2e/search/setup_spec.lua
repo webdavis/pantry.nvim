@@ -112,6 +112,25 @@ t.describe("search setup", function()
     eq(999, n.api.nvim_get_option_value("maxsearchcount", {}))
   end)
 
+  t.it("does not reopen the map after a count limit listener disables search", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
+    n.exec_lua([[
+      local search = require("pantry.search")
+      search.setup({ map = { min_width = 0, min_height = 0 } })
+      vim.api.nvim_create_autocmd("OptionSet", {
+        pattern = "maxsearchcount",
+        once = true,
+        callback = search.disable,
+      })
+    ]])
+
+    Helpers.type_keys("/foo<CR>")
+    n.command("redraw")
+
+    eq(false, n.exec_lua([[return require("pantry.search").is_enabled()]]))
+    eq(0, installed()[5])
+  end)
+
   t.it("a replacement setup starts with the full search scope", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "local foo = 1", "-- foo" })
     n.exec_lua([[

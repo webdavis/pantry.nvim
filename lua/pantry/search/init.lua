@@ -35,9 +35,11 @@ local new_session = function()
   local attach_provider = provider.new(view_of, registry.win(), registry.win(), registry.win())
   local completion = complete.new()
   local search_limit = limit.new(vim.o)
-  local update = refresh(view_of, map.new(registry.win), search_limit, wrapping, publish)
   local instance = { view_of = view_of, scope = scoped, nav = nav.new(find, wrapping), list = list.new(find) }
   local running, queued = false, false
+  local update = refresh(view_of, map.new(registry.win), search_limit, wrapping, publish, function()
+    return running
+  end)
 
   local refresh_soon = function()
     if queued then

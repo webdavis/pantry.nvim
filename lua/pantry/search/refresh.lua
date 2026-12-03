@@ -1,7 +1,7 @@
 local status = require("pantry.search.status")
 local strip = require("pantry.search.strip")
 
-return function(view_of, map, limit, wrap, publish)
+return function(view_of, map, limit, wrap, publish, is_running)
   local draw_map = function(win, opts)
     local height = vim.api.nvim_win_get_height(win)
     local text_width = vim.api.nvim_win_get_width(win) - vim.fn.getwininfo(win)[1].textoff
@@ -19,6 +19,9 @@ return function(view_of, map, limit, wrap, publish)
     local seen = view_of(current, opts)
     wrap.follow(current, nil)
     limit.raise(seen and #seen.matches or 0)
+    if not is_running() then
+      return
+    end
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
       if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).relative == "" then
         draw_map(win, opts)
