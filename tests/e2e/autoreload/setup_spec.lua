@@ -95,7 +95,7 @@ t.describe("autoreload setup", function()
     ]])
     reloaded_file()
 
-    eq({ "pantry.autoreload", {} }, { error_path, r.notices() })
+    eq({ "pantry.autoreload", true, {} }, { error_path, is_enabled(), r.notices() })
   end)
 
   t.it("disable stops the disk watcher", function()
