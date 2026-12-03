@@ -7,7 +7,7 @@ M.of_pinned = function(pinned, cursor_line)
 end
 
 M.of_hidden = function(hidden)
-  return "+" .. hidden
+  return hidden > 0 and "+" .. hidden or ""
 end
 
 return M
