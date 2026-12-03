@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local parsers = require("tests.helpers.grammars")
+local grammars = require("tests.helpers.grammars")
 local scopes = require("pantry.blocks.scopes")
 
 local SAMPLES = "tests/unit/blocks/samples/"
@@ -90,7 +90,7 @@ local LANGUAGES = {
 }
 
 t.describe("blocks languages", function()
-  parsers.use()
+  grammars.use()
 
   for _, language in ipairs(LANGUAGES) do
     t.it(("lists the enclosing blocks of the %s sample"):format(language.name), function()
@@ -104,7 +104,7 @@ t.describe("blocks languages", function()
 end)
 
 t.describe("blocks names", function()
-  parsers.use()
+  grammars.use()
 
   local names_at = function(language, file, line)
     local source = table.concat(vim.fn.readfile(SAMPLES .. file), "\n")
