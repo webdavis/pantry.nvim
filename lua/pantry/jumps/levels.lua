@@ -1,6 +1,7 @@
+local cursor = require("pantry.cursor")
 local blocks = require("pantry.jumps.blocks")
 local paragraphs = require("pantry.jumps.paragraphs")
-local treesitter = require("pantry.jumps.treesitter")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 
@@ -69,10 +70,7 @@ M.move = function(direction, count)
   if not treesitter.root(buf) then
     return paragraphs.move(direction, count)
   end
-  local row = find(buf, vim.api.nvim_win_get_cursor(0), direction, count)
-  if row then
-    require("pantry.cursor").jump_to_row(row)
-  end
+  cursor.jump(find, direction, count)
 end
 
 return M

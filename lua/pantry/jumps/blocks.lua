@@ -1,4 +1,4 @@
-local treesitter = require("pantry.jumps.treesitter")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 
