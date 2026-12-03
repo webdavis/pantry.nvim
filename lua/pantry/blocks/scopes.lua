@@ -26,6 +26,18 @@ local text_of = function(node, source)
 end
 
 local name_of = function(node, kind, source)
+  if kind == "section" then
+    local heading = node:named_child(0)
+    local title = heading and heading:field("heading_content")[1]
+    if title then
+      local text = text_of(title, source)
+      if heading:type() == "atx_heading" then
+        text = text:gsub("%s+#+%s*$", "")
+      end
+      return vim.trim(text)
+    end
+    return nil
+  end
   local named = node:field("name")[1] or node:field("key")[1] or kind == "key" and node:named_child(0)
   return named and text_of(named, source) or nil
 end

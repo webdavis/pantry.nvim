@@ -25,8 +25,8 @@ t.describe("sticky-context path", function()
 
   t.it("names a markdown section by its heading", function()
     local chain = {
-      { kind = "section", name = "# Title", text = "# Title" },
-      { kind = "section", name = "## Getting started", text = "## Getting started" },
+      { kind = "section", name = "Title", text = "# Title" },
+      { kind = "section", name = "Getting started", text = "## Getting started" },
     }
 
     t.eq("Title > Getting started", path.of(chain))

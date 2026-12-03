@@ -203,4 +203,20 @@ t.describe("sticky-context dials", function()
 
     eq('."a.b"."nested key"', n.fn.getreg("+"))
   end)
+
+  t.it("<leader>ys copies the titles of the enclosing Markdown headings", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, {
+      "# Getting started",
+      "",
+      "## Install locally ##",
+      "",
+      "Follow these steps.",
+    })
+    n.api.nvim_set_option_value("filetype", "markdown", { buf = 0 })
+    n.api.nvim_win_set_cursor(0, { 5, 4 })
+
+    Helpers.type_keys("<Bslash>ys")
+
+    eq("Getting started > Install locally", n.fn.getreg("+"))
+  end)
 end)

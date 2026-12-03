@@ -37,20 +37,13 @@ local jq = function(chain)
   return table.concat(parts)
 end
 
-local label = function(scope)
-  if scope.name then
-    return (scope.name:gsub("^#+%s*", ""))
-  end
-  return scope.text:match("%S+")
-end
-
 M.of = function(chain)
   if is_data(chain) then
     return jq(chain)
   end
   local labels = {}
   for index, scope in ipairs(chain) do
-    labels[index] = label(scope)
+    labels[index] = scope.name or scope.text:match("%S+")
   end
   return table.concat(labels, " > ")
 end
