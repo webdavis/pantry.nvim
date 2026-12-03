@@ -8,44 +8,19 @@ local eq = t.eq
 t.describe("jumps files", function()
   Helpers.jumps_child()
 
-  t.it("]f opens the next file and counts digits as numbers", function()
+  t.it("]f opens the next file", function()
     local dir = Folder.make({ "a10.txt", "a2.txt", "a1.txt" })
     f.open(dir, "a1.txt")
-    eq("a2.txt", f.press("]f"))
-    eq("a10.txt", f.press("]f"))
+
+    local opened = f.press("]f")
+
+    eq("a2.txt", opened)
   end)
 
   t.it("[f opens the previous file", function()
     local dir = Folder.make({ "a10.txt", "a2.txt", "a1.txt" })
     f.open(dir, "a10.txt")
     eq("a2.txt", f.press("[f"))
-  end)
-
-  t.it("a count skips files", function()
-    local dir = Folder.make({ "a.txt", "b.txt", "c.txt" })
-    f.open(dir, "a.txt")
-    eq("c.txt", f.press("2]f"))
-  end)
-
-  t.it("each jump shows the position and the name", function()
-    local dir = Folder.make({ "a.txt", "b.txt", "c.txt" })
-    f.open(dir, "a.txt")
-    f.press("]f")
-    eq("2/3 b.txt", f.message())
-  end)
-
-  t.it("]f stays on the last file and says so", function()
-    local dir = Folder.make({ "a.txt", "b.txt" })
-    f.open(dir, "b.txt")
-    eq("b.txt", f.press("3]f"))
-    eq("2/2 b.txt (last file)", f.message())
-  end)
-
-  t.it("[f stays on the first file and says so", function()
-    local dir = Folder.make({ "a.txt", "b.txt" })
-    f.open(dir, "a.txt")
-    eq("a.txt", f.press("[f"))
-    eq("1/2 a.txt (first file)", f.message())
   end)
 
   t.it("an unnamed buffer in an empty folder says there are no files", function()

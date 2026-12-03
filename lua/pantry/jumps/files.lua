@@ -40,17 +40,11 @@ M.move = function(direction, count)
   local dir = path ~= "" and vim.fs.dirname(path) or vim.fn.getcwd()
   local current = path ~= "" and vim.fs.basename(path) or ""
   local found = files_in(dir)
-  local names = folder.listed(found, current, ignored_by_git(dir, found))
-  if #names == 0 then
-    return echo("No files in " .. vim.fn.fnamemodify(dir, ":~"))
+  local name, message = folder.destination(found, current, ignored_by_git(dir, found), direction * count)
+  if name then
+    vim.cmd.edit(vim.fn.fnameescape(vim.fs.joinpath(dir, name)))
   end
-  local target = folder.target(names, current, direction * count)
-  if names[target] == current then
-    local edge = direction > 0 and "last" or "first"
-    return echo(("%d/%d %s (%s file)"):format(target, #names, current, edge))
-  end
-  vim.cmd.edit(vim.fn.fnameescape(vim.fs.joinpath(dir, names[target])))
-  echo(("%d/%d %s"):format(target, #names, names[target]))
+  echo(message or folder.empty_message(vim.fn.fnamemodify(dir, ":~")))
 end
 
 return M
