@@ -5,7 +5,7 @@ local c = require("tests.helpers.clipboard").copying()
 local eq = t.eq
 
 t.describe("clipboard state", function()
-  Helpers.new_child()
+  c.new_child()
 
   t.it("message copies the last message, or says there is none", function()
     c.setup()

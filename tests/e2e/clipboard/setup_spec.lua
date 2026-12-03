@@ -6,7 +6,7 @@ local c = require("tests.helpers.clipboard").copying()
 local eq = t.eq
 
 t.describe("clipboard setup", function()
-  Helpers.new_child()
+  c.new_child()
 
   t.it("disable clears an active copy flash", function()
     c.setup('{ flash = { timeout = 10000 }, keys = { Y = "word" } }')

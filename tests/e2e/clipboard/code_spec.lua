@@ -12,7 +12,7 @@ local symbol_at = function(filetype, lines, cursor)
 end
 
 t.describe("clipboard code", function()
-  Helpers.new_child()
+  c.new_child()
 
   t.it("symbol copies the nearest name: a method inside its class, or the class itself", function()
     local python = { "class Shelf:", "    size = 3", "", "    def jars(self):", "        return self.size" }

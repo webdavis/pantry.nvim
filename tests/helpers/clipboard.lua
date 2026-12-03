@@ -37,8 +37,8 @@ M.copying = function()
   local Helpers = require("tests.helpers")
   local n = Helpers.n
   local c = {}
-  c.setup = function(opts_source)
-    n.exec_lua(([[
+  c.new_child = function()
+    Helpers.new_child([[
       _G.clip = { lines = { "PREVIOUS" }, regtype = "v" }
       local copy = function(lines, regtype)
         _G.clip = { lines = lines, regtype = regtype }
@@ -56,8 +56,10 @@ M.copying = function()
       vim.notify = function(message, level)
         table.insert(_G.notices, { message = message, level = level })
       end
-      require("pantry").setup({ clipboard = %s })
-    ]]):format(opts_source or "{}"))
+    ]])
+  end
+  c.setup = function(opts_source)
+    n.exec_lua(("require('pantry').setup({ clipboard = %s })"):format(opts_source or "{}"))
   end
   c.open = function(lines, cursor)
     n.api.nvim_buf_set_lines(0, 0, -1, false, lines)

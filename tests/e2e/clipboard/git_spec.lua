@@ -12,7 +12,7 @@ local git = function(dir, ...)
 end
 
 t.describe("clipboard GitHub links", function()
-  Helpers.new_child()
+  c.new_child()
 
   t.it("does not link to a staged file that is absent from HEAD", function()
     local dir = Folder.make({ "new.txt" })
