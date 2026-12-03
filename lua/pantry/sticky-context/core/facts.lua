@@ -44,6 +44,12 @@ local notes = function(values)
   end
 end
 
+local last_change = function(values)
+  if values.last_change then
+    return { name = "last_change", value = values.last_change }
+  end
+end
+
 local doc = function(values)
   if values.doc then
     return { name = "doc", value = values.doc }
@@ -106,6 +112,7 @@ local READERS = {
   exits,
   arguments,
   notes,
+  last_change,
   doc,
   return_type,
   size,

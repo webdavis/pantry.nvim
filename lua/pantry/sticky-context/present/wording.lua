@@ -17,6 +17,23 @@ local joined = function(...)
   return table.concat(kept, " · ")
 end
 
+local AGE_UNITS = {
+  { 31536000, "y" },
+  { 2592000, "mo" },
+  { 86400, "d" },
+  { 3600, "h" },
+  { 60, "m" },
+}
+
+local age_of = function(seconds)
+  for _, unit in ipairs(AGE_UNITS) do
+    if seconds >= unit[1] then
+      return math.floor(seconds / unit[1]) .. unit[2]
+    end
+  end
+  return "<1m"
+end
+
 local WORDS = {
   problems = function(value)
     return joined(
@@ -29,6 +46,9 @@ local WORDS = {
       value.todo > 0 and ("%d TODO"):format(value.todo) or nil,
       value.fixme > 0 and ("%d FIXME"):format(value.fixme) or nil
     )
+  end,
+  last_change = function(value)
+    return age_of(value.age) .. " ago · " .. value.author
   end,
   nesting = function(value)
     return ("nesting %d"):format(value)
