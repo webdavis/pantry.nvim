@@ -1,5 +1,4 @@
 local t = require("test.testutil")
-local Clipboard = require("tests.helpers.clipboard")
 local copies = require("pantry.clipboard.git")
 local eq = t.eq
 
@@ -23,15 +22,15 @@ local github = function(remote)
   }
 end
 
-local blamed = function(output, lines)
+local blamed = function(output, fileformat, endofline)
   local ctx = in_repo({ ["blame -L 3,3 --porcelain --contents - -- a.lua"] = output })
-  ctx.buf = Clipboard.buffer(lines or { "one", "two", "three" })
+  ctx.read_buffer = function()
+    return { "one", "two", "three" }, fileformat or "unix", endofline ~= false
+  end
   return ctx
 end
 
 t.describe("clipboard git", function()
-  Clipboard.wipe_buffers_after_each()
-
   t.it("github_link copies a GitHub link to the line at the current commit", function()
     local link = copies.github_link.text(in_repo(github("git@github.com:owner/repo.git")))
 
@@ -105,14 +104,13 @@ t.describe("clipboard git", function()
   end)
 
   t.it("the text sent to blame ends its lines the way the file does", function()
-    local ctx = blamed("abc123def 3 3 1")
+    local with_eol = blamed("abc123def 3 3 1", "dos", true)
+    local without_eol = blamed("abc123def 3 3 1", "dos", false)
 
-    vim.bo[ctx.buf].fileformat = "dos"
-    copies.commit.text(ctx)
-    vim.bo[ctx.buf].endofline = false
-    copies.commit.text(ctx)
+    copies.commit.text(with_eol)
+    copies.commit.text(without_eol)
 
-    eq({ "one\r\ntwo\r\nthree\r\n", "one\r\ntwo\r\nthree" }, ctx.typed)
+    eq({ "one\r\ntwo\r\nthree\r\n", "one\r\ntwo\r\nthree" }, { with_eol.typed[1], without_eol.typed[1] })
   end)
 
   t.it("commit blames the real file when the buffer's file is a symlink", function()

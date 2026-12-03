@@ -38,16 +38,17 @@ end
 
 local separators = { unix = "\n", dos = "\r\n", mac = "\r" }
 
-local as_saved = function(buf)
-  local separator = separators[vim.bo[buf].fileformat]
-  local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), separator)
-  return vim.bo[buf].endofline and text .. separator or text
+local as_saved = function(lines, fileformat, endofline)
+  local separator = separators[fileformat]
+  local text = table.concat(lines, separator)
+  return endofline and text .. separator or text
 end
 
 local commit_of_line = function(ctx)
   local line = ctx.first_line .. "," .. ctx.first_line
   local file = vim.fs.basename(ctx.real_path)
-  local blame, reason = ctx.git({ "blame", "-L", line, "--porcelain", "--contents", "-", "--", file }, as_saved(ctx.buf))
+  local source = as_saved(ctx.read_buffer(ctx.buf))
+  local blame, reason = ctx.git({ "blame", "-L", line, "--porcelain", "--contents", "-", "--", file }, source)
   local sha = (blame or ""):match("^(%x+)%s")
   if not sha then
     return nil, reason or "git has no commit for this line"

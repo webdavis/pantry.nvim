@@ -24,8 +24,15 @@ local deps = {
   end,
 }
 
+local read_buffer = function(buf)
+  local options = vim.bo[buf]
+  return vim.api.nvim_buf_get_lines(buf, 0, -1, false), options.fileformat, options.endofline
+end
+
 local run = function(found)
-  copy.run(found, context.read(), deps)
+  local ctx = context.read()
+  ctx.read_buffer = read_buffer
+  copy.run(found, ctx, deps)
   if vim.fn.mode() ~= "n" then
     vim.cmd("normal! \27")
   end
