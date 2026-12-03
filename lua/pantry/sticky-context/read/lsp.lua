@@ -4,6 +4,7 @@ local elixir = require("pantry.sticky-context.read.elixir_family")
 local family = require("pantry.sticky-context.read.family")
 local hover = require("pantry.sticky-context.read.hover")
 local protocol = require("pantry.sticky-context.read.lsp_protocol")
+local Work = require("pantry.sticky-context.read.lsp_work")
 
 local locations = protocol.locations
 local request = protocol.request
@@ -126,9 +127,22 @@ local function read_callees(deps, client, doc, fn, done)
   finish()
 end
 
-M.new = function(deps)
-  local search = Search.new(deps)
+M.new = function(adapters)
   return function(doc, fn, done)
+    local work = Work.new()
+    local deps = setmetatable({
+      run = work.run,
+      document = function(file, reply)
+        work.run(function(settle)
+          return adapters.document(file, settle)
+        end, reply)
+      end,
+      search = function(source, word, reply)
+        work.run(function(settle)
+          return adapters.search(source, word, settle)
+        end, reply)
+      end,
+    }, { __index = adapters })
     local clients = deps.clients(doc.buf)
     local function supporting(method)
       for _, client in ipairs(clients) do
@@ -164,7 +178,7 @@ M.new = function(deps)
         end)
       elseif name and #clients == 0 then
         pending = pending + 1
-        search(doc, fn, name, finish)
+        Search.new(deps)(doc, fn, name, finish)
       end
 
       local definition = supporting("textDocument/definition")
@@ -225,6 +239,7 @@ M.new = function(deps)
       end
     end
     finish({})
+    return work.cancel
   end
 end
 

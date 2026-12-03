@@ -21,21 +21,28 @@ local function buffer_document(buf, file, root, kind_of, language)
 end
 
 local function read_file(file, done)
+  local cancelled = false
+  local function reply(text)
+    vim.schedule(function()
+      if not cancelled then
+        done(text)
+      end
+    end)
+  end
   vim.uv.fs_open(file, "r", 0, function(err, fd)
     if err then
-      return vim.schedule(function()
-        done(nil)
-      end)
+      return reply(nil)
     end
     local function finish(text)
       vim.uv.fs_close(fd, function()
-        vim.schedule(function()
-          done(text)
-        end)
+        reply(text)
       end)
     end
+    if cancelled then
+      return finish(nil)
+    end
     vim.uv.fs_fstat(fd, function(stat_err, stat)
-      if stat_err or stat.type ~= "file" or stat.size == 0 then
+      if cancelled or stat_err or stat.type ~= "file" or stat.size == 0 then
         return finish(nil)
       end
       vim.uv.fs_read(fd, stat.size, 0, function(read_err, text)
@@ -43,6 +50,9 @@ local function read_file(file, done)
       end)
     end)
   end)
+  return function()
+    cancelled = true
+  end
 end
 
 local function search(doc, word, done)
@@ -105,7 +115,7 @@ M.new = function(blocks)
     if not language or not vim.treesitter.language.add(language) then
       return done(nil)
     end
-    read_file(file, function(text)
+    return read_file(file, function(text)
       if not text then
         return done(nil)
       end

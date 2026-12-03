@@ -251,11 +251,45 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "overrides Base.pay" }, shown)
   end)
+
+  t.it("cancels a pending request, releases its attachment and ignores a late answer", function()
+    local releases, replies = 0, 0
+    local pending
+    local client = fake.client({ ["textDocument/references"] = {} })
+    client.request = function(_, _, _, reply)
+      pending = reply
+      return true, 17
+    end
+    local cancelled
+    client.cancel_request = function(_, id)
+      cancelled = id
+    end
+    local read = make_sut(TARGET, nil, nil, {
+      language = "lua",
+      file = CURRENT,
+      row = 0,
+      col = 6,
+      client = client,
+      attach_file = function()
+        return function()
+          releases = releases + 1
+        end
+      end,
+    })
+
+    local cancel = read(function()
+      replies = replies + 1
+    end)
+    cancel()
+    pending(nil, { { uri = "file:///project/other.lua", range = { start = { line = 1, character = 0 } } } })
+
+    t.eq({ 17, 1, 0 }, { cancelled, releases, replies })
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)
   subject = subject or { language = "lua", file = CURRENT, row = 0, col = 6 }
-  local client = answers and fake.client(answers)
+  local client = subject.client or answers and fake.client(answers)
   local kinds = require("pantry.blocks.languages." .. subject.language)
   local document = function(path, contents)
     local source = table.concat(contents, "\n")
@@ -298,7 +332,10 @@ make_sut = function(lines, answers, files, subject)
     }),
     "sticky LSP reader"
   )
-  return function()
+  return function(reply)
+    if reply then
+      return reader(doc, fn, reply)
+    end
     local shown
     reader(doc, fn, function(values)
       shown = {}

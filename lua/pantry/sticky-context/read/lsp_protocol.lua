@@ -28,13 +28,17 @@ local function request(deps, client, method, doc, node, context, done)
   local character = deps.utf_index(doc.line(row), client.offset_encoding, col, false)
   local uri = deps.uri_of(doc.file)
   local detach = deps.attach_file and deps.attach_file(client, doc, uri)
-  local function finish(result)
+  local function release()
     if detach then
       detach()
+      detach = nil
     end
+  end
+  local function finish(result)
+    release()
     done(result)
   end
-  local sent = client:request(method, {
+  local sent, id = client:request(method, {
     textDocument = { uri = uri },
     position = { line = row, character = character },
     context = context,
@@ -43,6 +47,13 @@ local function request(deps, client, method, doc, node, context, done)
   end, doc.buf)
   if not sent then
     finish(nil)
+  else
+    return function()
+      release()
+      if id then
+        client:cancel_request(id)
+      end
+    end
   end
 end
 
@@ -90,7 +101,11 @@ local function match_location(deps, doc, encoding, result, match, done)
 end
 
 M.locations = locations
-M.request = request
+M.request = function(deps, client, method, doc, node, context, done)
+  deps.run(function(reply)
+    return request(deps, client, method, doc, node, context, reply)
+  end, done)
+end
 M.match_location = match_location
 
 return M
