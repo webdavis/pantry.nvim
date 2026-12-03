@@ -1,0 +1,26 @@
+local t = require("test.testutil")
+local data = require("pantry.sticky-context.read.data")
+
+local JSON = {
+  "{",
+  '  "servers": [',
+  '    { "name": "a" },',
+  '    { "name": "b", "port": 80, "tls": true },',
+  '    { "name": "c" }',
+  "  ]",
+  "}",
+}
+
+local facts_at = function(lines, language, row, column)
+  local source = table.concat(lines, "\n")
+  local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+  return data.of(root:named_descendant_for_range(row, column, row, column))
+end
+
+t.describe("sticky-context data facts", function()
+  t.it("gives the place of the list item around the cursor", function()
+    local found = facts_at(JSON, "json", 3, 20)
+
+    t.eq({ index = 2, count = 3 }, found.item)
+  end)
+end)
