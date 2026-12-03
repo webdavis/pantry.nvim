@@ -2,9 +2,12 @@ local M = {}
 
 local VIEWS = { "everything", "definitions" }
 
-M.new = function(heights)
+M.new = function(heights, remembered)
   local dials = {}
   local set = {}
+  for file, height in pairs(remembered or {}) do
+    set[file] = height
+  end
   local peeked = {}
   local viewed = {}
 
@@ -14,6 +17,14 @@ M.new = function(heights)
 
   dials.height = function(file, filetype)
     return peeked[file] and math.huge or chosen(file, filetype)
+  end
+
+  dials.set_heights = function()
+    local copy = {}
+    for file, height in pairs(set) do
+      copy[file] = height
+    end
+    return copy
   end
 
   dials.is_peeked = function(file)

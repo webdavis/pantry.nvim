@@ -89,4 +89,18 @@ t.describe("sticky-context dials", function()
 
     t.eq({ true, false }, { sut.is_peeked("a.lua"), sut.is_peeked("b.lua") })
   end)
+
+  t.it("starts a file at the height it remembers", function()
+    local sut = Dials.new({ default = 4 }, { ["/work/a.lua"] = 7 })
+
+    t.eq({ 7, 4 }, { sut.height("/work/a.lua", "lua"), sut.height("/work/b.lua", "lua") })
+  end)
+
+  t.it("lists the height of each file whose dial was turned", function()
+    local sut = Dials.new({ default = 4 }, { ["/work/a.lua"] = 7 })
+
+    sut.fewer("/work/b.lua", "lua")
+
+    t.eq({ ["/work/a.lua"] = 7, ["/work/b.lua"] = 3 }, sut.set_heights())
+  end)
 end)

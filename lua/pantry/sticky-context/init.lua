@@ -6,6 +6,7 @@ local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
+local Memory = require("pantry.sticky-context.read.memory")
 local Kinds = require("pantry.sticky-context.read.kinds")
 local scopes = require("pantry.sticky-context.read.scopes")
 
@@ -13,6 +14,7 @@ local M = {}
 
 local defaults = {
   height = 4,
+  remember = false,
   heights = {},
   keys = { fewer = "<M-->", more = "<M-=>", previous_view = "<M-_>", next_view = "<M-+>", peek = "<M-0>" },
 }
@@ -25,6 +27,13 @@ local draw = Draw.new()
 local group = "pantry.sticky-context"
 
 local TEETH_ROWS = 1
+
+local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "sticky-context.json"))
+
+local file_of = function(buf)
+  local name = vim.api.nvim_buf_get_name(buf)
+  return name ~= "" and name or buf
+end
 
 local kinds = Kinds.new({
   list = function(language)
@@ -58,9 +67,9 @@ local refresh = function(win)
   local buf = vim.api.nvim_win_get_buf(win)
   local cursor = vim.api.nvim_win_get_cursor(win)
   local info = vim.fn.getwininfo(win)[1]
-  local chosen = pins.choose(views.show(chain_at_cursor(buf, cursor), dials.view(buf)), {
-    height = dials.height(buf, vim.bo[buf].filetype),
-    room = dials.is_peeked(buf) and info.height - TEETH_ROWS or cursor[1] - info.topline - TEETH_ROWS,
+  local chosen = pins.choose(views.show(chain_at_cursor(buf, cursor), dials.view(file_of(buf))), {
+    height = dials.height(file_of(buf), vim.bo[buf].filetype),
+    room = dials.is_peeked(file_of(buf)) and info.height - TEETH_ROWS or cursor[1] - info.topline - TEETH_ROWS,
     top_line = info.topline,
   })
   local labels = numbers.of_pinned(chosen.pinned, cursor[1])
@@ -86,7 +95,10 @@ end
 local turn = function(dial)
   return function()
     local buf = vim.api.nvim_get_current_buf()
-    dials[dial](buf, vim.bo[buf].filetype)
+    dials[dial](file_of(buf), vim.bo[buf].filetype)
+    if config.remember then
+      memory.save(dials.set_heights())
+    end
     refresh(vim.api.nvim_get_current_win())
   end
 end
@@ -114,7 +126,7 @@ M.enable = function()
       group = id,
       callback = function(event)
         if event.event == "CursorMoved" or event.event == "CursorMovedI" then
-          dials.end_peek(event.buf)
+          dials.end_peek(file_of(event.buf))
         end
         refresh(vim.api.nvim_get_current_win())
       end,
@@ -166,6 +178,7 @@ local validate = function(opts)
     vim.validate("pantry.sticky-context.keys." .. dial, descriptions[dial], "string", false, "the name of a dial")
     vim.validate("pantry.sticky-context.keys." .. dial, lhs, { "string", "boolean" })
   end
+  vim.validate("pantry.sticky-context.remember", opts.remember, "boolean", true)
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)
 end
 
@@ -173,7 +186,10 @@ M.setup = function(opts)
   validate(opts)
   config = vim.tbl_deep_extend("force", defaults, opts or {})
   M.disable()
-  dials = Dials.new(vim.tbl_extend("force", config.heights, { default = config.height }))
+  dials = Dials.new(
+    vim.tbl_extend("force", config.heights, { default = config.height }),
+    config.remember and memory.load() or {}
+  )
   if config.enabled ~= false then
     M.enable()
   end
