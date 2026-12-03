@@ -2,12 +2,31 @@ local M = {}
 
 M.new = function(paths)
   local callbacks = {}
+  local notify = function(path, events)
+    local callback = callbacks[vim.fs.dirname(path)]
+    if callback then
+      callback(nil, vim.fs.basename(path), events)
+    end
+  end
   return {
     write = function(path)
       paths[path] = "file"
-      local callback = callbacks[vim.fs.dirname(path)]
+      notify(path, { change = true })
+    end,
+    mkdir = function(path)
+      paths[path] = "directory"
+      notify(path, { rename = true })
+    end,
+    move_away = function(path)
+      local callback = callbacks[path]
+      callbacks[path] = nil
+      for child in pairs(paths) do
+        if child == path or child:sub(1, #path + 1) == path .. "/" then
+          paths[child] = nil
+        end
+      end
       if callback then
-        callback(nil, vim.fs.basename(path))
+        callback(nil, vim.fs.basename(path), { rename = true })
       end
     end,
     uv = {

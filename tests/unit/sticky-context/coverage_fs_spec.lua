@@ -22,6 +22,25 @@ t.describe("sticky-context coverage discovery", function()
 
     t.eq({ "changed" }, changes)
   end)
+
+  t.it("watches the new report folder after the old folder is moved away", function()
+    local fs, disk, changes = make_sut({
+      ["/project/.git"] = "directory",
+      ["/project/coverage"] = "directory",
+      ["/project/coverage/lcov.info"] = "file",
+    })
+    local scan = function()
+      fs.find("/project/src/main.py", function() end)
+    end
+    scan()
+
+    disk.move_away("/project/coverage")
+    disk.mkdir("/project/coverage")
+    scan()
+    disk.write("/project/coverage/lcov.info")
+
+    t.eq({ "changed", "changed", "changed" }, changes)
+  end)
 end)
 
 make_sut = function(paths)

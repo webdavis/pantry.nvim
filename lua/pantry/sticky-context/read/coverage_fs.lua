@@ -29,7 +29,15 @@ M.new = function(deps)
   local watching = {}
   local cancel, closed
 
-  local watch = function(dir, name)
+  local changed = function()
+    if cancel then
+      cancel()
+    end
+    cancel = deps.defer(deps.changed, 20)
+  end
+
+  local watch
+  watch = function(dir, name)
     local entry = watching[dir]
     if not entry then
       local handle = uv.new_fs_event()
@@ -37,13 +45,18 @@ M.new = function(deps)
         return
       end
       entry = { handle = handle, names = {} }
-      local ok = handle:start(dir, {}, function(err, filename)
-        local relevant = not filename or entry.names[filename] or entry.names["*.json"] and filename:match("%.json$")
-        if not err and relevant then
-          if cancel then
-            cancel()
-          end
-          cancel = deps.defer(deps.changed, 20)
+      local basename = fs.basename(dir)
+      local ok = handle:start(dir, {}, function(err, filename, events)
+        if closed or watching[dir] ~= entry then
+          return
+        end
+        if err or events and events.rename and (not filename or filename == basename) then
+          watching[dir] = nil
+          handle:close()
+          watch(fs.dirname(dir), basename)
+          changed()
+        elseif not filename or entry.names[filename] or entry.names["*.json"] and filename:match("%.json$") then
+          changed()
         end
       end)
       if not ok then
