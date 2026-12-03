@@ -1,0 +1,80 @@
+local go = require("pantry.sticky-context.read.coverage_go")
+local lcov = require("pantry.sticky-context.read.coverage_lcov")
+local llvm = require("pantry.sticky-context.read.coverage_llvm")
+local simplecov = require("pantry.sticky-context.read.coverage_simplecov")
+local retain = require("pantry.sticky-context.core.coverage_reports")
+
+local M = {}
+
+local READERS = { go = go, lcov = lcov, llvm = llvm, simplecov = simplecov }
+
+local matches = function(file, candidate, files, normalize)
+  local base = candidate.base .. "/"
+  local relative = file:sub(1, #base) == base and file:sub(#base + 1) or nil
+  local exact = files[file] or relative and files[relative]
+  if not exact and relative and candidate.module then
+    exact = files[candidate.module .. "/" .. relative]
+  end
+  if exact then
+    return next(exact) and exact or nil
+  end
+  local tail = relative and relative:find("/", 1, true) and "/" .. relative or nil
+  local found
+  for source, lines in pairs(files) do
+    if next(lines) then
+      local absolute = source:sub(1, 1) == "/"
+      local name = normalize(absolute and source or base .. source)
+      if name == file then
+        return lines
+      end
+      if absolute and tail and name:sub(-#tail) == tail then
+        if found == nil then
+          found = lines
+        else
+          found = false
+        end
+      end
+    end
+  end
+  return found or nil
+end
+
+M.new = function(deps)
+  local cached = {}
+  return function(file, candidate, done)
+    deps.read(candidate.path, function(text, stamp)
+      local entry = cached[candidate.path]
+      if not entry then
+        entry = {}
+        cached[candidate.path] = entry
+      end
+      if text and (not entry.stamp or stamp > entry.stamp) then
+        local ok, files = pcall(function()
+          local input = text
+          if candidate.kind == "llvm" or candidate.kind == "simplecov" then
+            input = deps.decode(text)
+          end
+          return READERS[candidate.kind](input)
+        end)
+        if ok then
+          entry.held = retain(entry.held, { stamp = stamp, files = files, bases = {} })
+          entry.stamp = stamp
+        end
+      end
+      local get = function(report, partial)
+        local lines = report and matches(file, candidate, report.files, deps.normalize)
+        if lines then
+          return { report = report, lines = lines, partial = partial, kind = candidate.kind }
+        end
+      end
+      local held = entry.held
+      if held then
+        done(get(held.full), get(held.partial, true))
+      else
+        done()
+      end
+    end)
+  end
+end
+
+return M
