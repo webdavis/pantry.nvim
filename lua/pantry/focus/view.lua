@@ -1,44 +1,47 @@
-local scope = require("pantry.focus.scope")
+local ranges = require("pantry.focus.ranges")
 
 local M = {}
 
-local levels = {}
-local lit = {}
+M.new = function(read_window)
+  local view = {}
+  local levels = {}
+  local lit = {}
 
-local find = function(win)
-  local buf = vim.api.nvim_win_get_buf(win)
-  local chain, start = scope.chain(buf, vim.api.nvim_win_get_cursor(win)[1] - 1)
-  levels[buf] = math.min(levels[buf] or start, #chain)
-  return vim.tbl_extend("force", chain[levels[buf]], { buf = buf }), chain
-end
-
-M.reset = function()
-  levels, lit = {}, {}
-end
-
-M.range = function(win, buf)
-  if not lit[win] or lit[win].buf ~= buf then
-    lit[win] = find(win)
+  local select = function(win, buf, delta)
+    local chain, start = read_window(win, buf)
+    local range, level = ranges.select(chain, start, levels[buf], delta)
+    levels[buf] = level
+    return range
   end
-  return lit[win]
-end
 
-M.refresh = function(win)
-  local range = find(win)
-  local old = lit[win]
-  lit[win] = range
-  local changed = not old or old.buf ~= range.buf or old.first ~= range.first or old.last ~= range.last
-  if changed then
-    vim.api.nvim__redraw({ win = win, valid = false })
+  local find = function(win, buf)
+    local range = select(win, buf)
+    return { buf = buf, first = range.first, last = range.last }
   end
-  return changed
-end
 
-M.step = function(win, delta)
-  local buf = vim.api.nvim_win_get_buf(win)
-  local _, chain = find(win)
-  levels[buf] = math.max(1, math.min(levels[buf] + delta, #chain))
-  return M.refresh(win)
+  view.reset = function()
+    levels, lit = {}, {}
+  end
+
+  view.range = function(win, buf)
+    if not lit[win] or lit[win].buf ~= buf then
+      lit[win] = find(win, buf)
+    end
+    return lit[win]
+  end
+
+  view.step = function(win, buf, delta)
+    select(win, buf, delta)
+  end
+
+  view.refresh = function(win, buf)
+    local range = find(win, buf)
+    local old = lit[win]
+    lit[win] = range
+    return ranges.changed(old, range)
+  end
+
+  return view
 end
 
 return M

@@ -38,18 +38,19 @@ while it is on. Turning focus off removes them.
 The focus jar reads the structure of the buffer from Neovim's built-in tree-sitter. Each level
 lights one tree-sitter node and dims the rest:
 
-- Level 0 is the line under the cursor, such as a statement in Lua or a `key: value` pair in JSON.
-- Each level up lights the next node that covers more lines. A node that covers the same lines as
-  the one below it is skipped, so every key press changes what you see.
-- The last level is the whole buffer.
+- The smallest level usually lights the cursor line, such as a Lua statement or a JSON `key: value` pair.
+- Each level up lights the next node that covers more lines. Nodes that cover the same lines share a level.
+- The widest level lights the whole buffer. A key press past either end leaves the lit lines unchanged.
 
-When you turn focus on, it lights the first block around the cursor that spans more than one line.
-The level stays the same when you move the cursor, and the lit lines follow the cursor.
+When you turn focus on, it starts at the first syntax block around the cursor that spans more than
+one line. If only a single-line node is available, it starts there. If the parser finds no node,
+focus lights the whole buffer.
 
-A buffer with no tree-sitter parser has two levels:
+The lit lines follow the cursor at the same level. If the new position has fewer levels, focus uses
+the widest one available.
 
-- Level 0 lights the paragraph under the cursor. Blank lines separate paragraphs.
-- Level 1 lights the whole buffer.
+Without a parser, focus starts at the paragraph under the cursor. Blank lines separate paragraphs.
+Widening lights the whole buffer if the paragraph does not already fill it.
 
 ## What it never dims
 

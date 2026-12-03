@@ -82,6 +82,18 @@ t.describe("focus setup", function()
     eq("<Cmd>echo 'mine'<CR>", n.fn.maparg("<M-i>", "n"))
   end)
 
+  t.it("leaves an occupied buffer-local key alone while focus is on", function()
+    n.command("nnoremap <buffer> <M-i> <Cmd>echo 'mine'<CR>")
+    n.exec_lua([[require("pantry.focus").setup()]])
+
+    f.call("enable")
+    local enabled = n.fn.maparg("<M-i>", "n")
+    f.call("disable")
+    local disabled = n.fn.maparg("<M-i>", "n")
+
+    eq({ "<Cmd>echo 'mine'<CR>", "<Cmd>echo 'mine'<CR>" }, { enabled, disabled })
+  end)
+
   t.it("each setup starts from the defaults and applies its keys while focus is on", function()
     n.exec_lua([[require("pantry.focus").setup({ enabled = true })]])
     n.exec_lua([[require("pantry.focus").setup({ enabled = true, keys = { ["<M-o>"] = false } })]])
@@ -90,14 +102,71 @@ t.describe("focus setup", function()
     eq({ false, false }, { n.exec_lua([[return require("pantry.focus").is_enabled()]]), mapped("<M-i>") })
   end)
 
-  t.it("setup() names an option of the wrong type", function()
-    t.matches(
-      'pantry%.focus%.keys%["<M%-o>"%]: expected boolean, got string',
-      t.pcall_err(n.exec_lua, [[require("pantry.focus").setup({ keys = { ["<M-o>"] = "off" } })]])
-    )
-    t.matches(
-      "pantry%.focus%.enabled: expected boolean, got number",
-      t.pcall_err(n.exec_lua, [[require("pantry.focus").setup({ enabled = 1 })]])
-    )
+  t.it("leaves a user's autocmd in a pre-existing focus group", function()
+    n.exec_lua([[
+      local group = vim.api.nvim_create_augroup("pantry.focus", {})
+      vim.api.nvim_create_autocmd("User", {
+        group = group,
+        pattern = "MyEvent",
+        callback = function()
+          vim.g.focus_test_event = true
+        end,
+      })
+    ]])
+
+    local called = n.exec_lua([[
+      local focus = require("pantry.focus")
+      focus.setup({ enabled = true })
+      focus.disable()
+      vim.api.nvim_exec_autocmds("User", { pattern = "MyEvent" })
+      return vim.g.focus_test_event
+    ]])
+
+    eq(true, called)
+  end)
+
+  t.it("removes the default dim highlight on disable even when focus was off", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+
+    f.call("disable")
+    local dim = n.api.nvim_get_hl(0, { name = "PantryFocusDim", create = false })
+
+    eq({}, dim)
+  end)
+
+  t.it("restores the default dim highlight when focus is enabled again", function()
+    n.exec_lua([[require("pantry.focus").setup({ enabled = true })]])
+    f.call("disable")
+
+    f.call("enable")
+    local dim = n.api.nvim_get_hl(0, { name = "PantryFocusDim", create = false })
+
+    eq("Comment", dim.link)
+  end)
+
+  t.it("leaves a dim highlight that the user set after setup", function()
+    n.exec_lua([[require("pantry.focus").setup({ enabled = true })]])
+    n.api.nvim_set_hl(0, "PantryFocusDim", { link = "String" })
+
+    f.call("disable")
+    local dim = n.api.nvim_get_hl(0, { name = "PantryFocusDim", create = false })
+
+    eq("String", dim.link)
+  end)
+
+  t.it("names the key when its option is not a boolean", function()
+    local setup = [[require("pantry.focus").setup({ keys = { ["<M-o>"] = "off" } })]]
+
+    local err = t.pcall_err(n.exec_lua, setup)
+
+    t.matches('pantry%.focus%.keys%["<M%-o>"%]: expected boolean, got string', err)
+  end)
+
+  t.it("names enabled when its option is not a boolean", function()
+    local setup = [[require("pantry.focus").setup({ enabled = 1 })]]
+
+    local err = t.pcall_err(n.exec_lua, setup)
+
+    t.matches("pantry%.focus%.enabled: expected boolean, got number", err)
   end)
 end)

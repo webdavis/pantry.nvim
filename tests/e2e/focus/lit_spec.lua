@@ -58,6 +58,36 @@ t.describe("focus lit block", function()
     eq(1, n.exec_lua("return _G.focus_events"))
   end)
 
+  t.it("announces the range at the cursor after parsing moves it", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+    f.open("json", { "{", '  "a": 1,', '  "b": 2', "}" })
+    f.at(2)
+    f.call("enable")
+
+    local announced = n.exec_lua([[
+      local focus = require("pantry.focus")
+      local win = vim.api.nvim_get_current_win()
+      focus.lit(win)
+      vim.treesitter.get_parser(0):register_cbs({
+        on_changedtree = function()
+          vim.api.nvim_win_set_cursor(win, { 3, 0 })
+        end,
+      })
+      local announced
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "PantryFocus",
+        callback = function()
+          announced = focus.lit(win)
+        end,
+      })
+      vim.api.nvim_buf_set_lines(0, 1, 2, false, { '  "a": [1, 2],' })
+      focus.narrow()
+      return announced
+    ]])
+
+    eq({ first = 3, last = 3 }, announced)
+  end)
+
   t.it("tells other jars when focus turns off", function()
     n.exec_lua([[require("pantry.focus").setup()]])
     f.open("lua", LUA)

@@ -16,6 +16,21 @@ M.node_at = function(buf, pos)
   return vim.treesitter.get_node({ bufnr = buf, pos = pos }), true
 end
 
+M.ancestor_ranges = function(parser, read_position, include_root)
+  parser:parse()
+  local row, col = read_position()
+  local node = parser:named_node_for_range({ row, col, row, col })
+  local ranges = {}
+  while node do
+    local parent = node:parent()
+    if parent or include_root then
+      ranges[#ranges + 1] = { node:range() }
+    end
+    node = parent
+  end
+  return ranges
+end
+
 M.captures = function(buf, query_for, capture)
   local root, lang = M.root(buf)
   local query = root and query_for(lang)

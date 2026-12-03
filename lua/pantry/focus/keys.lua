@@ -1,5 +1,3 @@
-local keys = require("pantry.keys")
-
 local M = {}
 
 local registry = {
@@ -7,18 +5,27 @@ local registry = {
   { lhs = "<M-i>", desc = "Show less around the cursor", action = "narrow" },
 }
 
-local keymaps = keys.new()
+M.new = function(keymaps, actions)
+  local mappings = {}
 
-M.map = function(buf, off)
-  for _, key in ipairs(registry) do
-    if not off[vim.keycode(key.lhs)] then
-      keymaps.map("n", key.lhs, function()
-        require("pantry.focus")[key.action]()
-      end, { buffer = buf, desc = "focus: " .. key.desc })
+  mappings.map = function(buf, off)
+    local occupied = {}
+    for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+      occupied[vim.keycode(mapping.lhs)] = true
+    end
+    for _, key in ipairs(registry) do
+      local lhs = vim.keycode(key.lhs)
+      if not off[lhs] and not occupied[lhs] then
+        keymaps.map("n", key.lhs, function()
+          actions[key.action]()
+        end, { buffer = buf, desc = "focus: " .. key.desc })
+      end
     end
   end
-end
 
-M.unmap_all = keymaps.unmap
+  mappings.unmap_all = keymaps.unmap
+
+  return mappings
+end
 
 return M

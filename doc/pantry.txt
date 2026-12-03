@@ -344,16 +344,22 @@ pantry.focus dims every line outside the code around the cursor. While focus
 is on, two keys show more or less of the code. The jar is off until you turn
 it on.
 
-Each level lights one |treesitter| node and dims the rest. Level 0 is the
-line under the cursor, such as a `key: value` pair in JSON. Each level up
-lights the next node that covers more lines. A node that covers the same
-lines as the one below it is skipped, so every key press changes what you
-see. The last level is the whole buffer.
+The smallest level usually lights the cursor line, such as a `key: value`
+pair in JSON. Each level up lights the next |treesitter| node that covers
+more lines. Nodes that cover the same lines share a level. The widest level
+lights the whole buffer. A key press past either end leaves the lit lines
+unchanged.
 
-When focus turns on, it lights the first block around the cursor that spans
-more than one line. The level stays the same as the cursor moves, and the
-lit lines follow the cursor. In a buffer with no parser, level 0 lights the
-paragraph under the cursor and level 1 lights the whole buffer.
+When focus turns on, it starts at the first syntax block around the cursor
+that spans more than one line. If only a single-line node is available, it
+starts there. If the parser finds no node, focus lights the whole buffer.
+
+The lit lines follow the cursor at the same level. If the new position has
+fewer levels, focus uses the widest one available.
+
+Without a parser, focus starts at the paragraph under the cursor. Blank
+lines separate paragraphs. Widening lights the whole buffer if the paragraph
+does not already fill it.
 
 Key       Mode     Action ~
 <M-o>     normal   show more, one level out

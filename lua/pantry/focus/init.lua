@@ -1,41 +1,71 @@
-local keys = require("pantry.focus.keys")
-local provider = require("pantry.focus.provider")
-local view = require("pantry.focus.view")
+local Keys = require("pantry.keys")
+local FocusKeys = require("pantry.focus.keys")
+local Provider = require("pantry.focus.provider")
+local View = require("pantry.focus.view")
+local read = require("pantry.focus.read")
 
 local M = {}
 
+local keys = FocusKeys.new(Keys.new(), M)
+local view = View.new(read.window)
+local provider = Provider.new(view.range)
+
 local off = {}
 local on = false
-local group = "pantry.focus"
+local autocmds = {}
+local dim_name = "PantryFocusDim"
+local dim_default = { link = "Comment", default = true }
+local owns_dim = false
+
+local dim_highlight = function()
+  return vim.api.nvim_get_hl(0, { name = dim_name, create = false })
+end
 
 local define_highlights = function()
-  vim.api.nvim_set_hl(0, "PantryFocusDim", { link = "Comment", default = true })
+  local dim = dim_highlight()
+  if next(dim) == nil then
+    vim.api.nvim_set_hl(0, dim_name, dim_default)
+    owns_dim = vim.deep_equal(dim_highlight(), dim_default)
+  elseif not vim.deep_equal(dim, dim_default) then
+    owns_dim = false
+  end
+end
+
+local clear_highlight = function()
+  if owns_dim and vim.deep_equal(dim_highlight(), dim_default) then
+    vim.cmd.highlight({ args = { "default", "link", dim_name, "NONE" }, bang = true })
+    vim.cmd.highlight({ args = { "clear", dim_name } })
+  end
+  owns_dim = false
 end
 
 local announce = function()
   vim.api.nvim_exec_autocmds("User", { pattern = "PantryFocus", modeline = false })
 end
 
+local refresh = function(win)
+  if view.refresh(win, vim.api.nvim_win_get_buf(win)) then
+    vim.api.nvim__redraw({ win = win, valid = false })
+    announce()
+  end
+end
+
 local follow = function()
-  local id = vim.api.nvim_create_augroup(group, {})
-  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufWinEnter" }, {
-    group = id,
-    callback = function()
-      if view.refresh(vim.api.nvim_get_current_win()) then
-        announce()
-      end
-    end,
-  })
-  vim.api.nvim_create_autocmd("BufEnter", {
-    group = id,
-    callback = function(event)
-      keys.map(event.buf, off)
-    end,
-  })
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    group = id,
-    callback = define_highlights,
-  })
+  autocmds = {
+    vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufWinEnter" }, {
+      callback = function()
+        refresh(vim.api.nvim_get_current_win())
+      end,
+    }),
+    vim.api.nvim_create_autocmd("BufEnter", {
+      callback = function(event)
+        keys.map(event.buf, off)
+      end,
+    }),
+    vim.api.nvim_create_autocmd("ColorScheme", {
+      callback = define_highlights,
+    }),
+  }
 end
 
 M.is_enabled = function()
@@ -47,6 +77,7 @@ M.enable = function()
     return
   end
   on = true
+  define_highlights()
   provider.attach()
   follow()
   keys.map(vim.api.nvim_get_current_buf(), off)
@@ -55,12 +86,16 @@ M.enable = function()
 end
 
 M.disable = function()
+  clear_highlight()
   if not on then
     return
   end
   on = false
   provider.detach()
-  vim.api.nvim_create_augroup(group, {})
+  for _, id in ipairs(autocmds) do
+    pcall(vim.api.nvim_del_autocmd, id)
+  end
+  autocmds = {}
   keys.unmap_all()
   view.reset()
   vim.api.nvim__redraw({ valid = false })
@@ -75,16 +110,20 @@ M.toggle = function()
   end
 end
 
-M.widen = function()
-  if on and view.step(vim.api.nvim_get_current_win(), 1) then
-    announce()
+local step = function(delta)
+  if on then
+    local win = vim.api.nvim_get_current_win()
+    view.step(win, vim.api.nvim_win_get_buf(win), delta)
+    refresh(win)
   end
 end
 
+M.widen = function()
+  step(1)
+end
+
 M.narrow = function()
-  if on and view.step(vim.api.nvim_get_current_win(), -1) then
-    announce()
-  end
+  step(-1)
 end
 
 M.lit = function(win)
@@ -97,14 +136,15 @@ M.lit = function(win)
 end
 
 M.setup = function(opts)
-  local turned_off = require("pantry.keys").turned_off(opts, "pantry.focus")
+  local turned_off = Keys.turned_off(opts, "pantry.focus")
   local enabled = (opts or {}).enabled
   vim.validate("pantry.focus.enabled", enabled, "boolean", true)
   off = turned_off
   M.disable()
-  define_highlights()
   if enabled then
     M.enable()
+  else
+    define_highlights()
   end
 end
 
