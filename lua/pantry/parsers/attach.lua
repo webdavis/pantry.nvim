@@ -6,7 +6,7 @@ M.new = function(deps)
     if ignore[filetype] then
       return
     end
-    local language = vim.treesitter.language.get_lang(filetype) or filetype
+    local language = deps.language_for(filetype) or filetype
     if not deps.start(buf, language) and vim.list_contains(deps.available(), language) then
       deps.queue.add(buf, language)
     end

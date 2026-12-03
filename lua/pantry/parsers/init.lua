@@ -55,6 +55,7 @@ M.setup = function(opts)
   })
   local attach = Attach.new({
     ignore = opts.ignore,
+    language_for = vim.treesitter.language.get_lang,
     start = start,
     available = config.get_available,
     queue = queue,

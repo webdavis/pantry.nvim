@@ -6,6 +6,11 @@ local make_sut = function(ignore)
   local sut = { loaded = {}, available = {}, started = {}, queued = {} }
   sut.attach = Attach.new({
     ignore = ignore,
+    language_for = function(filetype)
+      if filetype == "checkhealth" then
+        return "vimdoc"
+      end
+    end,
     start = function(_, language)
       if sut.loaded[language] then
         table.insert(sut.started, language)
