@@ -2,7 +2,7 @@ local Attach = require("pantry.parsers.attach")
 local Progress = require("pantry.parsers.progress")
 local Queue = require("pantry.parsers.queue")
 local batch = require("pantry.parsers.batch")
-local start = require("pantry.parsers.start")
+local Start = require("pantry.parsers.start")
 local strings = require("pantry.validate").strings
 
 local M = {}
@@ -53,19 +53,20 @@ M.setup = function(opts)
       progress = progress,
     })
   end
+  local editor = Start.new(vim.treesitter)
   local queue = Queue.new({
     install = function(language)
       treesitter.install({ language })
     end,
     is_built = is_built,
-    start = start,
+    start = editor.start,
     defer = defer,
     progress = progress,
   })
   local attach = Attach.new({
     ignore = opts.ignore,
     language_for = vim.treesitter.language.get_lang,
-    start = start,
+    start = editor.start,
     available = config.get_available,
     queue = queue,
   })
@@ -81,19 +82,22 @@ M.setup = function(opts)
     group = group,
     callback = function(event)
       queue.forget(event.buf)
+      editor.detach(event.buf)
     end,
   })
   stop_previous = function()
+    vim.api.nvim_del_augroup_by_id(group)
     stop_batch()
     queue.close()
-    vim.api.nvim_del_augroup_by_id(group)
+    editor.close()
   end
 end
 
 M.disable = function()
-  if stop_previous then
-    stop_previous()
-    stop_previous = nil
+  local stop = stop_previous
+  stop_previous = nil
+  if stop then
+    stop()
   end
 end
 

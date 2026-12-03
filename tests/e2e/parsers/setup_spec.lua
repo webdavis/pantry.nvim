@@ -102,6 +102,24 @@ t.describe("parsers setup", function()
     eq({ true, false, false }, { before, p.is_enabled(), p.highlighted(buf) })
   end)
 
+  t.it("disable restores the editor state of an attached buffer", function()
+    p.setup()
+    local buf = n.api.nvim_get_current_buf()
+    n.command("filetype indent off")
+    n.command("setlocal indentexpr=7 foldmethod=marker foldexpr=1")
+    n.api.nvim_buf_set_lines(buf, 0, -1, false, { "int main(void) {}" })
+    n.api.nvim_set_option_value("filetype", "c", { buf = buf })
+    local highlighted = p.highlighted(buf)
+
+    n.exec_lua("require('pantry.parsers').disable()")
+
+    eq(true, highlighted)
+    eq(false, p.highlighted(buf))
+    eq("7", n.api.nvim_get_option_value("indentexpr", { buf = buf }))
+    eq("marker", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
+    eq("1", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
+  end)
+
   t.it("setup names the option it rejects and installs nothing", function()
     local rejected = function(opts)
       return n.exec_lua(
