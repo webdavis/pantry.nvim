@@ -20,6 +20,18 @@ local stamp_of = function(stat)
   return stat.mtime.sec + stat.mtime.nsec / 1e9
 end
 
+local revision_of = function(stat)
+  return table.concat({
+    stat.dev,
+    stat.ino,
+    stat.size,
+    stat.mtime.sec,
+    stat.mtime.nsec,
+    stat.ctime.sec,
+    stat.ctime.nsec,
+  }, ":")
+end
+
 local module_of = function(text)
   return text and ("\n" .. text):match('\n%s*module%s+"?([^"%s]+)') or nil
 end
@@ -84,7 +96,7 @@ M.new = function(deps)
         uv.fs_read(fd, stat.size, 0, function(_, text)
           uv.fs_close(fd)
           if text and #text == stat.size then
-            done(text, stamp_of(stat))
+            done(text, stamp_of(stat), revision_of(stat))
           else
             done()
           end
@@ -135,7 +147,7 @@ M.new = function(deps)
         uv.fs_stat(path, function(_, stat)
           if not closed and stat and stat.type == "file" then
             watch(fs.dirname(path), fs.basename(path))
-            local found = { path = path, base = base, kind = kind, stamp = stamp_of(stat) }
+            local found = { path = path, base = base, kind = kind, revision = revision_of(stat) }
             candidates[#candidates + 1] = found
             if kind == "go" then
               read(base .. "/go.mod", function(text)

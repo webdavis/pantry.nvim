@@ -41,6 +41,23 @@ t.describe("sticky-context coverage reader", function()
     t.eq({ covered = 1, total = 2 }, result)
   end)
 
+  t.it("reads a replacement report even when it has an older mtime", function()
+    local read, files, invalidate = make_sut()
+    local request = { file = FILE, line = 2, last = 5, text = SOURCE, tick = 1 }
+    files.write(FILE, SOURCE, 10)
+    files.write(REPORT, "SF:src/main.js\nDA:3,1\nDA:4,0\nend_of_record\n", 20)
+    read(request, function() end)
+    files.write(REPORT, "SF:src/main.js\nDA:3,0\nDA:4,0\nend_of_record\n", 19)
+    invalidate()
+
+    local result
+    read(request, function(value)
+      result = value
+    end)
+
+    t.eq({ covered = 0, total = 2 }, result)
+  end)
+
   t.it("reuses an unchanged report when looking up another source file", function()
     local read, files = make_sut()
     local other = "/project/src/other.js"
@@ -63,7 +80,7 @@ make_sut = function()
   local files = Files.new()
   local source = require("pantry.sticky-context.read.coverage").new({
     find = function(_, done)
-      done({ { path = REPORT, base = "/project", kind = "lcov", stamp = files.stamp(REPORT) } })
+      done({ { path = REPORT, base = "/project", kind = "lcov", revision = files.revision(REPORT) } })
     end,
     read = files.read,
     buffer = function(request)

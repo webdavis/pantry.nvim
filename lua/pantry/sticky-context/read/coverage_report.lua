@@ -44,11 +44,13 @@ M.new = function(deps)
   return function(file, candidate, done)
     local entry = cached[candidate.path]
     if not entry then
-      entry = {}
+      entry = { requested = 0, received = 0 }
       cached[candidate.path] = entry
     end
-    local loaded = function(text, stamp)
-      if text and (not entry.stamp or stamp > entry.stamp) then
+    local request = entry.requested + 1
+    local loaded = function(text, stamp, revision)
+      if text and request > entry.received and revision ~= entry.revision then
+        entry.received = request
         local ok, files = pcall(function()
           local input = text
           if candidate.kind == "llvm" or candidate.kind == "simplecov" then
@@ -58,7 +60,7 @@ M.new = function(deps)
         end)
         if ok and files then
           entry.held = retain(entry.held, { stamp = stamp, files = files, bases = {} })
-          entry.stamp = stamp
+          entry.revision = revision
         end
       end
       local get = function(report, partial)
@@ -74,9 +76,10 @@ M.new = function(deps)
         done()
       end
     end
-    if candidate.stamp and entry.stamp and candidate.stamp <= entry.stamp then
+    if candidate.revision and candidate.revision == entry.revision then
       loaded()
     else
+      entry.requested = request
       deps.read(candidate.path, loaded)
     end
   end
