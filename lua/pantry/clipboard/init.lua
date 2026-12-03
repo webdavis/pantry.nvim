@@ -9,7 +9,14 @@ local M = {}
 
 local defaults = { keys = {}, flash = true }
 local config = defaults
-local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), vim.hl.range)
+local flash_group = "PantryClipboardCopy"
+local default_highlight = { link = "IncSearch", default = true }
+local owns_highlight = false
+local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), flash_group, vim.hl.range)
+
+local read_highlight = function()
+  return vim.api.nvim_get_hl(0, { name = flash_group, create = false })
+end
 
 local deps = {
   write = function(text, regtype)
@@ -110,7 +117,10 @@ M.setup = function(opts)
   local resolved = registry.resolve(next_config.keys)
   M.disable()
   config = next_config
-  flash.define()
+  if not next(read_highlight()) then
+    vim.api.nvim_set_hl(0, flash_group, default_highlight)
+    owns_highlight = true
+  end
   for lhs, found in pairs(resolved) do
     keymaps.map(found.mode or "n", lhs, function()
       run(found)
@@ -123,6 +133,10 @@ M.disable = function()
   keymaps.unmap()
   operator.cancel()
   flasher.clear()
+  if owns_highlight and vim.deep_equal(read_highlight(), default_highlight) then
+    vim.api.nvim_set_hl(0, flash_group, {})
+  end
+  owns_highlight = false
   config = defaults
   enabled = false
 end

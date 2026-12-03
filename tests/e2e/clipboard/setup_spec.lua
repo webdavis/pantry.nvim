@@ -22,6 +22,24 @@ t.describe("clipboard setup", function()
     screen:expect({ none = "{99:", timeout = 100 })
   end)
 
+  t.it("disable removes the default flash highlight", function()
+    c.setup()
+    eq("IncSearch", n.api.nvim_get_hl(0, { name = "PantryClipboardCopy" }).link)
+
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    eq(nil, next(n.api.nvim_get_hl(0, { name = "PantryClipboardCopy", create = false })))
+  end)
+
+  t.it("setup and disable preserve a user's flash highlight", function()
+    n.api.nvim_set_hl(0, "PantryClipboardCopy", { link = "Visual" })
+
+    c.setup()
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    eq("Visual", n.api.nvim_get_hl(0, { name = "PantryClipboardCopy" }).link)
+  end)
+
   t.it("exclusive selection flashes only the copied characters", function()
     c.setup('{ flash = { timeout = 10000 }, keys = { gy = "selection" } }')
     n.api.nvim_set_option_value("selection", "exclusive", {})

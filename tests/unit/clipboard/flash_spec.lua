@@ -6,7 +6,7 @@ local word = { from = { 1, 5 }, to = { 1, 14 }, regtype = "v" }
 
 local shown = function(range, option)
   local calls = {}
-  local flasher = flash.new(1, function(buf, _, group, start, finish, opts)
+  local flasher = flash.new(1, "PantryClipboardCopy", function(buf, _, group, start, finish, opts)
     table.insert(calls, { buf = buf, group = group, start = start, finish = finish, opts = opts })
   end)
   flasher.show(7, range, option)
@@ -14,10 +14,6 @@ local shown = function(range, option)
 end
 
 t.describe("clipboard flash", function()
-  t.after_each(function()
-    vim.cmd("highlight clear PantryClipboardCopy")
-  end)
-
   t.it("a range is highlighted from its first character through its last, for 200 ms", function()
     eq({
       {
@@ -55,15 +51,4 @@ t.describe("clipboard flash", function()
       eq({}, shown(word, flash.for_operator(false)))
     end
   )
-
-  t.it("define links PantryClipboardCopy to IncSearch, and keeps a color you set first", function()
-    vim.cmd("highlight clear PantryClipboardCopy")
-
-    flash.define()
-
-    eq("IncSearch", vim.api.nvim_get_hl(0, { name = "PantryClipboardCopy" }).link)
-    vim.api.nvim_set_hl(0, "PantryClipboardCopy", { link = "Visual" })
-    flash.define()
-    eq("Visual", vim.api.nvim_get_hl(0, { name = "PantryClipboardCopy" }).link)
-  end)
 end)

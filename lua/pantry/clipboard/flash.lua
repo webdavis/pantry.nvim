@@ -1,9 +1,5 @@
 local M = {}
 
-M.define = function()
-  vim.api.nvim_set_hl(0, "PantryClipboardCopy", { link = "IncSearch", default = true })
-end
-
 M.for_operator = function(option)
   if type(option) == "table" and option.operator == false then
     return false
@@ -11,7 +7,7 @@ M.for_operator = function(option)
   return option
 end
 
-M.new = function(namespace, highlight)
+M.new = function(namespace, group, highlight)
   local active = {}
   local flasher = {}
 
@@ -28,7 +24,7 @@ M.new = function(namespace, highlight)
         active[timer] = nil
       end
     end
-    local timer, clear = highlight(buf, namespace, "PantryClipboardCopy", start, finish, opts)
+    local timer, clear = highlight(buf, namespace, group, start, finish, opts)
     if timer then
       active[timer] = clear
     end
