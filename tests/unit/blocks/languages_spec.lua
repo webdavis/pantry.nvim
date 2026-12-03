@@ -87,6 +87,7 @@ local LANGUAGES = {
   { name = "tsx", file = "sample.tsx" },
   { name = "typescript", file = "sample.ts" },
   { name = "typst", file = "sample.typ" },
+  { name = "vim", file = "sample.vim" },
   { name = "vue", file = "sample.vue" },
   { name = "xml", file = "sample.xml" },
   { name = "yaml", file = "sample.yaml" },
