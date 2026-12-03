@@ -96,6 +96,7 @@ local LANGUAGES = {
   { name = "scss", file = "sample.scss" },
   { name = "svelte", file = "sample.svelte" },
   { name = "swift", file = "sample.swift" },
+  { name = "terraform", file = "sample.tf" },
   { name = "toml", file = "sample.toml" },
   { name = "tsx", file = "sample.tsx" },
   { name = "typescript", file = "sample.ts" },
