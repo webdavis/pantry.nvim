@@ -68,6 +68,7 @@ local LANGUAGES = {
   { name = "git_config", file = "sample.gitconfig" },
   { name = "go", file = "sample.go" },
   { name = "graphql", file = "sample.graphql" },
+  { name = "hcl", file = "sample.hcl" },
   { name = "heex", file = "sample.heex" },
   { name = "html", file = "sample.html" },
   { name = "http", file = "sample.http" },
