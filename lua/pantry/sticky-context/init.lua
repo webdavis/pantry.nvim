@@ -19,6 +19,7 @@ local Coverage = require("pantry.sticky-context.read.coverage_editor")
 local ReportFiles = require("pantry.sticky-context.read.report_files")
 local TestReports = require("pantry.sticky-context.read.test_reports")
 local Nextest = require("pantry.sticky-context.read.nextest")
+local defer = require("pantry.defer")(vim.defer_fn)
 
 local M = {}
 
@@ -88,7 +89,7 @@ local git = Idle.new({
       return blocks.find_function(text, vim.treesitter.get_parser(request.buf):lang(), ...)
     end,
   }),
-  defer = require("pantry.defer")(vim.defer_fn),
+  defer = defer,
   changed = function(win)
     refresh(win)
   end,
@@ -290,6 +291,7 @@ local refresh_visible = function()
 end
 
 test_reports = TestReports.new({
+  idle = Idle.new,
   files = ReportFiles.new({
     fs = vim.uv,
     schedule = vim.schedule,
@@ -315,14 +317,7 @@ test_reports = TestReports.new({
     return vim.fs.root(file, { { ".pwe", ".git" } }) or (vim.fs.relpath(cwd, file) and cwd) or vim.fs.dirname(file)
   end,
   relative = vim.fs.relpath,
-  defer = function(callback, delay)
-    local timer = vim.defer_fn(callback, delay)
-    return function()
-      if not timer:is_closing() then
-        timer:close()
-      end
-    end
-  end,
+  defer = defer,
   changed = function(win)
     if augroup then
       if win then

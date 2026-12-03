@@ -1,4 +1,3 @@
-local Idle = require("pantry.sticky-context.read.idle")
 local result = require("pantry.sticky-context.core.test_result")
 
 local M = {}
@@ -60,7 +59,7 @@ M.new = function(deps)
     end)
   end
 
-  idle = Idle.new({
+  idle = deps.idle({
     defer = deps.defer,
     changed = deps.changed,
     read = function(block, done)
@@ -102,7 +101,7 @@ M.new = function(deps)
         return nil
       end
       local key = table.concat({ block.file, block.line, block.column, revision }, "\0")
-      return idle.get(win, key, block, motion)
+      return idle.get(win, key, block, motion, block.file, revision)
     end,
     forget = idle.forget,
     clear = function()
