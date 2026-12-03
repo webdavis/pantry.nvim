@@ -114,6 +114,21 @@ t.describe("sticky-context fact sources", function()
     t.eq("returns bool", wording.of(shown[1]))
   end)
 
+  t.it("shows the Swift result type without its constraints", function()
+    local read = make_sut({
+      "func ready<T>(",
+      "    item: T",
+      ") async throws -> [Bool]?",
+      "where T: Equatable {",
+      "    nil",
+      "}",
+    }, "swift")
+
+    local shown = facts.choose(read({ line = 1, last = 6, kind = "function" }, { 5, 5 }), LIMITS)
+
+    t.eq("returns [Bool]?", wording.of(shown[1]))
+  end)
+
   t.it("shows a jq path to the cursor in YAML, even when the last key is not pinned", function()
     local read = make_sut({ "servers:", "  - name: a", "  - tls: true" }, "yaml")
     local pinned = { line = 1, last = 3, kind = "key", name = "servers" }
