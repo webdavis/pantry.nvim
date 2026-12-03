@@ -18,6 +18,7 @@ local Idle = require("pantry.sticky-context.read.idle")
 local Coverage = require("pantry.sticky-context.read.coverage_editor")
 local ReportFiles = require("pantry.sticky-context.read.report_files")
 local TestReports = require("pantry.sticky-context.read.test_reports")
+local Nextest = require("pantry.sticky-context.read.nextest")
 
 local M = {}
 
@@ -294,6 +295,20 @@ test_reports = TestReports.new({
     schedule = vim.schedule,
     decode = vim.json.decode,
     char = vim.fn.nr2char,
+  }),
+  nextest = Nextest.new({
+    decode = vim.json.decode,
+    relative = vim.fs.relpath,
+    manifest = function(file)
+      if vim.fn.executable("cargo") == 1 then
+        return vim.fs.find("Cargo.toml", { path = vim.fs.dirname(file), upward = true })[1]
+      end
+    end,
+    run = function(argv, done)
+      vim.system(argv, { text = true, timeout = 1500 }, vim.schedule_wrap(function(result)
+        done(result.code == 0 and result.stdout or nil)
+      end))
+    end,
   }),
   project = function(file)
     local cwd = vim.fn.getcwd()

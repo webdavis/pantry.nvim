@@ -87,13 +87,17 @@ t.describe("sticky-context test blocks", function()
     t.eq({ status = "passed", time = 300 }, found)
   end)
 
-  t.it("matches nextest's module-qualified name when its XML has no file attribute", function()
+  t.it("matches a fileless nextest case by binary before its module-qualified name", function()
     local read = make_sut(RUST, "rust", "src/lib.rs")
     local result = require("tests.helpers.sticky_layers")("core.test_result")
-    local records = { { class = "calc", name = "arithmetic::adds", status = "passed", time = 400 } }
+    local records = {
+      { class = "calc::basic", name = "arithmetic::adds", status = "failed", time = 500 },
+      { class = "calc", name = "arithmetic::adds", status = "passed", time = 400 },
+    }
 
     local block = read({ 5, 10 })
     block.language, block.file, block.relative = "rust", "/root/src/lib.rs", "src/lib.rs"
+    block.rust_target = { binary = "calc" }
     local found = result.latest(records, block)
 
     t.eq({ status = "passed", time = 400 }, found)

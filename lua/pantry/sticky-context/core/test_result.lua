@@ -76,24 +76,13 @@ local function rust_identity(record, block)
   if record.file and named(record.name, block) then
     return ""
   end
-  local prefix, module = block.relative:match("^(.-)src/(.*)%.rs$")
-  if not module then
-    local target = block.relative:match("^tests/([^/]+)%.rs$")
-    if target and record.class and record.class:match("::([^:]+)$") == target and named(record.name, block) then
-      return ""
-    end
+  local target = block.rust_target
+  if not target or record.class ~= target.binary then
     return nil
   end
-  local package = prefix:match("([^/]+)/$")
-  if not record.file and package then
-    local crate = record.class and record.class:match("^[^:]+")
-    if not crate or crate:gsub("-", "_") ~= package:gsub("-", "_") then
-      return nil
-    end
-  end
   local name = #block.groups > 0 and table.concat(block.groups, "::") .. "::" .. block.name or block.name
-  if module ~= "lib" and module ~= "main" then
-    name = module:gsub("/mod$", ""):gsub("/", "::") .. "::" .. name
+  if target.module then
+    name = target.module .. "::" .. name
   end
   if record.name == name then
     return ""

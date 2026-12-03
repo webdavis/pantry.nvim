@@ -70,14 +70,27 @@ M.new = function(deps)
         return done()
       end
       records_in(project_at(root), function(records)
-        local found = result.latest(records, block)
-        if found and found.status == "failed" then
-          files.stat(block.file, function(time)
-            done({ result = found, code_time = time })
-          end)
-        else
-          done(found and { result = found } or nil)
+        local function finish()
+          local found = result.latest(records, block)
+          if found and found.status == "failed" then
+            files.stat(block.file, function(time)
+              done({ result = found, code_time = time })
+            end)
+          else
+            done(found and { result = found } or nil)
+          end
         end
+        if block.language == "rust" then
+          for _, record in ipairs(records) do
+            if not record.file and record.class then
+              return deps.nextest(block.file, function(target)
+                block.rust_target = target
+                finish()
+              end)
+            end
+          end
+        end
+        finish()
       end)
     end,
   })
