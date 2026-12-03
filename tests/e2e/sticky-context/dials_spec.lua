@@ -193,4 +193,14 @@ t.describe("sticky-context dials", function()
 
     eq(".servers[0].tls.on", n.fn.getreg("+"))
   end)
+
+  t.it("<leader>ys keeps jq keys with dots and spaces quoted", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { '{ "a.b": { "nested key": true } }' })
+    n.api.nvim_set_option_value("filetype", "json", { buf = 0 })
+    n.api.nvim_win_set_cursor(0, { 1, 19 })
+
+    Helpers.type_keys("<Bslash>ys")
+
+    eq('."a.b"."nested key"', n.fn.getreg("+"))
+  end)
 end)
