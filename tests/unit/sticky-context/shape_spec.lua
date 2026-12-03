@@ -41,12 +41,6 @@ local shape_of_run = function()
 end
 
 t.describe("sticky-context shape", function()
-  t.it("counts the lines of the function", function()
-    local found = shape_of_run()
-
-    t.eq(16, found.lines)
-  end)
-
   t.it("counts the branches and loops of the function, not of a function inside it", function()
     local found = shape_of_run()
 

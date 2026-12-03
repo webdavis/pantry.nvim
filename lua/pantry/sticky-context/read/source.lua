@@ -35,6 +35,7 @@ M.new = function(deps)
           return deps.text_of(child, buf)
         end
         values = shape.of(node, kind_of, text_of)
+        values.lines = subject.last - subject.line + 1
         values.doc = declaration.doc_of(node, text_of)
         values.return_type = return_type.of(node, language, text_of)
         if language == "bash" then
