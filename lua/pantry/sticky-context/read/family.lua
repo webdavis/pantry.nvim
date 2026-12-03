@@ -138,6 +138,13 @@ end
 
 local function method_key(doc, method, name, text_of)
   local key = text_of(name, doc.source)
+  if OWNERS[doc.language] == JS then
+    for child in method:iter_children() do
+      if child:type() == "static" then
+        return "static " .. key
+      end
+    end
+  end
   if doc.language ~= "swift" then
     return key
   end

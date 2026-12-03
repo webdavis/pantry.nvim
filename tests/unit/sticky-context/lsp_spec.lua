@@ -287,6 +287,23 @@ t.describe("sticky-context language server facts", function()
     t.eq({ "overrides Base.pay" }, shown)
   end)
 
+  t.it("does not say an instance method overrides a static JavaScript method", function()
+    local read = make_sut({
+      "class Base {",
+      "  static draw() {}",
+      "}",
+      "class Screen extends Base {",
+      "  draw() {}",
+      "}",
+    }, {
+      ["textDocument/definition"] = { uri = "file:///project/main.js", range = { start = { line = 0, character = 6 } } },
+    }, nil, { language = "javascript", file = "/project/main.js", row = 4, col = 2 })
+
+    local shown = read()
+
+    t.eq({}, shown)
+  end)
+
   t.it("cancels a pending request, releases its attachment and ignores a late answer", function()
     local releases, replies = 0, 0
     local pending
