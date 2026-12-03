@@ -372,4 +372,28 @@ t.describe("sticky-context header", function()
 
     t.matches("pantry.sticky%-context.limits.nesting", message)
   end)
+
+  t.it("shows the place of the list item and the count of its keys in JSON", function()
+    local json = {
+      "{",
+      '  "servers": [',
+      "    {",
+      '      "name": "a",',
+      '      "port": 80,',
+      '      "tls": {',
+      '        "on": true',
+      "      }",
+      "    }",
+      "  ]",
+      "}",
+    }
+    n.api.nvim_buf_set_lines(0, 0, -1, false, json)
+    n.api.nvim_set_option_value("filetype", "json", { buf = 0 })
+    n.api.nvim_set_option_value("number", true, { win = 0 })
+    n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
+
+    scroll_to(3, 5)
+
+    eq('  3   "servers": [  item 1 of 1  3 keys', header_lines()[1])
+  end)
 end)
