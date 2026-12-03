@@ -25,4 +25,15 @@ t.describe("sticky-context lines", function()
 
     t.eq({ 1, 2, 3 }, lines_of(lines.worth_pinning(chain, 4)))
   end)
+
+  t.it("uses the kind pins rank highest when several scopes open on one row", function()
+    local text = "template <typename T> T run(T x) {"
+    local wrapper = { line = 1, kind = "class", text = text }
+    local header = { line = 1, kind = "function", text = text }
+    local body = { line = 1, kind = "block", text = text }
+
+    local kept = lines.worth_pinning({ wrapper, header, body }, 2)
+
+    t.eq({ header }, kept)
+  end)
 end)

@@ -52,7 +52,7 @@ M.chain = function(buf, cursor, with_path)
   local node = vim.treesitter.get_node({ bufnr = buf, pos = { row, cursor[2] } })
   local language = parser:lang()
   local data = language == "json" or language == "yaml"
-  return scopes.chain(node, kinds.at(language, root, buf, row), buf, with_path and data)
+  return scopes.chain(node, kinds.at(language, root, buf, row), buf, with_path and data, row, cursor[2])
 end
 
 return M

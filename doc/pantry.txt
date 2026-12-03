@@ -244,8 +244,9 @@ cursor move or an edit, } goes to the first block inside the block under the
 cursor. In a buffer with no parser, { and } keep their paragraph motion.
 Visual and operator-pending { and } always keep it.
 
-pantry has its own list of blocks for Lua, Python, Rust, Swift, Bash, JSON,
-YAML, TOML and markdown. For another language it uses the folding rules.
+pantry has its own list of blocks for Bash, Elixir, Go, JavaScript, JSON,
+Lua, Markdown, Python, Ruby, Rust, Swift, TOML, TSX, TypeScript, YAML and
+Zig. For another language it uses the folding rules.
 Without folding rules, every node that spans lines is a block.
 
                                                      *pantry-jumps-siblings*

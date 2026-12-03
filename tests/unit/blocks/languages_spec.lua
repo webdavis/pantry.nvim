@@ -1,24 +1,26 @@
 local t = require("test.testutil")
+local blocks = require("pantry.blocks")
 local scopes = require("pantry.blocks.scopes")
 
 local SAMPLES = "tests/unit/blocks/samples/"
 
-local root_of = function(language, file)
-  local source = table.concat(vim.fn.readfile(SAMPLES .. file), "\n")
-  return vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+local parse_sample = function(language, file)
+  local input = assert(io.open(SAMPLES .. file, "rb"))
+  local source = input:read("*a")
+  input:close()
+  local lines = vim.split(source, "\n", { plain = true })
+  if source:sub(-1) == "\n" then
+    lines[#lines] = nil
+  end
+  local root, kind_of = blocks.parse(source, language)
+  return root, kind_of, lines, source
 end
 
-local chain_at = function(language, file, line)
-  local root = root_of(language, file)
-  local row = line - 1
-  local column = #vim.fn.readfile(SAMPLES .. file)[line] - 1
+local chain_at = function(root, kind_of, row, text)
+  local column = math.max(#text - 1, 0)
   local node = root:named_descendant_for_range(row, column, row, column)
   local chain = {}
-  local list = require("pantry.blocks.languages." .. language)
-  local kind_of = function(found)
-    return list[found:type()]
-  end
-  for _, scope in ipairs(scopes.chain(node, kind_of)) do
+  for _, scope in ipairs(scopes.chain(node, kind_of, nil, nil, row, column)) do
     chain[#chain + 1] = ("%d %s"):format(scope.line, scope.kind)
   end
   return chain
@@ -26,16 +28,17 @@ end
 
 local blocks_in = function(language, file)
   local found = {}
+  local root, kind_of = parse_sample(language, file)
   local function visit(node)
-    local first, _, last = node:range()
-    if last > first then
+    local first, _, last, column = node:range()
+    if node:named() and (column == 0 and last - 1 or last) > first and kind_of(node) then
       found[node:type()] = true
     end
     for child in node:iter_children() do
       visit(child)
     end
   end
-  visit(root_of(language, file))
+  visit(root)
   return found
 end
 
@@ -52,70 +55,54 @@ local entries_missing_from_sample = function(language, file)
 end
 
 local LANGUAGES = {
-  {
-    name = "lua",
-    file = "sample.lua",
-    line = 9,
-    chain = { "1 data", "2 function", "3 loop", "4 loop", "5 loop", "6 condition", "8 condition" },
-  },
-  {
-    name = "json",
-    file = "sample.json",
-    line = 5,
-    chain = { "1 data", "2 key", "2 data", "3 data", "4 key", "4 data", "5 key" },
-  },
-  { name = "yaml", file = "sample.yaml", line = 6, chain = { "1 key", "2 data", "3 key", "5 key", "6 data" } },
-  { name = "toml", file = "sample.toml", line = 7, chain = { "4 key", "5 key" } },
-  { name = "markdown", file = "sample.md", line = 9, chain = { "1 section", "5 section", "7 data", "8 data" } },
-  {
-    name = "python",
-    file = "sample.py",
-    line = 8,
-    chain = { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "7 condition" },
-  },
-  {
-    name = "rust",
-    file = "sample.rs",
-    line = 9,
-    chain = { "1 class", "2 function", "3 loop", "4 loop", "5 loop", "6 condition", "7 condition", "8 condition" },
-  },
-  {
-    name = "swift",
-    file = "sample.swift",
-    line = 8,
-    chain = { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "6 condition", "7 condition" },
-  },
-  {
-    name = "bash",
-    file = "sample.sh",
-    line = 9,
-    chain = { "1 function", "2 loop", "3 loop", "4 condition", "6 condition", "7 condition", "8 condition" },
-  },
+  { name = "bash", file = "sample.sh" },
+  { name = "elixir", file = "sample.ex" },
+  { name = "go", file = "sample.go" },
+  { name = "javascript", file = "sample.js" },
+  { name = "json", file = "sample.json" },
+  { name = "lua", file = "sample.lua" },
+  { name = "markdown", file = "sample.md" },
+  { name = "python", file = "sample.py" },
+  { name = "ruby", file = "sample.rb" },
+  { name = "rust", file = "sample.rs" },
+  { name = "swift", file = "sample.swift" },
+  { name = "toml", file = "sample.toml" },
+  { name = "tsx", file = "sample.tsx" },
+  { name = "typescript", file = "sample.ts" },
+  { name = "yaml", file = "sample.yaml" },
+  { name = "zig", file = "sample.zig" },
 }
 
 t.describe("blocks languages", function()
   for _, language in ipairs(LANGUAGES) do
-    t.it(("lists the enclosing blocks of the %s sample"):format(language.name), function()
-      t.eq(language.chain, chain_at(language.name, language.file, language.line))
+    t.it(("lists the enclosing blocks on every row of the %s sample"):format(language.name), function()
+      local expected = vim.fn.readfile(SAMPLES .. language.file .. ".chains")
+      local root, kind_of, lines = parse_sample(language.name, language.file)
+
+      t.eq(false, root:has_error(), language.file .. " has a parse error")
+      t.eq(#lines, #expected, language.file .. " needs one chain per row")
+      for number, text in ipairs(lines) do
+        local chain = chain_at(root, kind_of, number - 1, text)
+        local actual = number .. ":" .. (#chain > 0 and " " .. table.concat(chain, " > ") or "")
+
+        t.eq(expected[number], actual, ("%s:%d: %s"):format(language.file, number, text))
+      end
     end)
 
     t.it(("holds a block in the %s sample for every entry of its list"):format(language.name), function()
-      t.eq({}, entries_missing_from_sample(language.name, language.file))
+      local missing = entries_missing_from_sample(language.name, language.file)
+
+      t.eq({}, missing)
     end)
   end
 end)
 
 t.describe("blocks names", function()
   local names_at = function(language, file, line)
-    local source = table.concat(vim.fn.readfile(SAMPLES .. file), "\n")
-    local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+    local root, kind_of, lines, source = parse_sample(language, file)
     local row = line - 1
-    local column = #vim.fn.readfile(SAMPLES .. file)[line] - 1
+    local column = #lines[line] - 1
     local node = root:named_descendant_for_range(row, column, row, column)
-    local list = require("pantry.blocks.languages." .. language)
-    local kind_of = function(found)
-      return list[found:type()]
-    end
     local names = {}
     for _, scope in ipairs(scopes.chain(node, kind_of, source)) do
       names[#names + 1] = scope.index and ("[%d]"):format(scope.index) or scope.name or "-"
@@ -124,18 +111,26 @@ t.describe("blocks names", function()
   end
 
   t.it("names the keys of JSON and numbers the items of its lists", function()
-    t.eq({ "-", '"servers"', "-", "[0]", '"tls"', "-", '"on"' }, names_at("json", "sample.json", 5))
+    local names = names_at("json", "sample.json", 5)
+
+    t.eq({ "-", '"servers"', "-", "[0]", '"tls"', "-", '"on"' }, names)
   end)
 
   t.it("names the keys of YAML and numbers the items of its lists", function()
-    t.eq({ "servers", "[0]", "tls", "list", "[0]" }, names_at("yaml", "sample.yaml", 6))
+    local names = names_at("yaml", "sample.yaml", 6)
+
+    t.eq({ "servers", "[0]", "tls", "list", "[0]" }, names)
   end)
 
   t.it("names the tables and keys of TOML", function()
-    t.eq({ "hosts", "ports" }, names_at("toml", "sample.toml", 7))
+    local names = names_at("toml", "sample.toml", 7)
+
+    t.eq({ "hosts", "ports" }, names)
   end)
 
   t.it("names classes and functions, and leaves other blocks unnamed", function()
-    t.eq({ "A", "run", "-", "-", "-", "-" }, names_at("python", "sample.py", 8))
+    local names = names_at("python", "sample.py", 8)
+
+    t.eq({ "A", "run", "-", "-", "-", "-" }, names)
   end)
 end)

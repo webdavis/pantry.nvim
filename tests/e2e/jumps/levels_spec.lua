@@ -33,6 +33,15 @@ t.describe("jumps levels", function()
     eq(2, row)
   end)
 
+  t.it("} enters the first block inside a Ruby begin block", function()
+    j.open("ruby", { "begin", "  if ready", "    paint", "  end", "end" })
+    j.at(1)
+
+    local row = j.press("}")
+
+    eq(2, row)
+  end)
+
   t.it("a count goes out several levels", function()
     j.open("lua", lua)
     j.at(4)
