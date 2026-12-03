@@ -22,14 +22,24 @@ end
 local group = "pantry.clipboard.operator"
 
 M.cancel = function()
-  vim.api.nvim_create_augroup(group, {})
+  pcall(vim.api.nvim_del_augroup_by_name, group)
 end
 
 M.start = function(deps)
+  local id = vim.api.nvim_create_augroup(group, {})
+  vim.api.nvim_create_autocmd("ModeChanged", {
+    group = id,
+    pattern = "no*:*",
+    callback = function()
+      if not vim.startswith(vim.v.event.new_mode, "no") then
+        M.cancel()
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("TextYankPost", {
-    group = vim.api.nvim_create_augroup(group, {}),
-    once = true,
+    group = id,
     callback = function(args)
+      M.cancel()
       local event = vim.v.event
       M.announce(event, deps.notify)
       deps.flash(args.buf, M.range(event, vim.fn.getpos("'["), vim.fn.getpos("']")))

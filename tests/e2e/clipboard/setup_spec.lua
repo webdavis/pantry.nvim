@@ -54,11 +54,21 @@ t.describe("clipboard setup", function()
     c.setup()
     n.exec_lua([[vim.keymap.set("n", "gy", require("pantry.clipboard").operator, { expr = true })]])
     c.open({ "one" })
-    c.press("gy", "<Esc>")
+    c.press("gy")
 
     n.exec_lua([[require("pantry.clipboard").disable()]])
 
-    c.press('"+yy')
+    c.press("iw")
+    eq({}, c.notices())
+  end)
+
+  t.it("cancelling the operator does not announce the next unrelated yank", function()
+    c.setup()
+    n.exec_lua([[vim.keymap.set("n", "gy", require("pantry.clipboard").operator, { expr = true })]])
+    c.open({ "one" })
+
+    c.press("gy", "<Esc>", '"+yy')
+
     eq({}, c.notices())
   end)
 
