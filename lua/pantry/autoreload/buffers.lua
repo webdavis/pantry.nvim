@@ -1,5 +1,12 @@
 local M = {}
 
+M.file_path = function(buf)
+  local name = vim.api.nvim_buf_get_name(buf)
+  if name ~= "" and vim.bo[buf].buftype == "" then
+    return name
+  end
+end
+
 M.attach = function(following)
   local group = vim.api.nvim_create_augroup("pantry.autoreload", {})
   vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePost", "BufFilePost" }, {

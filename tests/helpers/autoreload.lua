@@ -79,8 +79,9 @@ return function()
   r.follow = function()
     n.exec_lua([[
       local loop = _G.loop
+      local disk = require("pantry.disk")
       _G.following = _G.following
-        or require("pantry.autoreload.watcher").new({
+        or require("pantry.autoreload.watcher").new(disk, {
           new_watcher = loop.new_watcher,
           schedule = loop.schedule,
           native = loop.native,

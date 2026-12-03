@@ -1,14 +1,23 @@
-local disk = require("pantry.disk")
+local buffers = require("pantry.autoreload.buffers")
 local native = require("pantry.autoreload.native")
+local rules = require("pantry.autoreload.rules")
 
 local M = {}
 
----@param loop? { new_watcher: function, schedule: function, native: fun(buf: integer): boolean }
-M.new = function(loop)
+M.new = function(disk, loop)
   loop = vim.tbl_extend("keep", loop or {}, {
     new_watcher = vim.uv.new_fs_event,
     schedule = vim.schedule,
     native = native.watches,
+    path = buffers.file_path,
+    loaded = vim.api.nvim_buf_is_loaded,
+    modified = function(buf)
+      return vim.bo[buf].modified
+    end,
+    edit = function(buf)
+      vim.api.nvim_buf_call(buf, vim.cmd.edit)
+    end,
+    checktime = vim.cmd.checktime,
   })
   disk.watch("autoreload")
   local handles = {}
@@ -26,8 +35,8 @@ M.new = function(loop)
   end
 
   local watch = function(buf)
-    local name = vim.api.nvim_buf_get_name(buf)
-    if name == "" or vim.bo[buf].buftype ~= "" then
+    local name = loop.path(buf)
+    if not name then
       return
     end
     local folder = vim.fs.dirname(name)
@@ -39,15 +48,16 @@ M.new = function(loop)
     local handle = loop.new_watcher()
     local started = handle:start(folder, {}, function()
       loop.schedule(function()
-        if handles[buf] ~= handle or not vim.api.nvim_buf_is_loaded(buf) or disk.state(buf) ~= "changed" then
+        if handles[buf] ~= handle or not loop.loaded(buf) or disk.state(buf) ~= "changed" then
           return
         end
-        if awaited and not vim.bo[buf].modified then
-          -- Neovim only warns about a file created after its buffer, so read it afresh.
-          vim.api.nvim_buf_call(buf, vim.cmd.edit)
+        local action = rules.action(awaited, awaited and loop.modified(buf), lost[buf], loop.native(buf))
+        if action == "edit" then
+          -- Neovim only warns about a file created after its buffer.
+          loop.edit(buf)
           awaited = false
-        elseif awaited or lost[buf] or not loop.native(buf) then
-          vim.cmd.checktime(buf)
+        elseif action == "checktime" then
+          loop.checktime(buf)
           lost[buf] = nil
         end
       end)

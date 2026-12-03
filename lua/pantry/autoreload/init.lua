@@ -1,4 +1,5 @@
 local buffers = require("pantry.autoreload.buffers")
+local disk = require("pantry.disk")
 local feedback = require("pantry.autoreload.feedback")
 local highlight = require("pantry.autoreload.highlight")
 local report = require("pantry.autoreload.report")
@@ -40,7 +41,7 @@ M.setup = function(opts)
   opts = opts or {}
   validate(opts)
   M.disable()
-  following = watcher.new()
+  following = watcher.new(disk)
   buffers.attach(following)
   local on_reload = feedback.new(opts, {
     highlight = highlight.show,
