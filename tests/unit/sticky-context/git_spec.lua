@@ -99,6 +99,23 @@ t.describe("sticky-context git facts", function()
 
     t.eq(nil, found)
   end)
+
+  t.it("counts a newly staged function without inventing history", function()
+    local read = make_sut({
+      ["cat-file"] = function()
+        return { code = 128 }
+      end,
+      diff = function()
+        return { code = 0, stdout = "sort.lua\0" }
+      end,
+    })
+
+    local shown = facts.choose(read() or {}, LIMITS)
+
+    t.eq(1, #shown)
+    t.eq("uncommitted", shown[1].name)
+    t.eq({ added = 3, removed = 0 }, shown[1].value)
+  end)
 end)
 
 make_sut = function(replies, request, text)

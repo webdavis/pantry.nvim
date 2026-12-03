@@ -23,7 +23,7 @@ end
 
 M.new = function(deps)
   return function(request, done)
-    local options = { cwd = request.dir, text = true, env = { GIT_NO_LAZY_FETCH = "1" } }
+    local options = { cwd = request.dir, text = true, env = { GIT_NO_LAZY_FETCH = "1", GIT_LITERAL_PATHSPECS = "1" } }
     local file = "./" .. request.name
     local cancel
     local cancelled = false
@@ -35,13 +35,39 @@ M.new = function(deps)
         end
       end)
     end
+    local staged_addition = function(revision)
+      local command = {
+        "git",
+        "--no-pager",
+        "diff",
+        "--cached",
+        "--no-renames",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--diff-filter=A",
+        "--name-only",
+        "-z",
+        revision,
+      }
+      command[#command + 1] = "--"
+      command[#command + 1] = file
+      run(command, function(added)
+        if not added or added == "" or not deps.text(request) then
+          return done(nil)
+        end
+        done({ uncommitted = { added = request.last - request.first + 1, removed = 0 } })
+      end)
+    end
     run({ "git", "--no-pager", "rev-parse", "--verify", "HEAD" }, function(head)
       local revision = head and head:match("^%x+")
       if not revision then
-        return done(nil)
+        return staged_addition()
       end
       run({ "git", "--no-pager", "cat-file", "blob", revision .. ":" .. file }, function(committed)
-        local text = committed and deps.text(request)
+        if not committed then
+          return staged_addition(revision)
+        end
+        local text = deps.text(request)
         if not text then
           return done(nil)
         end
