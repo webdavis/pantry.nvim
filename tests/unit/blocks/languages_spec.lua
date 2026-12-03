@@ -1,23 +1,22 @@
 local t = require("test.testutil")
+local blocks = require("pantry.blocks")
 local scopes = require("pantry.blocks.scopes")
 
 local SAMPLES = "tests/unit/blocks/samples/"
 
-local root_of = function(language, file)
-  local source = table.concat(vim.fn.readfile(SAMPLES .. file), "\n")
-  return vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+local parse_sample = function(language, file)
+  local lines = vim.fn.readfile(SAMPLES .. file)
+  local source = table.concat(lines, "\n")
+  local root, kind_of = blocks.parse(source, language)
+  return root, kind_of, lines, source
 end
 
 local chain_at = function(language, file, line)
-  local root = root_of(language, file)
+  local root, kind_of, lines = parse_sample(language, file)
   local row = line - 1
-  local column = #vim.fn.readfile(SAMPLES .. file)[line] - 1
+  local column = #lines[line] - 1
   local node = root:named_descendant_for_range(row, column, row, column)
   local chain = {}
-  local list = require("pantry.blocks.languages." .. language)
-  local kind_of = function(found)
-    return list[found:type()]
-  end
   for _, scope in ipairs(scopes.chain(node, kind_of)) do
     chain[#chain + 1] = ("%d %s"):format(scope.line, scope.kind)
   end
@@ -26,6 +25,7 @@ end
 
 local blocks_in = function(language, file)
   local found = {}
+  local root = parse_sample(language, file)
   local function visit(node)
     local first, _, last = node:range()
     if last > first then
@@ -35,7 +35,7 @@ local blocks_in = function(language, file)
       visit(child)
     end
   end
-  visit(root_of(language, file))
+  visit(root)
   return found
 end
 
@@ -53,10 +53,19 @@ end
 
 local LANGUAGES = {
   {
-    name = "lua",
-    file = "sample.lua",
+    name = "bash",
+    file = "sample.sh",
     line = 9,
-    chain = { "1 data", "2 function", "3 loop", "4 loop", "5 loop", "6 condition", "8 condition" },
+    chain = { "1 function", "2 loop", "3 loop", "4 condition", "6 condition", "7 condition", "8 condition" },
+  },
+  { name = "elixir", file = "sample.ex", line = 3, chain = { "1 class", "2 function" }, inventory = false },
+  { name = "go", file = "sample.go", line = 5, chain = { "3 function", "4 condition" }, inventory = false },
+  {
+    name = "javascript",
+    file = "sample.js",
+    line = 4,
+    chain = { "1 class", "2 function", "3 condition" },
+    inventory = false,
   },
   {
     name = "json",
@@ -64,14 +73,25 @@ local LANGUAGES = {
     line = 5,
     chain = { "1 data", "2 key", "2 data", "3 data", "4 key", "4 data", "5 key" },
   },
-  { name = "yaml", file = "sample.yaml", line = 6, chain = { "1 key", "2 data", "3 key", "5 key", "6 data" } },
-  { name = "toml", file = "sample.toml", line = 7, chain = { "4 key", "5 key" } },
+  {
+    name = "lua",
+    file = "sample.lua",
+    line = 9,
+    chain = { "1 data", "2 function", "3 loop", "4 loop", "5 loop", "6 condition", "8 condition" },
+  },
   { name = "markdown", file = "sample.md", line = 9, chain = { "1 section", "5 section", "7 data", "8 data" } },
   {
     name = "python",
     file = "sample.py",
     line = 8,
     chain = { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "7 condition" },
+  },
+  {
+    name = "ruby",
+    file = "sample.rb",
+    line = 4,
+    chain = { "1 class", "2 function", "3 condition" },
+    inventory = false,
   },
   {
     name = "rust",
@@ -85,12 +105,17 @@ local LANGUAGES = {
     line = 8,
     chain = { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "6 condition", "7 condition" },
   },
+  { name = "toml", file = "sample.toml", line = 7, chain = { "4 key", "5 key" } },
+  { name = "tsx", file = "sample.tsx", line = 3, chain = { "1 function", "2 condition" }, inventory = false },
   {
-    name = "bash",
-    file = "sample.sh",
-    line = 9,
-    chain = { "1 function", "2 loop", "3 loop", "4 condition", "6 condition", "7 condition", "8 condition" },
+    name = "typescript",
+    file = "sample.ts",
+    line = 4,
+    chain = { "1 class", "2 function", "3 condition" },
+    inventory = false,
   },
+  { name = "yaml", file = "sample.yaml", line = 6, chain = { "1 key", "2 data", "3 key", "5 key", "6 data" } },
+  { name = "zig", file = "sample.zig", line = 3, chain = { "1 function", "2 condition" }, inventory = false },
 }
 
 t.describe("blocks languages", function()
@@ -99,23 +124,20 @@ t.describe("blocks languages", function()
       t.eq(language.chain, chain_at(language.name, language.file, language.line))
     end)
 
-    t.it(("holds a block in the %s sample for every entry of its list"):format(language.name), function()
-      t.eq({}, entries_missing_from_sample(language.name, language.file))
-    end)
+    if language.inventory ~= false then
+      t.it(("holds a block in the %s sample for every entry of its list"):format(language.name), function()
+        t.eq({}, entries_missing_from_sample(language.name, language.file))
+      end)
+    end
   end
 end)
 
 t.describe("blocks names", function()
   local names_at = function(language, file, line)
-    local source = table.concat(vim.fn.readfile(SAMPLES .. file), "\n")
-    local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+    local root, kind_of, lines, source = parse_sample(language, file)
     local row = line - 1
-    local column = #vim.fn.readfile(SAMPLES .. file)[line] - 1
+    local column = #lines[line] - 1
     local node = root:named_descendant_for_range(row, column, row, column)
-    local list = require("pantry.blocks.languages." .. language)
-    local kind_of = function(found)
-      return list[found:type()]
-    end
     local names = {}
     for _, scope in ipairs(scopes.chain(node, kind_of, source)) do
       names[#names + 1] = scope.index and ("[%d]"):format(scope.index) or scope.name or "-"
