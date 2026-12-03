@@ -91,6 +91,7 @@ local LANGUAGES = {
   { name = "proto", file = "sample.proto" },
   { name = "python", file = "sample.py" },
   { name = "r", file = "sample.R" },
+  { name = "ron", file = "sample.ron" },
   { name = "ruby", file = "sample.rb" },
   { name = "rust", file = "sample.rs" },
   { name = "scala", file = "sample.scala" },
