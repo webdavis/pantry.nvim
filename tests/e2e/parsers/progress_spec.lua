@@ -39,4 +39,21 @@ t.describe("parsers progress", function()
     eq(false, p.highlighted(attached))
     eq({ { 1, "installing python…", "running" }, { 1, "no longer waiting for python", "cancel" } }, p.progress())
   end)
+
+  t.it("disable from the first batch message finishes teardown", function()
+    p.hold_timers()
+    disable_on_progress("installing parsers 0 of 1")
+
+    p.setup({ ensure_installed = { "python" } })
+    local had_pending_check = p.tick()
+    local buf = p.open("c", "int main(void) {}")
+
+    eq(false, p.is_enabled())
+    eq(false, had_pending_check)
+    eq(false, p.highlighted(buf))
+    eq(
+      { { 1, "installing parsers 0 of 1", "running" }, { 1, "no longer waiting for parsers", "cancel" } },
+      p.progress()
+    )
+  end)
 end)

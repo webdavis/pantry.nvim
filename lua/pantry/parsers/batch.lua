@@ -11,14 +11,7 @@ return function(languages, deps)
     end, languages)
   end
 
-  local missing = count() < total
-  deps.install(languages, function(err, success)
-    finished, succeeded = true, not err and success == true
-  end)
-  if not missing then
-    return function() end
-  end
-  local message = deps.progress()
+  local message
   local shown
   local ended = false
   local cancel_check
@@ -45,12 +38,28 @@ return function(languages, deps)
     end
   end
 
-  report()
-  return function()
-    if not ended then
-      ended = true
-      cancel_check()
-      message("no longer waiting for parsers", "cancel")
+  local job = {}
+
+  job.start = function()
+    local missing = count() < total
+    deps.install(languages, function(err, success)
+      finished, succeeded = true, not err and success == true
+    end)
+    if missing and not ended then
+      message = deps.progress()
+      report()
     end
   end
+
+  job.stop = function()
+    if not ended then
+      ended = true
+      if cancel_check then
+        cancel_check()
+        message("no longer waiting for parsers", "cancel")
+      end
+    end
+  end
+
+  return job
 end

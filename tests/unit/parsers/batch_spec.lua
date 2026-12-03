@@ -1,6 +1,12 @@
 local t = require("test.testutil")
-local batch = require("pantry.parsers.batch")
+local new_batch = require("pantry.parsers.batch")
 local eq = t.eq
+
+local batch = function(languages, deps)
+  local job = new_batch(languages, deps)
+  job.start()
+  return job.stop
+end
 
 local make_sut = function()
   local sut = { installs = {}, installed = {}, timers = {}, messages = {} }

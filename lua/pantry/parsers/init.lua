@@ -1,7 +1,7 @@
 local Attach = require("pantry.parsers.attach")
 local Progress = require("pantry.parsers.progress")
 local Queue = require("pantry.parsers.queue")
-local batch = require("pantry.parsers.batch")
+local new_batch = require("pantry.parsers.batch")
 local Start = require("pantry.parsers.start")
 local strings = require("pantry.validate").strings
 
@@ -42,9 +42,9 @@ M.setup = function(opts)
   local config = require("nvim-treesitter.config")
   M.disable()
   local progress = Progress.new({ echo = vim.api.nvim_echo, enabled = opts.progress })
-  local stop_batch = function() end
+  local batch
   if opts.ensure_installed then
-    stop_batch = batch(opts.ensure_installed, {
+    batch = new_batch(opts.ensure_installed, {
       install = function(languages, on_done)
         treesitter.install(languages):await(on_done)
       end,
@@ -131,9 +131,14 @@ M.setup = function(opts)
   })
   stop_previous = function()
     vim.api.nvim_del_augroup_by_id(group)
-    stop_batch()
+    if batch then
+      batch.stop()
+    end
     queue.close()
     editor.close()
+  end
+  if batch then
+    batch.start()
   end
 end
 
