@@ -21,10 +21,20 @@ local define = function()
   end
 end
 
-return function()
+local M = {}
+
+local group = "pantry.search.highlights"
+
+M.attach = function()
   define()
   vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("pantry.search.highlights", {}),
+    group = vim.api.nvim_create_augroup(group, {}),
     callback = define,
   })
 end
+
+M.detach = function()
+  vim.api.nvim_create_augroup(group, {})
+end
+
+return M

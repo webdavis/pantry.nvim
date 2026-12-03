@@ -40,8 +40,14 @@ local put_back = function(undo)
   end
 end
 
+local group = "pantry.search.complete"
+
+M.detach = function()
+  vim.api.nvim_create_augroup(group, {})
+end
+
 M.attach = function(opts)
-  local group = vim.api.nvim_create_augroup("pantry.search.complete", {})
+  M.detach()
   if opts.complete == false then
     return
   end

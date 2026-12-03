@@ -36,8 +36,14 @@ M.clear = function()
   end
 end
 
+local group = "pantry.search.cache"
+
+M.detach = function()
+  vim.api.nvim_create_augroup(group, {})
+end
+
 M.attach = function()
-  local group = vim.api.nvim_create_augroup("pantry.search.cache", {})
+  M.detach()
   vim.api.nvim_create_autocmd("WinClosed", {
     group = group,
     callback = function(event)

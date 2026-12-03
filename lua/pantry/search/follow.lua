@@ -2,14 +2,17 @@ local redraw = require("pantry.search.redraw")
 local view = require("pantry.search.view")
 local wrap = require("pantry.search.wrap")
 
+local M = {}
+
 local ns = vim.api.nvim_create_namespace("pantry.search.keys")
+local group = "pantry.search"
 local last_key
 
-return function(opts)
+M.attach = function(opts)
   vim.on_key(function(key)
     last_key = key
   end, ns)
-  local group = vim.api.nvim_create_augroup("pantry.search", {})
+  vim.api.nvim_create_augroup(group, {})
   vim.api.nvim_create_autocmd("WinScrolled", {
     group = group,
     callback = function()
@@ -33,3 +36,11 @@ return function(opts)
     end,
   })
 end
+
+M.detach = function()
+  vim.on_key(nil, ns)
+  vim.api.nvim_create_augroup(group, {})
+  last_key = nil
+end
+
+return M

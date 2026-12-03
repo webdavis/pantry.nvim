@@ -103,15 +103,10 @@ end
 local uninstall = function()
   on = false
   provider.detach()
-  vim.on_key(nil, vim.api.nvim_create_namespace("pantry.search.keys"))
-  for _, group in ipairs({
-    "pantry.search",
-    "pantry.search.cache",
-    "pantry.search.complete",
-    "pantry.search.highlights",
-  }) do
-    vim.api.nvim_create_augroup(group, {})
-  end
+  follow.detach()
+  cache.detach()
+  complete.detach()
+  highlights.detach()
   map.hide_all()
   limit.restore()
 end
@@ -129,10 +124,10 @@ M.setup = function(opts)
   uninstall()
   config, kept, on = resolved, {}, true
   scope.reset({ syntax = scope_is_on("syntax"), here = scope_is_on("here") })
-  highlights()
+  highlights.attach()
   cache.attach()
   provider.attach(config, refresh_soon)
-  follow(config)
+  follow.attach(config)
   complete.attach(config)
 end
 
