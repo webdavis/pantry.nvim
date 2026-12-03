@@ -55,18 +55,25 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 | Nesting         | `nesting 6`                | The branches nest 5 deep or deeper.           |
 | Complexity      | `complexity 13`            | The function has more than 12 paths.          |
 | Exit points     | `7 exit points`            | The function returns from more than 6 places. |
+| Bash arguments  | `$1 label · $@ rest`       | A Bash function uses positional arguments.    |
 | Notes           | `2 TODO · 1 FIXME`         | Its comments hold `TODO` or `FIXME`.          |
+| Doc comment     | `Read the next record.`    | The function has a doc comment or docstring.  |
+| Return type     | `returns bool`             | Rust, Go, Swift or Zig puts the type below the pinned line. |
 | Size            | `18 lines`                 | Always, in a function.                        |
 | Neighbours      | `↑ setup ↓ teardown`       | A function is above or below it.              |
 | List item       | `item 3 of 12`             | The cursor is in a list item of JSON or YAML. |
 | Keys            | `7 keys`                   | The cursor is in an object of JSON or YAML.   |
+| Path            | `.servers[2].tls`          | The cursor is at a key or list item in JSON or YAML. |
 | Words and tasks | `212 words · 3 of 7 tasks` | The cursor is in a Markdown section.          |
 
-Problems come from Neovim's diagnostics, and show only while diagnostics are on. Every other fact
-comes from the file's tree-sitter tree.
+Problems come from enabled Neovim diagnostic namespaces. When you turn diagnostics off, the count
+updates at the next header refresh. Every other fact comes from the file's tree-sitter tree.
+Markdown counts include subsections.
 
 Facts that do not fit beside the line are left out. At a height of 1, they go to a row under the
 line when there is room above the cursor.
+
+## Keys
 
 The keys work in normal mode.
 
@@ -133,7 +140,7 @@ can set its own colour for each group. The jar keeps a colour that you set.
 | ---------- | --------- | ------------------------------------------------------------------ |
 | `height`   | `4`       | The most lines the header shows. `0` hides it.                     |
 | `heights`  | `{}`      | A height per filetype, such as `{ json = 6 }`.                     |
-| `limits`   | see below | When nesting, complexity and exit points show.                     |
+| `limits`   | see below | When shape facts show or Bash arguments turn yellow.                |
 | `remember` | `false`   | Set to `true` to keep the height of each file after Neovim closes. |
 | `keys`     | see above | Set a key to another key, or to `false` to leave it unmapped.      |
 | `enabled`  | `true`    | Set to `false` to leave the jar out.                               |
@@ -141,8 +148,9 @@ can set its own colour for each group. The jar keeps a colour that you set.
 The names in `keys` are `fewer`, `more`, `previous_view`, `next_view`, `peek`, `copy_path` and
 `click`.
 
-`limits` holds `nesting = 5`, `complexity = 12` and `exits = 6`. Nesting shows at its limit or
-deeper. Complexity and exit points show past their limit.
+`limits` holds `nesting = 5`, `complexity = 12`, `exits = 6` and `arguments = 5`.
+Nesting shows at its limit or deeper. Complexity and exit points show past their limit.
+Bash arguments turn yellow past their limit.
 
 With `remember = true`, the jar writes the heights to `sticky-context.json` in the `pantry` folder
 of Neovim's state folder (`:echo stdpath("state")`).
