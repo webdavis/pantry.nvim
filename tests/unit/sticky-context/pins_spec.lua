@@ -61,4 +61,12 @@ t.describe("sticky-context pins", function()
 
     t.eq({ 2, 4, 5 }, lines_of(chosen))
   end)
+
+  t.it("pins nothing when there is no room above the cursor", function()
+    local chain = { scope(1, "function"), scope(4) }
+
+    local chosen = pins.choose(chain, { height = 4, room = 0 })
+
+    t.eq({}, lines_of(chosen))
+  end)
 end)
