@@ -97,6 +97,7 @@ end
 
 M.disable = function()
   keymaps.unmap()
+  operator.cancel()
   config = defaults
   enabled = false
 end

@@ -49,4 +49,16 @@ t.describe("clipboard setup", function()
       eq({ "two", {} }, { c.text(), c.flashed() })
     end
   )
+
+  t.it("disable drops a copy that the operator started and no yank finished", function()
+    c.setup()
+    n.exec_lua([[vim.keymap.set("n", "gy", require("pantry.clipboard").operator, { expr = true })]])
+    c.open({ "one" })
+    c.press("gy", "<Esc>")
+
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    c.press('"+yy')
+    eq({}, c.notices())
+  end)
 end)

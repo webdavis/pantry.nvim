@@ -19,9 +19,15 @@ M.range = function(event, from, to)
   end
 end
 
+local group = "pantry.clipboard.operator"
+
+M.cancel = function()
+  vim.api.nvim_create_augroup(group, {})
+end
+
 M.start = function(deps)
   vim.api.nvim_create_autocmd("TextYankPost", {
-    group = vim.api.nvim_create_augroup("pantry.clipboard.operator", {}),
+    group = vim.api.nvim_create_augroup(group, {}),
     once = true,
     callback = function(args)
       local event = vim.v.event
