@@ -69,6 +69,7 @@ M.new = function(deps)
       }, cursor[1] .. ":" .. cursor[2], buf, tick)
     end,
     forget = idle.forget,
+    check = files.check,
     close = function()
       open = false
       idle.clear()

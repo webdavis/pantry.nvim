@@ -1,9 +1,68 @@
 local t = require("test.testutil")
 
 local BLOCK = { name = "test_count", language = "python", file = "/project/test_count.py", line = 1, column = 0 }
+local PASSING = [[{"results":{"tests":[{"filePath":"test_count.py","name":"test_count","status":"passed"}]}}]]
+local FAILING = [[{"results":{"tests":[{"filePath":"test_count.py","name":"test_count","status":"failed"}]}}]]
 local make_sut
 
 t.describe("sticky-context report scans", function()
+  t.it("reloads a silently replaced report even when its size and mtime are unchanged", function()
+    local reports, timer, disk = make_sut({ "last.json" })
+    local block = vim.tbl_extend("force", BLOCK, { groups = {} })
+    reports.get(1, block, 1, 1)
+    timer.advance(80)
+    disk.finish_read(PASSING)
+    t.eq("passed", reports.get(1, block, 1, 1).result.status)
+
+    disk.replace_without_event("/project/.pwe/last.json")
+    reports.check()
+    reports.get(1, block, 1, 1)
+    timer.advance(80)
+    disk.finish_read(FAILING)
+    local updated = reports.get(1, block, 1, 1)
+
+    t.eq("failed", updated and updated.result.status)
+  end)
+
+  t.it("loads a formerly empty report after its replacement event is lost", function()
+    local reports, timer, disk = make_sut({ "last.json" })
+    local block = vim.tbl_extend("force", BLOCK, { groups = {} })
+    local path = "/project/.pwe/last.json"
+    disk.set_size(path, 0)
+    reports.get(1, block, 1, 1)
+    timer.advance(80)
+
+    disk.set_size(path, 2)
+    reports.check()
+    reports.get(1, block, 1, 1)
+    timer.advance(80)
+    disk.finish_read(PASSING)
+    local updated = reports.get(1, block, 1, 1)
+
+    t.eq("passed", updated and updated.result.status)
+  end)
+
+  t.it("rechecks after an unchanged stat when a later idle refresh arrived first", function()
+    local reports, timer, disk = make_sut({ "last.json" })
+    local block = vim.tbl_extend("force", BLOCK, { groups = {} })
+    local path = "/project/.pwe/last.json"
+    reports.get(1, block, 1, 1)
+    timer.advance(80)
+    disk.finish_read(PASSING)
+    disk.hold_next_stat(path)
+    reports.check()
+
+    disk.replace_without_event(path)
+    reports.check()
+    disk.finish_stat()
+    reports.get(1, block, 1, 1)
+    timer.advance(80)
+    disk.finish_read(FAILING)
+    local updated = reports.get(1, block, 1, 1)
+
+    t.eq("failed", updated and updated.result.status)
+  end)
+
   t.it("closes the current report and leaves the next one unread when cleared", function()
     local reports, timer, disk = make_sut({ "last.json", "older.json" })
     reports.get(1, BLOCK, 1, 1)

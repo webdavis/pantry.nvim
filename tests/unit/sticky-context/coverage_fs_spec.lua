@@ -5,6 +5,34 @@ local Fake = require("tests.helpers.coverage_uv")
 local make_sut
 
 t.describe("sticky-context coverage discovery", function()
+  t.it("detects the lost event even after another file discovers the new coverage report", function()
+    local report = "/project/.pwe/lcov.info"
+    local fs, disk, changes =
+      make_sut({ ["/project/.git"] = "directory", ["/project/.pwe"] = "directory", [report] = "file" })
+    fs.find("/project/src/file.lua", function() end)
+
+    disk.replace_without_event(report)
+    fs.find("/project/src/other.lua", function() end)
+    fs.check()
+
+    t.eq({ "changed" }, changes)
+  end)
+
+  t.it("checks again when an idle refresh overlaps a slow coverage stat", function()
+    local report = "/project/.pwe/lcov.info"
+    local fs, disk, changes =
+      make_sut({ ["/project/.git"] = "directory", ["/project/.pwe"] = "directory", [report] = "file" })
+    fs.find("/project/src/file.lua", function() end)
+    disk.hold_next_stat(report)
+    fs.check()
+
+    disk.replace_without_event(report)
+    fs.check()
+    disk.finish_stat()
+
+    t.eq({ "changed" }, changes)
+  end)
+
   t.it("notices the first coverage report in a project", function()
     local fs, disk, changes = make_sut({ ["/project/.git"] = "directory", ["/project/.pwe"] = "directory" })
     fs.find("/project/src/file.lua", function() end)

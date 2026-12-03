@@ -79,6 +79,7 @@ local run_process = function(command, options, done)
 end
 
 local refresh
+local reports_after_rest
 local git = Idle.new({
   read = Git.new({
     run = run_process,
@@ -305,9 +306,12 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   return placed, report
 end
 
-refresh = function(win)
+refresh = function(win, check_reports)
   if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_config(win).relative ~= "" then
     return
+  end
+  if check_reports then
+    reports_after_rest()
   end
   local buf = vim.api.nvim_win_get_buf(win)
   local cursor = vim.api.nvim_win_get_cursor(win)
@@ -409,6 +413,23 @@ test_reports = TestReports.new({
   end,
 })
 
+local stop_report_check
+reports_after_rest = function()
+  if stop_report_check then
+    stop_report_check()
+  end
+  local cancel
+  cancel = Idle.after_rest(defer, function()
+    if stop_report_check ~= cancel then
+      return
+    end
+    stop_report_check = nil
+    test_reports.check()
+    coverage.check()
+  end)
+  stop_report_check = cancel
+end
+
 local click = function(lhs)
   return function()
     local mouse = vim.fn.getmousepos()
@@ -475,7 +496,7 @@ M.enable = function()
           return refresh_visible()
         end
       end
-      refresh(vim.api.nvim_get_current_win())
+      refresh(vim.api.nvim_get_current_win(), true)
     end,
   })
   local buffer_changes = { "DiagnosticChanged", "TextChanged", "TextChangedI", "TextChangedP", "BufWritePost" }
@@ -523,13 +544,13 @@ M.enable = function()
     callback = function()
       local changes = vim.v.event
       if next(changes) == nil then
-        refresh(vim.api.nvim_get_current_win())
+        refresh(vim.api.nvim_get_current_win(), true)
         return
       end
       for key in pairs(changes) do
         local win = tonumber(key)
         if win then
-          refresh(win)
+          refresh(win, true)
         end
       end
     end,
@@ -597,6 +618,10 @@ M.disable = function()
   augroup = nil
   last_pattern, last_case, last_magic, last_overlaps = nil, nil, nil, nil
   search_dirty = false
+  if stop_report_check then
+    stop_report_check()
+    stop_report_check = nil
+  end
   git.clear()
   test_reports.clear()
   related.clear()
