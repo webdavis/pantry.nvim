@@ -107,6 +107,9 @@ For JUnit, configure your test runner to write its report to that folder.
 The jar recognizes pytest, Bashunit, Busted, nextest, Swift Testing, XCTest, Vitest and Jest tests.
 It matches the test's name and its file or suite, not its line number.
 Include the source file path in the report if your runner can add it.
+For `jest-junit`, set `outputDirectory: ".pwe"` and `addFileAttribute: "true"` in the reporter
+options. The jar needs the file path to tell tests with the same title apart.
+Fileless nextest results need Cargo to identify the test binary.
 
 The header shows `test passed` or `test failed` after the cursor rests. It refreshes when a report
 changes. Skipped tests and tests without a result show nothing.
