@@ -11,4 +11,10 @@ t.describe("sticky-context dials", function()
 
     t.eq(4, sut.height("a.lua", "lua"))
   end)
+
+  t.it("starts a file at the height set for its filetype", function()
+    local sut = make_sut({ default = 4, json = 6 })
+
+    t.eq(6, sut.height("a.json", "json"))
+  end)
 end)
