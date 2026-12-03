@@ -407,4 +407,19 @@ t.describe("sticky-context header", function()
 
     eq({ "  7 M.run = function(items)", "    11 lines" }, { header_lines()[1], header_lines()[2] })
   end)
+
+  t.it("colours a fact that is trouble", function()
+    local rgb = rgb_screen({ 0xff8800, 0xee3344 })
+    n.api.nvim_set_hl(0, "PantryStickyContextNumber", { fg = 0xff8800 })
+    n.api.nvim_set_hl(0, "PantryStickyContextFactError", { fg = 0xee3344 })
+    open_source()
+    n.exec_lua([[
+      local namespace = vim.api.nvim_create_namespace("test")
+      vim.diagnostic.set(namespace, 0, { { lnum = 8, col = 0, message = "bad", severity = vim.diagnostic.severity.ERROR } })
+    ]])
+
+    scroll_to(6, 10)
+
+    rgb:expect({ any = "{2:1 error}" })
+  end)
 end)
