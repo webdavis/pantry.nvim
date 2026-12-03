@@ -12,6 +12,7 @@ CONTENTS                                                     *pantry-contents*
   7. messages .......................................... |pantry-messages|
   8. autosave .......................................... |pantry-autosave|
   9. savetools ........................................ |pantry-savetools|
+ 10. parsers ............................................ |pantry-parsers|
 
 ==============================================================================
 INTRODUCTION                                                          *pantry*
@@ -690,6 +691,90 @@ filetype
       savetools = {
         executable = { always = { "bin", "scripts" } },
         filetype = false,
+      },
+    })
+<
+
+==============================================================================
+PARSERS                                                       *pantry-parsers*
+
+pantry.parsers turns tree-sitter on for each buffer that gets a filetype. It
+needs the `main` branch of nvim-treesitter.
+
+For each buffer, the jar starts tree-sitter highlighting and sets
+'indentexpr' to nvim-treesitter's indent. In each window that shows the
+buffer, it sets 'foldmethod' to `expr` and 'foldexpr' to tree-sitter folds.
+The jar uses any parser that Neovim can load, also one that nvim-treesitter
+does not list.
+
+When the parser is missing and nvim-treesitter lists the language, the jar
+installs it. Several buffers that wait for the same language cause one
+install. The jar reads nvim-treesitter's list again for each buffer. A
+filetype that is not on the list is left alone.
+
+While a parser builds, the jar checks for it every half second. When it is
+built, the jar turns tree-sitter on in every buffer that still waits. A
+buffer deleted while it waits is dropped, and so is a buffer whose filetype
+changes while it waits. The jar gives up after about 30 seconds, and the
+next buffer with that filetype asks again.
+
+                                                    *pantry-parsers-progress*
+The jar reports each install as a |progress-message|. One install has one
+message, and the message changes in place.
+
+When                                    Message ~
+a parser starts to install              `installing python…`
+the parser is built                     `python installed`
+the jar gives up                        `python did not install`
+`ensure_installed` is installing        `installing parsers 12 of 55`, 21%
+the install succeeds, all are there     `55 parsers installed`
+the install fails or parsers missing    `53 of 55 parsers installed`, failed
+
+When every parser in `ensure_installed` is already installed, the jar shows
+nothing.
+
+The progress shows in the message area, in your terminal's own progress
+indicator when it has one, and in a statusline through
+|vim.ui.progress_status()|. A single parser has no percent, so it counts as
+0 there.
+>lua
+    vim.o.statusline = "%f %{%v:lua.vim.ui.progress_status()%}"
+<
+
+Setting the jar up again replaces the earlier setup. An install that the
+earlier setup was waiting for no longer turns tree-sitter on. Its progress
+message ends as cancelled, with the text `no longer waiting for python` or
+`no longer waiting for parsers`. nvim-treesitter finishes the install.
+|pantry.parsers.disable()| does the same.
+
+An option of the wrong type stops setup with an error that names it, such as
+`pantry.parsers.ignore`.
+
+                                                *pantry.parsers.disable()*
+                                             *pantry.parsers.is_enabled()*
+pantry.parsers.disable()
+    Stops turning tree-sitter on and drops the buffers that wait for an
+    install. Tree-sitter stays on where the jar already started it.
+pantry.parsers.is_enabled()
+    Returns whether the jar is set up and not disabled.
+
+                                                     *pantry-parsers-options*
+ensure_installed
+    A list of languages to install when the jar is set up.
+
+ignore
+    Filetypes to leave alone, as keys with the value `true`. Your table
+    replaces the default. `checkhealth` is in the default because its
+    language is `vimdoc`, which would color a health report as a help file.
+    Default: `{ checkhealth = true }`.
+
+progress
+    Set to `false` to show no install progress. Default: `true`.
+>lua
+    require("pantry").setup({
+      parsers = {
+        ensure_installed = { "lua", "python", "rust" },
+        ignore = { checkhealth = true, bigfile = true },
       },
     })
 <
