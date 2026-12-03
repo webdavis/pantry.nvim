@@ -9,4 +9,8 @@ t.describe("sticky-context numbers", function()
 
     t.eq({ "9", "2" }, labels)
   end)
+
+  t.it("labels the teeth row with the count of hidden scopes", function()
+    t.eq("+4", numbers.of_hidden(4))
+  end)
 end)
