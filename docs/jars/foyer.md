@@ -367,10 +367,6 @@ set its own color for it. The jar never changes a color that you or a colorschem
 
 The summary of the `Tasks` card names the task file, or the program, and counts the open tasks.
 
-`tasks.file` and `tasks.command` are gone. Setup stops with an error that names them and points to
-`tasks.source`: `command = { … }` becomes `source = { … }`, and `file = "TODO.md"` becomes
-`source = "TODO.md"`.
-
 A pin that you add joins the defaults. To drop a default pin, set its letter to `false`:
 
 ```lua

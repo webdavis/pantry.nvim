@@ -888,7 +888,7 @@ project           last and that still exist
 Project files     the pinned files that exist in the project folder
 hint              the keys the screen has
 
-Each part but the header and the hint is a card with a rounded border.
+Work in progress, Tasks, and Recent in this project have rounded borders.
 The title sits in the top border, with a summary on its right.
 
 A row of Work in progress shows the status in words (`modified`,
@@ -1051,8 +1051,7 @@ ignored
     Work in progress never lists ignored files. Default: `false`.
 
 tasks
-    The task source. Set to `false` to leave the card out. The old
-    `file` and `command` fields are gone; setup names them in an error.
+    The task source. Set to `false` to leave the card out.
     Its fields:
       `source`   a task file, a program as a list of words, or a
                function that is given the project folder and returns
