@@ -15,4 +15,12 @@ t.describe("sticky-context coverage fact", function()
     t.eq({ "41% covered", "warn" }, { wording.of(warning), warning.trouble })
     t.eq({ "80% covered" }, { wording.of(calm), calm.trouble })
   end)
+
+  t.it("says what the latest test run reached when the report was partial", function()
+    local values = { coverage = { covered = 3, total = 7, partial = true } }
+
+    local fact = facts.choose(values, { coverage = 80 })[1]
+
+    t.eq("the last test run reached 3 of 7 lines", wording.of(fact))
+  end)
 end)
