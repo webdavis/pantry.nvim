@@ -1,9 +1,11 @@
 local M = {}
 
 M.of_pinned = function(pinned, cursor_line)
-  return vim.tbl_map(function(scope)
-    return tostring(cursor_line - scope.line)
-  end, pinned)
+  local labels = {}
+  for index, scope in ipairs(pinned) do
+    labels[index] = tostring(cursor_line - scope.line)
+  end
+  return labels
 end
 
 M.of_hidden = function(hidden)

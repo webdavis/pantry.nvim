@@ -16,13 +16,22 @@ local has_key = function(scope)
   return scope.key ~= nil
 end
 
+local nearest = function(chain, first)
+  local scopes = {}
+  for index = math.max(first, 1), #chain do
+    scopes[#scopes + 1] = chain[index]
+  end
+  return scopes
+end
+
 M.choose = function(chain, limits)
   local rows = math.min(limits.height, limits.room)
   local first = #chain - rows + 1
   local anchor = outermost(chain, is_function) or outermost(chain, has_key)
-  local pinned = vim.list_slice(chain, first)
+  local pinned = nearest(chain, first)
   if rows > 0 and anchor and anchor < first then
-    pinned = vim.list_extend({ chain[anchor] }, vim.list_slice(chain, first + 1))
+    pinned = nearest(chain, first + 1)
+    table.insert(pinned, 1, chain[anchor])
   end
   return { pinned = pinned, hidden = #chain - #pinned }
 end
