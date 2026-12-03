@@ -44,6 +44,7 @@ end
 
 M.detach = function()
   vim.api.nvim_set_decoration_provider(ns, {})
+  views = {}
 end
 
 return M

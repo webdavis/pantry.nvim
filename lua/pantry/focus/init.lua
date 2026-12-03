@@ -41,7 +41,6 @@ M.enable = function()
     return
   end
   on = true
-  view.reset()
   provider.attach()
   follow()
   keys.map(vim.api.nvim_get_current_buf(), off)
@@ -56,6 +55,7 @@ M.disable = function()
   provider.detach()
   vim.api.nvim_create_augroup(group, {})
   keys.unmap_all()
+  view.reset()
   vim.api.nvim__redraw({ valid = false })
 end
 
