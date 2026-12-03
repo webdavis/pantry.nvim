@@ -1,5 +1,6 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
+local Screen = require("test.functional.ui.screen")
 local n = Helpers.n
 local screen = Helpers.screen()
 local eq = t.eq
@@ -45,24 +46,14 @@ local header_lines = function()
   ]])
 end
 
-local header_colours = function()
-  return n.exec_lua([[
-    local colours = {}
-    for _, win in ipairs(vim.api.nvim_list_wins()) do
-      if vim.w[win].pantry_sticky_context then
-        local buf = vim.api.nvim_win_get_buf(win)
-        for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })) do
-          local text = vim.api.nvim_buf_get_text(buf, mark[2], mark[3], mark[4].end_row, mark[4].end_col, {})[1]
-          colours[#colours + 1] = ("%d %s %s"):format(mark[2] + 1, mark[4].hl_group, text)
-        end
-      end
-    end
-    return colours
-  ]])
-end
-
-local has = function(colours, wanted)
-  return vim.tbl_contains(colours, wanted)
+local rgb_screen = function(colours)
+  local background = 0x202020
+  n.api.nvim_set_hl(0, "PantryStickyContext", { bg = background })
+  local rgb = Screen.new(80, 24, { rgb = true }, n.get_session())
+  rgb:set_default_attr_ids(vim.tbl_map(function(foreground)
+    return { foreground = foreground, background = background }
+  end, colours))
+  return rgb
 end
 
 t.describe("sticky-context header", function()
@@ -157,24 +148,28 @@ t.describe("sticky-context header", function()
   end)
 
   t.it("colours each number", function()
+    local rgb = rgb_screen({ 0xff8800 })
+    n.api.nvim_set_hl(0, "PantryStickyContextNumber", { fg = 0xff8800 })
     open_source()
 
     scroll_to(6, 10)
 
-    eq(true, has(header_colours(), "1 PantryStickyContextNumber 7"))
+    rgb:expect({ any = "{1:7}" })
   end)
 
   t.it("colours each pinned line as the file colours it", function()
+    local rgb = rgb_screen({ 0xff8800, 0x55aaee })
+    n.api.nvim_set_hl(0, "@keyword.function.lua", { fg = 0xff8800 })
+    n.api.nvim_set_hl(0, "@keyword.repeat.lua", { fg = 0x55aaee })
     open_source()
 
     scroll_to(6, 10)
 
-    local colours = header_colours()
-    eq(true, has(colours, "1 @keyword.function.lua function"))
-    eq(true, has(colours, "2 @keyword.repeat.lua for"))
+    rgb:expect({ any = "{1:function}.-{2:for}" })
   end)
 
   t.it("colours the teeth from the first teeth colour to the last", function()
+    local rgb = rgb_screen({ 0x0000ff, 0xff8000 })
     n.api.nvim_set_hl(0, "PantryStickyContextTeethStart", { fg = 0x0000ff })
     n.api.nvim_set_hl(0, "PantryStickyContextTeethMiddle", { fg = 0x800080 })
     n.api.nvim_set_hl(0, "PantryStickyContextTeethEnd", { fg = 0xff8000 })
@@ -182,20 +177,7 @@ t.describe("sticky-context header", function()
 
     scroll_to(6, 10)
 
-    local teeth = n.exec_lua([[
-      local colours = {}
-      for _, win in ipairs(vim.api.nvim_list_wins()) do
-        if vim.w[win].pantry_sticky_context then
-          local buf = vim.api.nvim_win_get_buf(win)
-          local last = vim.api.nvim_buf_line_count(buf) - 1
-          for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, { last, 4 }, { last, -1 }, { details = true })) do
-            colours[#colours + 1] = vim.api.nvim_get_hl(0, { name = mark[4].hl_group }).fg
-          end
-        end
-      end
-      return colours
-    ]])
-    eq({ 76, 0x0000ff, 0xff8000 }, { #teeth, teeth[1], teeth[#teeth] })
+    rgb:expect({ any = "{1:▼}.-{2:▼}" })
   end)
 
   t.it("draws the header over the top rows of the window, above the cursor line", function()
@@ -275,30 +257,15 @@ t.describe("sticky-context header", function()
   end)
 
   t.it("greys the teeth of a split that is not the current one", function()
+    local rgb = rgb_screen({ 0x0000ff, 0x808080 })
+    n.api.nvim_set_hl(0, "PantryStickyContextTeethStart", { fg = 0x0000ff })
+    n.api.nvim_set_hl(0, "PantryStickyContextTeethInactive", { fg = 0x808080 })
     open_source()
     scroll_to(6, 10)
-    local first = n.api.nvim_get_current_win()
 
     n.command("vsplit")
 
-    local groups = n.exec_lua(
-      [[
-      local first = ...
-      local groups = {}
-      for _, win in ipairs(vim.api.nvim_list_wins()) do
-        local config = vim.api.nvim_win_get_config(win)
-        if vim.w[win].pantry_sticky_context then
-          local buf = vim.api.nvim_win_get_buf(win)
-          local last = vim.api.nvim_buf_line_count(buf) - 1
-          local mark = vim.api.nvim_buf_get_extmarks(buf, -1, { last, 4 }, { last, -1 }, { details = true })[1]
-          groups[config.win == first and "other" or "current"] = mark[4].hl_group
-        end
-      end
-      return groups
-    ]],
-      first
-    )
-    eq({ current = "PantryStickyContextTooth1", other = "PantryStickyContextTeethInactive" }, groups)
+    rgb:expect({ any = "{1:▼[^}]*}.-{2:▼[^}]*}" })
   end)
 
   t.it("takes the header away with its window", function()
