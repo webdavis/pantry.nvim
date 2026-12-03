@@ -53,9 +53,10 @@ M.new = function(marks, applied)
     local block = block_of(buf)
     local key = kind .. " " .. table.concat(block or {}, " ")
     local cached = applied[buf]
-    if not cached or cached.matches ~= matches or cached.key ~= key then
+    local highlighter = kind ~= "all" and vim.treesitter.highlighter.active[buf]
+    if not cached or cached.matches ~= matches or cached.key ~= key or cached.highlighter ~= highlighter then
       local kept = syntax.keep(buf, block and here.inside(matches, block) or matches, kind)
-      cached = { matches = matches, key = key, kept = kept }
+      cached = { matches = matches, key = key, highlighter = highlighter, kept = kept }
       applied[buf] = cached
     end
     return cached.kept
