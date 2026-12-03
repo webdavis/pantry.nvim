@@ -50,6 +50,12 @@ local doc = function(values)
   end
 end
 
+local return_type = function(values)
+  if values.return_type then
+    return { name = "return_type", value = values.return_type }
+  end
+end
+
 local size = function(values)
   if values.lines then
     return { name = "size", value = values.lines }
@@ -87,8 +93,22 @@ local tasks = function(values)
   end
 end
 
-local READERS =
-  { problems, nesting, complexity, exits, arguments, notes, doc, size, neighbours, item, keys, words, tasks }
+local READERS = {
+  problems,
+  nesting,
+  complexity,
+  exits,
+  arguments,
+  notes,
+  doc,
+  return_type,
+  size,
+  neighbours,
+  item,
+  keys,
+  words,
+  tasks,
+}
 
 M.choose = function(values, limits)
   local chosen = {}

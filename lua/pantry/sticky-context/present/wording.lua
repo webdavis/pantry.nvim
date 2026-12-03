@@ -47,6 +47,9 @@ local WORDS = {
   doc = function(value)
     return value
   end,
+  return_type = function(value)
+    return "returns " .. value
+  end,
   size = function(value)
     return counted(value, "line", "lines")
   end,

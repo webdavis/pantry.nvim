@@ -2,6 +2,7 @@ local arguments = require("pantry.sticky-context.read.arguments")
 local data = require("pantry.sticky-context.read.data")
 local declaration = require("pantry.sticky-context.read.declaration")
 local problems = require("pantry.sticky-context.read.problems")
+local return_type = require("pantry.sticky-context.read.return_type")
 local section = require("pantry.sticky-context.read.section")
 local shape = require("pantry.sticky-context.read.shape")
 
@@ -34,6 +35,7 @@ M.new = function(deps)
           return deps.text_of(child, buf)
         end
         values.doc = declaration.doc_of(node, text_of)
+        values.return_type = return_type.of(node, language, text_of)
         if language == "bash" then
           values.arguments = arguments.of(node, text_of)
         end

@@ -105,4 +105,12 @@ t.describe("sticky-context fact sources", function()
 
     t.eq("$1 label · $@ rest", wording.of(shown[1]))
   end)
+
+  t.it("shows an explicit Rust return type below the pinned line", function()
+    local read = make_sut({ "fn ready(", "    flag: bool,", ") -> bool {", "    flag", "}" }, "rust")
+
+    local shown = facts.choose(read({ line = 1, last = 5, kind = "function" }, { 4, 5 }), LIMITS)
+
+    t.eq("returns bool", wording.of(shown[1]))
+  end)
 end)

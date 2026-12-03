@@ -1,6 +1,10 @@
 local M = {}
 
 local FALLBACK_KIND = "block"
+local FUNCTIONS = {
+  go = { function_declaration = true, method_declaration = true, func_literal = true },
+  zig = { function_declaration = true },
+}
 
 local from_list = function(list)
   return function(node)
@@ -34,10 +38,14 @@ M.new = function(sources)
       return from_list(list)
     end
     local folds = sources.folds(language)
-    if folds then
-      return from_folds(folds, root, source, row)
+    local fallback = folds and from_folds(folds, root, source, row) or spans_lines
+    local functions = FUNCTIONS[language]
+    if functions then
+      return function(node)
+        return functions[node:type()] and "function" or fallback(node)
+      end
     end
-    return spans_lines
+    return fallback
   end
 
   return kinds
