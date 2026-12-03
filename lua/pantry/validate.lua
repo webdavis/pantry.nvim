@@ -6,4 +6,8 @@ M.strings = function(value)
   end)
 end
 
+M.argv = function(value)
+  return M.strings(value) and #value > 0
+end
+
 return M

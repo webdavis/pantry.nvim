@@ -14,6 +14,7 @@ CONTENTS                                                     *pantry-contents*
   9. autoreload ...................................... |pantry-autoreload|
  10. savetools ........................................ |pantry-savetools|
  11. parsers ............................................ |pantry-parsers|
+ 12. foyer ................................................ |pantry-foyer|
 
 ==============================================================================
 INTRODUCTION                                                          *pantry*
@@ -852,5 +853,248 @@ progress
         ignore = { checkhealth = true, bigfile = true },
       },
     })
+<
+
+==============================================================================
+FOYER                                                           *pantry-foyer*
+
+pantry.foyer is a start screen. It shows when Neovim starts with no file
+to edit: no file arguments, an empty buffer with no name, and no piped
+input. The jar draws it in a scratch buffer and needs no other plugin.
+
+File arguments are the ones Neovim was started with, not ones added to
+the argument list later. The screen stays away after |:restart|, because
+your session comes back. It shows after `:restart!`, which brings nothing
+back.
+
+The screen is drawn at once. Git and a task program run in the
+background, and their parts appear when they answer. A task file is read,
+and a `source` function is called, while the screen opens.
+
+The screen sits in the middle of its window, and moves back to the middle
+when the window changes size. It is `width` columns wide, or as wide as a
+narrower window. While it shows, the window has no line numbers, sign
+column, fold column, 'list' marks or cursor line. Your own settings return
+when you close the screen or open a file.
+
+Part              What it shows ~
+header            the project folder and its path, then the branch, the
+                  commits ahead of and behind its remote, and the last
+                  commit
+Work in progress  the uncommitted files of the repository
+Tasks             the first open tasks from the task source
+Recent in this    the files under the project folder that you opened
+project           last and that still exist
+Project files     the pinned files that exist in the project folder
+hint              the keys the screen has
+
+Work in progress, Tasks, and Recent in this project have rounded borders.
+The title sits in the top border, with a summary on its right.
+
+A row of Work in progress shows the status in words (`modified`,
+`staged`, `deleted`, `new` or `renamed`), the folder inside the project,
+the file name, the lines added and removed, staged and unstaged together,
+a bar of five cells for the size of the change, and how long ago the file
+changed on disk. Untracked files come last and say `untracked`, and an
+untracked folder is listed as the files inside it. Files that git
+ignores are not changes, and this card never lists them. The summary
+counts every changed file, and adds the lines of the tracked changes once
+git has measured them. Untracked and binary files have no line count.
+
+The screen shows only what it knows: no counts or bar before git answers,
+no age for a file dated in the future, and no `↑ ↓` counts for a branch
+with no remote or whose remote branch is gone.
+
+A row of Recent in this project shows the folder and the file name, in
+the order you opened the files, the last one first. A path too long for
+its row loses its left end behind `…`.
+
+The project folder is the git repository the working directory is in, or
+the working directory itself outside a repository. A card with nothing
+to show is left out. A file that is both changed and recent takes one
+row, under Work in progress.
+
+The rows of Work in progress, Tasks and Recent in this project are
+numbered `1` to `9`, from top to bottom. A digit opens its row. The
+cursor starts on the first row and moves only from row to row, and `<CR>`
+opens the row under it. Each pin and each action has its own letter. `q`
+closes the screen. Opening a file closes it too.
+
+A letter that a pin or an action uses does only that in the screen. The
+default pin `J` opens `justfile`.
+
+                                                                    *:Foyer*
+:Foyer
+    Show the screen in the current window. The jar maps no key for it.
+
+                                                       *pantry.foyer.open()*
+pantry.foyer.open()
+    Show the screen in the current window, unless it already shows it.
+
+                                                    *pantry.foyer.disable()*
+pantry.foyer.disable()
+    Undo everything setup put in place: the start autocommands, |:Foyer|
+    and the links of the highlight groups. Close the screen when it is
+    open. A color that you or a colorscheme set stays.
+
+                                                 *pantry.foyer.is_enabled()*
+pantry.foyer.is_enabled()
+    Return `true` when the jar is set up and not disabled.
+
+Each setup starts again from the defaults and replaces the setup before
+it, after doing what |pantry.foyer.disable()| does. Setup checks every option
+first. A bad value stops it with an error that names the option, such as
+`pantry.foyer.tasks.count`, and the setup before it stays. A later setup
+with `enabled = false`, through either setup function, undoes an earlier
+one.
+
+                                                        *pantry-foyer-tasks*
+`tasks.source` says where the tasks come from:
+
+    text              a task file, never a shell command
+    a list of words   a program and its arguments, run in the project
+                      folder in the background
+    function(root)    called with the project folder; it returns text, a
+                      list of words, or `nil` for no tasks card
+
+A relative task file is read from the project folder. A path that starts
+with `/` or `~` is used as it is. The tasks are its lines that start with
+`- [ ]`, and a task opens the file at its line. `map` reads only the output
+of a program.
+
+A program's output becomes a list of tasks. A task is a table:
+
+    `text`      string, the task; the only field a task needs
+    `due`       string, drawn as a chip
+    `priority`  string or number, drawn against the right edge
+    `path`      string, the file the task opens, from the project folder
+              when it is relative
+    `line`      integer, the line of `path` the task opens at
+
+Fields of your own, such as an id, reach `open` untouched. A line break in
+`text` or `due` becomes a space.
+
+`map(data, root)` is given the project folder and `data`: the decoded JSON
+when the output is JSON, or the output as text. `open(task, root)` is given
+the task and the project folder. Without `open`, a task opens its `path` at
+its `line`, and does nothing without a `path`.
+
+A program that prints a JSON list of tasks needs only `source`:
+>lua
+    require("pantry").setup({
+      foyer = { tasks = { source = { "chores", "list", "--json" } } },
+    })
+<
+A program that prints other JSON needs a `map`:
+>lua
+    require("pantry").setup({
+      foyer = {
+        tasks = {
+          source = { "chores", "list", "--json" },
+          map = function(data)
+            return vim.tbl_map(function(item)
+              return { text = item.title, due = item.when }
+            end, data.items)
+          end,
+        },
+      },
+    })
+<
+A failure never stops the screen. The Tasks card shows one dim line that
+says what failed:
+
+    could not run chores: ...           the program cannot start
+    chores failed with exit code 2: ... the program exits with an error
+    chores printed no JSON              no JSON, and no `map` reads it
+    map failed: ...                     `map` raises an error
+    chores gave no task list            the JSON is not a list of tasks
+    map gave no task list               `map` returns no list of tasks
+    task 2 from chores has no text      a task has no `text`
+    task 2 from chores has a bad due    a task field is of the wrong kind
+    source failed: ...                  the `source` function raises
+    source gave no file or argv         the `source` function returns
+                                        neither
+    map reads only the output of a      `map` is set for a task file
+    command
+
+                                                      *pantry-foyer-colors*
+Each part has a highlight group that links to a standard group: the
+groups named `PantryFoyer` and the part, such as `PantryFoyerKey`,
+`PantryFoyerKeyCurrent`, `PantryFoyerCursorRow` and `PantryFoyerBorder`.
+A colorscheme can set its own color for each. The full list is in
+`docs/jars/foyer.md`.
+
+                                                      *pantry-foyer-options*
+limit
+    The most file rows to show, changed and recent together. Open tasks
+    take rows from the files when the nine row numbers run out.
+    Default: `9`.
+
+width
+    The width of the screen in columns. Default: `74`.
+
+hint
+    Set to `false` to leave out the hint. Default: `true`.
+
+icon
+    A function that is given the path of a file and returns a glyph and a
+    highlight group. The glyph goes before the path. Default: none.
+
+untracked
+    Set to `false` to leave untracked files out of Work in progress.
+    Default: `true`.
+
+ignored
+    Set to `true` to keep the files git ignores in Recent in this
+    project. With `false`, git is asked in the background, and the card
+    appears when it answers. Outside a git repository it does nothing.
+    Work in progress never lists ignored files. Default: `false`.
+
+tasks
+    The task source. Set to `false` to leave the card out.
+    Its fields:
+      `source`   a task file, a program as a list of words, or a
+               function that is given the project folder and returns
+               either or `nil`. Default: `"TASKS.md"`.
+      `map`      a function that is given the output, decoded from JSON
+               when it is JSON, and the project folder, and returns the
+               tasks. Default: none.
+      `open`     a function that is given a task and the project folder
+               and opens the task. Default: opens `path` at `line`.
+      `title`    the title of the card. Default: `"Tasks"`.
+      `count`    the most tasks to show. Default: `3`.
+
+pins
+    A table from a letter to a file name in the project folder. A letter
+    that you add joins the defaults. Set a letter to `false` to drop it, or
+    `pins` to `false` to leave the row out. A pin letter is one letter
+    other than `q`.
+    Default: `{ r = "README.md", a = "AGENTS.md", t = "TASKS.md",
+    J = "justfile" }`.
+
+actions
+    A table from a letter to `{ label = string, run = function }`. The
+    actions are drawn as one row of keys. An action letter is one letter
+    other than `q` that no pin uses. Default: `{}`.
+
+auto
+    Set to `false` to show the screen only from |:Foyer| or
+    |pantry.foyer.open()|. Default: `true`.
+
+With lazy.nvim, `lazy = false` keeps the setup at startup when the spec
+suggests a key for |:Foyer|:
+>lua
+    {
+      "webdavis/pantry.nvim",
+      lazy = false,
+      opts = {
+        foyer = {
+          tasks = { source = "TASKS.md", title = "Tasks", count = 3 },
+        },
+      },
+      keys = {
+        { "<leader>h", "<cmd>Foyer<cr>", desc = "Show the foyer screen" },
+      },
+    }
 <
  vim:tw=78:ts=8:ft=help:norl:
