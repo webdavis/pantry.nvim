@@ -78,6 +78,20 @@ t.describe("sticky-context idle facts", function()
     t.eq(nil, reading.draw)
     t.eq({ 1 }, refreshed)
   end)
+
+  t.it("does not start a queued read after reset", function()
+    local started = {}
+    local idle, timer = make_sut(function(value)
+      started[#started + 1] = value
+    end)
+    idle.get(1, "parse", "parse")
+    timer.queue(80)
+
+    idle.clear()
+    timer.flush()
+
+    t.eq({}, started)
+  end)
 end)
 
 make_sut = function(read)

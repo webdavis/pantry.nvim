@@ -32,6 +32,9 @@ M.new = function(deps)
       local entry = { key = key, motion = motion }
       windows[window] = entry
       entry.cancel = deps.defer(function()
+        if windows[window] ~= entry then
+          return
+        end
         entry.reading = true
         entry.cancel = deps.read(request, function(value)
           if windows[window] ~= entry then
