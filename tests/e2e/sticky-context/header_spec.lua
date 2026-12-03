@@ -440,6 +440,21 @@ t.describe("sticky-context header", function()
     eq("7 M.run = function(items)  1 error  11 lines", screen.line(1))
   end)
 
+  t.it("clears the visible diagnostic count on reset without cursor movement", function()
+    open_source()
+    scroll_to(6, 10)
+    local namespace = n.exec_lua([[
+      local namespace = vim.api.nvim_create_namespace("test")
+      vim.diagnostic.set(namespace, 0, { { lnum = 8, col = 0, message = "bad", severity = vim.diagnostic.severity.ERROR } })
+      return namespace
+    ]])
+    eq("7 M.run = function(items)  1 error  11 lines", screen.line(1))
+
+    n.exec_lua([[vim.diagnostic.reset(..., vim.api.nvim_get_current_buf())]], namespace)
+
+    eq("7 M.run = function(items)  11 lines", screen.line(1))
+  end)
+
   t.it("ignores a disabled namespace when diagnostics change without cursor movement", function()
     open_source()
     scroll_to(6, 10)
