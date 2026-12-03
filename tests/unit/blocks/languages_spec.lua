@@ -58,6 +58,7 @@ local LANGUAGES = {
   { name = "bash", file = "sample.sh" },
   { name = "elixir", file = "sample.ex" },
   { name = "go", file = "sample.go" },
+  { name = "html", file = "sample.html" },
   { name = "javascript", file = "sample.js" },
   { name = "json", file = "sample.json" },
   { name = "lua", file = "sample.lua" },
