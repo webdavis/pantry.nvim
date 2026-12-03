@@ -1,5 +1,6 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
+local Screen = require("test.functional.ui.screen")
 local n = Helpers.n
 local screen = Helpers.screen()
 local eq = t.eq
@@ -17,15 +18,18 @@ t.describe("linelimit skip", function()
   Helpers.new_child()
 
   t.it("a floating window is skipped", function()
+    local ui = Screen.new(40, 6, nil, n.get_session())
+    local float_line = ("b"):rep(25)
+
     show()
     n.exec_lua(([[
     local buf = vim.api.nvim_create_buf(true, false)
     vim.bo[buf].textwidth = 20
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, { %q })
     vim.api.nvim_open_win(buf, false, { relative = "editor", row = 4, col = 0, width = 40, height = 1 })
-  ]]):format(long))
-    eq(long .. " +5", screen.line(1))
-    eq(long, screen.line(5))
+  ]]):format(float_line))
+
+    ui:expect({ attr_ids = {}, any = { long .. " %+5%s*|", float_line .. "%s*|" } })
   end)
 
   t.it("a buffer with a buftype is skipped", function()
