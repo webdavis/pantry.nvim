@@ -159,13 +159,31 @@ t.describe("clipboard context", function()
     eq(0, context.read().count)
   end)
 
-  t.it("git runs beside the buffer's file, and gives nothing when the folder does not exist", function()
+  t.it("git starts beside the buffer's file and gives nothing if it cannot start", function()
     local buf = Clipboard.buffer({ "one" })
-    vim.api.nvim_buf_set_name(buf, vim.fn.getcwd() .. "/note.txt")
+    vim.api.nvim_buf_set_name(buf, "/work/app/note.txt")
+    local host = {
+      realpath = function(path)
+        return path
+      end,
+      system = function(_, opts)
+        if opts.cwd ~= "/work/app" then
+          error("no such directory")
+        end
+        return {
+          wait = function()
+            return { code = 0, stdout = "abc123\n" }
+          end,
+        }
+      end,
+    }
 
-    eq(true, context.read().git({ "--version" }):match("^git version") ~= nil)
-    vim.api.nvim_buf_set_name(buf, "/pantry-no-such-folder/note.txt")
-    eq(nil, context.read().git({ "--version" }))
+    local commit = context.read(host).git({ "rev-parse", "HEAD" })
+    vim.api.nvim_buf_set_name(buf, "/missing/note.txt")
+    local missing = context.read(host).git({ "rev-parse", "HEAD" })
+
+    eq("abc123", commit)
+    eq(nil, missing)
   end)
 
   t.it("a file reached through a symlink gives its real path, and git runs beside the real file", function()
