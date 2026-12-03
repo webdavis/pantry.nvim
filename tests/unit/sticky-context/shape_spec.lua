@@ -50,4 +50,10 @@ t.describe("sticky-context shape", function()
 
     t.eq(4, found.branches)
   end)
+
+  t.it("measures how deep the branches nest, counting an elseif as no deeper", function()
+    local found = shape_of_run()
+
+    t.eq(3, found.depth)
+  end)
 end)
