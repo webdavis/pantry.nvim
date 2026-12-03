@@ -10,6 +10,9 @@ M.track = function(instance, name)
 end
 
 local survivors = function()
+  if jit then
+    jit.flush()
+  end
   collectgarbage()
   collectgarbage()
   local names = vim.tbl_values(tracked)
