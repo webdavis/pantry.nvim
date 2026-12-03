@@ -80,7 +80,7 @@ local check_keys = function(pins, actions)
 end
 
 M.resolve = function(opts)
-  check("opts", opts, "table")
+  vim.validate("pantry.foyer", opts, "table")
   local config = vim.tbl_deep_extend("force", defaults(), opts)
   for _, name in ipairs({ "auto", "hint", "untracked", "ignored" }) do
     check(name, config[name], "boolean")

@@ -102,6 +102,12 @@ t.describe("foyer lifecycle", function()
     eq({ false, false, false, nil }, installed())
   end)
 
+  t.it("options that are not a table stop setup with a message naming the jar", function()
+    local message = t.pcall_err(sut.setup, "wide")
+
+    t.matches("pantry%.foyer: expected table, got string", message)
+  end)
+
   t.it("a bad option leaves the setup before it in place", function()
     sut.setup({})
     problem({ width = "wide" })
