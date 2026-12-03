@@ -22,7 +22,7 @@ local function named(name, block)
 end
 
 local function bash_identity(record, block)
-  if not (record.file and same_file(record.file, block)) then
+  if not record.file then
     return nil
   end
   local title = block.name:gsub("^test_?", ""):gsub("_", " "):gsub("^%l", string.upper)
@@ -32,17 +32,16 @@ local function bash_identity(record, block)
 end
 
 local function javascript_identity(record, block)
-  local file = record.file or record.class
+  local file_matches = record.file or (record.class and same_file(record.class, block))
   local padded = #block.groups == 0 and record.name == " " .. block.name
-  if file and same_file(file, block) and (padded or named(record.name, block)) then
+  if file_matches and (padded or named(record.name, block)) then
     return ""
   end
 end
 
 local function lua_identity(record, block)
   local class = block.relative:gsub("/", "."):gsub("%.lua$", "_lua")
-  local file_matches = record.file and same_file(record.file, block)
-    or not record.file and record.class and record.class:gsub(":%d+$", "") == class
+  local file_matches = record.file or (record.class and record.class:gsub(":%d+$", "") == class)
   if file_matches and named(record.name, block) then
     return ""
   end
@@ -53,7 +52,7 @@ local function python_identity(record, block)
   name = name or record.name
   local file, rest = name:match("^([^:]+%.py)::(.+)$")
   local where = record.file or file
-  if where and not same_file(where, block) then
+  if not record.file and file and not same_file(file, block) then
     return nil
   end
   local qualified = table.concat(block.groups, "::")
@@ -71,9 +70,6 @@ local function python_identity(record, block)
 end
 
 local function rust_identity(record, block)
-  if record.file and not same_file(record.file, block) then
-    return nil
-  end
   if record.file and named(record.name, block) then
     return ""
   end
@@ -92,9 +88,6 @@ end
 
 local function swift_identity(record, block)
   local name = record.name:gsub("%([^()]*%)$", "")
-  if record.file and not same_file(record.file, block) then
-    return nil
-  end
   if record.file and named(name, block) then
     return ""
   end
@@ -131,7 +124,7 @@ M.latest = function(records, block)
   end
   local by_parameter = {}
   for _, record in ipairs(records) do
-    local parameter = identify(record, block)
+    local parameter = (not record.file or same_file(record.file, block)) and identify(record, block)
     if parameter and record.time and newer(record, by_parameter[parameter]) then
       by_parameter[parameter] = record
     end
