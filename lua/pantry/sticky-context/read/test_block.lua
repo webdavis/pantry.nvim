@@ -30,6 +30,12 @@ local function string_literal(node, text)
 end
 
 local RULES = {
+  bash = function(node, text, file)
+    if node:type() == "function_definition" then
+      local name = file:match("[tT]est%.sh$") and name_of(node, text):match("^test.*$")
+      return "function", name
+    end
+  end,
   lua = function(node, text)
     if node:type() ~= "function_call" then
       return nil

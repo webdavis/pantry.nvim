@@ -21,6 +21,16 @@ local function named(name, block)
   return false
 end
 
+local function bash_identity(record, block)
+  if not (record.file and same_file(record.file, block)) then
+    return nil
+  end
+  local title = block.name:gsub("^test_?", ""):gsub("_", " "):gsub("^%l", string.upper)
+  if record.name == block.name or record.name == title then
+    return ""
+  end
+end
+
 local function lua_identity(record, block)
   local class = block.relative:gsub("/", "."):gsub("%.lua$", "_lua")
   local file_matches = record.file and same_file(record.file, block)
@@ -52,7 +62,7 @@ local function python_identity(record, block)
   end
 end
 
-local IDENTITIES = { lua = lua_identity, python = python_identity }
+local IDENTITIES = { bash = bash_identity, lua = lua_identity, python = python_identity }
 local PRIORITY = { failed = 2, passed = 1 }
 
 local function newer(result, previous)
