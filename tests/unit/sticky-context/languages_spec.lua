@@ -122,4 +122,27 @@ impl A for B {
       chain_at_cursor("rust", source)
     )
   end)
+
+  t.it("lists the enclosing blocks of Swift", function()
+    local source = [==[
+class A: B {
+    func run() {
+        for x in y {
+            while x {
+                switch x {
+                case 1:
+                    if x {
+                        |go()
+                    }
+                }
+            }
+        }
+    }
+}]==]
+
+    t.eq(
+      { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "6 condition", "7 condition" },
+      chain_at_cursor("swift", source)
+    )
+  end)
 end)
