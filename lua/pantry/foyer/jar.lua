@@ -34,7 +34,7 @@ M.new = function(screen, tools, highlights)
   end
 
   jar.setup = function(opts)
-    local resolved = options.resolve(opts or {})
+    local resolved = options.resolve(opts == nil and {} or opts)
     jar.disable()
     if resolved.enabled == false then
       return

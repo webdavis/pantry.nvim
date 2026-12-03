@@ -131,4 +131,14 @@ t.describe("foyer lifecycle", function()
     problem({ width = "wide" })
     eq({ true, true, true, "Pmenu" }, installed())
   end)
+
+  t.it("setup(false) is invalid and leaves the active setup in place", function()
+    sut.setup({ width = 41 })
+
+    local message = t.pcall_err(sut.setup, false)
+    sut.open()
+
+    t.matches("pantry%.foyer: expected table, got boolean", message)
+    eq(41, shown.width)
+  end)
 end)
