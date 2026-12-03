@@ -63,6 +63,7 @@ local LANGUAGES = {
   { name = "graphql", file = "sample.graphql" },
   { name = "heex", file = "sample.heex" },
   { name = "html", file = "sample.html" },
+  { name = "http", file = "sample.http" },
   { name = "javascript", file = "sample.js" },
   { name = "json", file = "sample.json" },
   { name = "lua", file = "sample.lua" },

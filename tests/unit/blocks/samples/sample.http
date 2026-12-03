@@ -1,0 +1,47 @@
+### Create a catalog entry
+POST https://example.test/catalog
+Content-Type: application/json
+
+{
+  "title": "Field Guide"
+}
+
+### Catalog response
+HTTP/1.1 200 OK
+Content-Type: application/xml
+
+<catalog>
+  <entry>Field Guide</entry>
+</catalog>
+
+### Search the catalog
+< {%
+  request.variables.set("limit", 5);
+%}
+GRAPHQL https://example.test/graphql
+Content-Type: application/graphql
+
+query Catalog {
+  catalog { title }
+}
+
+> {%
+  client.log(response.status);
+%}
+
+### Upload a cover
+POST https://example.test/catalog/covers
+Content-Type: multipart/form-data; boundary=cover
+
+--cover
+Content-Disposition: form-data; name="title"
+
+Field Guide
+--cover--
+
+### Plain message
+POST https://example.test/messages
+Content-Type: text/plain
+
+First line
+Second line
