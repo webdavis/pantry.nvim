@@ -28,6 +28,18 @@ t.describe("foyer source", function()
     eq({ { text = "Fix the exit", due = "today", path = "/repo/TASKS.md" } }, answer(printed(stdout), map).items)
   end)
 
+  t.it("map receives decoded JSON false rather than the text false", function()
+    local received
+    local map = function(data)
+      received = data
+      return {}
+    end
+
+    answer(printed("false"), map)
+
+    eq(false, received)
+  end)
+
   t.it("map is given the output as text when it is not JSON", function()
     local map = function(data)
       return vim.tbl_map(function(line)

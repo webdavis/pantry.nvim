@@ -57,10 +57,12 @@ M.answer = function(name, result, map, root)
     }
   end
   local is_json, data = pcall(vim.json.decode, result.stdout, { luanil = { object = true, array = true } })
-  if not is_json and not map then
-    return { name = name, problem = name .. " printed no JSON" }
+  if not is_json then
+    if not map then
+      return { name = name, problem = name .. " printed no JSON" }
+    end
+    data = result.stdout
   end
-  data = is_json and data or result.stdout
   if not map then
     return checked(name, data, name)
   end
