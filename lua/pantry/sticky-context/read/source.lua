@@ -59,12 +59,14 @@ M.new = function(deps)
       values.test_block = test
       return values, columns, node, root, kind_of, language
     end
-    local enclosing = at
-    while enclosing and kind_of(enclosing) ~= "section" do
-      enclosing = enclosing:parent()
-    end
-    if enclosing then
-      return section.of(enclosing, deps.text_of(enclosing, buf))
+    if language == "markdown" then
+      local enclosing = at
+      while enclosing and kind_of(enclosing) ~= "section" do
+        enclosing = enclosing:parent()
+      end
+      if enclosing then
+        return section.of(enclosing, deps.text_of(enclosing, buf))
+      end
     end
     local values = data.of(at)
     values.path = path and #path > 0 and path or nil
