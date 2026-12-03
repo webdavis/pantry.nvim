@@ -29,7 +29,7 @@ local chain_with = function(sut)
   local row = CURSOR_LINE - 1
   local node = root:named_descendant_for_range(row, 6, row, 6)
   local chain = {}
-  for _, scope in ipairs(scopes.chain(node, CURSOR_LINE, sut.at("lua", root, SOURCE, row))) do
+  for _, scope in ipairs(scopes.chain(node, sut.at("lua", root, SOURCE, row))) do
     chain[#chain + 1] = ("%d %s"):format(scope.line, scope.kind)
   end
   return chain
@@ -51,6 +51,16 @@ t.describe("blocks kinds", function()
   t.it("takes every node that spans lines for a language with neither", function()
     local sut = make_sut({})
 
-    t.eq({ "1 block", "2 block", "3 block" }, chain_with(sut))
+    t.eq({
+      "1 block",
+      "1 block",
+      "2 block",
+      "2 block",
+      "3 block",
+      "3 block",
+      "3 block",
+      "3 block",
+      "3 block",
+    }, chain_with(sut))
   end)
 end)

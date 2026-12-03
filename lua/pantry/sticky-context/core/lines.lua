@@ -1,9 +1,9 @@
 local M = {}
 
-M.worth_pinning = function(chain)
+M.worth_pinning = function(chain, cursor_line)
   local kept = {}
   for _, scope in ipairs(chain) do
-    if scope.text:find("[%w_]") then
+    if scope.line < cursor_line and (not kept[#kept] or kept[#kept].line ~= scope.line) and scope.text:find("[%w_]") then
       kept[#kept + 1] = scope
     end
   end

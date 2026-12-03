@@ -46,15 +46,12 @@ local index_of = function(node)
   end
 end
 
-M.chain = function(node, cursor_line, kind_of, source)
+M.chain = function(node, kind_of, source)
   local chain = {}
   while node do
     local kind = kind_of(node)
     local line = node:start() + 1
-    if kind and line < cursor_line then
-      if chain[1] and chain[1].line == line then
-        table.remove(chain, 1)
-      end
+    if kind then
       table.insert(chain, 1, {
         line = line,
         last = last_line_of(node),

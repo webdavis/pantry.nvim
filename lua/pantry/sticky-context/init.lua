@@ -51,12 +51,12 @@ local with_text = function(buf, chain)
 end
 
 local chain_at_cursor = function(buf, cursor)
-  return lines.worth_pinning(with_text(buf, blocks.chain(buf, cursor)))
+  return lines.worth_pinning(with_text(buf, blocks.chain(buf, cursor)), cursor[1])
 end
 
 local copy_path = function()
   local buf = vim.api.nvim_get_current_buf()
-  local found = path.of(with_text(buf, blocks.chain(buf, vim.api.nvim_win_get_cursor(0), true)))
+  local found = path.of(with_text(buf, blocks.chain(buf, vim.api.nvim_win_get_cursor(0))))
   if found == "" then
     return
   end

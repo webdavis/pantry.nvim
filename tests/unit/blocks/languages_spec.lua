@@ -19,7 +19,7 @@ local chain_at = function(language, file, line)
   local kind_of = function(found)
     return list[found:type()]
   end
-  for _, scope in ipairs(scopes.chain(node, line, kind_of)) do
+  for _, scope in ipairs(scopes.chain(node, kind_of)) do
     chain[#chain + 1] = ("%d %s"):format(scope.line, scope.kind)
   end
   return chain
@@ -59,8 +59,13 @@ local LANGUAGES = {
     line = 9,
     chain = { "1 data", "2 function", "3 loop", "4 loop", "5 loop", "6 condition", "8 condition" },
   },
-  { name = "json", file = "sample.json", line = 5, chain = { "1 data", "2 key", "3 data", "4 key" } },
-  { name = "yaml", file = "sample.yaml", line = 6, chain = { "1 key", "2 data", "3 key", "5 key" } },
+  {
+    name = "json",
+    file = "sample.json",
+    line = 5,
+    chain = { "1 data", "2 key", "2 data", "3 data", "4 key", "4 data", "5 key" },
+  },
+  { name = "yaml", file = "sample.yaml", line = 6, chain = { "1 key", "2 data", "3 key", "5 key", "6 data" } },
   { name = "toml", file = "sample.toml", line = 7, chain = { "4 key", "5 key" } },
   { name = "markdown", file = "sample.md", line = 9, chain = { "1 section", "5 section", "7 data", "8 data" } },
   {
@@ -117,14 +122,14 @@ t.describe("blocks names", function()
       return list[found:type()]
     end
     local names = {}
-    for _, scope in ipairs(scopes.chain(node, line + 1, kind_of, source)) do
+    for _, scope in ipairs(scopes.chain(node, kind_of, source)) do
       names[#names + 1] = scope.index and ("[%d]"):format(scope.index) or scope.name or "-"
     end
     return names
   end
 
   t.it("names the keys of JSON and numbers the items of its lists", function()
-    t.eq({ "-", '"servers"', "[0]", '"tls"', '"on"' }, names_at("json", "sample.json", 5))
+    t.eq({ "-", '"servers"', "-", "[0]", '"tls"', "-", '"on"' }, names_at("json", "sample.json", 5))
   end)
 
   t.it("names the keys of YAML and numbers the items of its lists", function()

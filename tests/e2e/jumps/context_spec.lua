@@ -53,6 +53,15 @@ t.describe("jumps context", function()
     eq(61, j.press("]]"))
   end)
 
+  t.it("]] ends the inner block when the cursor is on its opening line", function()
+    j.open("lua", { "local function outer()", "  if true then", "    go()", "  end", "end" })
+    n.api.nvim_win_set_cursor(0, { 2, 5 })
+
+    local line = j.press("]]")
+
+    eq(4, line)
+  end)
+
   t.it("a count takes ]] to the end of an outer block", function()
     nested()
     eq(62, j.press("2]]"))

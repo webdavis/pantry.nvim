@@ -13,7 +13,7 @@ local chain_at_cursor = function(marked, language, kinds)
   local column = #before:match("[^\n]*$")
   local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
   local node = root:named_descendant_for_range(row, column, row, column)
-  return scopes.chain(node, row + 1, kinds)
+  return scopes.chain(node, kinds)
 end
 
 local starts_of = function(chain)
@@ -65,7 +65,7 @@ local M = {
     }, starts_of(chain))
   end)
 
-  t.it("leaves out a block that starts on the cursor line", function()
+  t.it("includes a block that starts on the cursor line", function()
     local source = [[
 local function greet(name)
   if name th|en
@@ -75,10 +75,10 @@ end]]
 
     local chain = chain_at_cursor(source, "lua", lua_kinds)
 
-    t.eq({ { line = 1, kind = "function" } }, starts_of(chain))
+    t.eq({ { line = 1, kind = "function" }, { line = 2, kind = "condition" } }, starts_of(chain))
   end)
 
-  t.it("lists one block for a line that starts two", function()
+  t.it("keeps both blocks that start on the same line", function()
     local source = [[
 local handlers = { function()
   |print("first")
@@ -86,7 +86,7 @@ end }]]
 
     local chain = chain_at_cursor(source, "lua", lua_kinds)
 
-    t.eq({ { line = 1, kind = "data" } }, starts_of(chain))
+    t.eq({ { line = 1, kind = "data" }, { line = 1, kind = "function" } }, starts_of(chain))
   end)
 
   t.it("says on which line each block ends", function()
