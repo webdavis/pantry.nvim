@@ -29,31 +29,51 @@ local links = {
   PantryFoyerHint = "NonText",
 }
 
+local owned = {}
+local group
+
+local get = function(name)
+  return vim.api.nvim_get_hl(0, { name = name, create = false })
+end
+
 local define = function()
   for name, target in pairs(links) do
-    local current = vim.api.nvim_get_hl(0, { name = name })
-    current.default = nil
-    vim.api.nvim_set_hl(0, name, { link = target, default = next(current) ~= nil })
+    local current = get(name)
+    if next(current) == nil then
+      local link = { link = target }
+      vim.api.nvim_set_hl(0, name, link)
+      owned[name] = link
+    elseif not vim.deep_equal(owned[name], current) then
+      owned[name] = nil
+    end
   end
 end
 
 local M = {}
 
 M.install = function()
+  if group then
+    return
+  end
+  group = vim.api.nvim_create_augroup("pantry.foyer.highlights", {})
   define()
   vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("pantry.foyer.highlights", {}),
+    group = group,
     callback = define,
   })
 end
 
 M.remove = function()
-  pcall(vim.api.nvim_del_augroup_by_name, "pantry.foyer.highlights")
-  for name, target in pairs(links) do
-    if vim.api.nvim_get_hl(0, { name = name }).link == target then
+  if group then
+    vim.api.nvim_del_augroup_by_id(group)
+    group = nil
+  end
+  for name, link in pairs(owned) do
+    if vim.deep_equal(get(name), link) then
       vim.api.nvim_set_hl(0, name, {})
     end
   end
+  owned = {}
 end
 
 return M

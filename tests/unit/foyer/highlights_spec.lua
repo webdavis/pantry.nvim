@@ -3,6 +3,7 @@ local eq = t.eq
 
 t.describe("foyer highlights", function()
   t.after_each(function()
+    require("pantry.foyer.highlights").remove()
     vim.cmd("highlight clear")
   end)
 
@@ -30,6 +31,16 @@ t.describe("foyer highlights", function()
     require("pantry.foyer.highlights").install()
     vim.cmd("highlight clear")
     vim.api.nvim_exec_autocmds("ColorScheme", {})
+    eq("Title", link("PantryFoyerTitle"))
+  end)
+
+  t.it("removing foyer preserves an existing user link even when it matches the default", function()
+    vim.api.nvim_set_hl(0, "PantryFoyerTitle", { link = "Title" })
+    local highlights = require("pantry.foyer.highlights")
+    highlights.install()
+
+    highlights.remove()
+
     eq("Title", link("PantryFoyerTitle"))
   end)
 end)
