@@ -1,4 +1,5 @@
 local calls = require("pantry.sticky-context.read.calls")
+local hover = require("pantry.sticky-context.read.hover")
 
 local M = {}
 
@@ -199,6 +200,16 @@ M.new = function(deps)
         pending = pending + 1
         request(deps, impl, impl_method, doc, name, nil, function(result)
           read_implementations(deps, doc, fn, impl.offset_encoding, result, finish)
+        end)
+      end
+
+      local hover_target = hover.target(fn, doc.language, name)
+      local hover_method = "textDocument/hover"
+      local client = hover_target and supporting(hover_method)
+      if client then
+        pending = pending + 1
+        request(deps, client, hover_method, doc, hover_target, nil, function(result)
+          finish({ return_type = hover.return_type(result, doc.language) })
         end)
       end
     end

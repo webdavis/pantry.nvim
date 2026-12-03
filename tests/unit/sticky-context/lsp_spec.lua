@@ -81,6 +81,23 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "1 implementation" }, shown)
   end)
+
+  t.it("adds the inferred Lua return using hover on the function keyword", function()
+    local read = make_sut({ "local function ready()", "  return true", "end" }, {
+      ["textDocument/hover"] = function(params)
+        if params.position.character == 6 then
+          return {
+            contents = { kind = "markdown", value = "```lua\nfunction ready()\n  -> flag: boolean\n```\nReady." },
+          }
+        end
+        return { contents = "No type known here." }
+      end,
+    })
+
+    local shown = read()
+
+    t.eq({ "returns boolean" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)
