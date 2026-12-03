@@ -7,7 +7,7 @@ local read = require("pantry.focus.read")
 local M = {}
 
 local keys = FocusKeys.new(Keys.new(), M)
-local view = View.new(read.chain)
+local view = View.new(read.window)
 local provider = Provider.new(view.range)
 
 local off = {}
@@ -22,14 +22,19 @@ local announce = function()
   vim.api.nvim_exec_autocmds("User", { pattern = "PantryFocus", modeline = false })
 end
 
+local refresh = function(win)
+  if view.refresh(win, vim.api.nvim_win_get_buf(win)) then
+    vim.api.nvim__redraw({ win = win, valid = false })
+    announce()
+  end
+end
+
 local follow = function()
   local id = vim.api.nvim_create_augroup(group, {})
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufWinEnter" }, {
     group = id,
     callback = function()
-      if view.refresh(vim.api.nvim_get_current_win()) then
-        announce()
-      end
+      refresh(vim.api.nvim_get_current_win())
     end,
   })
   vim.api.nvim_create_autocmd("BufEnter", {
@@ -81,16 +86,20 @@ M.toggle = function()
   end
 end
 
-M.widen = function()
-  if on and view.refresh(vim.api.nvim_get_current_win(), 1) then
-    announce()
+local step = function(delta)
+  if on then
+    local win = vim.api.nvim_get_current_win()
+    view.step(win, vim.api.nvim_win_get_buf(win), delta)
+    refresh(win)
   end
 end
 
+M.widen = function()
+  step(1)
+end
+
 M.narrow = function()
-  if on and view.refresh(vim.api.nvim_get_current_win(), -1) then
-    announce()
-  end
+  step(-1)
 end
 
 M.lit = function(win)

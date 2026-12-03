@@ -2,16 +2,20 @@ local ranges = require("pantry.focus.ranges")
 
 local M = {}
 
-M.new = function(read_chain)
+M.new = function(read_window)
   local view = {}
   local levels = {}
   local lit = {}
 
-  local find = function(win, buf, delta)
-    local row = vim.api.nvim_win_get_cursor(win)[1] - 1
-    local chain, start = read_chain(buf, row)
+  local select = function(win, buf, delta)
+    local chain, start = read_window(win, buf)
     local range, level = ranges.select(chain, start, levels[buf], delta)
     levels[buf] = level
+    return range
+  end
+
+  local find = function(win, buf)
+    local range = select(win, buf)
     return { buf = buf, first = range.first, last = range.last }
   end
 
@@ -26,20 +30,15 @@ M.new = function(read_chain)
     return lit[win]
   end
 
-  view.refresh = function(win, delta)
-    local buf = vim.api.nvim_win_get_buf(win)
-    if delta then
-      find(win, buf, delta)
-      buf = vim.api.nvim_win_get_buf(win)
-    end
+  view.step = function(win, buf, delta)
+    select(win, buf, delta)
+  end
+
+  view.refresh = function(win, buf)
     local range = find(win, buf)
     local old = lit[win]
     lit[win] = range
-    local changed = ranges.changed(old, range)
-    if changed then
-      vim.api.nvim__redraw({ win = win, valid = false })
-    end
-    return changed
+    return ranges.changed(old, range)
   end
 
   return view
