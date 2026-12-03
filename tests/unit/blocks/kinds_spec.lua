@@ -1,6 +1,6 @@
 local t = require("test.testutil")
-local Kinds = require("pantry.sticky-context.read.kinds")
-local scopes = require("pantry.sticky-context.read.scopes")
+local Kinds = require("pantry.blocks.kinds")
+local scopes = require("pantry.blocks.scopes")
 
 local SOURCE = [[
 local function greet(name)
@@ -35,7 +35,7 @@ local chain_with = function(sut)
   return chain
 end
 
-t.describe("sticky-context kinds", function()
+t.describe("blocks kinds", function()
   t.it("takes the kinds from the list of the language", function()
     local sut = make_sut({ list = { function_declaration = "function" }, folds = "(if_statement) @fold" })
 

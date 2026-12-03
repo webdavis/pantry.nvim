@@ -1,8 +1,8 @@
 local t = require("test.testutil")
 local parsers = require("tests.helpers.grammars")
-local scopes = require("pantry.sticky-context.read.scopes")
+local scopes = require("pantry.blocks.scopes")
 
-local SAMPLES = "tests/unit/sticky-context/samples/"
+local SAMPLES = "tests/unit/blocks/samples/"
 
 local root_of = function(language, file)
   local source = table.concat(vim.fn.readfile(SAMPLES .. file), "\n")
@@ -15,7 +15,7 @@ local chain_at = function(language, file, line)
   local column = #vim.fn.readfile(SAMPLES .. file)[line] - 1
   local node = root:named_descendant_for_range(row, column, row, column)
   local chain = {}
-  local list = require("pantry.sticky-context.languages." .. language)
+  local list = require("pantry.blocks.languages." .. language)
   local kind_of = function(found)
     return list[found:type()]
   end
@@ -43,7 +43,7 @@ end
 local entries_missing_from_sample = function(language, file)
   local found = blocks_in(language, file)
   local missing = {}
-  for node_type in pairs(require("pantry.sticky-context.languages." .. language)) do
+  for node_type in pairs(require("pantry.blocks.languages." .. language)) do
     if not found[node_type] then
       missing[#missing + 1] = node_type
     end
@@ -89,7 +89,7 @@ local LANGUAGES = {
   },
 }
 
-t.describe("sticky-context languages", function()
+t.describe("blocks languages", function()
   parsers.use()
 
   for _, language in ipairs(LANGUAGES) do

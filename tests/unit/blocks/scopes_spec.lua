@@ -1,6 +1,6 @@
 local t = require("test.testutil")
-local scopes = require("pantry.sticky-context.read.scopes")
-local lua_list = require("pantry.sticky-context.languages.lua")
+local scopes = require("pantry.blocks.scopes")
+local lua_list = require("pantry.blocks.languages.lua")
 
 local lua_kinds = function(node)
   return lua_list[node:type()]
@@ -16,7 +16,7 @@ local chain_at_cursor = function(marked, language, kinds)
   return scopes.chain(node, row + 1, kinds)
 end
 
-t.describe("sticky-context scopes", function()
+t.describe("blocks scopes", function()
   t.it("names the function the cursor is in", function()
     local source = [[
 local function greet(name)
