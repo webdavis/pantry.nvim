@@ -3,6 +3,7 @@ local fake = require("tests.helpers.sticky_lsp")
 local leaks = require("tests.helpers.leaks")
 local facts = require("pantry.sticky-context.core.facts")
 local wording = require("pantry.sticky-context.present.wording")
+local blocks = require("pantry.blocks")
 
 local LIMITS = { nesting = 5, complexity = 12, exits = 6, arguments = 5 }
 local CURRENT = "/project/main.lua"
@@ -299,23 +300,38 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "1 caller in 1 file" }, shown)
   end)
+
+  t.it("names the Go interface a concrete method implements rather than counting it as an implementation", function()
+    local read = make_sut({
+      "package shop",
+      "type Display interface {",
+      "    Draw()",
+      "}",
+      "func (w Window) Draw() {}",
+    }, {
+      ["textDocument/implementation"] = {
+        { uri = "file:///project/main.go", range = { start = { line = 2, character = 4 } } },
+      },
+    }, nil, { language = "go", file = "/project/main.go", row = 4, col = 16 })
+
+    local shown = read()
+
+    t.eq({ "implements Display" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)
   subject = subject or { language = "lua", file = CURRENT, row = 0, col = 6 }
   local client = subject.client or answers and fake.client(answers)
-  local kinds = require("pantry.blocks.languages." .. subject.language)
   local document = function(path, contents)
     local source = table.concat(contents, "\n")
-    local tree = vim.treesitter.get_string_parser(source, subject.language):parse()[1]
+    local root, kind_of = blocks.parse(source, subject.language)
     return {
       file = path,
       source = source,
-      root = tree:root(),
+      root = root,
       language = subject.language,
-      kind_of = function(node)
-        return kinds[node:type()]
-      end,
+      kind_of = kind_of,
       line = function(row)
         return contents[row + 1] or ""
       end,

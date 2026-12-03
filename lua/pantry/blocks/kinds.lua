@@ -1,26 +1,6 @@
 local M = {}
 
 local FALLBACK_KIND = "block"
-local JS_FUNCTIONS = {
-  abstract_method_signature = true,
-  arrow_function = true,
-  function_declaration = true,
-  function_expression = true,
-  function_signature = true,
-  generator_function = true,
-  generator_function_declaration = true,
-  method_definition = true,
-  method_signature = true,
-}
-local FUNCTIONS = {
-  go = { function_declaration = true, method_declaration = true, method_elem = true, func_literal = true },
-  javascript = JS_FUNCTIONS,
-  ruby = { method = true, singleton_method = true },
-  tsx = JS_FUNCTIONS,
-  typescript = JS_FUNCTIONS,
-  zig = { function_declaration = true },
-}
-
 local from_list = function(list, source, get_text)
   local text_of = function(node)
     return get_text(node, source)
@@ -60,14 +40,7 @@ M.new = function(sources)
       return from_list(list, source, sources.text_of)
     end
     local folds = sources.folds(language)
-    local fallback = folds and from_folds(folds, root, source, row) or spans_lines
-    local functions = FUNCTIONS[language]
-    if functions then
-      return function(node)
-        return functions[node:type()] and "function" or fallback(node)
-      end
-    end
-    return fallback
+    return folds and from_folds(folds, root, source, row) or spans_lines
   end
 
   return kinds
