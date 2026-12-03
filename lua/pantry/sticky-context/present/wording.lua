@@ -66,6 +66,9 @@ local WORDS = {
   exits = function(value)
     return counted(value, "exit point", "exit points")
   end,
+  coverage = function(value)
+    return ("%d%% covered"):format(math.floor(value.covered * 100 / value.total))
+  end,
   arguments = function(value)
     local labels = {}
     for index, argument in ipairs(value) do
