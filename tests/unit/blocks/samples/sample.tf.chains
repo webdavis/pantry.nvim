@@ -1,0 +1,27 @@
+1: 1 key
+2: 1 key > 2 key
+3: 1 key
+4:
+5: 5 key
+6: 5 key > 6 key > 6 data
+7: 5 key > 6 key > 6 data > 7 key > 7 data
+8: 5 key > 6 key > 6 data > 7 key > 7 data
+9: 5 key > 6 key > 6 data > 7 key > 7 data
+10: 5 key > 6 key > 6 data > 7 key > 7 data
+11: 5 key > 6 key > 6 data > 11 key > 11 data
+12: 5 key > 6 key > 6 data > 11 key > 11 data
+13: 5 key > 6 key > 6 data > 11 key > 11 data
+14: 5 key > 6 key > 6 data > 11 key > 11 data
+15: 5 key > 6 key > 6 data
+16: 5 key > 16 key > 16 data
+17: 5 key > 16 key > 16 data
+18: 5 key > 16 key > 16 data > 18 data
+19: 5 key > 16 key > 16 data > 18 data
+20: 5 key > 16 key > 16 data > 18 data > 20 data
+21: 5 key > 16 key > 16 data > 18 data > 20 data
+22: 5 key > 16 key > 16 data > 18 data > 20 data
+23: 5 key > 16 key > 16 data > 18 data > 20 data
+24: 5 key > 16 key > 16 data > 18 data
+25: 5 key > 16 key > 16 data > 18 data
+26: 5 key > 16 key > 16 data
+27: 5 key

@@ -93,12 +93,15 @@ vim.g.no_plugin_maps = true
   the block under the cursor.
 - In visual and operator-pending mode, `{` and `}` keep their paragraph motion.
 
-pantry has its own list of blocks for Bash, C, C#, C++, CMake, CSS, Dart, DTD, Elixir, fish, Go,
-GraphQL, HEEx, HTML, HTTP, Java, JavaScript, JSON, just, Kotlin, LaTeX, Lua, Make, Markdown, Ninja,
-Nushell, Perl, PHP, PowerShell, Protocol Buffers, Python, R, Ruby, Rust, Scala, SCSS, Svelte, Swift,
-TOML, TSX, TypeScript, Typst, Vim script, Vue, XML, YAML, Zig and Zsh.
+pantry has its own list of blocks for Bash, C, C#, C++, Clojure, CMake, CSS, Dart, Diff, DTD,
+Elixir, fish, Git config, Go, GraphQL, Haskell, HCL, HEEx, HTML, HTTP, INI, Java, JavaScript,
+JSON, just, Kotlin, LaTeX, Lua, Make, Markdown, Ninja, Nix, Nushell, Perl, PHP, PowerShell,
+Protocol Buffers, Python, R, RON, Ruby, Rust, Scala, SCSS, SQL, Svelte, Swift, Terraform, TOML,
+Tree-sitter query, TSX, TypeScript, Typst, Vim script, Vue, XML, YAML, Zig and Zsh.
 For another language it uses the folding rules. Without folding rules, every node that spans lines
 is a block.
+File and hunk blocks need a `diff` command line in the patch, as in Git patches. A plain
+`diff -u` patch has no file or hunk blocks.
 
 ## Move between nodes at the same level
 

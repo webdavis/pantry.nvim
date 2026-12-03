@@ -1,0 +1,11 @@
+Config(
+    services: {
+        "http": [
+            (
+                "listen on
+                 localhost",
+                8080,
+            ),
+        ],
+    },
+)

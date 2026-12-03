@@ -1,0 +1,32 @@
+1: 1 section > 1 key
+2: 1 section > 1 key > 2 section
+3: 1 section > 1 key > 2 section > 3 block
+4: 1 section > 1 key > 2 section > 3 block > 4 condition
+5: 1 section > 1 key > 2 section > 3 block > 4 condition
+6: 1 section > 1 key > 2 section > 3 block > 4 condition
+7: 1 section > 1 key > 2 section > 3 block
+8: 1 section > 1 key > 2 section > 3 block
+9: 1 section > 1 key > 2 section
+10: 1 section > 1 key
+11:
+12:
+13: 13 section > 13 data
+14: 13 section > 13 data
+15: 13 section > 13 data
+16:
+17:
+18: 18 section > 18 function
+19: 18 section > 18 function
+20: 18 section > 18 function
+21:
+22:
+23: 23 section > 23 function
+24: 23 section > 23 function
+25: 23 section > 23 function
+26: 23 section > 23 function
+27:
+28:
+29: 29 block
+30: 29 block > 30 section > 30 loop
+31: 29 block
+32:
