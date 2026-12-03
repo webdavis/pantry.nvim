@@ -1,9 +1,9 @@
 local M = {}
 
-M.of_pinned = function(pinned, cursor_line)
+M.of_pinned = function(pinned)
   local labels = {}
   for index, scope in ipairs(pinned) do
-    labels[index] = tostring(cursor_line - scope.line)
+    labels[index] = tostring(scope.distance)
   end
   return labels
 end

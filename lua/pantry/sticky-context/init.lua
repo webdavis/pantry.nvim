@@ -72,7 +72,10 @@ local refresh = function(win)
     room = dials.is_peeked(file_of(buf)) and info.height - TEETH_ROWS or cursor[1] - info.topline - TEETH_ROWS,
     top_line = info.topline,
   })
-  local labels = numbers.of_pinned(chosen.pinned, cursor[1])
+  for _, scope in ipairs(chosen.pinned) do
+    scope.distance = cursor[1] - scope.line
+  end
+  local labels = numbers.of_pinned(chosen.pinned)
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
     lines[index] = {
