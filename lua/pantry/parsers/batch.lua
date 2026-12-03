@@ -21,6 +21,7 @@ return function(languages, deps)
   local message = deps.progress()
   local shown
   local ended = false
+  local cancel_check
 
   local function report()
     if ended then
@@ -40,7 +41,7 @@ return function(languages, deps)
         shown = done
         message(("installing parsers %d of %d"):format(done, total), "running", percent)
       end
-      deps.defer(report, interval)
+      cancel_check = deps.defer(report, interval)
     end
   end
 
@@ -48,6 +49,7 @@ return function(languages, deps)
   return function()
     if not ended then
       ended = true
+      cancel_check()
       message("no longer waiting for parsers", "cancel")
     end
   end

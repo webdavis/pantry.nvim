@@ -81,17 +81,31 @@ end
 p.hold_timers = function()
   n.exec_lua([[
     _G.timers = {}
-    vim.defer_fn = function(fn, ms)
-      table.insert(_G.timers, { fn = fn, ms = ms })
+    vim.defer_fn = function(fn)
+      local timer = { fn = fn }
+      timer.is_closing = function()
+        return timer.closed == true
+      end
+      timer.close = function()
+        timer.closed = true
+        for i, pending in ipairs(_G.timers) do
+          if pending == timer then
+            table.remove(_G.timers, i)
+            break
+          end
+        end
+      end
+      table.insert(_G.timers, timer)
+      return timer
     end
   ]])
 end
 
 p.tick = function()
-  return n.exec_lua([[
-    local timer = table.remove(_G.timers, 1)
+  n.exec_lua([[
+    local timer = _G.timers[1]
+    timer:close()
     timer.fn()
-    return timer.ms
   ]])
 end
 

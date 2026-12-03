@@ -14,6 +14,15 @@ local is_built = function(language)
   return ok and loaded
 end
 
+local defer = function(fn, ms)
+  local timer = vim.defer_fn(fn, ms)
+  return function()
+    if not timer:is_closing() then
+      timer:close()
+    end
+  end
+end
+
 local validate = function(opts)
   vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, strings, true, "a list of language names")
   vim.validate("pantry.parsers.ignore", opts.ignore, function(ignore)
@@ -40,7 +49,7 @@ M.setup = function(opts)
         treesitter.install(languages):await(on_done)
       end,
       installed = config.get_installed,
-      defer = vim.defer_fn,
+      defer = defer,
       progress = progress,
     })
   end

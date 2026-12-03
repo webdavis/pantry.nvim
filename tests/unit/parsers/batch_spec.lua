@@ -13,7 +13,16 @@ local make_sut = function()
       return sut.installed
     end,
     defer = function(fn, ms)
-      table.insert(sut.timers, { fn = fn, ms = ms })
+      local timer = { fn = fn, ms = ms }
+      table.insert(sut.timers, timer)
+      return function()
+        for i, pending in ipairs(sut.timers) do
+          if pending == timer then
+            table.remove(sut.timers, i)
+            break
+          end
+        end
+      end
     end,
     progress = function()
       sut.messages[#sut.messages + 1] = {}
@@ -117,13 +126,23 @@ t.describe("parsers batch", function()
     eq(1, #sut.timers)
   end)
 
-  t.it("a stopped batch reports nothing more", function()
+  t.it("stopping a batch cancels its pending progress check", function()
     local sut = make_sut()
     local stop = batch({ "lua", "python" }, sut.deps)
 
     stop()
+
+    eq({}, sut.timers)
+  end)
+
+  t.it("a stopped batch reports nothing more", function()
+    local sut = make_sut()
+    local stop = batch({ "lua", "python" }, sut.deps)
+    local check = table.remove(sut.timers, 1).fn
+
+    stop()
     sut.installed = { "python", "lua" }
-    sut.tick()
+    check()
 
     eq({ 2, 0 }, { #sut.messages[1], #sut.timers })
   end)
