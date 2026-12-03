@@ -416,7 +416,8 @@ t.describe("sticky-context header", function()
 
     scroll_to(6, 10)
 
-    eq({ "  7 M.run = function(items)", "    11 lines" }, { header_lines()[1], header_lines()[2] })
+    t.matches("^7 M%.run = function%(items%)%s+│", screen.line(1))
+    t.matches("^11 lines%s+│", screen.line(2))
   end)
 
   t.it("colours a fact that is trouble", function()
