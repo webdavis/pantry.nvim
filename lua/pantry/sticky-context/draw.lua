@@ -104,6 +104,7 @@ M.new = function()
       local buf = vim.api.nvim_create_buf(false, true)
       vim.bo[buf].bufhidden = "wipe"
       header = vim.api.nvim_open_win(buf, false, place)
+      vim.wo[header].wrap = false
       vim.wo[header].winhighlight = "NormalFloat:PantryStickyContext"
       vim.w[header].pantry_sticky_context = true
       headers[win] = header
