@@ -16,7 +16,7 @@ local kinds = Kinds.new({
 M.ranges = function(buf)
   local parser = vim.treesitter.get_parser(buf, nil, { error = false })
   if not parser then
-    return {}
+    return nil
   end
   local root = parser:parse()[1]:root()
   return scopes.all(root, kinds.at(parser:lang(), root, buf))
