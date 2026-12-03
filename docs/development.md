@@ -16,16 +16,16 @@ Run every test with [Neovim's own test harness](https://neovim.io/doc/user/dev_t
 just test
 ```
 
-Each file in `tests/` that ends in `_spec.lua` runs in its own harness, all at once. Each test
+Each file under `tests/e2e/` that ends in `_spec.lua` runs in its own harness, all at once. Each test
 gets a fresh child Neovim. A failing file prints its failures and makes `just test` fail. Run one
 file on its own:
 
 ```bash
-just test-file tests/rsi_insert_spec.lua
+just test-file tests/e2e/rsi/insert_spec.lua
 ```
 
 Shared test helpers live in `tests/helpers.lua`; require it as `tests.helpers`. Each run keeps its
-output, Neovim log and data directory in `deps/runs/<file>/`.
+output, Neovim log and data directory in `deps/runs/<jar>/<file>/`.
 
 The first run sets up `deps/`:
 

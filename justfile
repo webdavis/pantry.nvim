@@ -23,7 +23,7 @@ _run file:
     #!/usr/bin/env bash
     set -uo pipefail
     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
-    run="$PWD/deps/runs/$(basename "{{ file }}" .lua)"
+    run="$PWD/deps/runs/$(dirname "{{ file }}" | xargs basename)/$(basename "{{ file }}" .lua)"
     mkdir -p "$run"
     NVIM_LOG_FILE="$run/nvim.log" LUA_PATH="{{ harness_dir }}/?.lua;$PWD/lua/?.lua;$PWD/lua/?/init.lua;;" \
       nvim --clean -l "{{ harness_dir }}/test/runner.lua" -X"$run/xdg" \
