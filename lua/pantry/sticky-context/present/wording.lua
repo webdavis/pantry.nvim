@@ -96,6 +96,13 @@ local WORDS = {
   return_type = function(value)
     return "returns " .. value
   end,
+  callers = function(value)
+    local count = counted(value.count, "caller", "callers")
+    return count .. " in " .. counted(value.files, "file", "files")
+  end,
+  references = function(value)
+    return counted(value, "reference", "references")
+  end,
   size = function(value)
     return counted(value, "line", "lines")
   end,
