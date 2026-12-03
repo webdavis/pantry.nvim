@@ -1,3 +1,4 @@
+local is_letter = require("pantry.foyer.pins").is_letter
 local source = require("pantry.foyer.source")
 
 local M = {}
@@ -29,10 +30,6 @@ end
 
 local function_or_off = function(value)
   return value == nil or value == false or type(value) == "function"
-end
-
-local is_letter = function(key)
-  return type(key) == "string" and key:match("^%a$") ~= nil and key ~= "q"
 end
 
 local check_tasks = function(tasks)
