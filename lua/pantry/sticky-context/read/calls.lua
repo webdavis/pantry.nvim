@@ -1,0 +1,200 @@
+local M = {}
+
+local EXPRESSION = { call_expression = "function" }
+local JAVASCRIPT = { call_expression = "function", new_expression = "constructor" }
+local FIELDS = {
+  bash = { command = "name" },
+  elixir = { call = "target" },
+  go = EXPRESSION,
+  javascript = JAVASCRIPT,
+  lua = { function_call = "name" },
+  python = { call = "function" },
+  ruby = { call = "method" },
+  rust = EXPRESSION,
+  swift = { call_expression = 0 },
+  tsx = JAVASCRIPT,
+  typescript = JAVASCRIPT,
+  zig = EXPRESSION,
+}
+
+local MEMBER = {
+  attribute = "attribute",
+  dot = "right",
+  dot_index_expression = "field",
+  field_expression = "field",
+  generic_function = "function",
+  member_expression = "property",
+  method_index_expression = "method",
+  navigation_expression = "suffix",
+  nested_type_identifier = "name",
+  scoped_identifier = "name",
+  selector_expression = "field",
+}
+
+local callee_of = function(node, fields)
+  local field = fields[node:type()]
+  if field == 0 then
+    return node:named_child(0)
+  end
+  return field and node:field(field)[1]
+end
+
+M.name = function(node)
+  while node do
+    local field = MEMBER[node:type()]
+    if field then
+      node = node:field(field)[1] or node:named_child(node:named_child_count() - 1)
+    elseif node:type() == "command_name" or node:type() == "navigation_suffix" then
+      node = node:named_child(0)
+    else
+      return node:named_child_count() == 0 and node or nil
+    end
+  end
+end
+
+M.at = function(doc, row, col)
+  local fields = FIELDS[doc.language]
+  if not fields then
+    return nil
+  end
+  local at = doc.root:named_descendant_for_range(row, col, row, col + 1)
+  if doc.language == "rust" and at and at:type() == "identifier" then
+    local parent, following = at:parent(), at:next_sibling()
+    local opener = following and following:type() == "token_tree" and following:child(0)
+    if parent and parent:type() == "token_tree" and opener and opener:type() == "(" then
+      return at
+    end
+  end
+  local node = at
+  while node do
+    local callee = callee_of(node, fields)
+    if callee then
+      local name = M.name(callee)
+      return (at == callee or at == name) and node or nil
+    end
+    if doc.kind_of(node) == "function" then
+      break
+    end
+    node = node:parent()
+  end
+end
+
+M.enclosing = function(doc, node)
+  while node and doc.kind_of(node) ~= "function" do
+    node = node:parent()
+  end
+  return node
+end
+
+M.declaration = function(fn)
+  if fn:type() == "unary_operator" then
+    fn = fn:field("operand")[1]
+  end
+  local name = fn:field("name")[1]
+  if not name and fn:type() == "call" then
+    local arguments = fn:field("arguments")[1] or fn:named_child(1)
+    local head = arguments and arguments:named_child(0)
+    if head and head:type() == "binary_operator" then
+      head = head:field("left")[1]
+    end
+    name = head and (head:field("target")[1] or head)
+  elseif not name then
+    local parent = fn:parent()
+    if parent and parent:type() == "expression_list" and parent:named_child_count() == 1 then
+      local assignment = parent:parent()
+      local left = assignment and assignment:named_child(0)
+      if left and left:type() == "variable_list" and left:named_child_count() == 1 then
+        name = left:named_child(0)
+      end
+    elseif parent then
+      local field = ({ assignment_expression = "left", pair = "key", field = "name", variable_declarator = "name" })[parent:type()]
+      name = field and parent:field(field)[1]
+    end
+  end
+  return M.name(name)
+end
+
+M.in_body = function(doc, fn, text_of)
+  local found = {}
+  local fields = FIELDS[doc.language]
+  if not fields then
+    return found
+  end
+  local function visit(node)
+    if doc.kind_of(node) == "function" then
+      return
+    end
+    local name = M.name(callee_of(node, fields))
+    if name then
+      found[#found + 1] = name
+    end
+    for child in node:iter_children() do
+      if child:named() then
+        visit(child)
+      end
+    end
+  end
+  local body = fn:field("body")[1]
+  if not body and doc.language == "elixir" then
+    for child in fn:iter_children() do
+      if child:type() == "do_block" then
+        body = child
+        break
+      end
+    end
+    if not body then
+      local arguments = fn:named_child(1)
+      local keywords = arguments and arguments:named_child(arguments:named_child_count() - 1)
+      if keywords and keywords:type() == "keywords" then
+        for pair in keywords:iter_children() do
+          local key = pair:field("key")[1]
+          if key and text_of(key, doc.source):match("^do:%s*$") then
+            body = pair:field("value")[1]
+            break
+          end
+        end
+      end
+    end
+  end
+  if body then
+    visit(body)
+  end
+  return found
+end
+
+M.count_by_name = function(doc, name, own, text_of)
+  local fields = FIELDS[doc.language]
+  local definitions, count = 0, 0
+  if not fields then
+    return definitions, count
+  end
+  local function visit(node, function_name, called, inspect_function)
+    if not inspect_function and doc.kind_of(node) == "function" then
+      function_name = M.declaration(node)
+      if function_name and text_of(function_name, doc.source) == name then
+        definitions = definitions + 1
+      end
+      local found = visit(node, function_name, node == own or nil, true)
+      if found and node ~= own then
+        count = count + 1
+      end
+      return called
+    end
+    local callee = not called and M.name(callee_of(node, fields))
+    if callee and callee ~= function_name and text_of(callee, doc.source) == name then
+      called = true
+    end
+    for child in node:iter_children() do
+      if child:named() then
+        called = visit(child, function_name, called)
+      end
+    end
+    return called
+  end
+  if visit(doc.root) then
+    count = count + 1
+  end
+  return definitions, count
+end
+
+return M

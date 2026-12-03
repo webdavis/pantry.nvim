@@ -1510,8 +1510,9 @@ the blocks around the cursor scroll off the top of the window, the jar shows
 them again in a header over the top rows. Each number says how many lines
 the pinned line is above the cursor. A row of teeth ends the header.
 
-The jar reads the blocks from the file's |treesitter| tree. Lua, JSON, YAML,
-TOML, Markdown, Python, Rust, Swift and Bash have their own list of blocks.
+The jar reads the blocks from the file's |treesitter| tree. Bash, Elixir, Go,
+JavaScript, JSON, Lua, Markdown, Python, Ruby, Rust, Swift, TOML, TSX,
+TypeScript, YAML and Zig have their own lists of blocks.
 Other languages use the folds of their parser, or else every node that spans
 more than one line. A line that holds only brackets is not pinned.
 
@@ -1581,9 +1582,7 @@ sets. The jar searches above the source file for reports such as
 `.build/debug` and `.build/release`. Coverage appears after the cursor
 rests. The jar refreshes it when the report changes and keeps the last
 full report when a new one measures less than half as many files.
-Coverage needs a language whose functions the jar recognizes, such as
-Lua, Python, Rust, Swift, Bash or Go. JavaScript, TypeScript, Ruby and
-Elixir do not show function coverage yet.
+Coverage needs a function that the jar can recognize.
 
 The jar reads CTRF JSON and JUnit XML in the project's `.pwe/` folder. pwe
 writes CTRF there. Configure your runner to write JUnit XML to that folder.
@@ -1598,6 +1597,19 @@ After the cursor rests, the header can show `test passed` or `test failed`.
 It refreshes when a report changes. Skipped tests and tests without a result
 show nothing. A failure turns yellow and says `test failed (stale)` if you
 have unsaved edits or the source file is newer than the result.
+
+The header shows callers, references, project calls, implementations, and
+known relationships such as `implements Display` or `overrides
+Base.checkout`. It groups call sites by the function that contains them.
+It shows references only when the count differs from the caller count.
+Bash callers come from the current script, not the server. With no server,
+`~3 callers` means an estimate by name. It shows only for calls in this file
+or a name defined once in the project. Project search uses `rg` in Git
+projects and includes unsaved edits in open project files. Project calls
+include only definitions in files tracked by Git. Lua, Python and TypeScript
+can add an inferred return type when it is not on the pinned line. Slow
+facts wait for the cursor to rest. The header hides them until they have an
+answer.
 
 Facts that do not fit are left out. At a height of 1 they go to a row under
 the line when there is room above the cursor.

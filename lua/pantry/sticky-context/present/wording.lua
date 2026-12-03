@@ -96,6 +96,29 @@ local WORDS = {
   return_type = function(value)
     return "returns " .. value
   end,
+  callers = function(value)
+    local count = counted(value.count, "caller", "callers")
+    if value.approximate then
+      return "~" .. count
+    end
+    return count .. " in " .. counted(value.files, "file", "files")
+  end,
+  references = function(value)
+    return counted(value, "reference", "references")
+  end,
+  callees = function(value)
+    local names = table.concat(value, ", ", 1, math.min(2, #value))
+    return "calls " .. names .. (#value > 2 and (" +%d"):format(#value - 2) or "")
+  end,
+  implementations = function(value)
+    return counted(value, "implementation", "implementations")
+  end,
+  family = function(value)
+    if value.kind == "implements" then
+      return "implements " .. value.owner
+    end
+    return "overrides " .. value.owner .. (value.separator or ".") .. value.method
+  end,
   size = function(value)
     return counted(value, "line", "lines")
   end,

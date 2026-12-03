@@ -4,6 +4,7 @@ local scopes = require("pantry.blocks.scopes")
 local M = {}
 
 local kinds = Kinds.new({
+  text_of = vim.treesitter.get_node_text,
   list = function(language)
     local found, list = pcall(require, "pantry.blocks.languages." .. language)
     return found and list or nil
@@ -23,9 +24,14 @@ M.tree = function(buf)
   return root, kinds.at(language, root, buf), language
 end
 
-M.find_function = function(text, language, ...)
+M.parse = function(text, language)
   local root = vim.treesitter.get_string_parser(text, language):parse()[1]:root()
-  return scopes.find_function(root, kinds.at(language, root, text), ...)
+  return root, kinds.at(language, root, text)
+end
+
+M.find_function = function(text, language, ...)
+  local root, kind_of = M.parse(text, language)
+  return scopes.find_function(root, kind_of, ...)
 end
 
 M.ranges = function(buf)

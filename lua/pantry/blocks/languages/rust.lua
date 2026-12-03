@@ -5,6 +5,7 @@ return {
   trait_item = "class",
   mod_item = "class",
   function_item = "function",
+  function_signature_item = "function",
   for_expression = "loop",
   while_expression = "loop",
   loop_expression = "loop",

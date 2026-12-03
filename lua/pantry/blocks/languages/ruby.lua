@@ -1,0 +1,15 @@
+return {
+  class = "class",
+  module = "class",
+  method = "function",
+  singleton_method = "function",
+  ["if"] = "condition",
+  unless = "condition",
+  case = "condition",
+  ["while"] = "loop",
+  ["until"] = "loop",
+  ["for"] = "loop",
+  do_block = "block",
+  array = "data",
+  hash = "data",
+}

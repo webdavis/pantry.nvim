@@ -151,6 +151,36 @@ local tasks = function(values)
   end
 end
 
+local callers = function(values)
+  if values.callers and said(values.callers.count) then
+    return { name = "callers", value = values.callers }
+  end
+end
+
+local references = function(values)
+  if said(values.references) and values.references ~= (values.callers and values.callers.count) then
+    return { name = "references", value = values.references }
+  end
+end
+
+local callees = function(values)
+  if values.callees and #values.callees > 0 then
+    return { name = "callees", value = values.callees }
+  end
+end
+
+local implementations = function(values)
+  if said(values.implementations) then
+    return { name = "implementations", value = values.implementations }
+  end
+end
+
+local family = function(values)
+  if values.family then
+    return { name = "family", value = values.family }
+  end
+end
+
 local READERS = {
   problems,
   test_failure,
@@ -168,6 +198,11 @@ local READERS = {
   test_success,
   doc,
   return_type,
+  callers,
+  references,
+  callees,
+  implementations,
+  family,
   size,
   neighbours,
   item,
