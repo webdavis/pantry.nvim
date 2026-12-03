@@ -79,12 +79,15 @@ M.copying = function()
   c.notices = function()
     return n.exec_lua("return _G.notices")
   end
-  c.flashed = function()
-    return n.exec_lua(
-      [[return vim.tbl_map(function(mark)
-      return { mark[2], mark[3], mark[4].end_row, mark[4].end_col, mark[4].hl_group }
-    end, vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace("pantry.clipboard.flash"), 0, -1, { details = true }))]]
-    )
+  c.flash_screen = function()
+    local Screen = require("test.functional.ui.screen")
+    local screen = Screen.new(24, 6)
+    screen:set_default_attr_ids({ [99] = { background = 0x123456 } })
+    n.api.nvim_set_hl(0, "PantryClipboardCopy", { bg = 0x123456 })
+    return screen
+  end
+  c.map_operator = function(lhs)
+    n.exec_lua([[vim.keymap.set("n", ..., require("pantry.clipboard").operator, { expr = true })]], lhs)
   end
   return c
 end
