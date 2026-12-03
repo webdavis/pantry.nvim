@@ -1,0 +1,69 @@
+1: 1 class
+2: 1 class > 2 function
+3: 1 class > 2 function > 3 loop
+4: 1 class > 2 function > 3 loop > 4 loop
+5: 1 class > 2 function > 3 loop > 4 loop > 5 loop
+6: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+7: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+8: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition
+9: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition
+10: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition > 10 condition
+11: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition > 10 condition
+12: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition > 10 condition
+13: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition
+14: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 14 condition
+15: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 14 condition
+16: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 14 condition
+17: 1 class > 2 function > 3 loop > 4 loop > 5 loop
+18: 1 class > 2 function > 3 loop > 4 loop > 5 loop
+19: 1 class > 2 function > 3 loop > 4 loop
+20: 1 class > 2 function > 3 loop
+21: 1 class > 2 function
+22: 1 class
+23:
+24: 24 class
+25: 24 class
+26: 24 class
+27: 24 class
+28:
+29: 29 function
+30: 29 function > 30 block
+31: 29 function > 30 block > 31 data
+32: 29 function > 30 block > 31 data
+33: 29 function > 30 block > 31 data
+34: 29 function > 30 block
+35: 29 function > 35 block
+36: 29 function > 35 block > 36 data
+37: 29 function > 35 block > 36 data
+38: 29 function > 35 block > 36 data
+39: 29 function > 35 block > 36 data
+40: 29 function > 35 block
+41: 29 function > 41 block
+42: 29 function > 41 block > 42 block
+43: 29 function > 41 block > 42 block > 43 data
+44: 29 function > 41 block > 42 block > 43 data
+45: 29 function > 41 block > 42 block > 43 data
+46: 29 function > 41 block > 42 block
+47: 29 function > 41 block > 42 block
+48: 29 function > 41 block > 48 function
+49: 29 function > 41 block > 48 function > 49 block
+50: 29 function > 41 block > 48 function
+51: 29 function > 41 block > 48 function
+52: 29 function > 41 block > 52 loop
+53: 29 function > 41 block > 52 loop > 53 block
+54: 29 function > 41 block > 52 loop > 53 block
+55: 29 function > 41 block > 52 loop > 53 block > 55 block
+56: 29 function > 41 block > 52 loop > 53 block > 55 block
+57: 29 function > 41 block > 52 loop > 53 block > 57 block
+58: 29 function > 41 block > 52 loop > 53 block > 57 block
+59: 29 function > 41 block > 52 loop > 53 block > 57 block
+60: 29 function > 41 block > 52 loop
+61: 29 function > 41 block
+62: 29 function
+63:
+64: 64 data
+65: 64 data > 65 data
+66: 64 data > 65 data
+67: 64 data > 65 data
+68: 64 data > 65 data
+69: 64 data

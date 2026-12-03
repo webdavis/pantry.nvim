@@ -76,6 +76,7 @@ local LANGUAGES = {
   { name = "ninja", file = "sample.ninja" },
   { name = "nu", file = "sample.nu" },
   { name = "perl", file = "sample.pl" },
+  { name = "powershell", file = "sample.ps1" },
   { name = "python", file = "sample.py" },
   { name = "ruby", file = "sample.rb" },
   { name = "rust", file = "sample.rs" },
