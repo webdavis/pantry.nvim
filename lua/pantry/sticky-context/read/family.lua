@@ -100,6 +100,9 @@ local function base_nodes(doc, owner, text_of)
     end
   else
     for child in owner:iter_children() do
+      if child:type() == "extension" and owner:field("name")[1] then
+        collect(owner:field("name")[1])
+      end
       local inherited = child:type() == "inheritance_specifier" and child:field("inherits_from")[1]
       if inherited then
         collect(inherited)
@@ -202,7 +205,8 @@ M.inherited = function(doc, fn, name, text_of, resolve, done)
   local method = method_key(doc, fn, name, text_of)
   local source = doc.language == "swift" and doc.line(fn:start())
   local protocol_only = source and not source:find("%f[%w]override%f[%W]")
-  local seen = {}
+  local row, col = owner:start()
+  local seen = { [doc.file .. ":" .. row .. ":" .. col] = true }
   local function walk(origin, class, depth, finish)
     local bases = base_nodes(origin, class, text_of)
     local index = 0

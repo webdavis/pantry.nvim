@@ -230,6 +230,26 @@ t.describe("sticky-context language server facts", function()
     t.eq({ "implements Display" }, shown)
   end)
 
+  t.it("recognizes a Swift protocol method implemented in an extension of that protocol", function()
+    local read = make_sut({
+      "protocol Display {",
+      "    func draw()",
+      "}",
+      "extension Display {",
+      "    func draw() {}",
+      "}",
+    }, {
+      ["textDocument/definition"] = {
+        uri = "file:///project/main.swift",
+        range = { start = { line = 0, character = 9 } },
+      },
+    }, nil, { language = "swift", file = "/project/main.swift", row = 4, col = 9 })
+
+    local shown = read()
+
+    t.eq({ "implements Display" }, shown)
+  end)
+
   t.it("counts implementations while the cursor is in a Rust trait method signature", function()
     local read = make_sut({
       "trait Display {",
