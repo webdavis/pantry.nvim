@@ -13,7 +13,7 @@ harness_dir := justfile_directory() / "deps/neovim-test" / harness
 alias t := test
 
 # Run the isolated tests: of every jar, of the jars you name, or of one file
-test *jars: _harness
+test *jars: _harness _parsers
     @scripts/test unit "{{ harness_dir }}" {{ jars }}
 
 # Run the end-to-end tests the same way. LATEST_PLUGINS=1 uses the newest test plugins
@@ -27,6 +27,10 @@ check: test e2e
 # Format the Lua files
 format:
     stylua lua tests scripts
+
+[private]
+_parsers:
+    @[ -f deps/parsers.ok ] || just _plugins
 
 [private]
 _harness:
