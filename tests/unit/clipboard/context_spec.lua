@@ -21,6 +21,24 @@ t.describe("clipboard context", function()
     eq(nil, ctx.selection)
   end)
 
+  t.it("a buffer that is not a file, such as a scratch buffer or a terminal, has no path", function()
+    local buf = Clipboard.buffer({ "one" })
+    vim.api.nvim_buf_set_name(buf, "/pantry/scratch")
+    vim.bo[buf].buftype = "nofile"
+
+    local ctx = context.read()
+
+    eq({ "", "" }, { ctx.path, ctx.real_path })
+  end)
+
+  t.it("a help buffer has the path of its help file", function()
+    local buf = Clipboard.buffer({ "one" })
+    vim.api.nvim_buf_set_name(buf, "/pantry/doc/pantry.txt")
+    vim.bo[buf].buftype = "help"
+
+    eq("/pantry/doc/pantry.txt", context.read().path)
+  end)
+
   t.it("a charwise selection gives its text and its lines", function()
     Clipboard.buffer({ "alpha beta gamma", "second line here" }, { 1, 6 })
     vim.cmd("normal! vee")

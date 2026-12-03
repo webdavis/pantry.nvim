@@ -1166,7 +1166,9 @@ code_block             visual   the selection as a fenced markdown code
 The paths and the git copies run git beside the buffer's file, or beside
 the file it points at when it is a symlink. A copy that cannot get what it
 needs says so and copies nothing. A file that git does not track has no
-GitHub link. The URL keeps a closing bracket only when the URL opens it.
+GitHub link. A terminal, a scratch buffer and every other buffer that is not
+a file has no file. The URL keeps a closing bracket only when the URL opens
+it.
 
                                                     *pantry.clipboard.copy()*
 pantry.clipboard.copy({what})
