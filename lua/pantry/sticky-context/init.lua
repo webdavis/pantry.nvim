@@ -16,6 +16,8 @@ local Memory = require("pantry.sticky-context.read.memory")
 local Git = require("pantry.sticky-context.read.git")
 local Idle = require("pantry.sticky-context.read.idle")
 local Coverage = require("pantry.sticky-context.read.coverage_editor")
+local ReportFiles = require("pantry.sticky-context.read.report_files")
+local TestReports = require("pantry.sticky-context.read.test_reports")
 
 local M = {}
 
@@ -38,6 +40,7 @@ local config = defaults
 local augroup
 local dials
 local coverage
+local test_reports
 local keymaps = keys.new()
 local Draw = require("pantry.sticky-context.draw")
 local draw = Draw.new()
@@ -172,16 +175,30 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   if #pinned == 0 then
     git.forget(win)
     coverage.forget(win)
+    test_reports.forget(win)
     return nil
   end
   local row = facts.row(pinned)
   local subject = pinned[row]
   local history = history_of(win, buf, subject, cursor)
-  local values, columns = values_of(buf, subject, cursor, steps, history)
+  local values, columns = values_of(buf, subject, cursor, steps, history, file)
   if facts.is_current_function(chain, subject) then
     values.coverage = coverage.get(win, buf, file, subject, cursor, columns)
   else
     coverage.forget(win)
+  end
+  local test = values.test_block
+  if test then
+    local modified = vim.bo[buf].modified
+    local revision = table.concat({ buf, vim.api.nvim_buf_get_changedtick(buf), modified and 1 or 0 }, ":")
+    local found = test_reports.get(win, test, revision, cursor[1] .. ":" .. cursor[2])
+    if found then
+      values.test_result = found.result
+      values.test_code_time = found.code_time
+      values.test_code_changed = modified
+    end
+  else
+    test_reports.forget(win)
   end
   local chosen = facts.choose(values, config.limits, values.history and os.time())
   for _, fact in ipairs(chosen) do
@@ -253,6 +270,37 @@ local refresh_visible = function()
   end
 end
 
+test_reports = TestReports.new({
+  files = ReportFiles.new({
+    fs = vim.uv,
+    schedule = vim.schedule,
+    decode = vim.json.decode,
+    char = vim.fn.nr2char,
+  }),
+  project = function(file)
+    local cwd = vim.fn.getcwd()
+    return vim.fs.root(file, { { ".pwe", ".git" } }) or (vim.fs.relpath(cwd, file) and cwd) or vim.fs.dirname(file)
+  end,
+  relative = vim.fs.relpath,
+  defer = function(callback, delay)
+    local timer = vim.defer_fn(callback, delay)
+    return function()
+      if not timer:is_closing() then
+        timer:close()
+      end
+    end
+  end,
+  changed = function(win)
+    if augroup then
+      if win then
+        refresh(win)
+      else
+        refresh_visible()
+      end
+    end
+  end,
+})
+
 local click = function(lhs)
   return function()
     local mouse = vim.fn.getmousepos()
@@ -309,14 +357,8 @@ M.enable = function()
   coverage = Coverage.new({ editor = vim, refresh = refresh, refresh_visible = refresh_visible })
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
-  vim.api.nvim_create_autocmd({
-    "CursorMoved",
-    "CursorMovedI",
-    "BufWinEnter",
-    "BufFilePost",
-    "TextChanged",
-    "TextChangedI",
-  }, {
+  local moves = { "CursorMoved", "CursorMovedI", "BufWinEnter", "BufFilePost", "TextChanged", "TextChangedI", "BufWritePost" }
+  vim.api.nvim_create_autocmd(moves, {
     group = id,
     callback = function(event)
       if event.event == "CursorMoved" or event.event == "CursorMovedI" then
@@ -382,6 +424,7 @@ M.enable = function()
       local win = tonumber(event.match)
       git.forget(win)
       coverage.forget(win)
+      test_reports.forget(win)
       draw.hide(win)
     end,
   })
@@ -409,6 +452,7 @@ M.disable = function()
   vim.api.nvim_del_augroup_by_id(augroup)
   augroup = nil
   git.clear()
+  test_reports.clear()
   draw.hide_all()
   draw.clear_highlights()
   dials = nil

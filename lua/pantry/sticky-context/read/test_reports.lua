@@ -1,0 +1,111 @@
+local Idle = require("pantry.sticky-context.read.idle")
+local result = require("pantry.sticky-context.core.test_result")
+
+local M = {}
+
+M.new = function(deps)
+  local files = deps.files
+  local projects = {}
+  local idle
+
+  local function project_at(root)
+    if projects[root] then
+      return projects[root]
+    end
+    local project = { dir = root .. "/.pwe" }
+    projects[root] = project
+    local function refresh()
+      project.records = nil
+      project.waiting = nil
+      idle.clear()
+      deps.changed()
+    end
+    local function watch_reports()
+      return files.watch(project.dir, function(name)
+        if projects[root] == project and files.accepts(name) then
+          refresh()
+        end
+      end)
+    end
+    project.close_root = files.watch(root, function(name)
+      if projects[root] == project and (name == ".pwe" or not name) then
+        if project.close_reports then
+          project.close_reports()
+        end
+        project.close_reports = watch_reports()
+        refresh()
+      end
+    end)
+    project.close_reports = watch_reports()
+    return project
+  end
+
+  local function records_in(project, ready)
+    if project.records then
+      return ready(project.records)
+    end
+    if project.waiting then
+      project.waiting[#project.waiting + 1] = ready
+      return
+    end
+    local waiting = { ready }
+    project.waiting = waiting
+    files.scan(project.dir, function(records)
+      if project.waiting == waiting then
+        project.records, project.waiting = records, nil
+        for _, done in ipairs(waiting) do
+          done(records)
+        end
+      end
+    end)
+  end
+
+  idle = Idle.new({
+    defer = deps.defer,
+    changed = deps.changed,
+    read = function(block, done)
+      local root = deps.project(block.file)
+      block.relative = deps.relative(root, block.file)
+      if not block.relative then
+        return done()
+      end
+      records_in(project_at(root), function(records)
+        local found = result.latest(records, block)
+        if found and found.status == "failed" then
+          files.stat(block.file, function(time)
+            done({ result = found, code_time = time })
+          end)
+        else
+          done(found and { result = found } or nil)
+        end
+      end)
+    end,
+  })
+
+  return {
+    get = function(win, block, revision, motion)
+      if not block then
+        idle.forget(win)
+        return nil
+      end
+      local key = table.concat({ block.file, block.line, block.column, revision }, "\0")
+      return idle.get(win, key, block, motion)
+    end,
+    forget = idle.forget,
+    clear = function()
+      idle.clear()
+      for _, project in pairs(projects) do
+        project.waiting = nil
+        if project.close_reports then
+          project.close_reports()
+        end
+        if project.close_root then
+          project.close_root()
+        end
+      end
+      projects = {}
+    end,
+  }
+end
+
+return M

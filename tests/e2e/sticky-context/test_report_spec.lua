@@ -1,0 +1,76 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+
+local SOURCE = {
+  "def test_totals():",
+  "    subtotal = 10",
+  "    tax = 2",
+  "    total = subtotal + tax",
+  "    assert total == 12",
+  "    assert subtotal < total",
+  "    assert tax < total",
+  "    assert subtotal > tax",
+  "    assert subtotal > 0",
+  "    assert tax > 0",
+  "",
+}
+
+local function write_result(report, status)
+  n.exec_lua(
+    [[
+    local path, status = ...
+    local payload = { results = { tests = { { name = 'test_totals', filePath = 'test_totals.py', status = status } } } }
+    vim.fn.writefile({ vim.json.encode(payload) }, path .. '.new')
+    assert(vim.uv.fs_rename(path .. '.new', path))
+  ]],
+    report,
+    status
+  )
+end
+
+local function header_shows(label)
+  return n.exec_lua(
+    [[
+    local label = ...
+    return vim.wait(1500, function()
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        if vim.w[win].pantry_sticky_context then
+          local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
+          if table.concat(lines, '\n'):find(label, 1, true) then
+            return true
+          end
+        end
+      end
+    end, 10)
+  ]],
+    label
+  )
+end
+
+t.describe("sticky-context test reports", function()
+  Helpers.new_child([[require('pantry.sticky-context').setup()]])
+
+  t.it("refreshes a test result when the report changes without moving the cursor", function()
+    local report = n.exec_lua(
+      [[
+      local project = vim.fn.tempname()
+      vim.fn.mkdir(project .. '/.pwe', 'p')
+      local file = project .. '/test_totals.py'
+      assert(vim.fn.writefile(..., file) == 0)
+      vim.cmd.edit(file)
+      vim.wo.scrolloff = 0
+      return project .. '/.pwe/ctrf-report.json'
+    ]],
+      SOURCE
+    )
+    write_result(report, "failed")
+    n.fn.winrestview({ topline = 5, lnum = 10 })
+    n.exec_lua([[vim.api.nvim_exec_autocmds('WinScrolled', {})]])
+    t.eq(true, header_shows("test failed"))
+
+    write_result(report, "passed")
+
+    t.eq(true, header_shows("test passed"))
+  end)
+end)

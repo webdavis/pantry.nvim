@@ -5,6 +5,7 @@ local problems = require("pantry.sticky-context.read.problems")
 local return_type = require("pantry.sticky-context.read.return_type")
 local section = require("pantry.sticky-context.read.section")
 local shape = require("pantry.sticky-context.read.shape")
+local test_block = require("pantry.sticky-context.read.test_block")
 
 local M = {}
 
@@ -20,20 +21,24 @@ local function_node = function(node, kind_of, row)
 end
 
 M.new = function(deps)
-  return function(buf, subject, cursor, path, history)
+  return function(buf, subject, cursor, path, history, file)
     local root, kind_of, language = deps.tree(buf)
     if not root then
       return history or {}
     end
     local row = cursor[1] - 1
     local at = root:named_descendant_for_range(row, cursor[2], row, cursor[2])
+    local text_of = function(child)
+      return deps.text_of(child, buf)
+    end
+    local test = type(file) == "string" and test_block.at(root, language, cursor, file, text_of) or nil
+    if test then
+      test.file, test.language = file, language
+    end
     if subject.kind == "function" then
       local node = function_node(at, kind_of, subject.line - 1)
       local values, columns = {}
       if node then
-        local text_of = function(child)
-          return deps.text_of(child, buf)
-        end
         values = shape.of(node, kind_of, text_of)
         values.lines = subject.last - subject.line + 1
         values.doc = declaration.doc_of(node, text_of)
@@ -51,6 +56,7 @@ M.new = function(deps)
           values[name] = value
         end
       end
+      values.test_block = test
       return values, columns
     end
     local enclosing = at
@@ -62,6 +68,7 @@ M.new = function(deps)
     end
     local values = data.of(at)
     values.path = path and #path > 0 and path or nil
+    values.test_block = test
     return values
   end
 end
