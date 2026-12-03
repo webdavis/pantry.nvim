@@ -25,4 +25,8 @@ t.describe("sticky-context header", function()
 
     t.eq({ "  3 function M.run()", " +2 ▼▼▼▼▼▼" }, texts_of(rows))
   end)
+
+  t.it("shows no header when no line is pinned", function()
+    t.eq({}, header.rows({}, { gutter = 4, width = 10, hidden = "" }))
+  end)
 end)

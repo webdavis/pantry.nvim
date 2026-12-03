@@ -8,6 +8,9 @@ end
 
 M.rows = function(lines, layout)
   local rows = {}
+  if #lines == 0 then
+    return rows
+  end
   for index, line in ipairs(lines) do
     rows[index] = { text = in_gutter(line.number, layout.gutter) .. line.text }
   end
