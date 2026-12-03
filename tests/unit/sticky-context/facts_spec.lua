@@ -28,4 +28,13 @@ t.describe("sticky-context facts", function()
     t.eq({ name = "nesting", value = 5, trouble = "warn" }, chosen[1])
     t.eq(nil, chosen[2])
   end)
+
+  t.it("shows complexity only past its limit", function()
+    local tangled, plain = { branches = 12 }, { branches = 11 }
+
+    local chosen = { facts.choose(tangled, LIMITS)[1], facts.choose(plain, LIMITS)[1] }
+
+    t.eq({ name = "complexity", value = 13, trouble = "warn" }, chosen[1])
+    t.eq(nil, chosen[2])
+  end)
 end)
