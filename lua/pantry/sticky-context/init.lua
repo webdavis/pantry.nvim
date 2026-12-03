@@ -6,6 +6,7 @@ local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
+local Kinds = require("pantry.sticky-context.read.kinds")
 local scopes = require("pantry.sticky-context.read.scopes")
 
 local M = {}
@@ -25,23 +26,25 @@ local group = "pantry.sticky-context"
 
 local TEETH_ROWS = 1
 
-local kinds_of = function(buf)
-  local language = vim.treesitter.language.get_lang(vim.bo[buf].filetype)
-  local found, kinds = pcall(require, "pantry.sticky-context.languages." .. tostring(language))
-  return found and kinds or nil
-end
+local kinds = Kinds.new({
+  list = function(language)
+    local found, list = pcall(require, "pantry.sticky-context.languages." .. language)
+    return found and list or nil
+  end,
+  folds = function(language)
+    return vim.treesitter.query.get(language, "folds")
+  end,
+})
 
 local chain_at_cursor = function(buf, cursor)
-  local kinds = kinds_of(buf)
-  local parser = kinds and vim.treesitter.get_parser(buf, nil, { error = false })
+  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
   if not parser then
     return {}
   end
-  parser:parse({ cursor[1] - 1, cursor[1] })
-  local node = vim.treesitter.get_node({ bufnr = buf, pos = { cursor[1] - 1, cursor[2] } })
-  local chain = scopes.chain(node, cursor[1], function(found)
-    return kinds[found:type()]
-  end)
+  local row = cursor[1] - 1
+  local root = parser:parse({ row, row + 1 })[1]:root()
+  local node = vim.treesitter.get_node({ bufnr = buf, pos = { row, cursor[2] } })
+  local chain = scopes.chain(node, cursor[1], kinds.at(parser:lang(), root, buf, row))
   for _, scope in ipairs(chain) do
     scope.text = vim.api.nvim_buf_get_lines(buf, scope.line - 1, scope.line, false)[1]
   end
