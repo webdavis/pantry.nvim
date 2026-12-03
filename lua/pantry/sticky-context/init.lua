@@ -367,6 +367,7 @@ M.enable = function()
     callback = function()
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         git.forget(win)
+        coverage.forget(win)
       end
     end,
   })

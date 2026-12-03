@@ -10,14 +10,7 @@ M.new = function(deps)
   local editor = deps.editor
   local reader, idle
   local open = true
-  local defer = function(callback, delay)
-    local timer = editor.defer_fn(callback, delay)
-    return function()
-      if not timer:is_closing() then
-        timer:close()
-      end
-    end
-  end
+  local defer = require("pantry.defer")(editor.defer_fn)
   local files = Fs.new({
     uv = editor.uv,
     fs = editor.fs,
@@ -73,7 +66,7 @@ M.new = function(deps)
         language = editor.bo[buf].filetype,
         columns = columns,
         tick = tick,
-      }, cursor[1] .. ":" .. cursor[2])
+      }, cursor[1] .. ":" .. cursor[2], buf, tick)
     end,
     forget = idle.forget,
     close = function()
