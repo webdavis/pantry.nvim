@@ -83,7 +83,7 @@ return when you close the screen or open a file.
 ╰────────────────────────────────────────────────────────────────────────╯
 
   Project files in ~/workspaces/Ivy/webdavis/dotfiles
-   a  AGENTS.md    j  justfile    r  README.md    t  TASKS.md
+   J  justfile    a  AGENTS.md    r  README.md    t  TASKS.md
 
   ↵ / 1–9 open · letters open project files · q close
 ```
@@ -148,9 +148,8 @@ cursor shows a bar at its left and a lit key. Opening a file closes the screen.
 
 There are nine rows. When the open tasks and the file rows need more, the file rows give way.
 
-A letter that a pin or an action uses does only that in the screen. The default pin `j` opens
-`justfile`, so `j` does not move the cursor down in a project that has a `justfile`. Use `<Down>`
-there, or drop the pin with `pins = { j = false }`.
+A letter that a pin or an action uses does only that in the screen. The default pin `J` opens
+`justfile`.
 
 ## Tasks
 
@@ -351,7 +350,7 @@ set its own color for it. The jar never changes a color that you or a colorschem
 | `untracked` | `true`                                                                 | Set to `false` to leave untracked files out of `Work in progress`       |
 | `ignored`   | `false`                                                                | Set to `true` to keep the files git ignores in `Recent in this project` |
 | `tasks`     | `{ source = "TASKS.md", title = "Tasks", count = 3 }`                  | The task source, below. `false` leaves the card out                     |
-| `pins`      | `{ r = "README.md", a = "AGENTS.md", t = "TASKS.md", j = "justfile" }` | A letter for each pinned file. `false` leaves the row out               |
+| `pins`      | `{ r = "README.md", a = "AGENTS.md", t = "TASKS.md", J = "justfile" }` | A letter for each pinned file. `false` leaves the row out               |
 | `actions`   | `{}`                                                                   | A letter for each action: `{ label = string, run = function }`          |
 | `auto`      | `true`                                                                 | Set to `false` to show the screen only from `:Foyer` or `open()`        |
 | `enabled`   | `true`                                                                 | Set to `false` to leave the jar out                                     |

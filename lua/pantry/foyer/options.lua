@@ -11,7 +11,7 @@ local defaults = function()
     tasks = { source = "TASKS.md", count = 3, title = "Tasks" },
     untracked = true,
     ignored = false,
-    pins = { r = "README.md", a = "AGENTS.md", t = "TASKS.md", j = "justfile" },
+    pins = { r = "README.md", a = "AGENTS.md", t = "TASKS.md", J = "justfile" },
     actions = {},
     auto = true,
   }

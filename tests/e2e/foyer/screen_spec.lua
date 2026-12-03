@@ -361,6 +361,19 @@ t.describe("foyer screen", function()
     eq(false, vim.api.nvim_buf_is_valid(screen))
   end)
 
+  t.it("the default justfile pin uses J and leaves j unmapped", function()
+    local fake = tools()
+    local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), fake)
+    t.finally(jar.disable)
+    jar.setup({ auto = false, ignored = true })
+
+    jar.open()
+    press("J")
+
+    eq({ { "/work/pantry/justfile" } }, fake.opened)
+    eq("", vim.fn.maparg("j", "n"))
+  end)
+
   t.it("showing the screen while it is shown keeps it, so q still goes back to the buffer before it", function()
     local before = vim.api.nvim_get_current_buf()
     show()

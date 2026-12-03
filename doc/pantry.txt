@@ -921,9 +921,7 @@ opens the row under it. Each pin and each action has its own letter. `q`
 closes the screen. Opening a file closes it too.
 
 A letter that a pin or an action uses does only that in the screen. The
-default pin `j` opens `justfile`, so `j` does not move the cursor down in a
-project that has a `justfile`. Use `<Down>` there, or set `pins` to
-`{ j = false }`.
+default pin `J` opens `justfile`.
 
                                                                     *:Foyer*
 :Foyer
@@ -1073,7 +1071,7 @@ pins
     `pins` to `false` to leave the row out. A pin letter is one letter
     other than `q`.
     Default: `{ r = "README.md", a = "AGENTS.md", t = "TASKS.md",
-    j = "justfile" }`.
+    J = "justfile" }`.
 
 actions
     A table from a letter to `{ label = string, run = function }`. The
