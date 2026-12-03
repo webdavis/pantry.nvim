@@ -62,7 +62,7 @@ local LANGUAGES = {
   { name = "json", file = "sample.json", line = 5, chain = { "1 data", "2 key", "3 data", "4 key" } },
   { name = "yaml", file = "sample.yaml", line = 6, chain = { "1 key", "2 data", "3 key", "5 key" } },
   { name = "toml", file = "sample.toml", line = 7, chain = { "4 key", "5 key" } },
-  { name = "markdown", file = "sample.md", line = 9, chain = { "1 key", "5 key", "7 data", "8 data" } },
+  { name = "markdown", file = "sample.md", line = 9, chain = { "1 section", "5 section", "7 data", "8 data" } },
   {
     name = "python",
     file = "sample.py",

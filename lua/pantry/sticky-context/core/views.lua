@@ -1,6 +1,6 @@
 local M = {}
 
-local DEFINITIONS = { class = true, ["function"] = true, key = true }
+local DEFINITIONS = { class = true, ["function"] = true, key = true, section = true }
 
 M.show = function(chain, view)
   if view == "everything" then

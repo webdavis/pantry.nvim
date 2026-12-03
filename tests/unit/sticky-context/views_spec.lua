@@ -25,8 +25,8 @@ t.describe("sticky-context views", function()
   end)
 
   t.it("keeps classes, functions and keys in the definitions view", function()
-    local chain = chain_of("class", "function", "loop", "key", "condition", "data", "block")
+    local chain = chain_of("class", "function", "loop", "key", "section", "condition", "data", "block")
 
-    t.eq({ "class", "function", "key" }, kinds_of(views.show(chain, "definitions")))
+    t.eq({ "class", "function", "key", "section" }, kinds_of(views.show(chain, "definitions")))
   end)
 end)

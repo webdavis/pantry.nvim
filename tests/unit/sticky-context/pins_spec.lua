@@ -93,4 +93,12 @@ t.describe("sticky-context pins", function()
 
     t.eq({ 1, 5, 6 }, lines_of(chosen))
   end)
+
+  t.it("keeps the top-level section of a document with no functions", function()
+    local chain = { scope(1, "section"), scope(3, "section"), scope(5, "data"), scope(7, "data") }
+
+    local chosen = pins.choose(chain, { height = 3, room = 10 })
+
+    t.eq({ 1, 5, 7 }, lines_of(chosen))
+  end)
 end)

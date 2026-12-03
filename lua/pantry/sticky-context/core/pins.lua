@@ -13,7 +13,7 @@ local is_function = function(scope)
 end
 
 local is_key = function(scope)
-  return scope.kind == "key"
+  return scope.kind == "key" or scope.kind == "section"
 end
 
 local nearest = function(chain, first)
