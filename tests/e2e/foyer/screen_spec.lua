@@ -161,12 +161,23 @@ t.describe("foyer screen", function()
     eq({}, fake.opened)
   end)
 
-  t.it("Enter opens the row under the cursor", function()
+  t.it("Enter opens the initially selected row", function()
     local fake = show()
     fake.answer("## main\0 M one.lua\0 M two.lua\0")
+
     press("<CR>")
-    press("j<CR>")
-    eq({ { "/work/pantry/one.lua" }, { "/work/pantry/two.lua" } }, fake.opened)
+
+    eq({ { "/work/pantry/one.lua" } }, fake.opened)
+  end)
+
+  t.it("Enter opens the row selected after moving the cursor", function()
+    local fake = show()
+    fake.answer("## main\0 M one.lua\0 M two.lua\0")
+    move("j")
+
+    press("<CR>")
+
+    eq({ { "/work/pantry/two.lua" } }, fake.opened)
   end)
 
   t.it("the cursor moves only between rows", function()
@@ -177,27 +188,26 @@ t.describe("foyer screen", function()
       local line = vim.api.nvim_get_current_line()
       return { line:match("│  (%d)  "), vim.api.nvim_win_get_cursor(0)[2] }
     end
-    eq({ "1", 5 }, row_of())
-    move("j")
-    eq({ "2", 5 }, row_of())
-    move("j")
-    eq({ "3", 5 }, row_of())
-    move("k")
-    eq({ "2", 5 }, row_of())
-    move("G")
-    eq({ "3", 5 }, row_of())
-    move("gg")
-    eq({ "1", 5 }, row_of())
-    move("$")
-    eq({ "1", 5 }, row_of())
+
+    local visited = { row_of() }
+    for _, key in ipairs({ "j", "j", "k", "G", "gg", "$" }) do
+      move(key)
+      table.insert(visited, row_of())
+    end
+
+    eq({ { "1", 5 }, { "2", 5 }, { "3", 5 }, { "2", 5 }, { "3", 5 }, { "1", 5 }, { "1", 5 } }, visited)
   end)
 
   local current_marks = function()
-    local namespace = vim.api.nvim_create_namespace("pantry.foyer.current")
-    return vim.tbl_map(function(mark)
+    local marks = {}
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
       local details = mark[4]
-      return { mark[2], mark[3], details.end_col, details.hl_group, details.virt_text }
-    end, vim.api.nvim_buf_get_extmarks(0, namespace, 0, -1, { details = true }))
+      local group = details.hl_group or (details.virt_text and details.virt_text[1][2])
+      if vim.tbl_contains({ "PantryFoyerCursorRow", "PantryFoyerCursorBar", "PantryFoyerKeyCurrent" }, group) then
+        table.insert(marks, { mark[2], mark[3], details.end_col, details.hl_group, details.virt_text })
+      end
+    end
+    return marks
   end
 
   t.it("the row under the cursor gets the current keycap, the bar and the cursor-row highlight", function()
