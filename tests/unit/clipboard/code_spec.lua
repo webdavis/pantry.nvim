@@ -56,6 +56,15 @@ t.describe("clipboard code", function()
     eq({ nil, "no text is selected" }, { copies.code_block.text(ctx) })
   end)
 
+  t.it("code_block does not wrap an empty selection in a fence", function()
+    local ctx = selected("")
+    ctx.selection = ""
+
+    local text, reason = copies.code_block.text(ctx)
+
+    eq({ nil, "no text is selected" }, { text, reason })
+  end)
+
   t.it("symbol says where the name it copied sits", function()
     local ctx = in_code("lua", { "local function outer()", "  return 1", "end" }, { 2, 2 })
 
