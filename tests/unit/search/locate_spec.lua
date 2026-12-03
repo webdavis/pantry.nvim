@@ -1,6 +1,5 @@
 local t = require("test.testutil")
 local locate = require("pantry.search.locate")
-local Helpers = require("tests.helpers.search")
 local eq = t.eq
 
 t.describe("search locate", function()
@@ -19,23 +18,6 @@ t.describe("search locate", function()
     eq({ current = 2, before = 1, upto = 2 }, locate(found, { row = 2, col = 7 }, true))
     eq({ current = 2, before = 2, upto = 2 }, locate(found, { row = 2, col = 8 }, true))
     eq({ current = 2, before = 2, upto = 2 }, locate(found, { row = 2, col = 7 }))
-  end)
-
-  t.it("off a match, the current index is the one Neovim's own count gives", function()
-    local lines = { "x", "foo", "x x", "foo foo x", "x" }
-    local buf = Helpers.buffer(lines)
-    Helpers.keep_search()
-    vim.api.nvim_buf_call(buf, function()
-      vim.fn.setreg("/", "foo")
-      local scanned = require("pantry.search.probe").find(buf, "foo")
-      for row, line in ipairs(lines) do
-        for col = 0, #line - 1 do
-          vim.api.nvim_win_set_cursor(0, { row, col })
-          local ours = locate(scanned, { row = row - 1, col = col }).current
-          eq({ row, col, vim.fn.searchcount().current }, { row, col, ours })
-        end
-      end
-    end)
   end)
 
   t.it("a buffer with no match has no current match", function()

@@ -23,6 +23,29 @@ t.describe("search view", function()
     eq("", status(float))
   end)
 
+  t.it("the current index agrees with Neovim across the buffer", function()
+    local lines = { "x", "foo", "x x", "foo foo x", "x" }
+    searched(lines, "foo")
+    local win = n.api.nvim_get_current_win()
+
+    local positions = {}
+    for row, line in ipairs(lines) do
+      for col = 0, #line - 1 do
+        n.api.nvim_win_set_cursor(win, { row, col })
+        positions[#positions + 1] = {
+          row,
+          col,
+          n.fn.searchcount().current,
+          tonumber(status(win):match("^%d+")),
+        }
+      end
+    end
+
+    for _, at in ipairs(positions) do
+      eq({ at[1], at[2], at[3] }, { at[1], at[2], at[4] })
+    end
+  end)
+
   t.it("changing 'ignorecase' refreshes the matches without a text edit", function()
     n.command("set noignorecase")
     searched({ "foo Foo" }, "foo")

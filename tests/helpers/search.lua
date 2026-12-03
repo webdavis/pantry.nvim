@@ -16,12 +16,4 @@ M.buffer = function(lines, name)
   return buf
 end
 
-M.keep_search = function()
-  local search, hlsearch = vim.fn.getreginfo("/"), vim.v.hlsearch
-  t.finally(function()
-    vim.fn.setreg("/", search)
-    vim.v.hlsearch = hlsearch
-  end)
-end
-
 return M
