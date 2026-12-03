@@ -32,6 +32,18 @@ local exits = function(values, limits)
   end
 end
 
+local coverage = function(role)
+  return function(values, limits)
+    local found = values.coverage
+    if found and found.total > 0 and found.covered < found.total then
+      local trouble = found.covered * 100 < limits.coverage * found.total and "warn" or nil
+      if trouble == role then
+        return { name = "coverage", value = found, trouble = trouble }
+      end
+    end
+  end
+end
+
 local arguments = function(values, limits)
   local found = values.arguments
   if found and #found > 0 then
@@ -131,8 +143,10 @@ local READERS = {
   complexity,
   exits,
   frequency(true),
+  coverage("warn"),
   arguments,
   uncommitted,
+  coverage(),
   notes,
   last_change,
   frequency(false),
@@ -156,13 +170,20 @@ M.choose = function(values, limits, now)
   return chosen
 end
 
-M.row = function(pinned)
-  for index = #pinned, 1, -1 do
-    if pinned[index].kind == "function" then
+local function_row = function(chain)
+  for index = #chain, 1, -1 do
+    if chain[index].kind == "function" then
       return index
     end
   end
-  return #pinned
+end
+
+M.row = function(pinned)
+  return function_row(pinned) or #pinned
+end
+
+M.is_current_function = function(chain, subject)
+  return chain[function_row(chain)] == subject
 end
 
 return M

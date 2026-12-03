@@ -55,6 +55,7 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 | Nesting         | `nesting 6`                | The branches nest 5 deep or deeper.           |
 | Complexity      | `complexity 13`            | The function has more than 12 paths.          |
 | Exit points     | `7 exit points`            | The function returns from more than 6 places. |
+| Coverage        | `41% covered`              | A report measures the function, and not all lines ran. |
 | Bash arguments  | `$1 label · $@ rest`       | A Bash function uses positional arguments.    |
 | Uncommitted changes | `+12 −3 uncommitted` | The function has lines added to or removed from the last commit. |
 | Last change     | `3d ago · Stephen`        | Git has a commit for the function.            |
@@ -71,8 +72,8 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 
 Problems come from enabled Neovim diagnostic namespaces. When you turn diagnostics off, the count
 updates at the next header refresh. Git facts show when Git answers after the cursor rests. They do
-not show outside a repository or when Git is not installed. The other facts come from the file's
-tree-sitter tree. Markdown counts include subsections.
+not show outside a repository or when Git is not installed. Coverage comes from test reports.
+The other facts come from the file's tree-sitter tree. Markdown counts include subsections.
 
 The uncommitted count compares the current buffer, including unsaved edits, with `HEAD`. It counts
 only lines in the function. It does not count staged changes separately. For a newly staged file,
@@ -80,6 +81,20 @@ all lines in the function count as additions. If the jar cannot separate a funct
 adjacent edit, the count does not show.
 
 A frequent-change warning also shows the 30-day count: `14 commits/90d · 5 in 30d`.
+
+Coverage reads LCOV, Go cover profiles, LLVM coverage JSON and SimpleCov result sets.
+The jar looks for reports above the source file. It reads pwe's `.pwe/lcov.info`, common paths such as
+`coverage/lcov.info`, `cover.out`, `llvm-cov.json` and `coverage/.resultset.json`, and Swift's
+`codecov` reports under `.build/debug` or `.build/release`.
+Coverage needs a language that the jar can recognize functions in, such as Lua, Python, Rust, Swift,
+Bash or Go. JavaScript, TypeScript, Ruby and Elixir do not show function coverage yet.
+
+Coverage appears after the cursor rests. The jar refreshes it when the report changes.
+The jar keeps the last full report when a new report measures less than half as many files.
+If only the smaller report measures the function, it says `the last test run reached 3 of 7 lines`.
+Go profiles count statements instead of lines. If nothing ran, it says `the last test run did not reach it`.
+If the jar still uses an older full report, it says `the last full test run did not reach it`.
+If the function has changed since the report, or the tested source is not available, coverage is hidden.
 
 Facts that do not fit beside the line are left out. At a height of 1, they go to a row under the
 line when there is room above the cursor.
@@ -159,10 +174,13 @@ can set its own colour for each group. The jar keeps a colour that you set.
 The names in `keys` are `fewer`, `more`, `previous_view`, `next_view`, `peek`, `copy_path` and
 `click`.
 
-`limits` holds `nesting = 5`, `complexity = 12`, `exits = 6`, `arguments = 5` and `commits = 5`.
+`limits` holds `nesting = 5`, `complexity = 12`, `exits = 6`, `arguments = 5`, `commits = 5` and
+`coverage = 80`.
 Nesting shows at its limit or deeper. Complexity and exit points show past their limit.
 Bash arguments turn yellow past their limit. Change frequency turns yellow when the function has at
 least `commits` changes in the past 30 days.
+Coverage turns yellow below `limits.coverage`. Use a whole percentage from 0 to 100.
+The jar uses `PantryStickyContextFactWarn` for yellow coverage and `PantryStickyContextFact` otherwise.
 
 With `remember = true`, the jar writes the heights to `sticky-context.json` in the `pantry` folder
 of Neovim's state folder (`:echo stdpath("state")`).

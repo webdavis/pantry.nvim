@@ -29,7 +29,7 @@ M.new = function(deps)
     local at = root:named_descendant_for_range(row, cursor[2], row, cursor[2])
     if subject.kind == "function" then
       local node = function_node(at, kind_of, subject.line - 1)
-      local values = {}
+      local values, columns = {}
       if node then
         local text_of = function(child)
           return deps.text_of(child, buf)
@@ -40,6 +40,9 @@ M.new = function(deps)
         values.return_type = return_type.of(node, language, text_of)
         if language == "bash" then
           values.arguments = arguments.of(node, text_of)
+        elseif language == "go" then
+          local _, start, _, finish = node:range()
+          columns = { start = start + 1, finish = finish + 1 }
         end
       end
       values.problems = problems.count(deps.diagnostics(buf), subject)
@@ -48,7 +51,7 @@ M.new = function(deps)
           values[name] = value
         end
       end
-      return values
+      return values, columns
     end
     local enclosing = at
     while enclosing and kind_of(enclosing) ~= "section" do

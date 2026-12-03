@@ -1566,6 +1566,25 @@ cursor rests. They do not show outside a repository or without Git.
 A frequent-change warning also shows the 30-day count:
 `14 commits/90d · 5 in 30d`.
 
+The header shows coverage such as `41% covered`. If the only report for
+the function is from a smaller run, it says `the last test run reached 3 of
+7 lines`. Go profiles count statements instead of lines. If nothing ran,
+it says `the last test run did not reach it`. When the jar still uses an
+older full report, it says `the last full test run did not reach it`.
+There is no fact when every line ran, the function changed, or the
+tested source is not available.
+
+Coverage reads LCOV, Go profiles, LLVM coverage JSON and SimpleCov result
+sets. The jar searches above the source file for reports such as
+`.pwe/lcov.info`, `coverage/lcov.info`, `cover.out`, `llvm-cov.json` and
+`coverage/.resultset.json`. It also reads Swift's `codecov` reports under
+`.build/debug` and `.build/release`. Coverage appears after the cursor
+rests. The jar refreshes it when the report changes and keeps the last
+full report when a new one measures less than half as many files.
+Coverage needs a language whose functions the jar recognizes, such as
+Lua, Python, Rust, Swift, Bash or Go. JavaScript, TypeScript, Ruby and
+Elixir do not show function coverage yet.
+
 Facts that do not fit are left out. At a height of 1 they go to a row under
 the line when there is room above the cursor.
 
@@ -1587,10 +1606,14 @@ heights
 
 limits
     When facts show or turn yellow. Default:
-    `{ nesting = 5, complexity = 12, exits = 6, arguments = 5, commits = 5 }`.
+    `{ nesting = 5, complexity = 12, exits = 6, arguments = 5,
+       commits = 5, coverage = 80 }`.
     Nesting shows at its limit or deeper. Complexity and exit points show
     past their limit. Bash arguments turn yellow past their limit. Change
     frequency turns yellow at or above `commits` changes in the past 30 days.
+    Coverage turns yellow below `limits.coverage`, a whole percentage
+    from 0 to 100. It uses `PantryStickyContextFactWarn` for yellow
+    coverage and `PantryStickyContextFact` otherwise.
 
 remember
     Set to `true` to keep the height of each file after Neovim closes. The
