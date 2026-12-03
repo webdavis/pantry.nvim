@@ -119,6 +119,7 @@ local facts_of = function(buf, cursor, chain, pinned, room)
   local chosen = facts.choose(values_of(buf, pinned[row], cursor, chain), config.limits)
   for _, fact in ipairs(chosen) do
     fact.text = wording.of(fact)
+    fact.columns = vim.fn.strdisplaywidth(fact.text)
   end
   local placed = placing.place(chosen, room(pinned[row]))
   placed.row = row
@@ -147,7 +148,7 @@ local refresh = function(win)
   local text_columns = info.width - info.textoff
   local found = facts_of(buf, cursor, chain, chosen.pinned, function(scope)
     return {
-      beside = text_columns - vim.fn.strdisplaywidth(scope.text) + info.leftcol,
+      beside = text_columns - math.max(0, vim.fn.strdisplaywidth(scope.text) - info.leftcol),
       below = text_columns,
       height = height,
       free_rows = room_above - #chosen.pinned,
