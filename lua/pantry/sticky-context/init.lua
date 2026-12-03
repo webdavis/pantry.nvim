@@ -1,14 +1,18 @@
 local header = require("pantry.sticky-context.present.header")
 local numbers = require("pantry.sticky-context.present.numbers")
+local Dials = require("pantry.sticky-context.core.dials")
+local keys = require("pantry.keys")
 local pins = require("pantry.sticky-context.core.pins")
 local colours = require("pantry.sticky-context.read.colours")
 local scopes = require("pantry.sticky-context.read.scopes")
 
 local M = {}
 
-local defaults = { height = 4 }
+local defaults = { height = 4, keys = { fewer = "<M-->", more = "<M-=>" } }
 local config = defaults
 local on = false
+local dials = Dials.new({ default = defaults.height })
+local keymaps = keys.new()
 local Draw = require("pantry.sticky-context.draw")
 local draw = Draw.new()
 local group = "pantry.sticky-context"
@@ -40,7 +44,7 @@ local refresh = function(win)
   local cursor = vim.api.nvim_win_get_cursor(win)
   local info = vim.fn.getwininfo(win)[1]
   local chosen = pins.choose(chain_at_cursor(buf, cursor), {
-    height = config.height,
+    height = dials.height(buf, vim.bo[buf].filetype),
     room = cursor[1] - info.topline - TEETH_ROWS,
     top_line = info.topline,
   })
@@ -58,6 +62,16 @@ local refresh = function(win)
     header.rows(lines, { gutter = info.textoff, width = info.width, hidden = numbers.of_hidden(chosen.hidden) })
   )
 end
+
+local turn = function(dial)
+  return function()
+    local buf = vim.api.nvim_get_current_buf()
+    dials[dial](buf, vim.bo[buf].filetype)
+    refresh(vim.api.nvim_get_current_win())
+  end
+end
+
+local descriptions = { fewer = "Show fewer context lines", more = "Show more context lines" }
 
 M.is_enabled = function()
   return on
@@ -77,11 +91,15 @@ M.enable = function()
       end,
     }
   )
+  for dial, lhs in pairs(defaults.keys) do
+    keymaps.map("n", lhs, turn(dial), { desc = "sticky-context: " .. descriptions[dial] })
+  end
   refresh(vim.api.nvim_get_current_win())
 end
 
 M.disable = function()
   on = false
+  keymaps.unmap()
   vim.api.nvim_create_augroup(group, {})
   draw.hide_all()
 end
@@ -99,6 +117,7 @@ M.setup = function(opts)
   validate(opts)
   config = vim.tbl_extend("force", defaults, opts or {})
   M.disable()
+  dials = Dials.new({ default = config.height })
   if config.enabled ~= false then
     M.enable()
   end
