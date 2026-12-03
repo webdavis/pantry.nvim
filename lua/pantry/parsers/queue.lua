@@ -31,15 +31,20 @@ M.new = function(deps)
   local queue = {}
 
   queue.add = function(buf, language)
+    if closed then
+      return
+    end
     if waiting[language] then
       waiting[language].bufs[buf] = true
       return
     end
     local message = deps.progress()
     waiting[language] = { bufs = { [buf] = true }, message = message }
-    deps.install(language)
-    message("installing " .. language .. "…", "running")
     check_later(language, 1)
+    deps.install(language)
+    if not closed then
+      message("installing " .. language .. "…", "running")
+    end
   end
 
   queue.forget = function(buf)
