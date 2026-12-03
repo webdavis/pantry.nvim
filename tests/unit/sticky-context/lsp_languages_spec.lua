@@ -1,6 +1,9 @@
 local t = require("test.testutil")
 local Kinds = require("pantry.blocks.kinds")
 local scopes = require("pantry.blocks.scopes")
+local fake = require("tests.helpers.sticky_lsp")
+local Lsp = require("pantry.sticky-context.read.lsp")
+local wording = require("pantry.sticky-context.present.wording")
 
 local make_sut
 
@@ -11,6 +14,14 @@ t.describe("sticky-context LSP subjects", function()
     local chain = pinned()
 
     t.eq("function", chain[1].kind)
+  end)
+
+  t.it("names the Go interface a concrete method implements instead of counting it", function()
+    local read = fake.go_reader(Lsp.new)
+
+    local values = read()
+
+    t.eq("implements Display", values and values.family and wording.of({ name = "family", value = values.family }))
   end)
 end)
 

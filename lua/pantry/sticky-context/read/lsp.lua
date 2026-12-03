@@ -213,7 +213,7 @@ M.new = function(deps)
       end
     end
 
-    local pending, values = 1, {}
+    local pending, values = 1, { family = family.declared(doc, fn, deps.text_of) }
     local function finish(found)
       for key, value in pairs(found) do
         values[key] = value
@@ -249,15 +249,28 @@ M.new = function(deps)
       end
 
       local impl_method = "textDocument/implementation"
-      local impl = name and IMPLEMENTATIONS[doc.language] and supporting(impl_method)
+      local go = doc.language == "go"
+      local go_concrete = go and fn:type() == "method_declaration"
+      local impl = name
+        and IMPLEMENTATIONS[doc.language]
+        and (not go or go_concrete or fn:type() == "method_elem")
+        and supporting(impl_method)
       if impl then
         pending = pending + 1
         request(deps, impl, impl_method, doc, name, nil, function(result)
-          read_implementations(deps, doc, fn, impl.offset_encoding, result, finish)
+          if go_concrete then
+            local function find(origin, at, reply)
+              reply(family.go_interface(origin, at, deps.text_of))
+            end
+            match_location(deps, doc, impl.offset_encoding, result, find, function(found)
+              finish({ family = found })
+            end)
+          else
+            read_implementations(deps, doc, fn, impl.offset_encoding, result, finish)
+          end
         end)
       end
 
-      values.family = family.declared(doc, fn, deps.text_of)
       if not values.family and name and definition then
         pending = pending + 1
         local resolve = function(origin, node, match, reply)

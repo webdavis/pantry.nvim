@@ -13,7 +13,7 @@ local JS_FUNCTIONS = {
   method_signature = true,
 }
 local FUNCTIONS = {
-  go = { function_declaration = true, method_declaration = true, func_literal = true },
+  go = { function_declaration = true, method_declaration = true, method_elem = true, func_literal = true },
   javascript = JS_FUNCTIONS,
   tsx = JS_FUNCTIONS,
   typescript = JS_FUNCTIONS,

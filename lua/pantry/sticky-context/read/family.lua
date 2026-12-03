@@ -115,6 +115,21 @@ local function direct_owner(doc, method)
   return owner and OWNERS[doc.language][owner:type()] and owner or nil
 end
 
+M.go_interface = function(doc, at, text_of)
+  if doc.language ~= "go" then
+    return nil
+  end
+  local method = calls.enclosing(doc, at)
+  if not method or method:type() ~= "method_elem" then
+    return nil
+  end
+  local interface = method:parent():parent()
+  local name = interface and interface:type() == "type_spec" and interface:field("name")[1]
+  if name then
+    return { kind = "implements", owner = text_of(name, doc.source) }
+  end
+end
+
 local function method_key(doc, method, name, text_of)
   local key = text_of(name, doc.source)
   if doc.language ~= "swift" then
