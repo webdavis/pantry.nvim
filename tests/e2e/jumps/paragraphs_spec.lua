@@ -1,6 +1,5 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
-local n = Helpers.n
 local j = Helpers.jumping()
 local e = Helpers.editing()
 local eq = t.eq
@@ -27,7 +26,10 @@ t.describe("jumps paragraphs", function()
   t.it("a count moves over several paragraphs", function()
     j.open("lua", paragraphs)
     j.at(1)
-    eq(6, j.press("2]P"))
+
+    local target = j.press("2]P")
+
+    eq(6, target)
   end)
 
   t.it("visual ]P extends the selection to the paragraph end", function()

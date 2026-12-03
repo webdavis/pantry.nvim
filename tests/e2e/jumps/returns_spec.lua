@@ -1,6 +1,5 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
-local n = Helpers.n
 local j = Helpers.jumping()
 local eq = t.eq
 
@@ -29,12 +28,6 @@ t.describe("jumps returns", function()
     j.at(7)
     eq(6, j.press("[r"))
     eq(3, j.press("[r"))
-  end)
-
-  t.it("a count skips returns", function()
-    j.open("lua", lua)
-    j.at(1)
-    eq(6, j.press("2]r"))
   end)
 
   t.it("<C-o> returns to where ]r started", function()

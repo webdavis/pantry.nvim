@@ -1,6 +1,17 @@
 local cursor = require("pantry.cursor")
 local keys = require("pantry.keys")
+local blocks = require("pantry.blocks")
+local conflicts = require("pantry.jumps.conflicts")
+local context = require("pantry.jumps.context")
+local files = require("pantry.jumps.files")
+local paragraphs = require("pantry.jumps.paragraphs")
+local returns = require("pantry.jumps.returns")
+local siblings = require("pantry.jumps.siblings")
 local levels = require("pantry.jumps.levels")
+local diagnostics = require("pantry.jumps.diagnostics")
+local textobjects = require("pantry.jumps.textobjects")
+local textobject_plugin = require("pantry.jumps.textobject_plugin")
+local registry = require("pantry.jumps.registry")
 
 local M = {}
 
@@ -33,14 +44,24 @@ end
 
 M.disable = function()
   keymaps.unmap()
-  levels.forget()
   on = false
 end
 
 M.setup = function(opts)
   local off = keys.turned_off(opts, "pantry.jumps")
   M.disable()
-  for _, kind in ipairs(require("pantry.jumps.registry")) do
+  local motions = registry.new({
+    levels = levels.new({ ranges = blocks.ranges, paragraph = paragraphs.move, jump = cursor.jump_to_row }),
+    conflicts = conflicts.find,
+    context = context.find,
+    files = files.move,
+    paragraphs = paragraphs.move,
+    returns = returns.find,
+    siblings = siblings.find,
+    diagnostics = diagnostics.new(vim.diagnostic, vim.fn.has("nvim-0.13") == 0),
+    textobjects = textobjects.new(textobject_plugin.load),
+  })
+  for _, kind in ipairs(motions) do
     map_both_ways(kind, off)
   end
   on = true

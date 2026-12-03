@@ -1,18 +1,4 @@
-local cursor = require("pantry.cursor")
-local blocks = require("pantry.blocks")
-local paragraphs = require("pantry.jumps.paragraphs")
-
 local M = {}
-
-local history = {}
-
-local remembered = function(buf, row)
-  local last = history[buf]
-  if last and last.row == row and last.tick == vim.b[buf].changedtick then
-    return last.stack
-  end
-  return {}
-end
 
 local outer = function(ranges, row)
   local found
@@ -44,9 +30,7 @@ local inner = function(ranges, row)
   return found
 end
 
-local find = function(buf, row, ranges, direction, count)
-  local stack = remembered(buf, row)
-  local start = row
+local destination = function(row, ranges, stack, direction, count)
   for _ = 1, count do
     local target
     if direction < 0 then
@@ -59,23 +43,26 @@ local find = function(buf, row, ranges, direction, count)
     end
     row = target or row
   end
-  history[buf] = { stack = stack, row = row, tick = vim.b[buf].changedtick }
-  return row ~= start and row or nil
+  return row
 end
 
-M.forget = function()
-  history = {}
-end
-
-M.move = function(direction, count)
-  local buf = vim.api.nvim_get_current_buf()
-  local ranges = blocks.ranges(buf)
-  if not ranges then
-    return paragraphs.move(direction, count)
-  end
-  local target = find(buf, vim.api.nvim_win_get_cursor(0)[1], ranges, direction, count)
-  if target then
-    cursor.jump_to_row(target)
+M.new = function(deps)
+  local history = {}
+  return function(direction, count)
+    local buf = vim.api.nvim_get_current_buf()
+    local ranges = deps.ranges(buf)
+    if not ranges then
+      return deps.paragraph(direction, count)
+    end
+    local row = vim.api.nvim_win_get_cursor(0)[1]
+    local tick = vim.b[buf].changedtick
+    local last = history[buf]
+    local stack = last and last.row == row and last.tick == tick and last.stack or {}
+    local target = destination(row, ranges, stack, direction, count)
+    history[buf] = { stack = stack, row = target, tick = tick }
+    if target ~= row then
+      deps.jump(target)
+    end
   end
 end
 
