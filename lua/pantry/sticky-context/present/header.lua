@@ -47,10 +47,11 @@ M.rows = function(lines, layout)
     return rows
   end
   for index, line in ipairs(lines) do
-    rows[index] = row(line.number, layout.gutter, line.text, line.colours, layout.leftcol)
+    rows[index] = row(tostring(line.number), layout.gutter, line.text, line.colours, layout.leftcol)
     rows[index].line = line.line
   end
-  local teeth = row(layout.hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
+  local hidden = layout.hidden > 0 and "+" .. layout.hidden or ""
+  local teeth = row(hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
   teeth.teeth = {}
   teeth.active = layout.active ~= false
   for tooth = 1, layout.width - layout.gutter do

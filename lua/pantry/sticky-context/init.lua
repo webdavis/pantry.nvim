@@ -1,7 +1,6 @@
 local blocks = require("pantry.blocks")
 local header = require("pantry.sticky-context.present.header")
 local path = require("pantry.sticky-context.present.path")
-local numbers = require("pantry.sticky-context.present.numbers")
 local Dials = require("pantry.sticky-context.core.dials")
 local keys = require("pantry.keys")
 local lines = require("pantry.sticky-context.core.lines")
@@ -89,15 +88,11 @@ local refresh = function(win)
       or rows_between(win, info.topline, cursor[1]) - TEETH_ROWS,
     top_line = info.topline,
   })
-  for _, scope in ipairs(chosen.pinned) do
-    scope.distance = rows_between(win, scope.line, cursor[1])
-  end
-  local labels = numbers.of_pinned(chosen.pinned)
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
     lines[index] = {
       line = scope.line,
-      number = labels[index],
+      number = rows_between(win, scope.line, cursor[1]),
       text = scope.text,
       colours = colours.of_line(buf, scope.line),
     }
@@ -108,7 +103,7 @@ local refresh = function(win)
       gutter = info.textoff,
       leftcol = info.leftcol,
       width = info.width,
-      hidden = numbers.of_hidden(chosen.hidden),
+      hidden = chosen.hidden,
       active = win == vim.api.nvim_get_current_win(),
     })
   )
