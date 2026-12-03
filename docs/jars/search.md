@@ -84,9 +84,12 @@ back as they were before you started to type.
 
 ## When a search wraps
 
-When `n`, `N`, `*`, `#` or a new search wraps and moves to another match, the jar warns. It says
-`Search hit the bottom and continued at the top` or the opposite. The match you land on flashes.
-A counted repeat such as `2n` can also warn if it makes a full lap back to the same match.
+When `n`, `N`, `*`, `#` or a new search wraps and moves the cursor, the jar warns. It says
+`Search hit the bottom and continued at the top` or the opposite. A counted repeat such as `2n`
+can also warn if it makes a full lap back to the same match.
+
+The jar flashes the match if the cursor lands on its text. An end offset such as `/foo/e` still
+lands on the match. An offset that lands outside a match gives only the warning.
 
 ## Limit the search
 

@@ -941,9 +941,13 @@ cancel a search with <Esc>, the jar puts the last search pattern and the
 highlighting back as they were.
 
                                                          *pantry-search-wrap*
-When `n`, `N`, `*`, `#` or a new search wraps and moves to another match,
-the jar warns and flashes the match you land on. A counted repeat such as
-`2n` can also warn if it makes a full lap back to the same match.
+When `n`, `N`, `*`, `#` or a new search wraps and moves the cursor, the jar
+warns. A counted repeat such as `2n` can also warn if it makes a full lap
+back to the same match.
+
+The jar flashes the match if the cursor lands on its text. An end offset
+such as `/foo/e` still lands on the match. An offset that lands outside a
+match gives only the warning.
 
                                                         *pantry-search-scope*
 Two scopes limit which matches count. The labels, the numbers, the map, the
