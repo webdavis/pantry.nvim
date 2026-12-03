@@ -79,6 +79,15 @@ M.narrow = function()
   end
 end
 
+M.lit = function(win)
+  if not on then
+    return nil
+  end
+  win = win == 0 and vim.api.nvim_get_current_win() or win
+  local range = view.range(win, vim.api.nvim_win_get_buf(win))
+  return { first = range.first + 1, last = range.last + 1 }
+end
+
 M.setup = function(opts)
   local turned_off = require("pantry.keys").turned_off(opts, "pantry.focus")
   local enabled = (opts or {}).enabled
