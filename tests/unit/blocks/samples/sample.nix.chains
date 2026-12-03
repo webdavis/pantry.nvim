@@ -1,0 +1,26 @@
+1: 1 function
+2: 1 function > 2 block
+3: 1 function > 2 block > 3 key > 3 data
+4: 1 function > 2 block > 3 key > 3 data > 4 key > 4 data
+5: 1 function > 2 block > 3 key > 3 data > 4 key > 4 data > 5 key > 5 data
+6: 1 function > 2 block > 3 key > 3 data > 4 key > 4 data > 5 key > 5 data
+7: 1 function > 2 block > 3 key > 3 data > 4 key > 4 data > 5 key > 5 data
+8: 1 function > 2 block > 3 key > 3 data > 4 key > 4 data > 5 key
+9: 1 function > 2 block > 3 key > 3 data > 4 key > 4 data > 9 key
+10: 1 function > 2 block > 3 key > 3 data > 4 key > 4 data > 9 key > 10 data
+11: 1 function > 2 block > 3 key > 3 data > 4 key > 4 data > 9 key > 10 data
+12: 1 function > 2 block > 3 key > 3 data > 4 key > 4 data > 9 key
+13: 1 function > 2 block > 3 key > 3 data > 4 key
+14: 1 function > 2 block > 3 key > 3 data > 14 key
+15: 1 function > 2 block > 3 key > 3 data > 15 key > 15 data
+16: 1 function > 2 block > 3 key > 3 data > 15 key > 15 data
+17: 1 function > 2 block > 3 key > 3 data > 15 key > 15 data
+18: 1 function > 2 block > 3 key > 3 data > 15 key
+19: 1 function > 2 block > 3 key
+20: 1 function > 2 block
+21: 1 function > 2 block > 21 block
+22: 1 function > 2 block > 21 block > 22 condition
+23: 1 function > 2 block > 21 block > 22 condition > 23 condition
+24: 1 function > 2 block > 21 block > 22 condition > 23 condition
+25: 1 function > 2 block > 21 block > 22 condition > 23 condition
+26: 1 function > 2 block > 21 block > 22 condition > 23 condition > 26 data

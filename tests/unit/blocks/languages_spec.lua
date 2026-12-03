@@ -83,6 +83,7 @@ local LANGUAGES = {
   { name = "make", file = "sample.mk" },
   { name = "markdown", file = "sample.md" },
   { name = "ninja", file = "sample.ninja" },
+  { name = "nix", file = "sample.nix" },
   { name = "nu", file = "sample.nu" },
   { name = "perl", file = "sample.pl" },
   { name = "php", file = "sample.php" },
