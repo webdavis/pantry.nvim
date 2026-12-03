@@ -113,6 +113,35 @@ t.describe("focus setup", function()
     eq(true, called)
   end)
 
+  t.it("removes the default dim highlight on disable even when focus was off", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+
+    f.call("disable")
+    local dim = n.api.nvim_get_hl(0, { name = "PantryFocusDim", create = false })
+
+    eq({}, dim)
+  end)
+
+  t.it("restores the default dim highlight when focus is enabled again", function()
+    n.exec_lua([[require("pantry.focus").setup({ enabled = true })]])
+    f.call("disable")
+
+    f.call("enable")
+    local dim = n.api.nvim_get_hl(0, { name = "PantryFocusDim", create = false })
+
+    eq("Comment", dim.link)
+  end)
+
+  t.it("leaves a dim highlight that the user set after setup", function()
+    n.exec_lua([[require("pantry.focus").setup({ enabled = true })]])
+    n.api.nvim_set_hl(0, "PantryFocusDim", { link = "String" })
+
+    f.call("disable")
+    local dim = n.api.nvim_get_hl(0, { name = "PantryFocusDim", create = false })
+
+    eq("String", dim.link)
+  end)
+
   t.it("setup() names an option of the wrong type", function()
     t.matches(
       'pantry%.focus%.keys%["<M%-o>"%]: expected boolean, got string',

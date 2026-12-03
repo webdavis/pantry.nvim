@@ -13,9 +13,30 @@ local provider = Provider.new(view.range)
 local off = {}
 local on = false
 local autocmds = {}
+local dim_name = "PantryFocusDim"
+local dim_default = { link = "Comment", default = true }
+local owns_dim = false
+
+local dim_highlight = function()
+  return vim.api.nvim_get_hl(0, { name = dim_name, create = false })
+end
 
 local define_highlights = function()
-  vim.api.nvim_set_hl(0, "PantryFocusDim", { link = "Comment", default = true })
+  local dim = dim_highlight()
+  if next(dim) == nil then
+    vim.api.nvim_set_hl(0, dim_name, dim_default)
+    owns_dim = vim.deep_equal(dim_highlight(), dim_default)
+  elseif not vim.deep_equal(dim, dim_default) then
+    owns_dim = false
+  end
+end
+
+local clear_highlight = function()
+  if owns_dim and vim.deep_equal(dim_highlight(), dim_default) then
+    vim.cmd.highlight({ args = { "default", "link", dim_name, "NONE" }, bang = true })
+    vim.cmd.highlight({ args = { "clear", dim_name } })
+  end
+  owns_dim = false
 end
 
 local announce = function()
@@ -56,6 +77,7 @@ M.enable = function()
     return
   end
   on = true
+  define_highlights()
   provider.attach()
   follow()
   keys.map(vim.api.nvim_get_current_buf(), off)
@@ -64,6 +86,7 @@ M.enable = function()
 end
 
 M.disable = function()
+  clear_highlight()
   if not on then
     return
   end
@@ -118,9 +141,10 @@ M.setup = function(opts)
   vim.validate("pantry.focus.enabled", enabled, "boolean", true)
   off = turned_off
   M.disable()
-  define_highlights()
   if enabled then
     M.enable()
+  else
+    define_highlights()
   end
 end
 
