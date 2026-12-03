@@ -1,3 +1,5 @@
+local decide = require("pantry.savetools.executable_rule")
+
 local M = {}
 
 local any_execute_bit = 73
@@ -21,22 +23,13 @@ local is_executable = function(path)
   return stat ~= nil and bit.band(stat.mode, any_execute_bit) ~= 0
 end
 
--- A bare name matches any folder of that name, and a path matches that folder and what its globs reach.
-local listed = function(path, patterns)
-  local folder = vim.fs.dirname(path)
-  for _, pattern in ipairs(patterns or {}) do
-    local whole = vim.fs.normalize(pattern)
-    if not pattern:find("/", 1, true) then
-      if vim.fs.basename(folder) == pattern then
-        return pattern
-      end
-    elseif whole == folder or vim.glob.to_lpeg(whole):match(path) then
-      return pattern
-    end
-  end
+local folder_facts = {}
+
+folder_facts.on_path = function()
+  return vim.split(vim.env.PATH or "", ":")
 end
 
-local other_scripts = function(path)
+folder_facts.other_scripts = function(path)
   local folder = vim.fs.dirname(path)
   local executable, plain = 0, 0
   for name, kind in vim.fs.dir(folder) do
@@ -52,33 +45,12 @@ local other_scripts = function(path)
   return executable, plain
 end
 
-local decide = function(path, rules)
-  local folder = vim.fs.dirname(path)
-  local name = vim.fs.basename(folder)
-  if listed(path, rules.never) then
-    return {}
-  end
-  local always = listed(path, rules.always)
-  if always then
-    return { make = true, reason = always .. " is in executable.always" }
-  elseif vim.tbl_contains(vim.split(vim.env.PATH or "", ":"), folder) then
-    return { make = true, reason = name .. " is on your PATH" }
-  end
-  local executable, plain = other_scripts(path)
-  if executable > 0 and plain == 0 then
-    return { make = true, reason = ("every other script in %s is"):format(name) }
-  elseif executable + plain == 0 then
-    return { reason = name .. " has no other script to go by" }
-  end
-  return {}
-end
-
 local decision_for = function(ctx)
   local first_line = vim.api.nvim_buf_get_lines(ctx.buf, 0, 1, false)[1]
   if ctx.existed or not starts_a_script(first_line) then
     return {}
   end
-  return decide(ctx.path, ctx.config.executable)
+  return decide(ctx.path, ctx.config.executable, folder_facts)
 end
 
 M.after = function(ctx)
