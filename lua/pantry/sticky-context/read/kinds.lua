@@ -20,6 +20,11 @@ local from_folds = function(folds, root, source, row)
   end
 end
 
+local spans_lines = function(node)
+  local first, _, last = node:range()
+  return node:named() and last > first and FALLBACK_KIND or nil
+end
+
 M.new = function(sources)
   local kinds = {}
 
@@ -28,7 +33,11 @@ M.new = function(sources)
     if list then
       return from_list(list)
     end
-    return from_folds(sources.folds(language), root, source, row)
+    local folds = sources.folds(language)
+    if folds then
+      return from_folds(folds, root, source, row)
+    end
+    return spans_lines
   end
 
   return kinds

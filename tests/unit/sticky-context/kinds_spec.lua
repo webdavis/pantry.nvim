@@ -47,4 +47,10 @@ t.describe("sticky-context kinds", function()
 
     t.eq({ "1 block", "3 block" }, chain_with(sut))
   end)
+
+  t.it("takes every node that spans lines for a language with neither", function()
+    local sut = make_sut({})
+
+    t.eq({ "1 block", "2 block", "3 block" }, chain_with(sut))
+  end)
 end)
