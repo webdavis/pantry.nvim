@@ -1,4 +1,5 @@
 local order = require("pantry.search.order").position
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 
@@ -21,13 +22,9 @@ M.around = function(buf, cursor)
   if not parser then
     return nil
   end
-  parser:parse()
-  local node = parser:named_node_for_range({ cursor.row, cursor.col, cursor.row, cursor.col })
-  local ranges = {}
-  while node and node:parent() do
-    table.insert(ranges, { node:range() })
-    node = node:parent()
-  end
+  local ranges = treesitter.ancestor_ranges(parser, function()
+    return cursor.row, cursor.col
+  end, false)
   return M.enclosing(ranges)
 end
 

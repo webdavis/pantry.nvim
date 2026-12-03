@@ -1,4 +1,5 @@
 local scope = require("pantry.focus.scope")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 
@@ -9,15 +10,12 @@ M.window = function(win, buf)
     return scope.paragraph(vim.api.nvim_buf_get_lines(buf, 0, -1, false), row)
   end
 
-  parser:parse()
-  local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
-  local indent = scope.indent(line)
-  local node = parser:named_node_for_range({ row, indent, row, indent })
-  local ancestors = {}
-  while node do
-    ancestors[#ancestors + 1] = { node:range() }
-    node = node:parent()
-  end
+  local line, indent
+  local ancestors = treesitter.ancestor_ranges(parser, function()
+    line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
+    indent = scope.indent(line)
+    return row, indent
+  end, true)
   return scope.tree(ancestors, row, line, indent, vim.api.nvim_buf_line_count(buf) - 1)
 end
 
