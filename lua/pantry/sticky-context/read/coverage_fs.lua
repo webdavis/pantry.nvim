@@ -83,7 +83,7 @@ M.new = function(deps)
   local find = function(file, done)
     local parent = file
     local dirs, candidates = {}, {}
-    local scan = function()
+    local scan = function(project)
       if closed then
         return
       end
@@ -93,6 +93,29 @@ M.new = function(deps)
         if pending == 0 and not closed then
           deps.schedule(done)(candidates)
         end
+      end
+      local observe
+      observe = function(base, path)
+        if closed or (not project and base ~= dirs[1]) then
+          complete()
+          return
+        end
+        local folder = fs.dirname(path)
+        if folder == base then
+          watch(folder, fs.basename(path))
+          complete()
+          return
+        end
+        uv.fs_stat(folder, function(_, stat)
+          if closed then
+            complete()
+          elseif stat and stat.type == "directory" then
+            watch(folder, fs.basename(path))
+            complete()
+          else
+            observe(base, folder)
+          end
+        end)
       end
       local probe = function(base, path, kind)
         pending = pending + 1
@@ -108,6 +131,9 @@ M.new = function(deps)
               end)
               return
             end
+          else
+            observe(base, path)
+            return
           end
           complete()
         end)
@@ -129,6 +155,9 @@ M.new = function(deps)
                 end
                 name = uv.fs_scandir_next(iterator)
               end
+            else
+              observe(dir, fs.joinpath(folder, "*.json"))
+              return
             end
             complete()
           end)
@@ -147,7 +176,7 @@ M.new = function(deps)
       dirs[#dirs + 1] = dir
       uv.fs_stat(fs.joinpath(dir, ".git"), function(_, stat)
         if stat then
-          scan()
+          scan(true)
         elseif not closed then
           climb()
         end
