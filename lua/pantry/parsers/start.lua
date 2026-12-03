@@ -1,3 +1,5 @@
+local FoldOwnership = require("pantry.parsers.fold_ownership")
+
 local M = {}
 
 local indent = "v:lua.require'nvim-treesitter'.indentexpr()"
@@ -17,18 +19,15 @@ local restore = function(options, previous, key, value)
   end
 end
 
-local change_fold = function(options, previous, key, value, leaving)
+local change_fold = function(options, previous, key, applied, leaving)
   local saved = previous[key]
-  if saved ~= nil then
-    local from, to = value, saved
-    if not leaving then
-      from, to = saved, value
-    end
-    if options[key] == from then
-      options[key] = to
-    else
-      previous[key] = nil
-    end
+  if saved == nil then
+    return
+  end
+  local value
+  value, previous[key] = FoldOwnership.transition(saved, options[key], applied, leaving)
+  if value ~= nil then
+    options[key] = value
   end
 end
 
@@ -70,12 +69,15 @@ M.new = function(treesitter)
   editor.inherit = function(buf, source, target)
     local state = attached[buf]
     local previous = state and state.windows[source]
-    if previous and not previous.parked then
+    if previous then
       local options = vim.wo[source][0]
-      state.windows[target] = {
-        foldmethod = options.foldmethod == "expr" and previous.foldmethod or nil,
-        foldexpr = options.foldexpr == foldexpr and previous.foldexpr or nil,
-      }
+      local method = previous.foldmethod
+        and FoldOwnership.inherit(previous.foldmethod, options.foldmethod, "expr", previous.parked)
+      local expr = previous.foldexpr
+        and FoldOwnership.inherit(previous.foldexpr, options.foldexpr, foldexpr, previous.parked)
+      if method or expr then
+        state.windows[target] = { foldmethod = method, foldexpr = expr }
+      end
     end
   end
 
