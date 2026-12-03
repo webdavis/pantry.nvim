@@ -9,36 +9,39 @@ local group = "pantry.search"
 M.new = function(view_of, redraw, wrap)
   local follow = {}
 
-  local last_key, pending
+  local last_key, attached
 
   follow.attach = function(opts)
+    attached = true
     vim.on_key(function(key)
       last_key = key
-      pending = nil
-      if opts.wrap == false or key == "\r" or not motion.travel(key, true) then
-        return
-      end
-      local count = vim.v.count1
-      if count <= 1 or not vim.o.wrapscan or vim.api.nvim_get_mode().mode ~= "n" then
-        return
-      end
-      local travel = motion.travel(key, vim.v.searchforward == 1)
-      local win = vim.api.nvim_get_current_win()
-      local from = cursor_of(win)
-      pending = from
-      -- A search that returns to its starting match does not fire CursorMoved.
-      vim.schedule(function()
-        if pending ~= from or vim.api.nvim_get_current_win() ~= win then
-          return
-        end
-        pending = nil
-        local to = cursor_of(win)
-        if from.row == to.row and from.col == to.col then
-          wrap.follow(win, view_of(win, opts), travel, count, from)
-        end
-      end)
     end, ns)
     vim.api.nvim_create_augroup(group, {})
+    if opts.wrap ~= false then
+      vim.api.nvim_create_autocmd("SearchWrapped", {
+        group = group,
+        callback = function()
+          local travel = motion.travel(last_key, vim.v.searchforward == 1)
+          if not travel then
+            return
+          end
+          local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
+          local from, count = cursor_of(win), vim.v.count1
+          -- Neovim applies the search offset and moves the cursor after this event.
+          vim.schedule(function()
+            if not attached or win ~= vim.api.nvim_get_current_win() or buf ~= vim.api.nvim_get_current_buf() then
+              return
+            end
+            local to = cursor_of(win)
+            if count <= 1 and from.row == to.row and from.col == to.col then
+              return
+            end
+            local seen = view_of(win, opts)
+            wrap.announce(buf, motion.landing(seen, to), travel == "down" and "top" or "bottom")
+          end)
+        end,
+      })
+    end
     vim.api.nvim_create_autocmd("WinScrolled", {
       group = group,
       callback = function()
@@ -55,9 +58,6 @@ M.new = function(view_of, redraw, wrap)
       callback = function()
         local win = vim.api.nvim_get_current_win()
         local seen = view_of(win, opts)
-        if opts.wrap ~= false then
-          wrap.follow(win, seen, motion.travel(last_key, vim.v.searchforward == 1), vim.v.count1)
-        end
         redraw(win, seen, opts)
       end,
     })
@@ -66,7 +66,7 @@ M.new = function(view_of, redraw, wrap)
   follow.detach = function()
     vim.on_key(nil, ns)
     vim.api.nvim_create_augroup(group, {})
-    last_key, pending = nil, nil
+    last_key, attached = nil, false
   end
 
   return follow

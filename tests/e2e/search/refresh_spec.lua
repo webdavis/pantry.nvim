@@ -102,20 +102,4 @@ t.describe("search refresh", function()
     refresh()
     eq(1, #floats())
   end)
-
-  t.it("refresh remembers where the cursor is, so the first jump can be told as a wrap", function()
-    setup(false)
-    searched({ "foo", "x", "foo" }, "foo")
-    refresh()
-    n.exec_lua([[
-      _G.notices = {}
-      vim.notify = function(message)
-        table.insert(_G.notices, message)
-      end
-    ]])
-
-    Helpers.type_keys("N")
-
-    eq({ "Search hit the top and continued at the bottom" }, n.exec_lua("return _G.notices"))
-  end)
 end)

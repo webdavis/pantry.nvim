@@ -29,7 +29,7 @@ local new_session = function()
   local scoped = scope.new(registry.buf(), registry.buf())
   local find = matches.new(registry.buf(), probe, scoped.apply)
   local view_of = view.new(find)
-  local wrapping = wrap.new(registry.win())
+  local wrapping = wrap.new()
   local check = redraw.new(registry.win(), vim.api.nvim__redraw)
   local following = follow.new(view_of, check, wrapping)
   local attach_provider = provider.new(view_of, registry.win(), registry.win(), registry.win())
@@ -37,7 +37,7 @@ local new_session = function()
   local search_limit = limit.new(vim.o)
   local instance = { view_of = view_of, scope = scoped, nav = nav.new(find, wrapping), list = list.new(find) }
   local running, queued = false, false
-  local update = refresh(view_of, map.new(registry.win), search_limit, wrapping, publish, function()
+  local update = refresh(view_of, map.new(registry.win), search_limit, publish, function()
     return running
   end)
 

@@ -54,7 +54,6 @@ M.new = function(find, wrap)
     vim.v.hlsearch = 1
     local buf = vim.api.nvim_win_get_buf(win)
     local landed, wrapped = M.go(win, find(buf, pattern), steps * (vim.v.searchforward == 1 and 1 or -1))
-    wrap.follow(win, nil)
     if wrapped and opts.wrap ~= false then
       wrap.announce(buf, landed, wrapped)
     end
@@ -72,7 +71,6 @@ M.new = function(find, wrap)
     end
     vim.v.hlsearch = 1
     land(win, match)
-    wrap.follow(win, nil)
   end
 
   return nav
