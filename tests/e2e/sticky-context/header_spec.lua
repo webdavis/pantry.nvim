@@ -59,4 +59,50 @@ t.describe("sticky-context header", function()
       "    " .. ("▼"):rep(76),
     }, header_lines())
   end)
+
+  t.it("disable() takes the header away", function()
+    open_source()
+    scroll_to(6, 10)
+
+    n.exec_lua([[require("pantry.sticky-context").disable()]])
+
+    eq({}, header_lines())
+    eq(false, n.exec_lua([[return require("pantry.sticky-context").is_enabled()]]))
+  end)
+
+  t.it("takes the header away when the cursor leaves every block", function()
+    open_source()
+    scroll_to(6, 10)
+
+    scroll_to(12, 13)
+
+    eq({}, header_lines())
+  end)
+
+  t.it("shows no header in a file with no rules for its language", function()
+    open_source()
+    n.api.nvim_buf_set_lines(
+      0,
+      0,
+      -1,
+      false,
+      { "void run() {", "  for (;;) {", "    go();", "    rest();", "    stop();", "  }", "}" }
+    )
+    n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
+
+    scroll_to(3, 5)
+
+    eq({}, header_lines())
+  end)
+
+  t.it("setup() names a height of the wrong type and shows nothing", function()
+    open_source()
+    n.exec_lua([[require("pantry.sticky-context").disable()]])
+
+    local message = t.pcall_err(n.exec_lua, [[require("pantry.sticky-context").setup({ height = "tall" })]])
+    scroll_to(6, 10)
+
+    t.matches("pantry.sticky%-context.height", message)
+    eq({}, header_lines())
+  end)
 end)
