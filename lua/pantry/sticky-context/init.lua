@@ -117,16 +117,12 @@ local facts_of = function(buf, cursor, chain, pinned, room)
   end
   local row = facts.row(pinned)
   local chosen = facts.choose(values_of(buf, pinned[row], cursor, chain), config.limits)
-  local words = vim.tbl_map(wording.of, chosen)
-  local placed = placing.place(words, room(pinned[row]))
-  local on = function(texts, offset)
-    local list = {}
-    for index, text in ipairs(texts) do
-      list[index] = { text = text, trouble = chosen[offset + index].trouble }
-    end
-    return list
+  for _, fact in ipairs(chosen) do
+    fact.text = wording.of(fact)
   end
-  return { row = row, beside = on(placed.beside, 0), below = on(placed.below, #placed.beside) }
+  local placed = placing.place(chosen, room(pinned[row]))
+  placed.row = row
+  return placed
 end
 
 local refresh = function(win)
@@ -140,19 +136,21 @@ local refresh = function(win)
   local peeked = dials.is_peeked(file)
   local chain = with_text(buf, blocks.chain(buf, cursor))
   local pinnable = lines.worth_pinning(chain, cursor[1])
+  local height = dials.height(file, vim.bo[buf].filetype)
+  local room_above = rows_between(win, info.topline, cursor[1]) - TEETH_ROWS
   local chosen = pins.choose(peeked and pinnable or views.show(pinnable, dials.view(file)), {
-    height = dials.height(file, vim.bo[buf].filetype),
-    room = peeked and info.height - TEETH_ROWS or rows_between(win, info.topline, cursor[1]) - TEETH_ROWS,
+    height = height,
+    room = peeked and info.height - TEETH_ROWS or room_above,
     top_line = info.topline,
   })
   local lit = focus.lit(win)
   local text_columns = info.width - info.textoff
-  local free_rows = rows_between(win, info.topline, cursor[1]) - TEETH_ROWS - #chosen.pinned
-  local one_line = dials.height(file, vim.bo[buf].filetype) == 1
   local found = facts_of(buf, cursor, chain, chosen.pinned, function(scope)
     return {
       beside = text_columns - vim.fn.strdisplaywidth(scope.text) + info.leftcol,
-      below = one_line and free_rows > 0 and text_columns or 0,
+      below = text_columns,
+      height = height,
+      free_rows = room_above - #chosen.pinned,
     }
   end)
   local lines = {}
