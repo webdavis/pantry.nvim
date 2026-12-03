@@ -79,6 +79,10 @@ M.is_argv = function(source)
   return strings(source) and #source > 0
 end
 
+local from_root = function(path, root)
+  return path:match("^[/~]") and vim.fs.normalize(path) or root .. "/" .. path
+end
+
 M.load = function(options, root, tools, done)
   local made, source = resolve(options.source, root)
   if not made then
@@ -89,7 +93,7 @@ M.load = function(options, root, tools, done)
     if options.map then
       return done({ name = source, problem = "map reads only the output of a command" })
     end
-    local path = source:match("^[/~]") and vim.fs.normalize(source) or root .. "/" .. source
+    local path = from_root(source, root)
     local items = tasks.open(tools.read(path), math.huge)
     for _, item in ipairs(items) do
       item.path = path
@@ -106,7 +110,7 @@ end
 
 M.open = function(item, root, tools)
   if item.path then
-    tools.open(item.path:match("^[/~]") and vim.fs.normalize(item.path) or root .. "/" .. item.path, item.line)
+    tools.open(from_root(item.path, root), item.line)
   end
 end
 
