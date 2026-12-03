@@ -1,4 +1,5 @@
 local textobjects = require("pantry.jumps.textobjects")
+local diagnostics = require("pantry.jumps.diagnostics").new(vim.diagnostic, vim.fn.has("nvim-0.13") == 0)
 local mover = textobjects.mover
 
 local textobject = function(next, prev, what, move)
@@ -50,13 +51,13 @@ return {
     keys = { next = "]E", prev = "[E" },
     desc = { next = "Next error", prev = "Previous error" },
     modes = { "n" },
-    move = require("pantry.jumps.diagnostics").errors,
+    move = diagnostics.errors,
   },
   {
     keys = { next = "]W", prev = "[W" },
     desc = { next = "Next warning", prev = "Previous warning" },
     modes = { "n" },
-    move = require("pantry.jumps.diagnostics").warnings,
+    move = diagnostics.warnings,
   },
   {
     keys = { next = "]f", prev = "[f" },

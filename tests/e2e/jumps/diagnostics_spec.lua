@@ -50,9 +50,62 @@ t.describe("jumps diagnostics", function()
     eq(5, j.press("[W"))
   end)
 
-  t.it("a count skips errors", function()
+  t.it("jumps to the updated diagnostic position after inserting a line", function()
     diagnose()
+    n.api.nvim_buf_set_lines(0, 0, 0, false, { "new" })
     j.at(1)
-    eq(6, j.press("3]E"))
+
+    local target = j.press("]E")
+
+    eq(3, target)
+  end)
+
+  t.it("a counted jump after an edit follows the native diagnostic positions", function()
+    diagnose()
+    n.api.nvim_buf_set_lines(0, 0, 0, false, { "new" })
+    j.at(1)
+    local expected = n.exec_lua([[
+      vim.diagnostic.jump({ count = 2, severity = vim.diagnostic.severity.ERROR })
+      return vim.api.nvim_win_get_cursor(0)[1]
+    ]])
+    j.at(1)
+
+    local target = j.press("2]E")
+
+    eq(expected, target)
+  end)
+
+  t.it("uses the legacy cursor position when both position options are present", function()
+    diagnose()
+    n.exec_lua([[vim.diagnostic.config({ jump = { pos = { 1, 0 }, cursor_position = { 4, 0 } } })]])
+
+    local target = j.press("]E")
+
+    eq(6, target)
+  end)
+
+  t.it("selects from the legacy window when both window options are present", function()
+    diagnose()
+    j.at(5)
+    local original = n.api.nvim_get_current_win()
+    n.command("new")
+    local preferred = n.api.nvim_get_current_win()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "first", "second" })
+    n.exec_lua(
+      [[
+      local original, preferred = ...
+      vim.diagnostic.set(vim.api.nvim_create_namespace("test"), 0, {
+        { lnum = 1, col = 0, message = "m", severity = vim.diagnostic.severity.ERROR },
+      })
+      vim.diagnostic.config({ jump = { winid = original, win_id = preferred } })
+    ]],
+      original,
+      preferred
+    )
+    n.api.nvim_set_current_win(original)
+
+    j.press("]E")
+
+    eq({ 2, 0 }, n.api.nvim_win_get_cursor(preferred))
   end)
 end)
