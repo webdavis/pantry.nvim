@@ -1,5 +1,5 @@
 local is_letter = require("pantry.foyer.pins").is_letter
-local source = require("pantry.foyer.source")
+local is_argv = require("pantry.validate").argv
 
 local M = {}
 
@@ -49,7 +49,7 @@ local check_tasks = function(tasks, defaults)
   end
   check_fields("pantry.foyer.tasks", tasks, defaults, { map = true, open = true })
   check("tasks.source", tasks.source, function(value)
-    return type(value) == "string" or type(value) == "function" or source.is_argv(value)
+    return type(value) == "string" or type(value) == "function" or is_argv(value)
   end, "a file name, a list of words or a function")
   check("tasks.map", tasks.map, function_or_off, "a function")
   check("tasks.open", tasks.open, function_or_off, "a function")

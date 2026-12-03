@@ -1,4 +1,4 @@
-local strings = require("pantry.validate").strings
+local is_argv = require("pantry.validate").argv
 local tasks = require("pantry.foyer.tasks")
 
 local M = {}
@@ -80,10 +80,6 @@ local resolve = function(source, root)
   return true, source
 end
 
-M.is_argv = function(source)
-  return strings(source) and #source > 0
-end
-
 local from_root = function(path, root)
   return path:match("^[/~]") and vim.fs.normalize(path) or root .. "/" .. path
 end
@@ -104,7 +100,7 @@ M.load = function(options, root, tools, done)
       item.path = path
     end
     return done({ name = source, items = items })
-  elseif M.is_argv(source) then
+  elseif is_argv(source) then
     local name = vim.fs.basename(source[1])
     return tools.run(source, root, function(result)
       done(M.answer(name, result, options.map, root))
