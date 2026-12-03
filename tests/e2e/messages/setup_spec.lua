@@ -125,6 +125,31 @@ t.describe("messages setup", function()
     eq(vim.NIL, n.exec_lua("return _G.enabled"))
   end)
 
+  t.it("rejects malformed ui2 options by their full paths without replacing the live setup", function()
+    n.exec_lua([[
+      require("pantry.messages").setup({ ui2 = false, view = function() _G.original_view_used = true end })
+      require("vim._core.ui2").enable = function() _G.ui2_changed = true end
+    ]])
+    local invalid = {
+      { { enable = "yes" }, ".enable" },
+      { { msg = true }, ".msg" },
+      { { msg = { target = "unknown" } }, ".msg.target" },
+      { { msg = { targets = { echomsg = "unknown" } } }, ".msg.targets[echomsg]" },
+      { { msg = { targets = { "msg" } } }, ".msg.targets[1]" },
+      { { msg = { dialog = false } }, ".msg.dialog" },
+      { { msg = { pager = { height = -1 } } }, ".msg.pager.height" },
+      { { msg = { msg = { timeout = -1 } } }, ".msg.msg.timeout" },
+    }
+
+    for _, example in ipairs(invalid) do
+      local err = t.pcall_err(n.exec_lua, "require('pantry.messages').setup(...)", { ui2 = example[1] })
+      eq(true, err:find("pantry.messages.ui2" .. example[2] .. ":", 1, true) ~= nil)
+    end
+    n.exec_lua([[require("pantry.messages").history()]])
+
+    eq({ true, vim.NIL }, n.exec_lua([[return { _G.original_view_used, _G.ui2_changed or vim.NIL }]]))
+  end)
+
   t.it("disable removes its keys and its recording, leaves your own key, and is_enabled reports it", function()
     m.with_ui()
     n.exec_lua(

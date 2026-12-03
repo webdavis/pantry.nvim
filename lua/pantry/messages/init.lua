@@ -1,6 +1,7 @@
 local keys = require("pantry.keys")
 local Buffer = require("pantry.messages.buffer")
 local Recorder = require("pantry.messages.recorder")
+local validate_ui2 = require("pantry.messages.ui2_options")
 
 local M = {}
 
@@ -78,7 +79,7 @@ end
 
 local validate = function(opts)
   vim.validate("pantry.messages", opts, "table")
-  vim.validate("pantry.messages.ui2", opts.ui2, { "boolean", "table" }, true)
+  validate_ui2(opts.ui2)
   vim.validate("pantry.messages.view", opts.view, function(view)
     return view == "buffer" or type(view) == "function"
   end, true, '"buffer" or a function')
