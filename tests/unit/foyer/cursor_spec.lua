@@ -1,0 +1,20 @@
+local t = require("test.testutil")
+local eq = t.eq
+
+t.describe("foyer cursor", function()
+  local snap = function(from, to)
+    return require("pantry.foyer.cursor").snap({ 5, 6, 10, 14 }, from, to)
+  end
+
+  t.it("a move lands on the next row in its direction, and stops at the first and the last", function()
+    eq({
+      6,
+      10,
+      6,
+      5,
+      14,
+      5,
+      10,
+    }, { snap(5, 6), snap(6, 7), snap(10, 9), snap(10, 1), snap(14, 20), snap(5, 2), snap(10, 10) })
+  end)
+end)
