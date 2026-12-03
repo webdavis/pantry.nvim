@@ -12,6 +12,22 @@ M.width = function(segments)
   return total
 end
 
+M.widest = function(rows, text_of)
+  local width = 0
+  for _, row in ipairs(rows) do
+    width = math.max(width, cells(text_of(row)))
+  end
+  return width
+end
+
+M.pad_left = function(text, width)
+  return string.rep(" ", width - cells(text)) .. text
+end
+
+M.pad_right = function(text, width)
+  return text .. string.rep(" ", width - cells(text))
+end
+
 M.keycap = function(label)
   return { " " .. label .. " ", "PantryFoyerKey", mark = "key" }
 end
