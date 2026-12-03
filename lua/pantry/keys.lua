@@ -13,12 +13,6 @@ M.turned_off = function(opts, name)
   return off
 end
 
-M.map = function(owned, modes, lhs, rhs, opts)
-  vim.keymap.set(modes, lhs, rhs, opts)
-  owned[#owned + 1] =
-    { modes = type(modes) == "table" and modes or { modes }, lhs = vim.keycode(lhs), rhs = rhs, buffer = opts.buffer }
-end
-
 local mapped_lhs = function(key, mode)
   local maps = key.buffer and vim.api.nvim_buf_get_keymap(key.buffer, mode) or vim.api.nvim_get_keymap(mode)
   for _, found in ipairs(maps) do
@@ -28,17 +22,37 @@ local mapped_lhs = function(key, mode)
   end
 end
 
-M.unmap = function(owned)
-  for _, key in ipairs(owned) do
-    if not key.buffer or vim.api.nvim_buf_is_valid(key.buffer) then
-      for _, mode in ipairs(key.modes) do
-        local lhs = mapped_lhs(key, mode)
-        if lhs then
-          vim.keymap.del(mode, lhs, { buffer = key.buffer })
-        end
-      end
+local unmap = function(key)
+  if key.buffer and not vim.api.nvim_buf_is_valid(key.buffer) then
+    return
+  end
+  for _, mode in ipairs(key.modes) do
+    local lhs = mapped_lhs(key, mode)
+    if lhs then
+      vim.keymap.del(mode, lhs, { buffer = key.buffer })
     end
   end
+end
+
+M.new = function()
+  local keymaps = {}
+  local owned = {}
+
+  keymaps.map = function(modes, lhs, rhs, opts)
+    vim.keymap.set(modes, lhs, rhs, opts)
+    modes = type(modes) == "table" and modes or { modes }
+    local key = { modes = modes, lhs = vim.keycode(lhs), rhs = rhs, buffer = opts.buffer }
+    owned[("%s %s %s"):format(key.buffer or "", table.concat(modes), key.lhs)] = key
+  end
+
+  keymaps.unmap = function()
+    for _, key in pairs(owned) do
+      unmap(key)
+    end
+    owned = {}
+  end
+
+  return keymaps
 end
 
 return M

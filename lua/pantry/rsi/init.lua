@@ -4,7 +4,7 @@ local menu = require("pantry.rsi.menu")
 local M = {}
 
 local modes = { insert = "i", cmdline = "c" }
-local owned = {}
+local keymaps = keys.new()
 local on = false
 
 M.is_enabled = function()
@@ -12,8 +12,7 @@ M.is_enabled = function()
 end
 
 M.disable = function()
-  keys.unmap(owned)
-  owned = {}
+  keymaps.unmap()
   on = false
 end
 
@@ -25,7 +24,7 @@ M.setup = function(opts)
       for mode, short in pairs(modes) do
         local action = key[mode]
         if action then
-          keys.map(owned, short, key.lhs, function()
+          keymaps.map(short, key.lhs, function()
             if key.yields_to_menu and menu.is_visible() then
               return key.lhs
             end

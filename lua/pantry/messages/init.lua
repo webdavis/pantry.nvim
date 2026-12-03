@@ -10,7 +10,7 @@ local defaults = {
 }
 local MAX_KEY_LENGTH = 50
 local config = defaults
-local owned = {}
+local keymaps = keys.new()
 local enabled = false
 local ui2_is_ours = false
 
@@ -57,11 +57,6 @@ local enable_ui2 = function()
   ui2_is_ours = ui2_is_ours or not was_active and is_active(ui2)
 end
 
-local unmap = function()
-  keys.unmap(owned)
-  owned = {}
-end
-
 local mappable = function(lhs)
   return type(lhs) == "string" and lhs ~= "" and #vim.keycode(lhs) <= MAX_KEY_LENGTH
 end
@@ -86,15 +81,15 @@ M.setup = function(opts)
   config = vim.tbl_deep_extend("force", defaults, opts or {})
   enable_ui2()
   history.record()
-  unmap()
+  keymaps.unmap()
   for lhs, action in pairs(config.keys) do
-    keys.map(owned, "n", lhs, actions[action], { desc = "messages: Show the message history" })
+    keymaps.map("n", lhs, actions[action], { desc = "messages: Show the message history" })
   end
   enabled = true
 end
 
 M.disable = function()
-  unmap()
+  keymaps.unmap()
   history.stop()
   disable_ui2()
   config = defaults
