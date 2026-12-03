@@ -34,9 +34,15 @@ M.watch = function(watcher)
 end
 
 M.unwatch = function(watcher)
+  if not watchers[watcher] then
+    return
+  end
   watchers[watcher] = nil
   if next(watchers) == nil then
     vim.api.nvim_create_augroup(group, {})
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      vim.b[buf].pantry_disk = nil
+    end
   end
 end
 

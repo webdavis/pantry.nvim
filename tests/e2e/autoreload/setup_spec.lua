@@ -106,6 +106,21 @@ t.describe("autoreload setup", function()
     eq({}, n.api.nvim_get_autocmds({ group = "pantry.disk" }))
   end)
 
+  t.it("disk state forgets the last read only when the last jar stops watching", function()
+    r.open(r.file(r.folder(), "note.txt"))
+    r.setup({})
+    n.exec_lua([[require("pantry.savetools").setup()]])
+    local state = function()
+      return n.exec_lua([[return require("pantry.disk").state(0)]])
+    end
+
+    r.call("disable")
+    local with_savetools_left = state()
+    n.exec_lua([[require("pantry.savetools").disable()]])
+
+    eq({ "same", "changed" }, { with_savetools_left, state() })
+  end)
+
   t.it("disable removes the highlight of a reload", function()
     r.setup({})
     reloaded_file()
