@@ -38,14 +38,32 @@ p.setup = function(opts, available, installed)
   )
 end
 
-p.open = function(filetype)
+p.open = function(filetype, line)
   local buf = n.api.nvim_create_buf(false, true)
+  if line then
+    n.api.nvim_buf_set_lines(buf, 0, -1, false, { line })
+  end
   n.api.nvim_set_option_value("filetype", filetype, { buf = buf })
   return buf
 end
 
 p.highlighted = function(buf)
-  return n.exec_lua("return vim.treesitter.highlighter.active[...] ~= nil", buf)
+  return n.exec_lua(
+    [[
+    local buf = ...
+    if not vim.api.nvim_buf_is_loaded(buf) then
+      return false
+    end
+    local parser = vim.treesitter.get_parser(buf)
+    if not parser then
+      return false
+    end
+    -- A hidden buffer can have a highlighter before its first parse.
+    parser:parse()
+    return #vim.inspect_pos(buf, 0, 0).treesitter > 0
+  ]],
+    buf
+  )
 end
 
 p.installs = function()
