@@ -113,6 +113,25 @@ t.describe("sticky-context language server facts", function()
     t.eq({ "returns boolean" }, shown)
   end)
 
+  t.it("resolves the terminal name of a qualified TypeScript interface", function()
+    local read = make_sut({
+      "interface Display { draw(): void }",
+      "class Screen implements api.Display {",
+      "  draw() {}",
+      "}",
+    }, {
+      ["textDocument/definition"] = function(params)
+        if params.position.character == 28 then
+          return { uri = "file:///project/main.ts", range = { start = { line = 0, character = 10 } } }
+        end
+      end,
+    }, nil, { language = "typescript", file = "/project/main.ts", row = 2, col = 2 })
+
+    local shown = read()
+
+    t.eq({ "implements Display" }, shown)
+  end)
+
   t.it("identifies the trait implemented by a Rust method without asking the server", function()
     local read = make_sut({
       "impl Display for Message {",

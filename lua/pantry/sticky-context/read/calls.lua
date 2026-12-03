@@ -26,6 +26,7 @@ local MEMBER = {
   member_expression = "property",
   method_index_expression = "method",
   navigation_expression = "suffix",
+  nested_type_identifier = "name",
   scoped_identifier = "name",
   selector_expression = "field",
 }
