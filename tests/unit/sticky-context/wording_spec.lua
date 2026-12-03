@@ -25,4 +25,11 @@ t.describe("sticky-context fact wording", function()
 
     t.eq({ "nesting 6", "complexity 13", "7 exit points" }, words)
   end)
+
+  t.it("words the size and the neighbours, leaving out a missing side", function()
+    local size = { name = "size", value = 18 }
+    local neighbours = { name = "neighbours", value = { below = "teardown" } }
+
+    t.eq({ "18 lines", "↓ teardown" }, { wording.of(size), wording.of(neighbours) })
+  end)
 end)

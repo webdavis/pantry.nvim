@@ -4,9 +4,10 @@ local counted = function(count, singular, plural)
   return ("%d %s"):format(count, count == 1 and singular or plural)
 end
 
-local joined = function(parts)
+local joined = function(...)
   local kept = {}
-  for _, part in ipairs(parts) do
+  for index = 1, select("#", ...) do
+    local part = select(index, ...)
     if part then
       kept[#kept + 1] = part
     end
@@ -16,16 +17,16 @@ end
 
 local WORDS = {
   problems = function(value)
-    return joined({
+    return joined(
       value.errors > 0 and counted(value.errors, "error", "errors") or nil,
-      value.warnings > 0 and counted(value.warnings, "warning", "warnings") or nil,
-    })
+      value.warnings > 0 and counted(value.warnings, "warning", "warnings") or nil
+    )
   end,
   notes = function(value)
-    return joined({
+    return joined(
       value.todo > 0 and ("%d TODO"):format(value.todo) or nil,
-      value.fixme > 0 and ("%d FIXME"):format(value.fixme) or nil,
-    })
+      value.fixme > 0 and ("%d FIXME"):format(value.fixme) or nil
+    )
   end,
   nesting = function(value)
     return ("nesting %d"):format(value)
@@ -35,6 +36,12 @@ local WORDS = {
   end,
   exits = function(value)
     return counted(value, "exit point", "exit points")
+  end,
+  size = function(value)
+    return counted(value, "line", "lines")
+  end,
+  neighbours = function(value)
+    return joined(value.above and "↑ " .. value.above, value.below and "↓ " .. value.below)
   end,
 }
 
