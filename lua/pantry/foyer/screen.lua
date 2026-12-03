@@ -2,6 +2,7 @@ local current = require("pantry.foyer.current")
 local git = require("pantry.foyer.git")
 local layout = require("pantry.foyer.layout")
 local model = require("pantry.foyer.model")
+local rows = require("pantry.foyer.rows")
 local source = require("pantry.foyer.source")
 
 local M = {}
@@ -119,15 +120,7 @@ M.show = function(config, tools)
     end)
   end
   if config.ignored == false then
-    local root = tools.realpath(facts.root)
-    local inside = {}
-    for _, path in ipairs(facts.recent) do
-      local real = tools.realpath(vim.fs.normalize(path))
-      if vim.startswith(real, root .. "/") then
-        table.insert(inside, real)
-      end
-    end
-    tools.ignored(facts.root, inside, function(ignored)
+    tools.ignored(facts.root, rows.inside(facts.recent, facts.root, tools.realpath), function(ignored)
       if vim.api.nvim_buf_is_valid(buf) then
         facts.ignored = ignored or {}
         draw()

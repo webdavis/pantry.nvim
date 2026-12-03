@@ -70,10 +70,7 @@ M.build = function(config, facts)
     end
     file.path = real(file.path)
   end
-  local is_inside = function(path)
-    return vim.startswith(path, root .. "/")
-  end
-  local recent = vim.tbl_filter(is_inside, vim.tbl_map(real, vim.tbl_filter(facts.exists, facts.recent)))
+  local recent = rows.inside(vim.tbl_filter(facts.exists, facts.recent), facts.root, facts.realpath)
   if config.ignored == false then
     local is_kept = function(path)
       return not facts.ignored[path]

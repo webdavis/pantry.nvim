@@ -15,6 +15,16 @@ M.rank = function(changed, recent, limit)
   return ranked
 end
 
+M.inside = function(paths, root, realpath)
+  local real = function(path)
+    return realpath(vim.fs.normalize(path))
+  end
+  local folder = real(root) .. "/"
+  return vim.tbl_filter(function(path)
+    return vim.startswith(path, folder)
+  end, vim.tbl_map(real, paths))
+end
+
 M.display = function(path, root)
   local directory = vim.fs.dirname(path)
   local inside = vim.fs.relpath(root, directory) or directory
