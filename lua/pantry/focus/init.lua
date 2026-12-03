@@ -1,8 +1,14 @@
-local keys = require("pantry.focus.keys")
-local provider = require("pantry.focus.provider")
-local view = require("pantry.focus.view")
+local Keys = require("pantry.keys")
+local FocusKeys = require("pantry.focus.keys")
+local Provider = require("pantry.focus.provider")
+local View = require("pantry.focus.view")
+local read = require("pantry.focus.read")
 
 local M = {}
+
+local keys = FocusKeys.new(Keys.new(), M)
+local view = View.new(read.chain)
+local provider = Provider.new(view.range)
 
 local off = {}
 local on = false
@@ -76,13 +82,13 @@ M.toggle = function()
 end
 
 M.widen = function()
-  if on and view.step(vim.api.nvim_get_current_win(), 1) then
+  if on and view.refresh(vim.api.nvim_get_current_win(), 1) then
     announce()
   end
 end
 
 M.narrow = function()
-  if on and view.step(vim.api.nvim_get_current_win(), -1) then
+  if on and view.refresh(vim.api.nvim_get_current_win(), -1) then
     announce()
   end
 end
@@ -97,7 +103,7 @@ M.lit = function(win)
 end
 
 M.setup = function(opts)
-  local turned_off = require("pantry.keys").turned_off(opts, "pantry.focus")
+  local turned_off = Keys.turned_off(opts, "pantry.focus")
   local enabled = (opts or {}).enabled
   vim.validate("pantry.focus.enabled", enabled, "boolean", true)
   off = turned_off
