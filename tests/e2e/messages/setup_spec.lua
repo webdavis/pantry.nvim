@@ -39,12 +39,17 @@ t.describe("messages setup", function()
     eq({ "--:--:-- info plain" }, m.history())
   end)
 
-  t.it("calling setup twice records each message once", function()
+  t.it("calling setup twice keeps the existing history without recording twice", function()
     m.with_ui()
     m.setup({ view = "buffer" })
+    n.command("echomsg 'before'")
+
     m.setup({ view = "buffer" })
-    n.command("echomsg 'once'")
-    eq(1, #m.history())
+    n.command("echomsg 'after'")
+    local lines = m.history()
+
+    eq({ "after", "before" }, { lines[1]:match("echomsg (.*)"), lines[2]:match("echomsg (.*)") })
+    eq(2, #lines)
   end)
 
   t.it("setup without keys maps no key", function()

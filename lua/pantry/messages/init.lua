@@ -1,5 +1,5 @@
 local keys = require("pantry.keys")
-local history = require("pantry.messages.history")
+local Recorder = require("pantry.messages.recorder")
 
 local M = {}
 
@@ -12,6 +12,19 @@ local config = defaults
 local keymaps = keys.new()
 local enabled = false
 local ui2_is_ours = false
+local history = Recorder.new({
+  ui2_messages = function()
+    local ok, messages = pcall(require, "vim._core.ui2.messages")
+    return ok and messages or nil
+  end,
+  read_messages = function()
+    return vim.api.nvim_exec2("messages", { output = true }).output
+  end,
+  highlight = function(id)
+    return vim.fn.synIDattr(id, "name")
+  end,
+  now = os.time,
+})
 
 local show = function(view)
   if view == "buffer" then
