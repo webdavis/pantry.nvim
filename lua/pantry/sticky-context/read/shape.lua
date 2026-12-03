@@ -1,3 +1,5 @@
+local declaration = require("pantry.sticky-context.read.declaration")
+
 local M = {}
 
 local OWN_SCOPE_ENDS = { ["function"] = true, class = true }
@@ -14,14 +16,6 @@ local is_return = function(node, source)
     return true
   end
   return node:type() == "command" and vim.treesitter.get_node_text(node, source):match("^return%f[%W]") ~= nil
-end
-
-local statement_of = function(node)
-  local parent = node:parent()
-  while parent and parent:parent() and parent:start() == node:start() and parent:end_() == node:end_() do
-    node, parent = parent, parent:parent()
-  end
-  return node
 end
 
 local function function_in(node, kind_of)
@@ -44,7 +38,7 @@ local name_of = function(node, source)
   if named then
     return vim.treesitter.get_node_text(named, source)
   end
-  local line = vim.treesitter.get_node_text(statement_of(node), source):match("[^\n]*")
+  local line = vim.treesitter.get_node_text(declaration.statement_of(node), source):match("[^\n]*")
   return line:match("([%w_.:]+)%s*=")
 end
 
@@ -95,7 +89,7 @@ M.of = function(node, kind_of, source)
     end
   end
   walk(node, 0)
-  local statement = statement_of(node)
+  local statement = declaration.statement_of(node)
   found.neighbours = {
     above = neighbour(statement, "prev_named_sibling", kind_of, source),
     below = neighbour(statement, "next_named_sibling", kind_of, source),

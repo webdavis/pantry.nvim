@@ -1,5 +1,9 @@
 local t = require("test.testutil")
 local Source = require("pantry.sticky-context.read.source")
+local facts = require("pantry.sticky-context.core.facts")
+local wording = require("pantry.sticky-context.present.wording")
+
+local LIMITS = { nesting = 5, complexity = 12, exits = 6 }
 
 local MARKDOWN = { "# Plan", "", "- [x] Ship", "", "```", "make", "test", "```" }
 
@@ -67,5 +71,19 @@ t.describe("sticky-context fact sources", function()
     local found = read(nil, { line = 1, last = 7, kind = "function" }, { 5, 6 })
 
     t.eq(1, found.branches)
+  end)
+
+  t.it("shows only the first line of the doc comment immediately above a Lua function", function()
+    local read = make_sut({
+      "--- Set the label.",
+      "--- A second line.",
+      "local run = function()",
+      "  return true",
+      "end",
+    }, "lua")
+
+    local found = read(nil, { line = 3, last = 5, kind = "function" }, { 4, 4 })
+
+    t.eq("Set the label.", wording.of(facts.choose(found, LIMITS)[1]))
   end)
 end)

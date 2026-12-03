@@ -37,6 +37,12 @@ local notes = function(values)
   end
 end
 
+local doc = function(values)
+  if values.doc then
+    return { name = "doc", value = values.doc }
+  end
+end
+
 local size = function(values)
   if values.lines then
     return { name = "size", value = values.lines }
@@ -74,7 +80,7 @@ local tasks = function(values)
   end
 end
 
-local READERS = { problems, nesting, complexity, exits, notes, size, neighbours, item, keys, words, tasks }
+local READERS = { problems, nesting, complexity, exits, notes, doc, size, neighbours, item, keys, words, tasks }
 
 M.choose = function(values, limits)
   local chosen = {}

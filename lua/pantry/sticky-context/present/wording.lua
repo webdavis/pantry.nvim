@@ -37,6 +37,9 @@ local WORDS = {
   exits = function(value)
     return counted(value, "exit point", "exit points")
   end,
+  doc = function(value)
+    return value
+  end,
   size = function(value)
     return counted(value, "line", "lines")
   end,

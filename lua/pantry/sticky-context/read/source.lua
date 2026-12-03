@@ -1,4 +1,5 @@
 local data = require("pantry.sticky-context.read.data")
+local declaration = require("pantry.sticky-context.read.declaration")
 local problems = require("pantry.sticky-context.read.problems")
 local section = require("pantry.sticky-context.read.section")
 local shape = require("pantry.sticky-context.read.shape")
@@ -27,6 +28,11 @@ M.new = function(deps)
     if subject.kind == "function" then
       local node = function_node(at, kind_of, subject.line - 1)
       local values = node and shape.of(node, kind_of, buf) or {}
+      if node then
+        values.doc = declaration.doc_of(node, function(child)
+          return deps.text_of(child, buf)
+        end)
+      end
       values.problems = problems.count(deps.diagnostics(buf), subject)
       return values
     end
