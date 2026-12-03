@@ -89,6 +89,20 @@ t.describe("search api", function()
     eq({ "Search scope: lines 2 to 4", "Search scope: the whole buffer", "Search scope: the whole buffer" }, notices())
   end)
 
+  t.it("a buffer that is deleted and opened again has the whole buffer as its scope", function()
+    local path = n.fn.tempname() .. ".lua"
+    n.fn.writefile({ "local function f()", "  return foo", "end", "print(foo)" }, path)
+    n.command("edit " .. path)
+    n.fn.setreg("/", "foo")
+    n.api.nvim_win_set_cursor(0, { 2, 2 })
+    n.exec_lua([[require("pantry.search").here()]])
+
+    n.command("enew | bdelete # | buffer #")
+    n.command("let v:hlsearch = 1")
+
+    eq("0/2", search("status()"))
+  end)
+
   t.it("a scope set to false cannot be turned on", function()
     n.exec_lua([[require("pantry.search").setup({ map = false, scope = { syntax = false } })]])
     code()

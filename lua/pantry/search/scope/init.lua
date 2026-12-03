@@ -47,7 +47,10 @@ end
 
 local block_of = function(buf)
   local mark = marks[buf] and vim.api.nvim_buf_get_extmark_by_id(buf, ns, marks[buf], { details = true })
-  return mark and { mark[1], mark[2], mark[3].end_row, mark[3].end_col }
+  if mark and mark[1] then
+    return { mark[1], mark[2], mark[3].end_row, mark[3].end_col }
+  end
+  marks[buf] = nil
 end
 
 M.apply = function(buf, matches)
