@@ -10,30 +10,26 @@ latest := env("LATEST_PLUGINS", "")
 harness := "7fea6d0e7c2e5929733a5bcc7b478fd8544a873b"
 harness_dir := justfile_directory() / "deps/neovim-test" / harness
 
-# Run the tests, one file per Neovim at once. LATEST_PLUGINS=1 uses the newest test plugins
-test: install-test-plugins install-harness
-    find tests -name '*_spec.lua' | sort | xargs -r -P "$(getconf _NPROCESSORS_ONLN)" -n 1 just _run
+alias t := test
 
-# Run one test file
-test-file file: install-test-plugins install-harness
-    just _run {{ file }}
+# Run the isolated tests: of every jar, of the jars you name, or of one file
+test *jars: _harness
+    @scripts/test unit "{{ harness_dir }}" {{ jars }}
+
+# Run the end-to-end tests the same way. LATEST_PLUGINS=1 uses the newest test plugins
+e2e *jars: _plugins _harness
+    @scripts/test e2e "{{ harness_dir }}" {{ jars }}
+
+# Run every test and the format check, as CI does
+check: test e2e
+    stylua --check lua tests scripts
+
+# Format the Lua files
+format:
+    stylua lua tests scripts
 
 [private]
-_run file:
-    #!/usr/bin/env bash
-    set -uo pipefail
-    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
-    run="$PWD/deps/runs/$(dirname "{{ file }}" | xargs basename)/$(basename "{{ file }}" .lua)"
-    mkdir -p "$run"
-    NVIM_LOG_FILE="$run/nvim.log" LUA_PATH="{{ harness_dir }}/?.lua;$PWD/lua/?.lua;$PWD/lua/?/init.lua;;" \
-      nvim --clean -l "{{ harness_dir }}/test/runner.lua" -X"$run/xdg" \
-      --helper="{{ harness_dir }}/test/functional/preload.lua" "{{ file }}" > "$run/output" 2>&1
-    status=$?
-    cat "$run/output"
-    exit "$status"
-
-# Download Neovim's test harness at the pinned commit
-install-harness:
+_harness:
     #!/usr/bin/env bash
     set -euo pipefail
     [ -d "{{ harness_dir }}" ] && exit 0
@@ -42,8 +38,8 @@ install-harness:
       "https://raw.githubusercontent.com/neovim/neovim/{{ harness }}/test/{assert.lua,client/rpc_stream.lua,client/session.lua,client/uv_stream.lua,functional/preload.lua,functional/testnvim.lua,functional/testnvim/exec_lua.lua,functional/ui/screen.lua,harness.lua,reporter.lua,runner.lua,testutil.lua}"
     mv "{{ harness_dir }}.tmp" "{{ harness_dir }}"
 
-# Clone the pinned test plugins and build the parsers
-install-test-plugins:
+[private]
+_plugins:
     #!/usr/bin/env bash
     set -euo pipefail
     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
@@ -68,7 +64,3 @@ install-test-plugins:
         -c qa
       echo "$built" > deps/parsers.ok
     fi
-
-# Format the Lua files with stylua
-format:
-    stylua lua tests scripts

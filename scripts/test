@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+kind="$1"
+harness="$2"
+shift 2
+
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+export LUA_PATH="$harness/?.lua;$PWD/lua/?.lua;$PWD/lua/?/init.lua;;"
+
+run_file() {
+  local file="$1"
+  local run="$PWD/deps/runs/${file#tests/}"
+  run="${run%.lua}"
+  mkdir -p "$run"
+  local status=0
+  NVIM_LOG_FILE="$run/nvim.log" nvim --clean -l "$harness/test/runner.lua" -X"$run/xdg" \
+    --helper="$harness/test/functional/preload.lua" "$file" >"$run/output" 2>&1 || status=$?
+  cat "$run/output"
+  return "$status"
+}
+
+if [ "$kind" = file ]; then
+  run_file "$1"
+  exit
+fi
+
+jars() {
+  find "tests/$kind" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; 2>/dev/null | sort | paste -sd' ' -
+}
+
+paths=()
+for target in "$@"; do
+  if [ -f "$target" ]; then
+    case "$target" in
+      tests/"$kind"/*_spec.lua) paths+=("$target") ;;
+      *)
+        echo "'$target' is not a test file in tests/$kind." >&2
+        exit 1
+        ;;
+    esac
+  elif [ -d "tests/$kind/$target" ]; then
+    paths+=("tests/$kind/$target")
+  else
+    echo "No jar named '$target' has tests in tests/$kind. Jars with tests there: $(jars)" >&2
+    exit 1
+  fi
+done
+if [ "${#paths[@]}" -eq 0 ]; then
+  if [ ! -d "tests/$kind" ]; then
+    echo "No tests in tests/$kind."
+    exit 0
+  fi
+  paths=("tests/$kind")
+fi
+
+if [ "$kind" = unit ]; then
+  exec nvim --clean -l "$harness/test/runner.lua" -X"$PWD/deps/runs/unit/xdg" "${paths[@]}"
+fi
+
+find "${paths[@]}" -name '*_spec.lua' | sort |
+  xargs -r -P "$(getconf _NPROCESSORS_ONLN)" -n 1 "$0" file "$harness"
