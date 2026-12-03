@@ -8,7 +8,30 @@ local stamp = function(path)
 end
 
 local remember = function(buf)
-  vim.b[buf].pantry_disk = stamp(vim.api.nvim_buf_get_name(buf))
+  if not vim.b[buf].pantry_disk_for_manual_save then
+    vim.b[buf].pantry_disk = stamp(vim.api.nvim_buf_get_name(buf))
+  end
+end
+
+local manual_baseline = function(event)
+  local path = vim.api.nvim_buf_get_name(event.buf)
+  if event.match ~= path then
+    local target = vim.uv.fs_realpath(event.match)
+    if not target or target ~= vim.uv.fs_realpath(path) then
+      return
+    end
+  end
+  local buffer = vim.b[event.buf]
+  buffer.pantry_disk = stamp(path)
+  buffer.pantry_disk_for_manual_save = path
+end
+
+local keep_for_manual_save = function(buf)
+  vim.b[buf].pantry_disk_for_manual_save = vim.api.nvim_buf_get_name(buf)
+  vim.api.nvim_create_autocmd({ "BufReadPost", "BufWritePost" }, {
+    buffer = buf,
+    callback = manual_baseline,
+  })
 end
 
 local watchers = {}
@@ -46,10 +69,12 @@ M.unwatch = function(watcher)
   if stopped or manual_saves then
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       local buffer = vim.b[buf]
-      if manual_saves and buffer.pantry_disk then
-        buffer.pantry_disk_for_manual_save = true
-      elseif stopped and not buffer.pantry_disk_for_manual_save then
-        buffer.pantry_disk = nil
+      if not buffer.pantry_disk_for_manual_save then
+        if manual_saves and buffer.pantry_disk then
+          keep_for_manual_save(buf)
+        elseif stopped then
+          buffer.pantry_disk = nil
+        end
       end
     end
   end
@@ -57,8 +82,11 @@ end
 
 ---@return "same"|"changed"|"gone"|"new"
 M.state = function(buf)
-  local now = stamp(vim.api.nvim_buf_get_name(buf))
-  local seen = vim.b[buf].pantry_disk
+  local path = vim.api.nvim_buf_get_name(buf)
+  local now = stamp(path)
+  local buffer = vim.b[buf]
+  local manual_path = buffer.pantry_disk_for_manual_save
+  local seen = (not manual_path or manual_path == path) and buffer.pantry_disk
   if not now then
     return seen and "gone" or "new"
   end
