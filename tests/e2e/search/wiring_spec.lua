@@ -64,14 +64,23 @@ t.describe("search wiring", function()
     eq({ "e", 0, "longest:full" }, typed(":e"))
   end)
 
-  t.it("a native word search keeps its case-insensitive match count with 'smartcase' on", function()
+  t.it("the same cached pattern follows native case between typed and word searches", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "Foo foo", "x", "FOO" })
     n.command("set ignorecase smartcase")
-    n.exec_lua([[require("pantry.search").setup({ map = false })]])
+    n.exec_lua([[require("pantry.search").setup({ map = false, complete = false })]])
+    Helpers.type_keys([[/\<lt>Foo\><CR>]])
+    local pattern = n.fn.getreg("/")
+    eq([[\<Foo\>]], pattern)
+    eq("1/1", n.exec_lua([[return require("pantry.search").status()]]))
 
     Helpers.type_keys("*")
 
+    eq(pattern, n.fn.getreg("/"))
     eq("2/3", n.exec_lua([[return require("pantry.search").status()]]))
+
+    Helpers.type_keys([[/\<lt>Foo\><CR>]])
+
+    eq("1/1", n.exec_lua([[return require("pantry.search").status()]]))
   end)
 
   t.it("a typed search numbers the matches and draws the scrollbar, and go() moves both", function()

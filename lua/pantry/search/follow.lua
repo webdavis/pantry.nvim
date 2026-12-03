@@ -6,7 +6,7 @@ local M = {}
 local ns = vim.api.nvim_create_namespace("pantry.search.keys")
 local group = "pantry.search"
 
-M.new = function(view_of, redraw, wrap)
+M.new = function(view_of, redraw, wrap, invalidate_native)
   local follow = {}
 
   local last_key, attached
@@ -15,8 +15,19 @@ M.new = function(view_of, redraw, wrap)
     attached = true
     vim.on_key(function(key)
       last_key = key
+      if (key == "*" or key == "#") and vim.fn.mode() == "n" then
+        invalidate_native()
+      end
     end, ns)
     vim.api.nvim_create_augroup(group, {})
+    vim.api.nvim_create_autocmd("CmdlineLeave", {
+      group = group,
+      callback = function(event)
+        if (event.file == "/" or event.file == "?") and not vim.v.event.abort then
+          invalidate_native()
+        end
+      end,
+    })
     if opts.wrap ~= false then
       vim.api.nvim_create_autocmd("SearchWrapped", {
         group = group,
