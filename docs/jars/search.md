@@ -40,12 +40,12 @@ window's own cursor:
   current match is brighter. A file shorter than the window gets one row for each line.
 
 The jar draws the position, the badge, the hints, the numbers and the fold counts only on the lines
-on screen. It finds the matches with one scan of the buffer for each pattern, and scans again only
-when the text changes. When the cursor moves or the window scrolls, it draws again only the rows
-whose labels changed, and nothing while the cursor stays in one match.
+on screen. It scans again when the pattern, buffer text or case settings change. When the cursor
+moves or the window scrolls, the jar redraws only the rows whose labels change.
 
-The jar counts the matches that Neovim finds. After `*`, `#`, `g*` and `g#` Neovim ignores
-`'smartcase'`, and so does the jar.
+The jar tests Neovim's search pattern against each line separately. It does not count matches that
+span lines, such as `foo\nbar`. The labels, map, list, quickfix list and jar navigation use the same
+matches. Use Neovim's own search keys to jump to a match that spans lines.
 
 The map is a small floating window, not text in the buffer. The thumb follows the lines on screen,
 so it stays right when lines wrap and when folds are closed. The map covers the last column of the
@@ -164,8 +164,7 @@ vim.keymap.set("n", "<leader>st", function()
 end)
 ```
 
-Map `n` and `N` only if you use the scopes. Without a scope, `next()` and `prev()` land where
-Neovim's keys do.
+Map `n` and `N` if you want to stay inside a scope. Keep Neovim's keys for matches that span lines.
 
 ## Show the position in a statusline
 
@@ -182,10 +181,8 @@ vim.api.nvim_create_autocmd("User", {
 })
 ```
 
-`status()` counts every match. It does not stop at `'maxsearchcount'`. When a search has more
-matches than that option allows, the jar raises it so that Neovim's own count stays exact too.
-Neovim cannot count past 9999, so for a search with more matches the jar leaves the option alone.
-`disable()` puts your value back, unless you changed the option after the jar raised it.
+`status()` does not stop counting at `'maxsearchcount'`. The jar raises the option if its total is
+larger but no more than 9999. `disable()` restores your last value unless you changed it again.
 
 ## Colors
 
