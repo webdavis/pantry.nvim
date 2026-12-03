@@ -1,4 +1,5 @@
 local keys = require("pantry.keys")
+local Buffer = require("pantry.messages.buffer")
 local Recorder = require("pantry.messages.recorder")
 
 local M = {}
@@ -25,10 +26,16 @@ local history = Recorder.new({
   end,
   now = os.time,
 })
+local open_history_buffer = Buffer.new({
+  date = os.date,
+  api = vim.api,
+  bo = vim.bo,
+  keymap = vim.keymap,
+})
 
 local show = function(view)
   if view == "buffer" then
-    return require("pantry.messages.buffer")(history.newest_first())
+    return open_history_buffer(history.newest_first())
   end
   view(vim.deepcopy(history.newest_first()))
 end
