@@ -143,4 +143,28 @@ t.describe("sticky-context header", function()
     eq(true, has(colours, "1 @keyword.function.lua function"))
     eq(true, has(colours, "2 @keyword.repeat.lua for"))
   end)
+
+  t.it("colours the teeth from the first teeth colour to the last", function()
+    n.api.nvim_set_hl(0, "PantryStickyContextTeethStart", { fg = 0x0000ff })
+    n.api.nvim_set_hl(0, "PantryStickyContextTeethMiddle", { fg = 0x800080 })
+    n.api.nvim_set_hl(0, "PantryStickyContextTeethEnd", { fg = 0xff8000 })
+    open_source()
+
+    scroll_to(6, 10)
+
+    local teeth = n.exec_lua([[
+      local colours = {}
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        if vim.api.nvim_win_get_config(win).relative == "win" then
+          local buf = vim.api.nvim_win_get_buf(win)
+          local last = vim.api.nvim_buf_line_count(buf) - 1
+          for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, { last, 4 }, { last, -1 }, { details = true })) do
+            colours[#colours + 1] = vim.api.nvim_get_hl(0, { name = mark[4].hl_group }).fg
+          end
+        end
+      end
+      return colours
+    ]])
+    eq({ 76, 0x0000ff, 0xff8000 }, { #teeth, teeth[1], teeth[#teeth] })
+  end)
 end)

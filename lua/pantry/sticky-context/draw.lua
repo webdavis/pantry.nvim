@@ -1,10 +1,30 @@
+local gradient = require("pantry.sticky-context.present.gradient")
+
 local M = {}
+
+local TEETH_STOPS = { "PantryStickyContextTeethStart", "PantryStickyContextTeethMiddle", "PantryStickyContextTeethEnd" }
+
+local colour_of = function(group)
+  return vim.api.nvim_get_hl(0, { name = group, link = false }).fg or 0
+end
+
+local tooth_groups = function(count)
+  local groups = {}
+  for tooth, colour in ipairs(gradient.across(vim.tbl_map(colour_of, TEETH_STOPS), count)) do
+    groups[tooth] = "PantryStickyContextTooth" .. tooth
+    vim.api.nvim_set_hl(0, groups[tooth], { fg = colour })
+  end
+  return groups
+end
 
 local namespace = vim.api.nvim_create_namespace("pantry.sticky-context")
 
 M.define_highlights = function()
   vim.api.nvim_set_hl(0, "PantryStickyContext", { link = "NormalFloat", default = true })
   vim.api.nvim_set_hl(0, "PantryStickyContextNumber", { link = "CursorLineNr", default = true })
+  vim.api.nvim_set_hl(0, "PantryStickyContextTeethStart", { link = "Function", default = true })
+  vim.api.nvim_set_hl(0, "PantryStickyContextTeethMiddle", { link = "Keyword", default = true })
+  vim.api.nvim_set_hl(0, "PantryStickyContextTeethEnd", { link = "Constant", default = true })
 end
 
 M.new = function()
@@ -70,6 +90,16 @@ M.new = function()
         end_col = row.number.to,
         hl_group = "PantryStickyContextNumber",
       })
+      local groups = tooth_groups(#(row.teeth or {}))
+      for tooth, span in ipairs(row.teeth or {}) do
+        vim.api.nvim_buf_set_extmark(
+          buf,
+          namespace,
+          index - 1,
+          span.from,
+          { end_col = span.to, hl_group = groups[tooth] }
+        )
+      end
       for _, span in ipairs(row.colours) do
         vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, span.from, { end_col = span.to, hl_group = span.group })
       end
