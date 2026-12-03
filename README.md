@@ -22,7 +22,7 @@ rest never load.
 | [foyer](docs/jars/foyer.md)                   | Start in a screen of your work in progress, your next tasks from a file or a task program, and the files you opened last, each one key away   |
 | [clipboard](docs/jars/clipboard.md)           | Copy the line, the file's path, a GitHub link, a diagnostic and more to the system clipboard, each on a key you choose                        |
 | [search](docs/jars/search.md)                 | See where you are in a search: counts, a number on each match, a scrollbar that marks the matches, and a list of every match                  |
-| [sticky-context](docs/jars/sticky-context.md) | See the opening lines of scrolled blocks and facts about the place under the cursor, such as function coverage                                |
+| [sticky-context](docs/jars/sticky-context.md) | See the opening lines of scrolled blocks, plus facts such as function coverage and the last test result                                 |
 
 Each jar's page lists its keys and options.
 
