@@ -20,7 +20,7 @@ return {
     keys = { next = "}", prev = "{" },
     desc = { next = "One block level in", prev = "One block level out" },
     modes = { "n" },
-    find = require("pantry.jumps.levels").find,
+    move = require("pantry.jumps.levels").move,
   },
   {
     keys = { next = "]j", prev = "[j" },

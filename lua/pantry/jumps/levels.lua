@@ -44,11 +44,7 @@ local inner = function(ranges, row)
   return found
 end
 
-M.find = function(buf, cursor, direction, count)
-  if not treesitter.root(buf) then
-    paragraphs.move(direction, count)
-    return nil
-  end
+local find = function(buf, cursor, direction, count)
   local ranges = blocks.ranges(buf)
   local stack = remembered(buf, cursor[1])
   local row = cursor[1]
@@ -66,6 +62,17 @@ M.find = function(buf, cursor, direction, count)
   end
   history[buf] = { stack = stack, row = row, tick = vim.b[buf].changedtick }
   return row ~= cursor[1] and row or nil
+end
+
+M.move = function(direction, count)
+  local buf = vim.api.nvim_get_current_buf()
+  if not treesitter.root(buf) then
+    return paragraphs.move(direction, count)
+  end
+  local row = find(buf, vim.api.nvim_win_get_cursor(0), direction, count)
+  if row then
+    require("pantry.cursor").jump_to_row(row)
+  end
 end
 
 return M
