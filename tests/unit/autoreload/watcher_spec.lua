@@ -65,22 +65,22 @@ t.describe("autoreload watcher", function()
   end)
 
   t.it("an in-place write is left to Neovim when it watches the file", function()
-    local sut, changed, checks = make_sut({ native = true })
+    local sut, changed, checks, edits = make_sut({ native = true })
     sut.watch(BUF)
 
     changed()
 
-    t.eq({}, checks)
+    t.eq({ {}, {} }, { checks, edits })
   end)
 
   t.it("a file that came back is left to Neovim again after checking it once", function()
-    local sut, changed, checks = make_sut({ native = true })
+    local sut, changed, checks, edits = make_sut({ native = true })
     sut.watch(BUF)
     sut.gone(BUF)
 
     changed()
     changed()
 
-    t.eq({ BUF }, checks)
+    t.eq({ { BUF }, {} }, { checks, edits })
   end)
 end)
