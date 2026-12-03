@@ -1,6 +1,10 @@
 local t = require("test.testutil")
 local scopes = require("pantry.sticky-context.read.scopes")
-local lua_kinds = require("pantry.sticky-context.languages.lua")
+local lua_list = require("pantry.sticky-context.languages.lua")
+
+local lua_kinds = function(node)
+  return lua_list[node:type()]
+end
 
 local chain_at_cursor = function(marked, language, kinds)
   local before = marked:match("^(.-)|")

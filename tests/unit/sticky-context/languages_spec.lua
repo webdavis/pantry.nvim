@@ -15,7 +15,11 @@ local chain_at = function(language, file, line)
   local column = #vim.fn.readfile(SAMPLES .. file)[line] - 1
   local node = root:named_descendant_for_range(row, column, row, column)
   local chain = {}
-  for _, scope in ipairs(scopes.chain(node, line, require("pantry.sticky-context.languages." .. language))) do
+  local list = require("pantry.sticky-context.languages." .. language)
+  local kind_of = function(found)
+    return list[found:type()]
+  end
+  for _, scope in ipairs(scopes.chain(node, line, kind_of)) do
     chain[#chain + 1] = ("%d %s"):format(scope.line, scope.kind)
   end
   return chain

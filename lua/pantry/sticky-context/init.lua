@@ -39,7 +39,9 @@ local chain_at_cursor = function(buf, cursor)
   end
   parser:parse({ cursor[1] - 1, cursor[1] })
   local node = vim.treesitter.get_node({ bufnr = buf, pos = { cursor[1] - 1, cursor[2] } })
-  local chain = scopes.chain(node, cursor[1], kinds)
+  local chain = scopes.chain(node, cursor[1], function(found)
+    return kinds[found:type()]
+  end)
   for _, scope in ipairs(chain) do
     scope.text = vim.api.nvim_buf_get_lines(buf, scope.line - 1, scope.line, false)[1]
   end

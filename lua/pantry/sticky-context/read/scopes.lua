@@ -1,9 +1,9 @@
 local M = {}
 
-M.chain = function(node, cursor_line, kinds)
+M.chain = function(node, cursor_line, kind_of)
   local chain = {}
   while node do
-    local kind = kinds[node:type()]
+    local kind = kind_of(node)
     local line = node:start() + 1
     if kind and line < cursor_line then
       if chain[1] and chain[1].line == line then
