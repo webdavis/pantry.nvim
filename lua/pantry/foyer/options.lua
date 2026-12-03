@@ -1,3 +1,5 @@
+local source = require("pantry.foyer.source")
+
 local M = {}
 
 local defaults = function()
@@ -33,14 +35,6 @@ local is_letter = function(key)
   return type(key) == "string" and key:match("^%a$") ~= nil and key ~= "q"
 end
 
-local is_argv = function(value)
-  return vim.islist(value)
-    and #value > 0
-    and vim.iter(value):all(function(word)
-      return type(word) == "string"
-    end)
-end
-
 local check_tasks = function(tasks)
   check("tasks", tasks, function(value)
     return value == false or type(value) == "table"
@@ -52,7 +46,7 @@ local check_tasks = function(tasks)
     check("tasks." .. removed, tasks[removed], "nil", "nothing: use tasks.source")
   end
   check("tasks.source", tasks.source, function(value)
-    return type(value) == "string" or type(value) == "function" or is_argv(value)
+    return type(value) == "string" or type(value) == "function" or source.is_argv(value)
   end, "a file name, a list of words or a function")
   check("tasks.map", tasks.map, function_or_off, "a function")
   check("tasks.open", tasks.open, function_or_off, "a function")
