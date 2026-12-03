@@ -106,6 +106,22 @@ t.describe("clipboard keymaps", function()
     eq(true, mapped("gz"))
   end)
 
+  t.it("setup rejects unknown fields by their full path without changing mappings", function()
+    setup([[{ keys = { gz = "line" } }]])
+    local cases = {
+      { "{ falsh = false }", "pantry.clipboard.falsh" },
+      { "{ flash = { timout = 10 } }", "pantry.clipboard.flash.timout" },
+      { "{ keys = { gy = { text = function() end, mdoe = 'x' } } }", "pantry.clipboard.keys[gy].mdoe" },
+    }
+
+    for _, case in ipairs(cases) do
+      local message = t.pcall_err(setup, case[1])
+
+      t.matches(case[2], message, true)
+      eq(true, mapped("gz"))
+    end
+  end)
+
   t.it("disable removes its key under a buffer mapping of the same key", function()
     setup([[{ keys = { gy = "line" } }]])
     n.exec_lua([[vim.keymap.set("n", "gy", "<Nop>", { buffer = 0 })]])

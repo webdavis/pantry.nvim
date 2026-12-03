@@ -57,11 +57,22 @@ local are_modes = function(modes)
   end)
 end
 
+local validate_fields = function(path, opts, allowed)
+  for key in pairs(opts) do
+    vim.validate(path .. "." .. tostring(key), key, function(field)
+      return vim.tbl_contains(allowed, field)
+    end, "a known option")
+  end
+end
+
 local validate = function(opts)
   vim.validate("pantry.clipboard", opts, "table")
+  validate_fields("pantry.clipboard", opts, { "enabled", "keys", "flash" })
+  vim.validate("pantry.clipboard.enabled", opts.enabled, "boolean", true)
   vim.validate("pantry.clipboard.keys", opts.keys, "table", true)
   vim.validate("pantry.clipboard.flash", opts.flash, { "boolean", "table" }, true)
   if type(opts.flash) == "table" then
+    validate_fields("pantry.clipboard.flash", opts.flash, { "timeout", "operator" })
     vim.validate("pantry.clipboard.flash.timeout", opts.flash.timeout, function(timeout)
       return type(timeout) == "number" and timeout >= 0
     end, true, "a nonnegative number")
@@ -74,6 +85,7 @@ local validate = function(opts)
       return type(value) == "table" or registry.has(value)
     end, "the name of a copy, or a table")
     if type(what) == "table" then
+      validate_fields(path, what, { "text", "desc", "mode" })
       vim.validate(path .. ".text", what.text, "function")
       vim.validate(path .. ".desc", what.desc, "string", true)
       vim.validate(path .. ".mode", what.mode, are_modes, true, "a mapping mode such as n or x, or a list of them")
