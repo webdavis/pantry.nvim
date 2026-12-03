@@ -48,4 +48,18 @@ t.describe("parsers teardown", function()
 
     eq("lua", language)
   end)
+
+  t.it("disable preserves option values the user changed after attachment", function()
+    p.setup()
+    n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
+    n.command("setlocal indentexpr=7 foldmethod=indent foldexpr=1 syntax=cpp spelloptions=camel")
+
+    n.exec_lua("require('pantry.parsers').disable()")
+
+    eq("7", n.api.nvim_get_option_value("indentexpr", { buf = 0 }))
+    eq("indent", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
+    eq("1", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
+    eq("cpp", n.api.nvim_get_option_value("syntax", { buf = 0 }))
+    eq("camel", n.api.nvim_get_option_value("spelloptions", { buf = 0 }))
+  end)
 end)
