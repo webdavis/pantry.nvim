@@ -1,0 +1,73 @@
+local t = require("test.testutil")
+
+local M = {}
+
+M.buffer = function(lines, cursor)
+  vim.cmd("silent! %bwipeout!")
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+  vim.api.nvim_win_set_cursor(0, cursor or { 1, 0 })
+  return vim.api.nvim_get_current_buf()
+end
+
+M.wipe_buffers_after_each = function()
+  t.after_each(function()
+    vim.cmd("normal! \27")
+    vim.cmd("silent! %bwipeout!")
+  end)
+end
+
+M.copying = function()
+  local Helpers = require("tests.helpers")
+  local n = Helpers.n
+  local c = {}
+  c.setup = function(opts_source)
+    n.exec_lua(([[
+      _G.clip = { lines = { "PREVIOUS" }, regtype = "v" }
+      local copy = function(lines, regtype)
+        _G.clip = { lines = lines, regtype = regtype }
+      end
+      local paste = function()
+        return { _G.clip.lines, _G.clip.regtype }
+      end
+      vim.g.clipboard = {
+        name = "memory",
+        copy = { ["+"] = copy, ["*"] = copy },
+        paste = { ["+"] = paste, ["*"] = paste },
+        cache_enabled = 0,
+      }
+      _G.notices = {}
+      vim.notify = function(message, level)
+        table.insert(_G.notices, { message = message, level = level })
+      end
+      require("pantry").setup({ clipboard = %s })
+    ]]):format(opts_source or "{}"))
+  end
+  c.open = function(lines, cursor)
+    n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    n.api.nvim_win_set_cursor(0, cursor or { 1, 0 })
+  end
+  c.press = function(...)
+    for _, keys in ipairs({ ... }) do
+      Helpers.type_keys((keys:gsub("<leader>", "<Bslash>")))
+    end
+  end
+  c.text = function()
+    return table.concat(n.exec_lua("return _G.clip.lines"), "\n")
+  end
+  c.regtype = function()
+    return n.exec_lua("return _G.clip.regtype")
+  end
+  c.notices = function()
+    return n.exec_lua("return _G.notices")
+  end
+  c.flashed = function()
+    return n.exec_lua(
+      [[return vim.tbl_map(function(mark)
+      return { mark[2], mark[3], mark[4].end_row, mark[4].end_col, mark[4].hl_group }
+    end, vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace("pantry.clipboard.flash"), 0, -1, { details = true }))]]
+    )
+  end
+  return c
+end
+
+return M

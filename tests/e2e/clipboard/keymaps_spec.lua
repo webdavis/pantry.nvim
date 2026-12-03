@@ -1,0 +1,91 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local eq = t.eq
+
+local described = function(lhs, mode)
+  local desc = n.exec_lua("return vim.fn.maparg(...).desc", lhs, mode, false, true)
+  if desc ~= vim.NIL then
+    return desc
+  end
+end
+
+local setup = function(opts_source)
+  n.exec_lua(("require('pantry.clipboard').setup(%s)"):format(opts_source))
+end
+
+t.describe("clipboard keymaps", function()
+  Helpers.new_child()
+
+  t.before_each(function()
+    n.command("mapclear | xmapclear")
+  end)
+
+  t.it("setup maps no key until you list one", function()
+    setup("{}")
+
+    eq({}, { described("\\y", "n"), described("\\y", "x"), described("Y", "n"), described("\\yf", "n") })
+  end)
+
+  t.it("setup maps each key you list to its copy, in the mode that copy works in", function()
+    setup([[{
+      keys = {
+        ["<leader>yf"] = "filename",
+        ["<leader>y"] = "selection",
+        ["<leader>yq"] = { desc = "Copy mine", mode = "x", text = function() end },
+      },
+    }]])
+
+    eq({ "clipboard: Copy the file name" }, { described("\\yf", "n"), described("\\yf", "x") })
+    eq({ "clipboard: Copy the selection exactly as selected" }, { described("\\y", "x"), described("\\y", "n") })
+    eq({ "clipboard: Copy mine" }, { described("\\yq", "x"), described("\\ya", "n") })
+  end)
+
+  t.it("a copy of your own maps without a desc", function()
+    setup([[{ keys = { ["<leader>yq"] = { text = function() end } } }]])
+
+    eq(true, n.fn.maparg("\\yq", "n") ~= "")
+  end)
+
+  t.it("a later setup removes the keys it no longer lists and keeps one copy of the rest", function()
+    setup([[{ keys = { gy = "line", gz = "line" } }]])
+
+    setup([[{ keys = { gy = "selection" } }]])
+
+    eq({}, { described("gy", "n"), described("gz", "n") })
+    eq("clipboard: Copy the selection exactly as selected", described("gy", "x"))
+    setup("{ keys = {} }")
+    eq(nil, described("gy", "x"))
+  end)
+
+  t.it("disable removes the keys setup mapped, leaves your own, and is_enabled reports it", function()
+    local is_enabled = function()
+      return n.exec_lua([[return require("pantry.clipboard").is_enabled()]])
+    end
+    setup([[{ keys = { gy = "line", gz = "line" } }]])
+    eq(true, is_enabled())
+    n.exec_lua([[vim.keymap.set("n", "gz", "<Nop>", { desc = "mine" })]])
+
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    eq({ nil, "mine", false }, { described("gy", "n"), described("gz", "n"), is_enabled() })
+  end)
+
+  t.it("setup refuses a bad option by its full name before mapping anything", function()
+    local refuses = function(opts_source, path)
+      t.matches(path, t.pcall_err(setup, opts_source), true)
+    end
+
+    refuses("{ keys = { gy = {} } }", "pantry.clipboard.keys[gy].text")
+    refuses([[{ keys = { gy = { text = "line" } } }]], "pantry.clipboard.keys[gy].text")
+    refuses("{ keys = { gy = { text = function() end, desc = 1 } } }", "pantry.clipboard.keys[gy].desc")
+    refuses("{ keys = { gy = { text = function() end, mode = 1 } } }", "pantry.clipboard.keys[gy].mode")
+    refuses("{ keys = { gy = false } }", "pantry.clipboard.keys[gy]")
+    refuses([[{ keys = "gy" }]], "pantry.clipboard.keys")
+    refuses([[{ flash = "off" }]], "pantry.clipboard.flash")
+    refuses("{ flash = { timeout = -1 } }", "pantry.clipboard.flash.timeout")
+    refuses([[{ flash = { operator = "no" } }]], "pantry.clipboard.flash.operator")
+    refuses([[{ keys = { gz = "line", gy = {} } }]], "pantry.clipboard.keys[gy].text")
+    eq(nil, described("gz", "n"))
+  end)
+end)

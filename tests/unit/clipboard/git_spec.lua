@@ -1,0 +1,120 @@
+local t = require("test.testutil")
+local Clipboard = require("tests.helpers.clipboard")
+local copies = require("pantry.clipboard.git")
+local eq = t.eq
+
+local in_repo = function(answers, last_line)
+  local path = "/work/app/lua/a.lua"
+  local ctx = { path = path, real_path = path, first_line = 3, last_line = last_line or 3, typed = {} }
+  ctx.git = function(args, stdin)
+    table.insert(ctx.typed, stdin)
+    return answers[table.concat(args, " ")]
+  end
+  return ctx
+end
+
+local tracked = "ls-files --full-name --error-unmatch -- a.lua"
+
+local github = function(remote)
+  return {
+    [tracked] = "lua/a.lua",
+    ["rev-parse HEAD"] = "abc123",
+    ["config --get remote.origin.url"] = remote,
+  }
+end
+
+local blamed = function(output, lines)
+  local ctx = in_repo({ ["blame -L 3,3 --porcelain --contents - -- a.lua"] = output })
+  ctx.buf = Clipboard.buffer(lines or { "one", "two", "three" })
+  return ctx
+end
+
+t.describe("clipboard git", function()
+  Clipboard.wipe_buffers_after_each()
+
+  t.it("github_link copies a GitHub link to the line at the current commit", function()
+    local link = copies.github_link.text(in_repo(github("git@github.com:owner/repo.git")))
+
+    eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3", link)
+  end)
+
+  t.it("github_lines copies a GitHub link to the selected lines", function()
+    local copy = copies.github_lines
+
+    local link = copy.text(in_repo(github("git@github.com:owner/repo.git"), 5))
+
+    eq("x", copy.mode)
+    eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3-L5", link)
+  end)
+
+  t.it("an HTTPS remote, with or without .git, gives the same link", function()
+    for _, remote in ipairs({ "https://github.com/owner/repo.git", "https://github.com/owner/repo" }) do
+      local link = copies.github_link.text(in_repo(github(remote)))
+
+      eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3", link)
+    end
+  end)
+
+  t.it("a remote that is missing or not on GitHub is a miss", function()
+    for _, remote in ipairs({ "git@example.com:owner/repo.git", false }) do
+      local ctx = in_repo(github(remote or nil))
+
+      eq({ nil, "the origin remote is not on GitHub" }, { copies.github_link.text(ctx) })
+    end
+  end)
+
+  t.it("a file outside a git repository has no GitHub link", function()
+    eq({ nil, "the file is not in a git repository" }, { copies.github_link.text(in_repo({})) })
+  end)
+
+  t.it("a file that git does not track has no GitHub link", function()
+    local answers = github("git@github.com:owner/repo.git")
+    answers[tracked] = nil
+
+    eq({ nil, "git does not track this file" }, { copies.github_link.text(in_repo(answers)) })
+  end)
+
+  t.it("commit copies the SHA of the commit that last changed the line", function()
+    eq("abc123def", copies.commit.text(blamed("abc123def 3 3 1\nauthor Someone")))
+  end)
+
+  t.it("the blame reads the buffer as it is now, so lines you have not saved count", function()
+    local ctx = blamed("abc123def 3 3 1")
+
+    copies.commit.text(ctx)
+
+    eq({ "one\ntwo\nthree\n" }, ctx.typed)
+  end)
+
+  t.it("a line that is not committed yet, or a file git does not know, has no SHA", function()
+    local zeros = ("0"):rep(40) .. " 3 3 1"
+
+    eq({ nil, "the line is not committed yet" }, { copies.commit.text(blamed(zeros)) })
+    eq({ nil, "git has no commit for this line" }, { copies.commit.text(blamed(nil)) })
+  end)
+
+  t.it("the text sent to blame ends its lines the way the file does", function()
+    local ctx = blamed("abc123def 3 3 1")
+
+    vim.bo[ctx.buf].fileformat = "dos"
+    copies.commit.text(ctx)
+    vim.bo[ctx.buf].endofline = false
+    copies.commit.text(ctx)
+
+    eq({ "one\r\ntwo\r\nthree\r\n", "one\r\ntwo\r\nthree" }, ctx.typed)
+  end)
+
+  t.it("commit blames the real file when the buffer's file is a symlink", function()
+    local ctx = blamed("abc123def 3 3 1")
+    ctx.path, ctx.real_path = "/home/me/notes.lua", "/work/app/lua/a.lua"
+
+    eq("abc123def", copies.commit.text(ctx))
+  end)
+
+  t.it("github_link links to the real file when the buffer's file is a symlink", function()
+    local ctx = in_repo(github("git@github.com:owner/repo.git"))
+    ctx.path = "/home/me/notes.lua"
+
+    eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3", copies.github_link.text(ctx))
+  end)
+end)

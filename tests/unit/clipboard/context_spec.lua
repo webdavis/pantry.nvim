@@ -1,0 +1,165 @@
+local t = require("test.testutil")
+local Clipboard = require("tests.helpers.clipboard")
+local context = require("pantry.clipboard.context")
+local eq = t.eq
+
+t.describe("clipboard context", function()
+  Clipboard.wipe_buffers_after_each()
+
+  t.after_each(function()
+    vim.fn.setreg("z", {})
+  end)
+
+  t.it("normal mode gives the buffer, its path, the cursor and the cursor line", function()
+    local buf = Clipboard.buffer({ "one", "two", "three" }, { 2, 1 })
+    vim.api.nvim_buf_set_name(buf, "/pantry/note.txt")
+
+    local ctx = context.read()
+
+    eq({ buf, "/pantry/note.txt", { 2, 1 } }, { ctx.buf, ctx.path, ctx.cursor })
+    eq({ 2, 2 }, { ctx.first_line, ctx.last_line })
+    eq(nil, ctx.selection)
+  end)
+
+  t.it("a charwise selection gives its text and its lines", function()
+    Clipboard.buffer({ "alpha beta gamma", "second line here" }, { 1, 6 })
+    vim.cmd("normal! vee")
+
+    local ctx = context.read()
+
+    eq({ "beta gamma", "v" }, { ctx.selection, ctx.regtype })
+    eq({ 1, 1 }, { ctx.first_line, ctx.last_line })
+  end)
+
+  t.it("a linewise selection gives the whole selected lines", function()
+    Clipboard.buffer({ "alpha beta gamma", "second line here", "third" }, { 1, 6 })
+    vim.cmd("normal! Vj")
+
+    local ctx = context.read()
+
+    eq({ "alpha beta gamma\nsecond line here", "V" }, { ctx.selection, ctx.regtype })
+    eq({ 1, 2 }, { ctx.first_line, ctx.last_line })
+  end)
+
+  t.it("a selection made upwards still gives its first line first", function()
+    Clipboard.buffer({ "one", "two", "three" }, { 3, 0 })
+    vim.cmd("normal! Vk")
+
+    local ctx = context.read()
+
+    eq({ 2, 3 }, { ctx.first_line, ctx.last_line })
+  end)
+
+  t.it("a blockwise selection gives the block, not the lines it crosses", function()
+    Clipboard.buffer({ "alpha beta gamma", "second line here" }, { 1, 6 })
+    vim.cmd("normal! \22jll")
+
+    local ctx = context.read()
+
+    eq({ "bet\n li", "b" }, { ctx.selection, ctx.regtype })
+  end)
+
+  t.it("a blockwise selection taken to the end of the line keeps each line whole", function()
+    Clipboard.buffer({ "abc123456", "xyz" }, { 1, 1 })
+    vim.cmd("normal! \22j$")
+
+    eq("bc123456\nyz", context.read().selection)
+  end)
+
+  t.it("a selection gives the range it covers, from one end to the other", function()
+    Clipboard.buffer({ "alpha beta gamma", "second line here" }, { 1, 6 })
+    vim.cmd("normal! vee")
+
+    eq({ from = { 1, 6 }, to = { 1, 15 }, regtype = "v" }, context.read().range)
+  end)
+
+  t.it("the range of a block taken to the end of the line is as wide as its longest line", function()
+    Clipboard.buffer({ "abc123456", "xyz" }, { 1, 1 })
+    vim.cmd("normal! \22j$")
+
+    eq("\0229", context.read().range.regtype)
+  end)
+
+  t.it("object gives the text of a text object at the cursor", function()
+    Clipboard.buffer({ "call(inner text)" })
+
+    eq("inner text", (context.read().object("i(")))
+  end)
+
+  t.it("object also gives the range of the text object", function()
+    Clipboard.buffer({ "call(inner text)" })
+
+    local _, range = context.read().object("i(")
+
+    eq({ from = { 1, 5 }, to = { 1, 14 }, regtype = "v" }, range)
+  end)
+
+  t.it("the range of a linewise text object or selection covers whole lines, with no columns", function()
+    Clipboard.buffer({ "kept", "", "one", "two" }, { 4, 1 })
+
+    local _, range = context.read().object("ip")
+
+    eq({ from = { 3, 0 }, to = { 4, 0 }, regtype = "V" }, range)
+    vim.cmd("normal! Vk")
+    eq({ from = { 4, 0 }, to = { 3, 0 }, regtype = "V" }, context.read().range)
+  end)
+
+  t.it("a missing or empty text object gives nothing", function()
+    vim.fn.setreg("z", "stale")
+    Clipboard.buffer({ "no parentheses on this line", "empty()" })
+
+    eq(nil, (context.read().object("i(")))
+    vim.api.nvim_win_set_cursor(0, { 2, 5 })
+    eq(nil, (context.read().object("i(")))
+  end)
+
+  t.it("reading a text object leaves the registers and the cursor as they were", function()
+    Clipboard.buffer({ "kept", "", "one", "two" })
+    vim.cmd("normal! yy")
+    vim.fn.setreg("z", "mine")
+    vim.api.nvim_win_set_cursor(0, { 4, 1 })
+
+    eq("one\ntwo\n", (context.read().object("ip")))
+
+    eq({ "mine", "kept\n" }, { vim.fn.getreg("z"), vim.fn.getreg('"') })
+    eq({ 4, 1 }, vim.api.nvim_win_get_cursor(0))
+  end)
+
+  t.it("the count typed before the key is there, and is 0 without one", function()
+    Clipboard.buffer({ "one" })
+
+    eq(0, context.read().count)
+  end)
+
+  t.it("git runs beside the buffer's file, and gives nothing when the folder does not exist", function()
+    local buf = Clipboard.buffer({ "one" })
+    vim.api.nvim_buf_set_name(buf, vim.fn.getcwd() .. "/note.txt")
+
+    eq(true, context.read().git({ "--version" }):match("^git version") ~= nil)
+    vim.api.nvim_buf_set_name(buf, "/pantry-no-such-folder/note.txt")
+    eq(nil, context.read().git({ "--version" }))
+  end)
+
+  t.it("a file reached through a symlink gives its real path, and git runs beside the real file", function()
+    local buf = Clipboard.buffer({ "one" })
+    vim.api.nvim_buf_set_name(buf, "/home/me/notes.lua")
+    local ran = {}
+
+    local ctx = context.read({
+      realpath = function(path)
+        return path == "/home/me/notes.lua" and "/work/app/lua/a.lua" or nil
+      end,
+      system = function(_, opts)
+        table.insert(ran, opts.cwd)
+        return {
+          wait = function()
+            return { code = 0, stdout = "" }
+          end,
+        }
+      end,
+    })
+    ctx.git({ "status" })
+
+    eq({ "/home/me/notes.lua", "/work/app/lua/a.lua", { "/work/app/lua" } }, { ctx.path, ctx.real_path, ran })
+  end)
+end)

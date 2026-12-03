@@ -1,0 +1,56 @@
+local location = require("pantry.clipboard.location")
+
+local permalink = function(ctx)
+  local commit = ctx.git({ "rev-parse", "HEAD" })
+  if not commit then
+    return nil, "the file is not in a git repository"
+  end
+  local file = ctx.git({ "ls-files", "--full-name", "--error-unmatch", "--", vim.fs.basename(ctx.real_path) })
+  if not file then
+    return nil, "git does not track this file"
+  end
+  local remote = ctx.git({ "config", "--get", "remote.origin.url" }) or ""
+  local repository = remote:match("github%.com[:/](.+)$")
+  if not repository then
+    return nil, "the origin remote is not on GitHub"
+  end
+  local lines = location.lines(ctx):gsub("-", "-L")
+  return ("https://github.com/%s/blob/%s/%s#L%s"):format(repository:gsub("%.git$", ""), commit, file, lines)
+end
+
+local separators = { unix = "\n", dos = "\r\n", mac = "\r" }
+
+local as_saved = function(buf)
+  local separator = separators[vim.bo[buf].fileformat]
+  local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), separator)
+  return vim.bo[buf].endofline and text .. separator or text
+end
+
+local commit_of_line = function(ctx)
+  local line = ctx.first_line .. "," .. ctx.first_line
+  local file = vim.fs.basename(ctx.real_path)
+  local blame = ctx.git({ "blame", "-L", line, "--porcelain", "--contents", "-", "--", file }, as_saved(ctx.buf))
+  local sha = (blame or ""):match("^(%x+)%s")
+  if not sha then
+    return nil, "git has no commit for this line"
+  elseif sha:match("^0+$") then
+    return nil, "the line is not committed yet"
+  end
+  return sha
+end
+
+return {
+  github_link = {
+    desc = "Copy a GitHub link to the line",
+    text = permalink,
+  },
+  github_lines = {
+    desc = "Copy a GitHub link to the selected lines",
+    mode = "x",
+    text = permalink,
+  },
+  commit = {
+    desc = "Copy the SHA of the commit that last changed the line",
+    text = commit_of_line,
+  },
+}
