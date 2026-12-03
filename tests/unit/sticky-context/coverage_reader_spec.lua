@@ -63,11 +63,12 @@ t.describe("sticky-context coverage reader", function()
     local read, files, invalidate = make_sut()
     local request = { file = FILE, line = 2, last = 5, text = SOURCE, tick = 1 }
     files.write(FILE, SOURCE, 10)
-    files.write(REPORT, table.concat({
+    local full = table.concat({
       "SF:src/main.js\nDA:3,0\nend_of_record",
       "SF:src/other.js\nDA:3,1\nend_of_record",
       "SF:src/third.js\nDA:3,1\nend_of_record",
-    }, "\n"), 20)
+    }, "\n")
+    files.write(REPORT, full, 20)
     read(request, function() end)
     files.write(REPORT, "SF:src/main.js\nDA:3,1\nend_of_record\n", 30)
     invalidate()

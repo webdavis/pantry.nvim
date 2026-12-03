@@ -35,10 +35,8 @@ M.new = function(paths)
     uv = {
       fs_stat = function(path, done)
         local kind = paths[path]
-        done(
-          nil,
-          kind and { type = kind, dev = 1, ino = 1, size = 1, mtime = { sec = 1, nsec = 0 }, ctime = { sec = 1, nsec = 0 } }
-        )
+        local stamp = { sec = 1, nsec = 0 }
+        done(nil, kind and { type = kind, dev = 1, ino = 1, size = 1, mtime = stamp, ctime = stamp })
       end,
       fs_scandir = function(_, done)
         done()

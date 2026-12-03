@@ -46,7 +46,8 @@ t.describe("sticky-context llvm coverage", function()
 end)
 
 make_sut = function(segments)
-  return require("pantry.sticky-context.read.coverage_llvm"), {
+  local report = {
     data = { { files = { { filename = "src/main", segments = segments } } } },
   }
+  return require("pantry.sticky-context.read.coverage_llvm"), report
 end
