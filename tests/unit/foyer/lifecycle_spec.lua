@@ -19,6 +19,7 @@ t.describe("foyer lifecycle", function()
     pcall(require("pantry.foyer").disable)
     package.loaded["pantry.foyer.screen"] = real_screen
     package.loaded["pantry.foyer"] = nil
+    vim.cmd("highlight clear")
   end)
 
   local foyer = function()
@@ -60,6 +61,16 @@ t.describe("foyer lifecycle", function()
     foyer().setup({})
     foyer().setup({ enabled = false })
     eq({ false, false, false, nil }, installed())
+  end)
+
+  t.it("setup and disable keep a color that the user set", function()
+    vim.api.nvim_set_hl(0, "PantryFoyerKey", { fg = "#ff0000" })
+
+    foyer().setup({})
+    local after_setup = vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" })
+    foyer().disable()
+
+    eq({ { fg = 0xff0000 }, { fg = 0xff0000 } }, { after_setup, vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }) })
   end)
 
   local problem = function(opts)

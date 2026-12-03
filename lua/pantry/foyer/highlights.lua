@@ -49,8 +49,10 @@ end
 
 M.remove = function()
   pcall(vim.api.nvim_del_augroup_by_name, "pantry.foyer.highlights")
-  for name in pairs(links) do
-    vim.api.nvim_set_hl(0, name, {})
+  for name, target in pairs(links) do
+    if vim.api.nvim_get_hl(0, { name = name }).link == target then
+      vim.api.nvim_set_hl(0, name, {})
+    end
   end
 end
 
