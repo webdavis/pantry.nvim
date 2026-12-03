@@ -62,7 +62,19 @@ local keys = function(values)
   end
 end
 
-local READERS = { problems, nesting, complexity, exits, notes, size, neighbours, item, keys }
+local words = function(values)
+  if said(values.words) then
+    return { name = "words", value = values.words }
+  end
+end
+
+local tasks = function(values)
+  if values.tasks and said(values.tasks.total) then
+    return { name = "tasks", value = values.tasks }
+  end
+end
+
+local READERS = { problems, nesting, complexity, exits, notes, size, neighbours, item, keys, words, tasks }
 
 M.choose = function(values, limits)
   local chosen = {}

@@ -62,4 +62,12 @@ t.describe("sticky-context facts", function()
 
     t.eq({ "item", "keys" }, names_of(chosen))
   end)
+
+  t.it("gives the words and the tasks of a Markdown section", function()
+    local values = { words = 212, tasks = { done = 3, total = 7 } }
+
+    local chosen = facts.choose(values, LIMITS)
+
+    t.eq({ "words", "tasks" }, names_of(chosen))
+  end)
 end)
