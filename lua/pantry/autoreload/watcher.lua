@@ -9,6 +9,7 @@ M.new = function(disk, loop)
     new_watcher = vim.uv.new_fs_event,
     schedule = vim.schedule,
     native = native.watches,
+    autoread = native.autoread,
     path = buffers.file_path,
     loaded = vim.api.nvim_buf_is_loaded,
     modified = function(buf)
@@ -51,7 +52,13 @@ M.new = function(disk, loop)
         if handles[buf] ~= handle or not loop.loaded(buf) or disk.state(buf) ~= "changed" then
           return
         end
-        local action = rules.action(awaited, awaited and loop.modified(buf), lost[buf], loop.native(buf))
+        local action = rules.action(
+          awaited,
+          awaited and loop.modified(buf),
+          awaited and loop.autoread(buf),
+          lost[buf],
+          loop.native(buf)
+        )
         if action == "edit" then
           -- Neovim only warns about a file created after its buffer.
           loop.edit(buf)

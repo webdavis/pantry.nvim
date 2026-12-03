@@ -1,6 +1,6 @@
 local M = {}
 
-local reads_by_itself = function(buf)
+M.autoread = function(buf)
   local own = vim.bo[buf].autoread
   if own == nil then
     return vim.go.autoread
@@ -9,7 +9,7 @@ local reads_by_itself = function(buf)
 end
 
 M.watches = function(buf)
-  return vim.fn.exists("#nvim.autoread") == 1 and reads_by_itself(buf)
+  return vim.fn.exists("#nvim.autoread") == 1 and M.autoread(buf)
 end
 
 return M

@@ -4,9 +4,9 @@ local Watcher = require("pantry.autoreload.watcher")
 local BUF = 7
 
 local make_sut = function(file)
-  local state = "same"
+  local state = file.state or "same"
   local on_change
-  local checks = {}
+  local checks, edits = {}, {}
   local disk = {
     watch = function() end,
     state = function()
@@ -37,6 +37,12 @@ local make_sut = function(file)
     native = function()
       return file.native
     end,
+    autoread = function()
+      return file.autoread
+    end,
+    edit = function(buf)
+      edits[#edits + 1] = buf
+    end,
     checktime = function(buf)
       checks[#checks + 1] = buf
     end,
@@ -45,10 +51,19 @@ local make_sut = function(file)
     state = "changed"
     on_change()
   end
-  return sut, changed, checks
+  return sut, changed, checks, edits
 end
 
 t.describe("autoreload watcher", function()
+  t.it("a file that appears is checked instead of edited with autoread off", function()
+    local sut, changed, checks, edits = make_sut({ state = "new", autoread = false })
+    sut.watch(BUF)
+
+    changed()
+
+    t.eq({ { BUF }, {} }, { checks, edits })
+  end)
+
   t.it("an in-place write is left to Neovim when it watches the file", function()
     local sut, changed, checks = make_sut({ native = true })
     sut.watch(BUF)

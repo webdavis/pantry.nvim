@@ -63,6 +63,7 @@ both off, it keeps none.
   `E211` error does not show, not even after `:checktime`.
 
 Neovim's `autoread` option must be on for a reload without a question. It is on by default.
+When it is off, Neovim asks before loading a file that appears.
 
 ## On a Neovim that reloads by itself
 
