@@ -2,8 +2,9 @@ local M = {}
 
 local TOOTH = "▼"
 
-local in_gutter = function(label, gutter)
-  return (" "):rep(gutter - 1 - #label) .. label .. " "
+local row = function(label, gutter, text)
+  local pad = gutter - 1 - #label
+  return { text = (" "):rep(pad) .. label .. " " .. text, number = { from = pad, to = pad + #label } }
 end
 
 M.rows = function(lines, layout)
@@ -12,9 +13,9 @@ M.rows = function(lines, layout)
     return rows
   end
   for index, line in ipairs(lines) do
-    rows[index] = { text = in_gutter(line.number, layout.gutter) .. line.text }
+    rows[index] = row(line.number, layout.gutter, line.text)
   end
-  rows[#rows + 1] = { text = in_gutter(layout.hidden, layout.gutter) .. TOOTH:rep(layout.width - layout.gutter) }
+  rows[#rows + 1] = row(layout.hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
   return rows
 end
 

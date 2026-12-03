@@ -29,4 +29,12 @@ t.describe("sticky-context header", function()
   t.it("shows no header when no line is pinned", function()
     t.eq({}, header.rows({}, { gutter = 4, width = 10, hidden = "" }))
   end)
+
+  t.it("marks where the number sits in each row", function()
+    local lines = { { number = "12", text = "function M.run()" } }
+
+    local rows = header.rows(lines, { gutter = 5, width = 8, hidden = "+1" })
+
+    t.eq({ { from = 2, to = 4 }, { from = 2, to = 4 } }, { rows[1].number, rows[2].number })
+  end)
 end)
