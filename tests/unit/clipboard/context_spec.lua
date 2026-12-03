@@ -6,8 +6,14 @@ local eq = t.eq
 t.describe("clipboard context", function()
   Clipboard.wipe_buffers_after_each()
 
+  local yank, borrowed, unnamed
+  t.before_each(function()
+    yank, borrowed, unnamed = vim.fn.getreginfo("0"), vim.fn.getreginfo("z"), vim.fn.getreginfo('"')
+  end)
   t.after_each(function()
-    vim.fn.setreg("z", {})
+    vim.fn.setreg("0", yank)
+    vim.fn.setreg("z", borrowed)
+    vim.fn.setreg('"', { points_to = unnamed.points_to })
   end)
 
   t.it("normal mode gives the buffer, its path, the cursor and the cursor line", function()

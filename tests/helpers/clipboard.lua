@@ -2,17 +2,34 @@ local t = require("test.testutil")
 
 local M = {}
 
+local owned = {}
+
+local switch_buffer = function(buf)
+  vim.cmd.buffer({ args = { tostring(buf) }, mods = { keepalt = true, hide = true } })
+end
+
 M.buffer = function(lines, cursor)
-  vim.cmd("silent! %bwipeout!")
-  vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+  local buf = vim.api.nvim_create_buf(false, false)
+  owned[#owned + 1] = buf
+  switch_buffer(buf)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.api.nvim_win_set_cursor(0, cursor or { 1, 0 })
-  return vim.api.nvim_get_current_buf()
+  return buf
 end
 
 M.wipe_buffers_after_each = function()
+  local previous, view
+  t.before_each(function()
+    previous, view = vim.api.nvim_get_current_buf(), vim.fn.winsaveview()
+  end)
   t.after_each(function()
     vim.cmd("normal! \27")
-    vim.cmd("silent! %bwipeout!")
+    switch_buffer(previous)
+    vim.fn.winrestview(view)
+    for _, buf in ipairs(owned) do
+      vim.api.nvim_buf_delete(buf, { force = true })
+    end
+    owned = {}
   end)
 end
 
