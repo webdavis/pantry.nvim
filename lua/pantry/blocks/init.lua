@@ -4,6 +4,7 @@ local scopes = require("pantry.blocks.scopes")
 local M = {}
 
 local kinds = Kinds.new({
+  text_of = vim.treesitter.get_node_text,
   list = function(language)
     local found, list = pcall(require, "pantry.blocks.languages." .. language)
     return found and list or nil

@@ -79,6 +79,9 @@ M.enclosing = function(doc, node)
 end
 
 M.declaration = function(fn)
+  if fn:type() == "unary_operator" then
+    fn = fn:field("operand")[1]
+  end
   local name = fn:field("name")[1]
   if not name and fn:type() == "call" then
     local arguments = fn:field("arguments")[1] or fn:named_child(1)
@@ -124,6 +127,14 @@ M.in_body = function(doc, fn)
     end
   end
   local body = fn:field("body")[1]
+  if not body and doc.language == "elixir" then
+    for child in fn:iter_children() do
+      if child:type() == "do_block" then
+        body = child
+        break
+      end
+    end
+  end
   if body then
     visit(body)
   end

@@ -1,9 +1,15 @@
 local calls = require("pantry.sticky-context.read.calls")
+local elixir = require("pantry.sticky-context.read.elixir_family")
 
 local M = {}
 
 M.declared = function(doc, fn, text_of)
-  if doc.language == "rust" then
+  if doc.language == "elixir" then
+    local owner = elixir.declared(fn, function(node)
+      return text_of(node, doc.source)
+    end)
+    return owner and { kind = "implements", owner = owner } or nil
+  elseif doc.language == "rust" then
     local body = fn:parent()
     local owner = body and body:parent()
     local trait = owner and owner:type() == "impl_item" and owner:field("trait")[1]

@@ -1,5 +1,6 @@
 local Search = require("pantry.sticky-context.read.caller_search")
 local calls = require("pantry.sticky-context.read.calls")
+local elixir = require("pantry.sticky-context.read.elixir_family")
 local family = require("pantry.sticky-context.read.family")
 local hover = require("pantry.sticky-context.read.hover")
 
@@ -283,13 +284,19 @@ M.new = function(deps)
         end)
       end
 
-      local hover_target = hover.target(fn, doc.language, name)
+      local elixir_method = doc.language == "elixir" and not values.family and name
+      local hover_target = elixir_method or hover.target(fn, doc.language, name)
       local hover_method = "textDocument/hover"
       local client = hover_target and supporting(hover_method)
       if client then
         pending = pending + 1
         request(deps, client, hover_method, doc, hover_target, nil, function(result)
-          finish({ return_type = hover.return_type(result, doc.language) })
+          if elixir_method then
+            local owner = elixir.from_hover(result)
+            finish({ family = owner and { kind = "implements", owner = owner } or nil })
+          else
+            finish({ return_type = hover.return_type(result, doc.language) })
+          end
         end)
       end
     end
