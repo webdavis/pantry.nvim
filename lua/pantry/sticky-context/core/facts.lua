@@ -11,6 +11,12 @@ local problems = function(values)
   end
 end
 
+local nesting = function(values, limits)
+  if values.depth and values.depth >= limits.nesting then
+    return { name = "nesting", value = values.depth, trouble = "warn" }
+  end
+end
+
 local notes = function(values)
   local found = values.notes
   if found and (said(found.todo) or said(found.fixme)) then
@@ -24,12 +30,12 @@ local size = function(values)
   end
 end
 
-local READERS = { problems, notes, size }
+local READERS = { problems, nesting, notes, size }
 
-M.choose = function(values)
+M.choose = function(values, limits)
   local chosen = {}
   for _, read in ipairs(READERS) do
-    chosen[#chosen + 1] = read(values)
+    chosen[#chosen + 1] = read(values, limits)
   end
   return chosen
 end

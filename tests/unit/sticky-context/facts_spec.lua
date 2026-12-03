@@ -19,4 +19,13 @@ t.describe("sticky-context facts", function()
 
     t.eq({ "problems", "notes", "size" }, names_of(chosen))
   end)
+
+  t.it("turns nesting yellow at its limit and leaves it out below", function()
+    local deep, shallow = { depth = 5 }, { depth = 4 }
+
+    local chosen = { facts.choose(deep, LIMITS)[1], facts.choose(shallow, LIMITS)[1] }
+
+    t.eq({ name = "nesting", value = 5, trouble = "warn" }, chosen[1])
+    t.eq(nil, chosen[2])
+  end)
 end)
