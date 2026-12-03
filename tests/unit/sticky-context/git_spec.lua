@@ -30,6 +30,27 @@ t.describe("sticky-context git facts", function()
 
     t.eq("4mo ago · Stephen", shown[1] and wording.of(shown[1]))
   end)
+
+  t.it("counts 90 days of changes but warns at the 30-day limit", function()
+    local history = {}
+    for _, age in ipairs({ 2, 7, 15, 22, 30, 31, 90, 91 }) do
+      history[#history + 1] = tostring(TODAY - age * DAY) .. "\0Stephen\n"
+    end
+    local read = make_sut({
+      log = function()
+        return { code = 0, stdout = table.concat(history) }
+      end,
+    })
+
+    local found = read()
+    local warnings = facts.choose(found or {}, LIMITS)
+    local calm = facts.choose(found or {}, { commits = 6 })
+
+    t.eq("7 commits/90d", warnings[1] and wording.of(warnings[1]))
+    t.eq("warn", warnings[1].trouble)
+    t.eq("7 commits/90d", calm[2] and wording.of(calm[2]))
+    t.eq(nil, calm[2].trouble)
+  end)
 end)
 
 make_sut = function(replies, request, text)

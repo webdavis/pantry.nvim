@@ -1,5 +1,26 @@
 local M = {}
 
+local DAY = 86400
+
+local history_of = function(history, now)
+  local values = {}
+  local recent, quarter = 0, 0
+  for time, author in history:gmatch("(%d+)%z([^\r\n]*)") do
+    local age = now - tonumber(time)
+    values.last_change = values.last_change or { age = age, author = author }
+    if age <= 30 * DAY then
+      recent = recent + 1
+    end
+    if age <= 90 * DAY then
+      quarter = quarter + 1
+    end
+  end
+  if quarter > 0 then
+    values.commits = { recent = recent, quarter = quarter }
+  end
+  return next(values) and values or nil
+end
+
 M.new = function(deps)
   return function(request, done)
     local options = { cwd = request.dir, text = true, env = { GIT_NO_LAZY_FETCH = "1" } }
@@ -36,8 +57,7 @@ M.new = function(deps)
           revision,
           "--",
         }, function(history)
-          local time, author = history:match("(%d+)%z([^\r\n]*)")
-          done(time and { last_change = { age = deps.clock() - tonumber(time), author = author } } or nil)
+          done(history_of(history, deps.clock()))
         end)
       end)
     end)

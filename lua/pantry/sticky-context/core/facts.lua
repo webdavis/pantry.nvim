@@ -50,6 +50,15 @@ local last_change = function(values)
   end
 end
 
+local frequency = function(warn)
+  return function(values, limits)
+    local commits = values.commits
+    if commits and (commits.recent >= limits.commits) == warn then
+      return { name = "commits", value = commits.quarter, trouble = warn and "warn" or nil }
+    end
+  end
+end
+
 local doc = function(values)
   if values.doc then
     return { name = "doc", value = values.doc }
@@ -110,9 +119,11 @@ local READERS = {
   nesting,
   complexity,
   exits,
+  frequency(true),
   arguments,
   notes,
   last_change,
+  frequency(false),
   doc,
   return_type,
   size,
