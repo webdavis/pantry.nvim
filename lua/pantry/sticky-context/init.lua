@@ -63,20 +63,22 @@ local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "st
   unlink = vim.uv.fs_unlink,
 })
 
+local run_process = function(command, options, done)
+  local ok, process = pcall(vim.system, command, options, vim.schedule_wrap(done))
+  if not ok then
+    return done({ code = 1 })
+  end
+  return function()
+    if not process:is_closing() then
+      process:kill(15)
+    end
+  end
+end
+
 local refresh
 local git = Idle.new({
   read = Git.new({
-    run = function(command, options, done)
-      local ok, process = pcall(vim.system, command, options, vim.schedule_wrap(done))
-      if not ok then
-        return done({ code = 1 })
-      end
-      return function()
-        if not process:is_closing() then
-          process:kill(15)
-        end
-      end
-    end,
+    run = run_process,
     text = function(request)
       local buf = request.buf
       if vim.api.nvim_buf_is_loaded(buf) and vim.api.nvim_buf_get_changedtick(buf) == request.tick then
