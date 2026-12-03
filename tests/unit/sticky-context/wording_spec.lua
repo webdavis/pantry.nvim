@@ -7,4 +7,10 @@ t.describe("sticky-context fact wording", function()
 
     t.eq("2 errors · 1 warning", wording.of(fact))
   end)
+
+  t.it("counts the notes by word", function()
+    local fact = { name = "notes", value = { todo = 2, fixme = 1 } }
+
+    t.eq("2 TODO · 1 FIXME", wording.of(fact))
+  end)
 end)

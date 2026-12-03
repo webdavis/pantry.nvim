@@ -21,6 +21,12 @@ local WORDS = {
       value.warnings > 0 and counted(value.warnings, "warning", "warnings") or nil,
     })
   end,
+  notes = function(value)
+    return joined({
+      value.todo > 0 and ("%d TODO"):format(value.todo) or nil,
+      value.fixme > 0 and ("%d FIXME"):format(value.fixme) or nil,
+    })
+  end,
 }
 
 M.of = function(fact)
