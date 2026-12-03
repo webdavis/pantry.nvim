@@ -387,6 +387,26 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "implements Display" }, shown)
   end)
+
+  t.it("does not label an unrelated helper inside an Elixir defimpl as an implementation", function()
+    local read = make_sut({
+      "defprotocol Display do",
+      "  def draw(value)",
+      "end",
+      "defimpl Display, for: Screen do",
+      "  def helper(), do: :ok",
+      "end",
+    }, {
+      ["textDocument/definition"] = {
+        uri = "file:///project/main.ex",
+        range = { start = { line = 0, character = 12 } },
+      },
+    }, nil, { language = "elixir", file = "/project/main.ex", row = 4, col = 7 })
+
+    local shown = read()
+
+    t.eq({}, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)

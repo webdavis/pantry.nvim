@@ -193,6 +193,9 @@ local function relation(doc, owner, key, text_of)
 end
 
 M.inherited = function(doc, fn, name, text_of, resolve, done)
+  if doc.language == "elixir" then
+    return elixir.inherited(doc, fn, text_of, resolve, done)
+  end
   local owners = OWNERS[doc.language]
   local owner = name and owners and direct_owner(doc, fn)
   if not owner then

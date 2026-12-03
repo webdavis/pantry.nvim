@@ -21,10 +21,6 @@ M.declared = function(fn, text_of)
   local body = fn:parent()
   local owner = body and body:parent()
   local kind = target(owner, text_of)
-  if kind == "defimpl" then
-    local name = argument(owner)
-    return name and text_of(name)
-  end
   if kind ~= "defmodule" or fn:type() ~= "call" then
     return nil
   end
@@ -60,6 +56,63 @@ M.declared = function(fn, text_of)
     end
     previous = previous:prev_named_sibling()
   end
+end
+
+local function signature(fn, text_of)
+  local name = calls.declaration(fn)
+  if not name then
+    return nil
+  end
+  local head = argument(fn)
+  if head and head:type() == "binary_operator" then
+    head = head:field("left")[1]
+  end
+  local params = head and head:type() == "call" and head:named_child(1)
+  return text_of(name) .. "/" .. (params and params:named_child_count() or 0)
+end
+
+M.inherited = function(doc, fn, text_of, resolve, done)
+  local body = fn:parent()
+  local owner = body and body:parent()
+  local here = function(node)
+    return text_of(node, doc.source)
+  end
+  local protocol = target(owner, here) == "defimpl" and target(fn, here) == "def" and argument(owner)
+  if not protocol then
+    return done(nil)
+  end
+  local key = signature(fn, here)
+  resolve(doc, protocol, function(origin, at, reply)
+    if origin.language ~= "elixir" then
+      return reply(nil)
+    end
+    local there = function(node)
+      return text_of(node, origin.source)
+    end
+    while at and target(at, there) ~= "defprotocol" do
+      at = at:parent()
+    end
+    if at then
+      local name = argument(at)
+      for child in at:iter_children() do
+        if name and child:type() == "do_block" then
+          for method in child:iter_children() do
+            if target(method, there) == "def" and signature(method, there) == key then
+              return reply({ kind = "implements", owner = there(name) })
+            end
+          end
+        end
+      end
+    end
+    reply(nil)
+  end, done)
+end
+
+M.can_hover = function(doc, fn, text_of)
+  local body = fn:parent()
+  return target(body and body:parent(), function(node)
+    return text_of(node, doc.source)
+  end) == "defmodule"
 end
 
 M.from_hover = function(reply)

@@ -240,7 +240,10 @@ M.new = function(adapters)
         end)
       end
 
-      local elixir_method = doc.language == "elixir" and not values.family and name
+      local elixir_method = doc.language == "elixir"
+        and not values.family
+        and elixir.can_hover(doc, fn, deps.text_of)
+        and name
       local hover_target = elixir_method or hover.target(fn, doc.language, name)
       local hover_method = "textDocument/hover"
       local client = hover_target and supporting(hover_method)
