@@ -34,4 +34,12 @@ t.describe("sticky-context dials", function()
     t.eq(3, sut.height("a.lua", "lua"))
   end)
 
+  t.it("stops at zero when it is turned down", function()
+    local sut = make_sut({ default = 1 })
+
+    sut.fewer("a.lua", "lua")
+    sut.fewer("a.lua", "lua")
+
+    t.eq(0, sut.height("a.lua", "lua"))
+  end)
 end)
