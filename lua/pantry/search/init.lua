@@ -2,6 +2,7 @@ local cache = require("pantry.search.cache")
 local complete = require("pantry.search.complete")
 local follow = require("pantry.search.follow")
 local highlights = require("pantry.search.highlights")
+local limit = require("pantry.search.limit")
 local list = require("pantry.search.list")
 local map = require("pantry.search.map")
 local nav = require("pantry.search.nav")
@@ -112,6 +113,7 @@ local uninstall = function()
     vim.api.nvim_create_augroup(group, {})
   end
   map.hide_all()
+  limit.restore()
 end
 
 M.disable = function()

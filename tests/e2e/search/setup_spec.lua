@@ -92,4 +92,16 @@ t.describe("search setup", function()
     ]])
     eq(false, kept)
   end)
+
+  t.it("disable() puts 'maxsearchcount' back after a search raised it", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
+    n.exec_lua([[require("pantry.search").setup({ map = false })]])
+    Helpers.type_keys("/foo<CR>")
+    n.command("redraw")
+    eq(1200, n.api.nvim_get_option_value("maxsearchcount", {}))
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq(999, n.api.nvim_get_option_value("maxsearchcount", {}))
+  end)
 end)

@@ -185,6 +185,7 @@ vim.api.nvim_create_autocmd("User", {
 `status()` counts every match. It does not stop at `'maxsearchcount'`. When a search has more
 matches than that option allows, the jar raises it so that Neovim's own count stays exact too.
 Neovim cannot count past 9999, so for a search with more matches the jar leaves the option alone.
+`disable()` puts your value back, unless you changed the option after the jar raised it.
 
 ## Colors
 

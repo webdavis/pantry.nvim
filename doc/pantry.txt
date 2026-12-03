@@ -1005,7 +1005,8 @@ pantry.search.status()
     total does not stop at 'maxsearchcount'. When a search has more matches
     than that option allows, the jar raises it so that Neovim's own count
     stays exact. Neovim cannot count past 9999, so for a search with more
-    matches the jar leaves the option alone.
+    matches the jar leaves the option alone. |pantry.search.disable()| puts
+    your value back, unless you changed the option after the jar raised it.
 >lua
     vim.o.statusline = "%f %{v:lua.require'pantry.search'.status()}"
     vim.api.nvim_create_autocmd("User", {
