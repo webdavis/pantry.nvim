@@ -4,12 +4,15 @@ local GAP = 2
 
 M.place = function(words, room)
   local placed = { beside = {}, below = {} }
-  local used = 0
+  local row, used = "beside", 0
   for _, word in ipairs(words) do
-    if used + GAP + #word > room.beside then
+    if row == "beside" and used + GAP + #word > room.beside then
+      row, used = "below", 0
+    end
+    if used + GAP + #word > room[row] then
       break
     end
-    placed.beside[#placed.beside + 1] = word
+    placed[row][#placed[row] + 1] = word
     used = used + GAP + #word
   end
   return placed

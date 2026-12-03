@@ -9,4 +9,12 @@ t.describe("sticky-context fact placing", function()
 
     t.eq({ beside = { "2 errors", "18 lines" }, below = {} }, placed)
   end)
+
+  t.it("moves the facts that do not fit beside the line to the row below", function()
+    local words = { "2 errors", "18 lines", "↑ setup" }
+
+    local placed = placing.place(words, { beside = 12, below = 40 })
+
+    t.eq({ beside = { "2 errors" }, below = { "18 lines", "↑ setup" } }, placed)
+  end)
 end)
