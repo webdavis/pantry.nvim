@@ -5,9 +5,15 @@ local is_file = function(path)
 end
 
 local run = function(argv, options, done)
-  local started, problem = pcall(vim.system, argv, options, vim.schedule_wrap(done))
+  local started, job = pcall(vim.system, argv, options, vim.schedule_wrap(done))
   if not started then
-    done({ error = (tostring(problem):gsub("^[^:]+:%d+: ", "")) })
+    done({ error = (tostring(job):gsub("^[^:]+:%d+: ", "")) })
+    return
+  end
+  return function()
+    if not job:is_closing() then
+      job:kill("sigkill")
+    end
   end
 end
 
@@ -16,18 +22,18 @@ return {
     return vim.fs.root(vim.fn.getcwd(), ".git") or vim.fn.getcwd()
   end,
   git = function(root, question, done)
-    run(git.argv(root, question), {}, function(result)
+    return run(git.argv(root, question), {}, function(result)
       done(result.code == 0 and result.stdout or nil)
     end)
   end,
   ignored = function(root, paths, done)
     local input = table.concat(paths, "\0") .. "\0"
-    run(git.argv(root, git.ignore), { stdin = input, text = true }, function(result)
+    return run(git.argv(root, git.ignore), { stdin = input, text = true }, function(result)
       done(git.ignored(result))
     end)
   end,
   run = function(argv, cwd, done)
-    run(argv, { cwd = cwd, text = true }, done)
+    return run(argv, { cwd = cwd, text = true }, done)
   end,
   recent = function()
     return vim.v.oldfiles

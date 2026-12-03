@@ -232,6 +232,22 @@ t.describe("foyer screen", function()
     return fake
   end
 
+  t.it("closing the screen stops a task command that has not answered", function()
+    local stopped = false
+    local fake = tools({
+      run = function()
+        return function()
+          stopped = true
+        end
+      end,
+    })
+    show({ tasks = { source = { "chores" }, title = "Tasks", count = 3 } }, fake)
+
+    press("q")
+
+    eq(true, stopped)
+  end)
+
   t.it("the tasks of a source command appear when it finishes, and open through the open option", function()
     local fake = with_command({ code = 0, stdout = '[{"text": "Fix the exit", "id": 7}]', stderr = "" })
     local opened = {}

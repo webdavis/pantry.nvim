@@ -108,9 +108,22 @@ M.show = function(config, tools)
     map_rows(buf, built, open)
   end
 
+  local jobs = {}
+  local closed = false
+  local track = function(cancel)
+    if not cancel then
+      return
+    end
+    if closed then
+      cancel()
+    else
+      table.insert(jobs, cancel)
+    end
+  end
+
   local learn = function(field)
     return function(answer)
-      if vim.api.nvim_buf_is_valid(buf) then
+      if not closed then
         facts[field] = answer
         draw()
       end
@@ -137,22 +150,29 @@ M.show = function(config, tools)
   vim.api.nvim_create_autocmd("BufWipeout", {
     buffer = buf,
     callback = function()
+      closed = true
       vim.api.nvim_del_autocmd(resized)
+      for _, cancel in ipairs(jobs) do
+        cancel()
+      end
     end,
   })
 
   draw()
-  if config.tasks then
-    source.load(config.tasks, facts.root, tools, learn("tasks"))
+  if config.tasks and not closed then
+    track(source.load(config.tasks, facts.root, tools, learn("tasks")))
   end
-  if config.ignored == false then
+  if config.ignored == false and not closed then
     local learn_ignored = learn("ignored")
-    tools.ignored(facts.root, rows.inside(facts.recent, facts.root, tools.realpath), function(ignored)
+    track(tools.ignored(facts.root, rows.inside(facts.recent, facts.root, tools.realpath), function(ignored)
       learn_ignored(ignored or {})
-    end)
+    end))
   end
   for field, question in pairs(QUESTIONS) do
-    tools.git(facts.root, question, learn(field))
+    if closed then
+      break
+    end
+    track(tools.git(facts.root, question, learn(field)))
   end
 end
 
