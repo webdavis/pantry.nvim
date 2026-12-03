@@ -1,19 +1,20 @@
 local M = {}
 
-local outermost = function(chain, is_anchor)
+local PRIORITY = { ["function"] = 2, key = 1, section = 1 }
+
+M.priority = function(scope)
+  return PRIORITY[scope.kind] or 0
+end
+
+local outermost_anchor = function(chain)
+  local anchor, highest = nil, 0
   for index, scope in ipairs(chain) do
-    if is_anchor(scope) then
-      return index
+    local priority = M.priority(scope)
+    if priority > highest then
+      anchor, highest = index, priority
     end
   end
-end
-
-local is_function = function(scope)
-  return scope.kind == "function"
-end
-
-local is_key = function(scope)
-  return scope.kind == "key" or scope.kind == "section"
+  return anchor
 end
 
 local nearest = function(chain, first)
@@ -38,7 +39,7 @@ M.choose = function(chain, limits)
   chain = off_screen(chain, limits.top_line or math.huge)
   local rows = math.min(limits.height, limits.room)
   local first = #chain - rows + 1
-  local anchor = outermost(chain, is_function) or outermost(chain, is_key)
+  local anchor = outermost_anchor(chain)
   local pinned = nearest(chain, first)
   if rows > 0 and anchor and anchor < first then
     pinned = nearest(chain, first + 1)
