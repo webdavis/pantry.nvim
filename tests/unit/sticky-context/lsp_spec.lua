@@ -173,6 +173,27 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "2 callers in 1 file" }, shown)
   end)
+
+  t.it("recognizes a Swift protocol requirement at the same argument labels", function()
+    local read = make_sut({
+      "protocol Display {",
+      "    func draw(_ value: Int)",
+      "}",
+      "class Screen: Display {",
+      "    func draw(_ value: Int) {",
+      "    }",
+      "}",
+    }, {
+      ["textDocument/definition"] = {
+        uri = "file:///project/main.swift",
+        range = { start = { line = 0, character = 9 } },
+      },
+    }, nil, { language = "swift", file = "/project/main.swift", row = 4, col = 9 })
+
+    local shown = read()
+
+    t.eq({ "implements Display" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)

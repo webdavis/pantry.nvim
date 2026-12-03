@@ -30,5 +30,7 @@ class A: B {
 }
 
 protocol P {
-    func f()
+    func f(
+        value: Int
+    )
 }

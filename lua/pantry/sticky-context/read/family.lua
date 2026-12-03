@@ -18,6 +18,7 @@ local OWNERS = {
   javascript = JS,
   python = { class_definition = true },
   ruby = { class = true, module = true },
+  swift = { class_declaration = true, protocol_declaration = true },
   tsx = JS,
   typescript = JS,
 }
@@ -34,6 +35,14 @@ local function base_name(node)
     node = node:field("name")[1]
   elseif node:type() == "subscript" then
     node = node:field("value")[1]
+  elseif node:type() == "user_type" then
+    local leaf
+    for child in node:iter_children() do
+      if child:type() == "type_identifier" then
+        leaf = child
+      end
+    end
+    return leaf
   end
   return calls.name(node)
 end
@@ -85,6 +94,10 @@ local function base_nodes(doc, owner, text_of)
     end
   else
     for child in owner:iter_children() do
+      local inherited = child:type() == "inheritance_specifier" and child:field("inherits_from")[1]
+      if inherited then
+        collect(inherited)
+      end
       if containers[child:type()] then
         collect(child)
       end
@@ -102,6 +115,21 @@ local function direct_owner(doc, method)
   return owner and OWNERS[doc.language][owner:type()] and owner or nil
 end
 
+local function method_key(doc, method, name, text_of)
+  local key = text_of(name, doc.source)
+  if doc.language ~= "swift" then
+    return key
+  end
+  local labels = {}
+  for child in method:iter_children() do
+    if child:type() == "parameter" then
+      local label = child:field("external_name")[1] or child:field("name")[1]
+      labels[#labels + 1] = (label and text_of(label, doc.source) or "_") .. ":"
+    end
+  end
+  return key .. "(" .. table.concat(labels) .. ")"
+end
+
 local function has_method(doc, owner, key, text_of)
   local body = owner:field("body")[1]
   if not body then
@@ -110,7 +138,7 @@ local function has_method(doc, owner, key, text_of)
   for child in body:iter_children() do
     local method = child:type() == "decorated_definition" and child:field("definition")[1] or child
     local name = doc.kind_of(method) == "function" and calls.name(method:field("name")[1])
-    if name and text_of(name, doc.source) == key then
+    if name and method_key(doc, method, name, text_of) == key then
       return true
     end
   end
@@ -123,6 +151,7 @@ local function relation(doc, owner, key, text_of)
   end
   local supers = doc.language == "python" and owner:field("superclasses")[1]
   local interface = owner:type() == "interface_declaration"
+    or owner:type() == "protocol_declaration"
     or supers and text_of(supers, doc.source):find("%f[%w]Protocol%f[%W]")
   return {
     kind = interface and "implements" or "overrides",
@@ -142,6 +171,9 @@ M.inherited = function(doc, fn, name, text_of, resolve, done)
   if key == "__init__" or key == "constructor" or key == "initialize" then
     return done(nil)
   end
+  local method = method_key(doc, fn, name, text_of)
+  local source = doc.language == "swift" and doc.line(fn:start())
+  local protocol_only = source and not source:find("%f[%w]override%f[%W]")
   local seen = {}
   local function walk(origin, class, depth, finish)
     local bases = base_nodes(origin, class, text_of)
@@ -168,7 +200,7 @@ M.inherited = function(doc, fn, name, text_of, resolve, done)
           return reply(nil)
         end
         seen[id] = true
-        if has_method(target, at, key, text_of) then
+        if (not protocol_only or at:type() == "protocol_declaration") and has_method(target, at, method, text_of) then
           return reply(relation(target, at, key, text_of))
         end
         walk(target, at, depth + 1, reply)

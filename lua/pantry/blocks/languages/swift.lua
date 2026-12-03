@@ -2,6 +2,7 @@ return {
   class_declaration = "class",
   protocol_declaration = "class",
   function_declaration = "function",
+  protocol_function_declaration = "function",
   init_declaration = "function",
   computed_property = "function",
   for_statement = "loop",
