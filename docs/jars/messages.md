@@ -1,7 +1,7 @@
 # messages
 
-The messages jar shows every message in Neovim's ui2 message window. It adds a key that lists every
-message since startup, each with the time it arrived, its level and its kind.
+The messages jar shows every message in Neovim's ui2 message window. It lists every message since
+startup on a key you choose, each with the time it arrived, its level and its kind.
 
 ## Turn it on
 
@@ -11,18 +11,34 @@ Add `messages` to your setup. It needs Neovim 0.12 or newer.
 require("pantry").setup({ messages = {} })
 ```
 
-## What it needs
-
-The history opens in a [snacks.nvim](https://github.com/folke/snacks.nvim) picker when snacks.nvim
-is installed. Without it, the history opens in a plain buffer.
-
 ## Keys
 
-The key works in normal mode.
+The jar has no key of its own. List a key for each action you want in `keys`. The keys work in
+normal mode.
 
-| Key          | Action                                  |
-| ------------ | --------------------------------------- |
-| `<leader>nh` | Show the message history, newest first. |
+```lua
+require("pantry").setup({
+  messages = {
+    keys = {
+      ["<leader>nh"] = "history",
+      ["<leader>nb"] = "history_buffer",
+    },
+  },
+})
+```
+
+| Action           | What it does                                                           |
+| ---------------- | ---------------------------------------------------------------------- |
+| `history`        | Show the message history, newest first, in the view that `view` names. |
+| `history_buffer` | Show the message history in the buffer view.                           |
+
+Map `history()` yourself:
+
+```lua
+vim.keymap.set("n", "<leader>nh", function()
+  require("pantry.messages").history()
+end, { desc = "messages: Show history" })
+```
 
 ## How it turns on ui2
 
@@ -62,13 +78,7 @@ example, a `vim.notify` warning has the level `warn`.
 
 ## Views
 
-The history opens in one of two views.
-
-The snacks view opens a snacks.nvim picker:
-
-- Every row uses the layout of the snacks notifications picker.
-- A row with no time has a blank time column.
-- A preview shows the whole message.
+The history opens in the buffer view, or in a function of your own.
 
 The buffer view opens a read-only buffer in a split:
 
@@ -76,38 +86,54 @@ The buffer view opens a read-only buffer in a split:
 - A message with no time shows `--:--:--` in place of the time.
 - A message of several lines continues on indented lines.
 - Press `q` to close the buffer.
+- The buffer has the filetype `pantry-messages`, so a `FileType` autocmd can set its options or
+  replace `q`.
+
+A function in `view` gets the entries, newest first. Each entry is a table with these fields:
+
+- `added` is the time the message arrived, in seconds. It is `nil` when the message came from
+  `:messages`.
+- `kind` is the kind of the message.
+- `msg` is the text of the message.
+- `level` is `"error"`, `"warn"` or `"info"`.
 
 ## Options
 
 These options set ui2, the view and the keys.
 
-| Option | Default                          | Meaning                                                       |
-| ------ | -------------------------------- | ------------------------------------------------------------- |
-| `ui2`  | `true`                           | `false` leaves ui2 alone. A table goes to ui2 as its options. |
-| `view` | `"auto"`                         | `"snacks"`, `"buffer"` or `"auto"`.                           |
-| `keys` | `{ ["<leader>nh"] = "history" }` | Maps a key to an action, or to `false` to unmap it.           |
+| Option | Default    | Meaning                                                       |
+| ------ | ---------- | ------------------------------------------------------------- |
+| `ui2`  | `true`     | `false` leaves ui2 alone. A table goes to ui2 as its options. |
+| `view` | `"buffer"` | `"buffer"`, or a function that gets the entries.              |
+| `keys` | `{}`       | Maps each key you list to an action.                          |
 
-With `ui2 = false`, the jar records nothing, and the history lists the lines of `:messages`.
+`ui2 = false` does not change ui2. When ui2 is not active, the history comes from `:messages`. A ui2
+that is already active is still recorded.
 
-With `view = "auto"`, the history opens in the snacks view when snacks.nvim loads, and in the buffer
-view otherwise.
+A bad option stops setup with an error that names the option, such as `pantry.messages.view`. Setup
+changes nothing in that case.
 
-The actions are:
+Each setup starts again from the defaults. A key that an earlier setup mapped and this one leaves
+out stops working.
 
-- `"history"` shows the history in the view that `view` names.
-- `"history_buffer"` shows the history in the buffer view.
-- `"history_snacks"` shows the history in the snacks view.
-
-Any other action name stops setup with an error that names the key and the valid actions.
-
-This makes the buffer view the default, turns off `<leader>nh`, and maps `<leader>sm` to the snacks
-view:
+This shows the history in a function of your own:
 
 ```lua
 require("pantry").setup({
   messages = {
-    view = "buffer",
-    keys = { ["<leader>nh"] = false, ["<leader>sm"] = "history_snacks" },
+    view = function(entries)
+      vim.print(entries)
+    end,
   },
 })
 ```
+
+## Functions
+
+| Function       | What it does                                                       |
+| -------------- | ------------------------------------------------------------------ |
+| `history()`    | Shows the message history in the view that `view` names.           |
+| `disable()`    | Removes the keys setup mapped and stops recording. Your keys stay. |
+| `is_enabled()` | Says whether the jar is set up and not disabled.                   |
+
+`disable()` also turns ui2 off when setup turned it on. A ui2 that was on before setup stays on.

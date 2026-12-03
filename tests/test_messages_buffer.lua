@@ -72,4 +72,13 @@ T["a ui2 without a msg_show handler still shows messages and records nothing"] =
   eq(m.history(), { "--:--:-- info plain" })
 end
 
+T["the history buffer gets its filetype after its q map, so a FileType hook can replace q"] = function()
+  child.lua([[vim.api.nvim_create_autocmd("FileType", { pattern = "pantry-messages", callback = function(args)
+    vim.keymap.set("n", "q", "<Nop>", { buffer = args.buf, desc = "mine" })
+  end })]])
+  m.setup({ ui2 = false, view = "buffer" })
+  m.history()
+  eq({ child.bo.filetype, child.fn.maparg("q", "n", false, true).desc }, { "pantry-messages", "mine" })
+end
+
 return T

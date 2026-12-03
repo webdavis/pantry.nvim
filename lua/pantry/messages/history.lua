@@ -3,6 +3,8 @@ local M = {}
 local entries = {}
 local earlier = {}
 local wrapper
+local original
+local recording
 
 local LEVELS = {
   emsg = "error",
@@ -48,13 +50,26 @@ M.record = function()
     return
   end
   local msg_show = messages.msg_show
+  original = msg_show
+  local session = {}
+  recording = session
   wrapper = function(kind, content, replace_last, history, ...)
     -- A ui2 that changed the arguments' shape loses a history row, never the message.
-    pcall(add, kind, content, history)
+    if recording == session then
+      pcall(add, kind, content, history)
+    end
     return msg_show(kind, content, replace_last, history, ...)
   end
   messages.msg_show = wrapper
   earlier = from_messages()
+end
+
+M.stop = function()
+  local ok, messages = pcall(require, "vim._core.ui2.messages")
+  if ok and wrapper and messages.msg_show == wrapper then
+    messages.msg_show = original
+  end
+  wrapper, original, recording, entries, earlier = nil, nil, nil, {}, {}
 end
 
 M.newest_first = function()

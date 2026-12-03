@@ -14,7 +14,7 @@ rest never load.
 | [jumps](docs/jars/jumps.md)         | Go to the next or previous function, block, diagnostic, merge conflict, or file in the same folder                                            |
 | [focus](docs/jars/focus.md)         | Dim everything except the code around the cursor, and show more or less of it with a key                                                      |
 | [markdown](docs/jars/markdown.md)   | Check off a task with one key, and move between checkboxes and code blocks                                                                    |
-| [messages](docs/jars/messages.md)   | See every message again on one key, with its time and level. It also turns on Neovim's experimental message window                            |
+| [messages](docs/jars/messages.md)   | See every message again on a key you choose, with its time and level. It also turns on Neovim's experimental message window                   |
 | [autosave](docs/jars/autosave.md)   | Save a file for you when you stop working on it, and never over a change that someone else made on disk                                       |
 | [savetools](docs/jars/savetools.md) | Make the missing folder, make a new script executable, catch a slip such as `:w]`, and save through sudo                                      |
 
@@ -105,7 +105,6 @@ Every jar loads without these plugins. Each one adds something:
 | jumps and focus in more languages                               | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter), to install a parser for each language |
 | `[[` to go up to the function or block you are in               | [nvim-treesitter-context](https://github.com/nvim-treesitter/nvim-treesitter-context)                        |
 | Jumps by function, class, loop, argument and other text objects | [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects)                |
-| The message history in a searchable picker                      | [snacks.nvim](https://github.com/folke/snacks.nvim)                                                          |
 
 jumps and focus read your code through tree-sitter parsers. Neovim ships the parsers for Lua,
 Markdown, C and Vim script. Install any other language with nvim-treesitter:

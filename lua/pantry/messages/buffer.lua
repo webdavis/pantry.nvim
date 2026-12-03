@@ -24,4 +24,5 @@ return function(entries)
   vim.bo[buf].bufhidden = "wipe"
   vim.api.nvim_open_win(buf, true, { split = "below", win = -1 })
   vim.keymap.set("n", "q", "<Cmd>close<CR>", { buffer = buf, desc = "messages: Close the history" })
+  vim.bo[buf].filetype = "pantry-messages"
 end

@@ -111,7 +111,8 @@ Helpers.messaging = function(child)
     child.lua([[vim.api.nvim_list_uis = function() return { {} } end]])
   end
   m.setup = function(opts)
-    child.lua("require('pantry').setup({ messages = ... })", { opts or {} })
+    opts = vim.tbl_extend("keep", opts or {}, { keys = { ["<leader>nh"] = "history" } })
+    child.lua("require('pantry').setup({ messages = ... })", { opts })
   end
   m.history = function()
     child.type_keys("<Bslash>nh")
