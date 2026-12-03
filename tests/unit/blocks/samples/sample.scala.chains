@@ -1,0 +1,63 @@
+1: 1 class
+2: 1 class > 2 class
+3: 1 class > 2 class > 3 function
+4: 1 class > 2 class > 3 function > 4 loop
+5: 1 class > 2 class > 3 function > 4 loop > 5 loop
+6: 1 class > 2 class > 3 function > 4 loop > 5 loop > 6 condition
+7: 1 class > 2 class > 3 function > 4 loop > 5 loop > 6 condition > 7 condition
+8: 1 class > 2 class > 3 function > 4 loop > 5 loop > 6 condition > 7 condition > 8 condition
+9: 1 class > 2 class > 3 function > 4 loop > 5 loop > 6 condition > 7 condition > 8 condition
+10: 1 class > 2 class > 3 function > 4 loop > 5 loop > 6 condition > 7 condition > 10 condition
+11: 1 class > 2 class > 3 function > 4 loop > 5 loop > 6 condition > 7 condition > 10 condition
+12: 1 class > 2 class > 3 function > 4 loop > 5 loop > 6 condition > 7 condition
+13: 1 class > 2 class > 3 function > 4 loop > 5 loop > 6 condition
+14: 1 class > 2 class > 3 function > 4 loop > 5 loop
+15: 1 class > 2 class > 3 function > 4 loop
+16: 1 class > 2 class > 3 function > 16 block > 16 function
+17: 1 class > 2 class > 3 function > 16 block > 16 function
+18: 1 class > 2 class > 3 function > 16 block > 16 function
+19: 1 class > 2 class > 3 function
+20: 1 class > 2 class > 3 function > 20 loop
+21: 1 class > 2 class > 3 function > 20 loop
+22: 1 class > 2 class > 3 function > 20 loop
+23: 1 class > 2 class > 3 function > 23 condition
+24: 1 class > 2 class > 3 function > 23 condition
+25: 1 class > 2 class > 3 function > 23 condition > 25 condition
+26: 1 class > 2 class > 3 function > 23 condition > 25 condition > 26 condition
+27: 1 class > 2 class > 3 function > 23 condition > 27 condition
+28: 1 class > 2 class > 3 function > 23 condition > 27 condition
+29: 1 class > 2 class > 3 function > 23 condition > 27 condition
+30: 1 class > 2 class > 3 function
+31: 1 class > 2 class
+32: 1 class
+33: 1 class > 33 class
+34: 1 class > 33 class
+35: 1 class > 33 class
+36: 1 class
+37: 1 class > 37 class
+38: 1 class > 37 class > 38 function
+39: 1 class > 37 class > 38 function
+40: 1 class > 37 class > 38 function
+41: 1 class > 37 class
+42: 1 class
+43: 1 class > 43 class
+44: 1 class > 43 class
+45: 1 class > 43 class
+46: 1 class
+47: 1 class > 47 class
+48: 1 class > 47 class > 48 function
+49: 1 class > 47 class
+50: 1 class
+51: 1 class > 51 class
+52: 1 class > 51 class
+53: 1 class > 51 class
+54: 1 class
+55: 1 class > 55 class
+56: 1 class > 55 class > 56 function
+57: 1 class > 55 class > 56 function > 57 block
+58: 1 class > 55 class > 56 function > 57 block
+59: 1 class > 55 class > 56 function > 57 block
+60: 1 class > 55 class > 56 function
+61: 1 class > 55 class > 56 function
+62: 1 class > 55 class
+63: 1 class

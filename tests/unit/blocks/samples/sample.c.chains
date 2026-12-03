@@ -1,0 +1,51 @@
+1: 1 condition
+2: 1 condition > 2 function
+3: 1 condition > 2 function > 3 loop
+4: 1 condition > 2 function > 3 loop > 4 loop
+5: 1 condition > 2 function > 3 loop > 4 loop > 5 loop
+6: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+7: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+8: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition
+9: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition
+10: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition > 10 condition
+11: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition > 10 condition
+12: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition > 12 condition
+13: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition > 12 condition
+14: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition > 9 condition
+15: 1 condition > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition
+16: 1 condition > 2 function > 3 loop > 4 loop > 5 loop
+17: 1 condition > 2 function > 3 loop > 4 loop
+18: 1 condition > 2 function > 3 loop
+19: 1 condition > 2 function
+20: 1 condition > 2 function
+21: 1 condition > 21 condition
+22: 1 condition > 21 condition > 22 class
+23: 1 condition > 21 condition > 22 class
+24: 1 condition > 21 condition > 22 class
+25: 1 condition > 21 condition
+26: 1 condition > 21 condition > 26 condition
+27: 1 condition > 21 condition > 26 condition > 27 class
+28: 1 condition > 21 condition > 26 condition > 27 class
+29: 1 condition > 21 condition > 26 condition > 27 class
+30: 1 condition > 21 condition > 26 condition
+31: 1 condition
+32:
+33: 33 condition
+34: 33 condition > 34 class
+35: 33 condition > 34 class
+36: 33 condition > 34 class
+37: 33 condition
+38: 33 condition > 38 data
+39: 33 condition > 38 data
+40: 33 condition > 38 data
+41: 33 condition
+42: 33 condition
+43:
+44: 44 condition
+45: 44 condition > 45 block
+46: 44 condition > 45 block
+47: 44 condition > 47 condition
+48: 44 condition > 47 condition > 48 function
+49: 44 condition > 47 condition > 48 function
+50: 44 condition > 47 condition > 48 function
+51: 44 condition

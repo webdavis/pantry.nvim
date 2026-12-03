@@ -113,18 +113,23 @@ t.describe("sticky-context header", function()
 
   t.it("shows the header in a language that has only folding rules", function()
     open_source()
-    n.api.nvim_buf_set_lines(
-      0,
-      0,
-      -1,
-      false,
-      { "void run() {", "  for (;;) {", "    go();", "    rest();", "    stop();", "    log();", "  }", "}" }
-    )
-    n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
+    n.api.nvim_buf_set_lines(0, 0, -1, false, {
+      "function run() {",
+      "  for (;;) {",
+      "    log(",
+      "      go(),",
+      "      rest(),",
+      "      stop(),",
+      "      label()",
+      "    );",
+      "  }",
+      "}",
+    })
+    n.api.nvim_set_option_value("filetype", "php_only", { buf = 0 })
 
-    scroll_to(3, 6)
+    scroll_to(3, 7)
 
-    eq({ "  5 void run() {", "  4   for (;;) {", "    " .. ("▼"):rep(76) }, header_lines())
+    eq({ "  6 function run() {", "  5   for (;;) {", "    " .. ("▼"):rep(76) }, header_lines())
   end)
 
   t.it("shows no header in a buffer without a parser", function()

@@ -11,6 +11,19 @@ local lines_of = function(chosen)
   end, chosen.pinned)
 end
 
+local pin_from_sample = function(language, file, cursor)
+  local source = vim.fn.readfile("tests/unit/blocks/samples/" .. file)
+  local root, kind_of = require("pantry.blocks").parse(table.concat(source, "\n"), language)
+  local row, column = cursor - 1, #source[cursor] - 1
+  local node = root:named_descendant_for_range(row, column, row, column)
+  local chain = require("pantry.blocks.scopes").chain(node, kind_of, nil, nil, row, column)
+  for _, block in ipairs(chain) do
+    block.text = source[block.line]
+  end
+  local eligible = require("tests.helpers.sticky_layers")("core.lines").worth_pinning(chain, cursor)
+  return pins.choose(eligible, { height = 1, room = 1 }).pinned
+end
+
 t.describe("sticky-context pins", function()
   t.it("pins every scope when they all fit", function()
     local chain = { scope(1, "function"), scope(4), scope(9) }
@@ -76,6 +89,12 @@ t.describe("sticky-context pins", function()
     t.eq({ 1 }, lines_of(chosen))
   end)
 
+  t.it("pins a split Dart signature at a height of one and keeps the body's end", function()
+    local pinned = pin_from_sample("dart", "sample.dart", 65)
+
+    t.eq({ { line = 60, last = 75, kind = "function", text = "int choose(" } }, pinned)
+  end)
+
   t.it("pins only the scopes that have scrolled off the top of the window", function()
     local chain = { scope(1), scope(4), scope(9) }
 
@@ -106,5 +125,11 @@ t.describe("sticky-context pins", function()
     local line = pins.opening(pinned, { first = 6, last = 10 })
 
     t.eq(5, line)
+  end)
+
+  t.it("pins the C++ function instead of its same-line template wrapper", function()
+    local pinned = pin_from_sample("cpp", "sample.cpp", 70)
+
+    t.eq({ { line = 68, last = 73, kind = "function", text = "template <typename T> T pick(T value) {" } }, pinned)
   end)
 end)

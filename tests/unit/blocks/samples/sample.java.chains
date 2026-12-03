@@ -1,0 +1,93 @@
+1: 1 class
+2: 1 class > 2 function
+3: 1 class > 2 function > 3 loop
+4: 1 class > 2 function > 3 loop > 4 loop
+5: 1 class > 2 function > 3 loop > 4 loop > 5 loop
+6: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop
+7: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop > 7 condition
+8: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop > 7 condition > 8 condition
+9: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop > 7 condition > 8 condition > 9 condition
+10: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop > 7 condition > 8 condition > 9 condition
+11: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop > 7 condition > 8 condition > 9 condition
+12: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop > 7 condition > 8 condition > 12 condition
+13: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop > 7 condition
+14: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop > 7 condition
+15: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 loop
+16: 1 class > 2 function > 3 loop > 4 loop > 5 loop
+17: 1 class > 2 function > 3 loop > 4 loop
+18: 1 class > 2 function > 3 loop
+19: 1 class > 2 function > 19 condition
+20: 1 class > 2 function > 19 condition > 20 condition
+21: 1 class > 2 function > 19 condition > 20 condition
+22: 1 class > 2 function > 19 condition
+23: 1 class > 2 function > 23 data
+24: 1 class > 2 function > 23 data
+25: 1 class > 2 function > 23 data
+26: 1 class > 2 function
+27: 1 class > 2 function > 27 function
+28: 1 class > 2 function > 27 function
+29: 1 class > 2 function
+30: 1 class > 2 function > 30 condition
+31: 1 class > 2 function > 30 condition > 31 condition
+32: 1 class > 2 function > 30 condition > 31 condition
+33: 1 class > 2 function > 30 condition > 31 condition > 33 condition
+34: 1 class > 2 function > 30 condition > 31 condition > 33 condition
+35: 1 class > 2 function > 30 condition > 31 condition > 35 condition
+36: 1 class > 2 function > 30 condition > 31 condition > 35 condition
+37: 1 class > 2 function > 30 condition > 31 condition > 35 condition
+38: 1 class > 2 function > 30 condition
+39: 1 class > 2 function
+40: 1 class
+41: 1 class > 41 function
+42: 1 class > 41 function
+43: 1 class > 41 function
+44: 1 class
+45: 1 class > 45 function
+46: 1 class > 45 function > 46 block
+47: 1 class > 45 function > 46 block
+48: 1 class > 45 function > 46 block
+49: 1 class > 45 function
+50: 1 class
+51: 1 class
+52: 1 class > 52 block
+53: 1 class > 52 block
+54: 1 class > 52 block
+55: 1 class
+56:
+57: 57 class
+58: 57 class > 58 function
+59: 57 class
+60:
+61: 61 class
+62: 61 class
+63: 61 class
+64: 61 class
+65:
+66: 66 class
+67: 66 class > 67 function
+68: 66 class > 67 function > 68 condition
+69: 66 class > 67 function
+70: 66 class
+71:
+72: 72 class
+73: 72 class
+74: 72 class
+75:
+76: 76 class
+77: 76 class > 77 class
+78: 76 class > 77 class > 78 function
+79: 76 class > 77 class > 78 function > 79 condition
+80: 76 class > 77 class > 78 function > 79 condition
+81: 76 class > 77 class > 78 function > 79 condition > 81 condition
+82: 76 class > 77 class > 78 function > 79 condition > 81 condition
+83: 76 class > 77 class > 78 function > 79 condition > 81 condition
+84: 76 class > 77 class > 78 function
+85: 76 class
+86: 76 class
+87: 76 class
+88: 76 class
+89: 76 class
+90:
+91: 91 class
+92: 91 class
+93: 91 class

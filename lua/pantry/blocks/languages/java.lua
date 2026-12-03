@@ -1,0 +1,32 @@
+return {
+  class_declaration = "class",
+  interface_declaration = "class",
+  enum_declaration = "class",
+  record_declaration = "class",
+  annotation_type_declaration = "class",
+  module_declaration = "class",
+  object_creation_expression = function(node)
+    local last = node:named_child(node:named_child_count() - 1)
+    return last and last:type() == "class_body" and "class" or nil
+  end,
+  method_declaration = "function",
+  constructor_declaration = "function",
+  compact_constructor_declaration = "function",
+  lambda_expression = "function",
+  for_statement = "loop",
+  enhanced_for_statement = "loop",
+  while_statement = "loop",
+  do_statement = "loop",
+  if_statement = "condition",
+  block = require("pantry.blocks.if_alternative"),
+  switch_expression = "condition",
+  switch_block_statement_group = "condition",
+  switch_rule = "condition",
+  try_statement = "condition",
+  try_with_resources_statement = "condition",
+  catch_clause = "condition",
+  finally_clause = "condition",
+  static_initializer = "block",
+  synchronized_statement = "block",
+  array_initializer = "data",
+}
