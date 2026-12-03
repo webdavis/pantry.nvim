@@ -1,0 +1,37 @@
+local t = require("test.testutil")
+local parsers = require("tests.helpers.grammars")
+local scopes = require("pantry.sticky-context.read.scopes")
+
+local chain_at_cursor = function(language, marked)
+  local before = marked:match("^(.-)|")
+  local source = marked:gsub("|", "", 1)
+  local row = select(2, before:gsub("\n", ""))
+  local column = #before:match("[^\n]*$")
+  local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+  local node = root:named_descendant_for_range(row, column, row, column)
+  local kinds = require("pantry.sticky-context.languages." .. language)
+  local chain = {}
+  for _, scope in ipairs(scopes.chain(node, row + 1, kinds)) do
+    chain[#chain + 1] = ("%d %s"):format(scope.line, scope.kind)
+  end
+  return chain
+end
+
+t.describe("sticky-context languages", function()
+  parsers.use()
+
+  t.it("lists the enclosing blocks of JSON", function()
+    local source = [[
+{
+  "servers": [
+    {
+      "tls": {
+        "on": |true
+      }
+    }
+  ]
+}]]
+
+    t.eq({ "2 key", "4 key" }, chain_at_cursor("json", source))
+  end)
+end)
