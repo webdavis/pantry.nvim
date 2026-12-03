@@ -1,5 +1,7 @@
 local keys = require("pantry.keys")
-local history = require("pantry.messages.history")
+local Buffer = require("pantry.messages.buffer")
+local Recorder = require("pantry.messages.recorder")
+local validate_ui2 = require("pantry.messages.ui2_options")
 
 local M = {}
 
@@ -12,10 +14,29 @@ local config = defaults
 local keymaps = keys.new()
 local enabled = false
 local ui2_is_ours = false
+local history = Recorder.new({
+  ui2_messages = function()
+    local ok, messages = pcall(require, "vim._core.ui2.messages")
+    return ok and messages or nil
+  end,
+  read_messages = function()
+    return vim.api.nvim_exec2("messages", { output = true }).output
+  end,
+  highlight = function(id)
+    return vim.fn.synIDattr(id, "name")
+  end,
+  now = os.time,
+})
+local open_history_buffer = Buffer.new({
+  date = os.date,
+  api = vim.api,
+  bo = vim.bo,
+  keymap = vim.keymap,
+})
 
 local show = function(view)
   if view == "buffer" then
-    return require("pantry.messages.buffer")(history.newest_first())
+    return open_history_buffer(history.newest_first())
   end
   view(vim.deepcopy(history.newest_first()))
 end
@@ -58,7 +79,7 @@ end
 
 local validate = function(opts)
   vim.validate("pantry.messages", opts, "table")
-  vim.validate("pantry.messages.ui2", opts.ui2, { "boolean", "table" }, true)
+  validate_ui2(opts.ui2)
   vim.validate("pantry.messages.view", opts.view, function(view)
     return view == "buffer" or type(view) == "function"
   end, true, '"buffer" or a function')

@@ -525,10 +525,11 @@ pantry.messages.is_enabled()
 
                                                   *pantry-messages-options*
 ui2
-    Set to `false` to leave ui2 alone: the jar does not change it. When ui2
-    is not active, the history comes from |:messages|. A ui2 that is already
-    active is still recorded. Set to a table to pass it to ui2 as its
-    options. Default: `true`.
+    Set to `false` to skip enabling ui2. The jar turns ui2 off if it enabled
+    it in an earlier setup. It leaves an already active ui2 running and still
+    records its messages. When ui2 is inactive, the history comes from
+    |:messages|. Set to a table to pass it to ui2 as its options.
+    Default: `true`.
 
 view
     `"buffer"`, or a function that gets the entries newest first. Each entry

@@ -39,12 +39,17 @@ t.describe("messages setup", function()
     eq({ "--:--:-- info plain" }, m.history())
   end)
 
-  t.it("calling setup twice records each message once", function()
+  t.it("calling setup twice keeps the existing history without recording twice", function()
     m.with_ui()
     m.setup({ view = "buffer" })
+    n.command("echomsg 'before'")
+
     m.setup({ view = "buffer" })
-    n.command("echomsg 'once'")
-    eq(1, #m.history())
+    n.command("echomsg 'after'")
+    local lines = m.history()
+
+    eq({ "after", "before" }, { lines[1]:match("echomsg (.*)"), lines[2]:match("echomsg (.*)") })
+    eq(2, #lines)
   end)
 
   t.it("setup without keys maps no key", function()
@@ -118,6 +123,31 @@ t.describe("messages setup", function()
     refuses({ keys = "x" }, "pantry.messages.keys")
     eq(false, mapped("<leader>ma"))
     eq(vim.NIL, n.exec_lua("return _G.enabled"))
+  end)
+
+  t.it("rejects malformed ui2 options by their full paths without replacing the live setup", function()
+    n.exec_lua([[
+      require("pantry.messages").setup({ ui2 = false, view = function() _G.original_view_used = true end })
+      require("vim._core.ui2").enable = function() _G.ui2_changed = true end
+    ]])
+    local invalid = {
+      { { enable = "yes" }, ".enable" },
+      { { msg = true }, ".msg" },
+      { { msg = { target = "unknown" } }, ".msg.target" },
+      { { msg = { targets = { echomsg = "unknown" } } }, ".msg.targets[echomsg]" },
+      { { msg = { targets = { "msg" } } }, ".msg.targets[1]" },
+      { { msg = { dialog = false } }, ".msg.dialog" },
+      { { msg = { pager = { height = -1 } } }, ".msg.pager.height" },
+      { { msg = { msg = { timeout = -1 } } }, ".msg.msg.timeout" },
+    }
+
+    for _, example in ipairs(invalid) do
+      local err = t.pcall_err(n.exec_lua, "require('pantry.messages').setup(...)", { ui2 = example[1] })
+      eq(true, err:find("pantry.messages.ui2" .. example[2] .. ":", 1, true) ~= nil)
+    end
+    n.exec_lua([[require("pantry.messages").history()]])
+
+    eq({ true, vim.NIL }, n.exec_lua([[return { _G.original_view_used, _G.ui2_changed or vim.NIL }]]))
   end)
 
   t.it("disable removes its keys and its recording, leaves your own key, and is_enabled reports it", function()

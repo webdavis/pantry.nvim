@@ -103,12 +103,13 @@ These options set ui2, the view and the keys.
 
 | Option | Default    | Meaning                                                       |
 | ------ | ---------- | ------------------------------------------------------------- |
-| `ui2`  | `true`     | `false` leaves ui2 alone. A table goes to ui2 as its options. |
+| `ui2`  | `true`     | `false` skips enabling ui2. A table goes to ui2 as its options. |
 | `view` | `"buffer"` | `"buffer"`, or a function that gets the entries.              |
 | `keys` | `{}`       | Maps each key you list to an action.                          |
 
-`ui2 = false` does not change ui2. When ui2 is not active, the history comes from `:messages`. A ui2
-that is already active is still recorded.
+`ui2 = false` turns off ui2 if the jar enabled it in an earlier setup. It leaves ui2 running if it
+was already active before setup, and the jar still records messages from it. When ui2 is not active,
+the history comes from `:messages`.
 
 A bad option stops setup with an error that names the option, such as `pantry.messages.view`. Setup
 changes nothing in that case.
