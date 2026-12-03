@@ -4,11 +4,13 @@ local Dials = require("pantry.sticky-context.core.dials")
 local keys = require("pantry.keys")
 local pins = require("pantry.sticky-context.core.pins")
 local colours = require("pantry.sticky-context.read.colours")
+local views = require("pantry.sticky-context.core.views")
 local scopes = require("pantry.sticky-context.read.scopes")
 
 local M = {}
 
-local defaults = { height = 4, heights = {}, keys = { fewer = "<M-->", more = "<M-=>" } }
+local defaults =
+  { height = 4, heights = {}, keys = { fewer = "<M-->", more = "<M-=>", previous_view = "<M-_>", next_view = "<M-+>" } }
 local config = defaults
 local on = false
 local dials = Dials.new({ default = defaults.height })
@@ -43,7 +45,7 @@ local refresh = function(win)
   local buf = vim.api.nvim_win_get_buf(win)
   local cursor = vim.api.nvim_win_get_cursor(win)
   local info = vim.fn.getwininfo(win)[1]
-  local chosen = pins.choose(chain_at_cursor(buf, cursor), {
+  local chosen = pins.choose(views.show(chain_at_cursor(buf, cursor), dials.view(buf)), {
     height = dials.height(buf, vim.bo[buf].filetype),
     room = cursor[1] - info.topline - TEETH_ROWS,
     top_line = info.topline,
@@ -71,7 +73,12 @@ local turn = function(dial)
   end
 end
 
-local descriptions = { fewer = "Show fewer context lines", more = "Show more context lines" }
+local descriptions = {
+  fewer = "Show fewer context lines",
+  more = "Show more context lines",
+  previous_view = "Show the previous view",
+  next_view = "Show the next view",
+}
 
 M.is_enabled = function()
   return on
@@ -120,7 +127,7 @@ local validate = function(opts)
   end
   vim.validate("pantry.sticky-context.keys", opts.keys, "table", true)
   for dial, lhs in pairs(opts.keys or {}) do
-    vim.validate("pantry.sticky-context.keys." .. dial, descriptions[dial], "string", false, "fewer or more")
+    vim.validate("pantry.sticky-context.keys." .. dial, descriptions[dial], "string", false, "the name of a dial")
     vim.validate("pantry.sticky-context.keys." .. dial, lhs, { "string", "boolean" })
   end
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)

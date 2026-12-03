@@ -80,4 +80,15 @@ t.describe("sticky-context dials", function()
 
     eq("", n.fn.maparg("<M-->", "n"))
   end)
+
+  t.it("<M-+> shows only the definitions and <M-_> shows everything again", function()
+    open_source()
+    scroll_to(6, 10)
+
+    Helpers.type_keys("<M-+>")
+    local definitions = header_lines()
+    Helpers.type_keys("<M-_>")
+
+    eq({ { "  7 M.run = function(items)", "    " .. ("▼"):rep(76) }, 4 }, { definitions, #header_lines() })
+  end)
 end)
