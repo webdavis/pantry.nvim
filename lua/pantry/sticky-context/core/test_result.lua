@@ -4,12 +4,38 @@ local function path_of(path)
   return (path:gsub("\\", "/"):gsub("^%./", ""))
 end
 
+local function same_file(path, block)
+  path = path_of(path)
+  return path == block.file or path == block.relative
+end
+
+local function named(name, block)
+  if #block.groups == 0 then
+    return name == block.name
+  end
+  for _, separator in ipairs({ " ", " > ", "::", "." }) do
+    if name == table.concat(block.groups, separator) .. separator .. block.name then
+      return true
+    end
+  end
+  return false
+end
+
+local function lua_identity(record, block)
+  local class = block.relative:gsub("/", "."):gsub("%.lua$", "_lua")
+  local file_matches = record.file and same_file(record.file, block)
+    or not record.file and record.class and record.class:gsub(":%d+$", "") == class
+  if file_matches and named(record.name, block) then
+    return ""
+  end
+end
+
 local function python_identity(record, block)
   local name, parameter = record.name:match("^(.-)(%[.*%])$")
   name = name or record.name
   local file, rest = name:match("^([^:]+%.py)::(.+)$")
   local where = record.file or file
-  if where and path_of(where) ~= block.file and path_of(where) ~= block.relative then
+  if where and not same_file(where, block) then
     return nil
   end
   local qualified = table.concat(block.groups, "::")
@@ -26,6 +52,7 @@ local function python_identity(record, block)
   end
 end
 
+local IDENTITIES = { lua = lua_identity, python = python_identity }
 local PRIORITY = { failed = 2, passed = 1 }
 
 local function newer(result, previous)
@@ -35,9 +62,13 @@ local function newer(result, previous)
 end
 
 M.latest = function(records, block)
+  local identify = IDENTITIES[block.language]
+  if not identify then
+    return nil
+  end
   local by_parameter = {}
   for _, record in ipairs(records) do
-    local parameter = python_identity(record, block)
+    local parameter = identify(record, block)
     if parameter and record.time and newer(record, by_parameter[parameter]) then
       by_parameter[parameter] = record
     end

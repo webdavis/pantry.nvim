@@ -9,7 +9,37 @@ local function name_of(node, text)
   return name and text(name) or ""
 end
 
+local LUA_CALLS = {
+  it = "function",
+  pending = "function",
+  describe = "group",
+  context = "group",
+  insulate = "group",
+  expose = "group",
+}
+
+local function string_literal(node, text)
+  if not node or node:type() ~= "string" then
+    return nil
+  end
+  local content = field(node, "content")
+  if content then
+    return text(content)
+  end
+  return text(node):match("^[\"'](.*)[\"']$")
+end
+
 local RULES = {
+  lua = function(node, text)
+    if node:type() ~= "function_call" then
+      return nil
+    end
+    local kind = LUA_CALLS[name_of(node, text)]
+    local args = kind and field(node, "arguments")
+    if args and args:named_child_count() >= 2 and args:named_child(1):type() == "function_definition" then
+      return kind, string_literal(args:named_child(0), text)
+    end
+  end,
   python = function(node, text)
     if node:type() == "function_definition" then
       local name = name_of(node, text)
