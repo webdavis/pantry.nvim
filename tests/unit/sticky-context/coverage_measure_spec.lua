@@ -30,6 +30,9 @@ t.describe("sticky-context coverage measurement", function()
       results[language] = measure(lines, { line = 2, last = 4, language = language }, {})
     end
 
-    t.eq({ python = { covered = 0, total = 2 }, ruby = { covered = 0, total = 2 }, lua = { covered = 0, total = 2 } }, results)
+    t.eq(
+      { python = { covered = 0, total = 2 }, ruby = { covered = 0, total = 2 }, lua = { covered = 0, total = 2 } },
+      results
+    )
   end)
 end)
