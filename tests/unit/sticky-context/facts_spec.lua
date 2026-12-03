@@ -46,4 +46,12 @@ t.describe("sticky-context facts", function()
     t.eq({ name = "exits", value = 7, trouble = "warn" }, chosen[1])
     t.eq(nil, chosen[2])
   end)
+
+  t.it("names the functions above and below, after the size", function()
+    local values = { lines = 4, neighbours = { above = "setup", below = "teardown" } }
+
+    local chosen = facts.choose(values, LIMITS)
+
+    t.eq({ "size", "neighbours" }, names_of(chosen))
+  end)
 end)

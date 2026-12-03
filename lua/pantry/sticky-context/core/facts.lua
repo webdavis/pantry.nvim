@@ -43,7 +43,14 @@ local size = function(values)
   end
 end
 
-local READERS = { problems, nesting, complexity, exits, notes, size }
+local neighbours = function(values)
+  local found = values.neighbours
+  if found and (found.above or found.below) then
+    return { name = "neighbours", value = found }
+  end
+end
+
+local READERS = { problems, nesting, complexity, exits, notes, size, neighbours }
 
 M.choose = function(values, limits)
   local chosen = {}
