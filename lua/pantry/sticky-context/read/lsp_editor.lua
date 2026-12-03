@@ -8,6 +8,7 @@ local function buffer_document(buf, file, root, kind_of, language)
     file = file,
     source = buf,
     root = root,
+    filetype = vim.bo[buf].filetype,
     language = language,
     kind_of = kind_of,
     line = function(row)
@@ -62,6 +63,37 @@ local function search(doc, word, done)
 end
 
 M.new = function(blocks)
+  local opened = setmetatable({}, { __mode = "k" })
+  local function attach_file(client, doc, uri)
+    if doc.buf and client.attached_buffers[doc.buf] then
+      return nil
+    end
+    local files = opened[client] or {}
+    opened[client] = files
+    if not files[uri] then
+      local text = doc.buf and table.concat(vim.api.nvim_buf_get_lines(doc.buf, 0, -1, false), "\n") or doc.source
+      local language = client.config.get_language_id
+      local opened_ok = client:notify("textDocument/didOpen", {
+        textDocument = {
+          uri = uri,
+          languageId = language and language(doc.buf or 0, doc.filetype) or doc.filetype,
+          version = 0,
+          text = text,
+        },
+      })
+      if not opened_ok then
+        return nil
+      end
+    end
+    files[uri] = (files[uri] or 0) + 1
+    return function()
+      local users = files[uri] - 1
+      files[uri] = users > 0 and users or nil
+      if users == 0 and not client.attached_buffers[vim.fn.bufnr(doc.file)] then
+        client:notify("textDocument/didClose", { textDocument = { uri = uri } })
+      end
+    end
+  end
   local function document(file, done)
     local buf = vim.fn.bufnr(file)
     if buf ~= -1 and vim.api.nvim_buf_is_loaded(buf) then
@@ -102,6 +134,7 @@ M.new = function(blocks)
     text_of = vim.treesitter.get_node_text,
     uri_of = vim.uri_from_fname,
     path_of = vim.uri_to_fname,
+    attach_file = attach_file,
     document = document,
     search = search,
     byte_index = vim.str_byteindex,

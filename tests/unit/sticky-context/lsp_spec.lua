@@ -215,6 +215,42 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "1 implementation" }, shown)
   end)
+
+  t.it("finds a grandparent method when the intermediate base file must be shown to the server", function()
+    local parent = "file:///project/parent.py"
+    local base = "file:///project/base.py"
+    local shown_to_server = false
+    local read = make_sut({ "class Shop(Parent):", "    def pay(self):", "        return 1" }, {
+      ["textDocument/definition"] = function(params)
+        if params.textDocument.uri == "file:///project/shop.py" then
+          return { uri = parent, range = { start = { line = 0, character = 6 } } }
+        end
+        if params.textDocument.uri == parent and shown_to_server then
+          return { uri = base, range = { start = { line = 0, character = 6 } } }
+        end
+      end,
+    }, {
+      ["/project/parent.py"] = { "class Parent(Base):", "    pass" },
+      ["/project/base.py"] = { "class Base:", "    def pay(self):", "        return 0" },
+    }, {
+      language = "python",
+      file = "/project/shop.py",
+      row = 1,
+      col = 8,
+      attach_file = function(_, _doc, uri)
+        if uri == parent then
+          shown_to_server = true
+          return function()
+            shown_to_server = false
+          end
+        end
+      end,
+    })
+
+    local shown = read()
+
+    t.eq({ "overrides Base.pay" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)
@@ -249,6 +285,7 @@ make_sut = function(lines, answers, files, subject)
       end,
       text_of = vim.treesitter.get_node_text,
       uri_of = vim.uri_from_fname,
+      attach_file = subject.attach_file,
       search = function(_, _, reply)
         reply({ "/project/other.lua" })
       end,

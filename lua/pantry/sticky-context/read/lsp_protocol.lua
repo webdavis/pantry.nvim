@@ -26,15 +26,23 @@ end
 local function request(deps, client, method, doc, node, context, done)
   local row, col = node:start()
   local character = deps.utf_index(doc.line(row), client.offset_encoding, col, false)
+  local uri = deps.uri_of(doc.file)
+  local detach = deps.attach_file and deps.attach_file(client, doc, uri)
+  local function finish(result)
+    if detach then
+      detach()
+    end
+    done(result)
+  end
   local sent = client:request(method, {
-    textDocument = { uri = deps.uri_of(doc.file) },
+    textDocument = { uri = uri },
     position = { line = row, character = character },
     context = context,
   }, function(err, result)
-    done(not err and result or nil)
+    finish(not err and result or nil)
   end, doc.buf)
   if not sent then
-    done(nil)
+    finish(nil)
   end
 end
 
