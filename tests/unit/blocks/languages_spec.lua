@@ -68,6 +68,7 @@ local LANGUAGES = {
   { name = "python", file = "sample.py" },
   { name = "ruby", file = "sample.rb" },
   { name = "rust", file = "sample.rs" },
+  { name = "scss", file = "sample.scss" },
   { name = "swift", file = "sample.swift" },
   { name = "toml", file = "sample.toml" },
   { name = "tsx", file = "sample.tsx" },
@@ -99,6 +100,23 @@ t.describe("blocks languages", function()
       t.eq({}, missing)
     end)
   end
+
+  t.it("only keeps SCSS includes with content inside conditional rules", function()
+    local source = table.concat(vim.fn.readfile(SAMPLES .. "sample.scss"), "\n")
+    local root, kind_of = require("pantry.blocks").parse(source, "scss")
+
+    local without_body = root:named_descendant_for_range(26, 8, 26, 8)
+    local with_body = root:named_descendant_for_range(28, 10, 28, 10)
+    local kinds_without = vim.tbl_map(function(scope)
+      return scope.kind
+    end, scopes.chain(without_body, kind_of))
+    local kinds_with = vim.tbl_map(function(scope)
+      return scope.kind
+    end, scopes.chain(with_body, kind_of))
+
+    t.eq({ "class", "condition", "condition", "class" }, kinds_without)
+    t.eq({ "class", "condition", "condition", "class", "block" }, kinds_with)
+  end)
 end)
 
 t.describe("blocks names", function()

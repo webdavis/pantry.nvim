@@ -1,0 +1,48 @@
+@mixin catalog($compact, $tones) {
+  @if $compact {
+    @each $tone in $tones {
+      @for $column from 1 through 2 {
+        $remaining: $column;
+        @while $remaining > 0 {
+          color: $tone;
+          $remaining: $remaining - 1;
+        }
+      }
+    }
+  } @else if lightness(red) > 40% {
+    color: red;
+  } @else {
+    color: blue;
+  }
+}
+
+@function gutter($scale) {
+  @return 1rem * $scale;
+}
+
+@layer layout {
+  @media (min-width: 30rem) {
+    @supports (display: grid) {
+      .catalog {
+        @include layout;
+        @include panel {
+          color: red;
+        }
+        @at-root article {
+          padding: gutter(2);
+        }
+      }
+    }
+  }
+}
+
+%catalog-spacing {
+  padding: gutter(1);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+  to { opacity: 1; }
+}
