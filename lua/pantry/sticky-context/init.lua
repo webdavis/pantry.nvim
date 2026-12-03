@@ -1,6 +1,5 @@
 local blocks = require("pantry.blocks")
 local header = require("pantry.sticky-context.present.header")
-local data = require("pantry.sticky-context.read.data")
 local facts = require("pantry.sticky-context.core.facts")
 local focus = require("pantry.focus")
 local path = require("pantry.sticky-context.present.path")
@@ -9,9 +8,7 @@ local keys = require("pantry.keys")
 local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
 local placing = require("pantry.sticky-context.present.placing")
-local problems = require("pantry.sticky-context.read.problems")
-local section = require("pantry.sticky-context.read.section")
-local shape = require("pantry.sticky-context.read.shape")
+local Source = require("pantry.sticky-context.read.source")
 local wording = require("pantry.sticky-context.present.wording")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
@@ -53,6 +50,16 @@ local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "st
   close = vim.uv.fs_close,
   rename = vim.uv.fs_rename,
   unlink = vim.uv.fs_unlink,
+})
+
+local values_of = Source.new({
+  tree = blocks.tree,
+  lines = function(buf, first, last)
+    return vim.api.nvim_buf_get_lines(buf, first, last, false)
+  end,
+  diagnostics = function(buf)
+    return vim.diagnostic.get(buf, { enabled = true })
+  end,
 })
 
 local file_of = function(buf)
@@ -108,36 +115,6 @@ local clip_at = function(win, line, leftcol, bytes)
   end
   local following = vim.fn.virtcol2col(win, line, cells[2] + 1)
   return following == column and bytes or following - 1, cells[2] - leftcol
-end
-
-local function_node = function(node, kind_of, row)
-  local found
-  while node and node:start() >= row do
-    if node:start() == row and kind_of(node) == "function" then
-      found = node
-    end
-    node = node:parent()
-  end
-  return found
-end
-
-local values_of = function(buf, subject, cursor)
-  local root, kind_of = blocks.tree(buf)
-  if not root then
-    return {}
-  end
-  local row = cursor[1] - 1
-  local at = root:named_descendant_for_range(row, cursor[2], row, cursor[2])
-  if subject.kind == "function" then
-    local node = function_node(at, kind_of, subject.line - 1)
-    local values = node and shape.of(node, kind_of, buf) or {}
-    values.problems = problems.count(vim.diagnostic.get(buf, { enabled = true }), subject)
-    return values
-  end
-  if subject.kind == "section" then
-    return section.of(vim.api.nvim_buf_get_lines(buf, subject.line - 1, subject.last, false))
-  end
-  return data.of(at)
 end
 
 local facts_of = function(buf, cursor, pinned, room)

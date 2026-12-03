@@ -1,0 +1,40 @@
+local data = require("pantry.sticky-context.read.data")
+local problems = require("pantry.sticky-context.read.problems")
+local section = require("pantry.sticky-context.read.section")
+local shape = require("pantry.sticky-context.read.shape")
+
+local M = {}
+
+local function_node = function(node, kind_of, row)
+  local found
+  while node and node:start() >= row do
+    if node:start() == row and kind_of(node) == "function" then
+      found = node
+    end
+    node = node:parent()
+  end
+  return found
+end
+
+M.new = function(deps)
+  return function(buf, subject, cursor)
+    local root, kind_of = deps.tree(buf)
+    if not root then
+      return {}
+    end
+    local row = cursor[1] - 1
+    local at = root:named_descendant_for_range(row, cursor[2], row, cursor[2])
+    if subject.kind == "function" then
+      local node = function_node(at, kind_of, subject.line - 1)
+      local values = node and shape.of(node, kind_of, buf) or {}
+      values.problems = problems.count(deps.diagnostics(buf), subject)
+      return values
+    end
+    if subject.kind == "section" then
+      return section.of(deps.lines(buf, subject.line - 1, subject.last))
+    end
+    return data.of(at)
+  end
+end
+
+return M
