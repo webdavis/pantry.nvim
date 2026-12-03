@@ -123,4 +123,13 @@ t.describe("sticky-context header", function()
 
     t.eq({ { from = 11, to = 19, trouble = "error" }, { from = 21, to = 28 } }, rows[1].facts)
   end)
+
+  t.it("adds a row under it for the facts that did not fit beside", function()
+    local lines = { { number = 3, text = "run()" } }
+    local facts = { row = 1, beside = {}, below = { { text = "↑ setup" } } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = 0, facts = facts })
+
+    t.eq({ "  3 run()", "    ↑ setup", "    ▼▼" }, texts_of(rows))
+  end)
 end)

@@ -51,6 +51,15 @@ M.rows = function(lines, layout)
   end
   if layout.facts then
     beside(rows[layout.facts.row], layout.facts.beside)
+    if #layout.facts.below > 0 then
+      local under = row("", layout.gutter, "")
+      beside(under, layout.facts.below)
+      under.text = under.text:sub(1, layout.gutter) .. under.text:sub(layout.gutter + #GAP + 1)
+      for _, fact in ipairs(under.facts) do
+        fact.from, fact.to = fact.from - #GAP, fact.to - #GAP
+      end
+      table.insert(rows, layout.facts.row + 1, under)
+    end
   end
   local hidden = layout.hidden > 0 and "+" .. layout.hidden or ""
   local teeth = row(hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
