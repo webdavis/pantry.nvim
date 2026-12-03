@@ -40,7 +40,8 @@ M.new = function(deps)
     if not manifest then
       return done()
     end
-    local argv = { "cargo", "metadata", "--no-deps", "--format-version=1", "--offline", "--locked", "--manifest-path", manifest }
+    local argv =
+      { "cargo", "metadata", "--no-deps", "--format-version=1", "--offline", "--locked", "--manifest-path", manifest }
     return deps.run(argv, function(text)
       local ok, data = pcall(deps.decode, text)
       done(ok and target_of(data.packages, file, deps.relative) or nil)
