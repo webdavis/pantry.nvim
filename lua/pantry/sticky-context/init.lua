@@ -96,7 +96,7 @@ local git = Idle.new({
 })
 
 local history_of = function(win, buf, scope, cursor)
-  local file = scope and vim.api.nvim_buf_get_name(buf)
+  local file = scope.kind == "function" and vim.api.nvim_buf_get_name(buf)
   if not file or file == "" or vim.bo[buf].buftype ~= "" then
     git.forget(win)
     return nil
@@ -119,7 +119,6 @@ local values_of = Source.new({
   diagnostics = function(buf)
     return vim.diagnostic.get(buf, { enabled = true })
   end,
-  history = history_of,
 })
 
 local file_of = function(buf)
@@ -180,7 +179,9 @@ local facts_of = function(win, buf, cursor, steps, pinned, room)
     return nil
   end
   local row = facts.row(pinned)
-  local values = values_of(buf, pinned[row], cursor, steps, win)
+  local subject = pinned[row]
+  local history = history_of(win, buf, subject, cursor)
+  local values = values_of(buf, subject, cursor, steps, history)
   local chosen = facts.choose(values, config.limits, values.history and os.time())
   for _, fact in ipairs(chosen) do
     fact.text = wording.of(fact)

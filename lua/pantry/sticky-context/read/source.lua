@@ -20,16 +20,14 @@ local function_node = function(node, kind_of, row)
 end
 
 M.new = function(deps)
-  return function(buf, subject, cursor, path, win)
-    local scope = subject.kind == "function" and subject or nil
-    local history = deps.history and deps.history(win, buf, scope, cursor)
+  return function(buf, subject, cursor, path, history)
     local root, kind_of, language = deps.tree(buf)
     if not root then
       return history or {}
     end
     local row = cursor[1] - 1
     local at = root:named_descendant_for_range(row, cursor[2], row, cursor[2])
-    if scope then
+    if subject.kind == "function" then
       local node = function_node(at, kind_of, subject.line - 1)
       local values = {}
       if node then
