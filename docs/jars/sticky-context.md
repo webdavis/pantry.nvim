@@ -93,6 +93,7 @@ Coverage appears after the cursor rests. The jar refreshes it when the report ch
 The jar keeps the last full report when a new report measures less than half as many files.
 If only the smaller report measures the function, it says `the last test run reached 3 of 7 lines`.
 Go profiles count statements instead of lines. If nothing ran, it says `the last test run did not reach it`.
+If the jar still uses an older full report, it says `the last full test run did not reach it`.
 If the function has changed since the report, or the tested source is not available, coverage is hidden.
 
 Facts that do not fit beside the line are left out. At a height of 1, they go to a row under the

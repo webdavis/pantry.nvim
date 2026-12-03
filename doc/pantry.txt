@@ -1569,8 +1569,10 @@ A frequent-change warning also shows the 30-day count:
 The header shows coverage such as `41% covered`. If the only report for
 the function is from a smaller run, it says `the last test run reached 3 of
 7 lines`. Go profiles count statements instead of lines. If nothing ran,
-it says `the last test run did not reach it`. There is no fact when every
-line ran, the function changed, or the tested source is not available.
+it says `the last test run did not reach it`. When the jar still uses an
+older full report, it says `the last full test run did not reach it`.
+There is no fact when every line ran, the function changed, or the
+tested source is not available.
 
 Coverage reads LCOV, Go profiles, LLVM coverage JSON and SimpleCov result
 sets. The jar searches above the source file for reports such as

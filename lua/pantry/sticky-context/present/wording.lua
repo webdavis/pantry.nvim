@@ -68,6 +68,9 @@ local WORDS = {
   end,
   coverage = function(value)
     if value.covered == 0 then
+      if value.retained then
+        return "the last full test run did not reach it"
+      end
       return "the last test run did not reach it"
     end
     if value.partial then

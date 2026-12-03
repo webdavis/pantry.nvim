@@ -63,15 +63,15 @@ M.new = function(deps)
           entry.revision = revision
         end
       end
-      local get = function(report, partial)
+      local get = function(report, partial, retained)
         local lines = report and matches(file, candidate, report.files, deps.normalize)
         if lines then
-          return { report = report, lines = lines, partial = partial, kind = candidate.kind }
+          return { report = report, lines = lines, partial = partial, kind = candidate.kind, retained = retained }
         end
       end
       local held = entry.held
       if held then
-        done(get(held.full), get(held.partial, true))
+        done(get(held.full, nil, held.partial and true), get(held.partial, true))
       else
         done()
       end

@@ -1,5 +1,6 @@
 local t = require("test.testutil")
 local Files = require("tests.helpers.coverage_files")
+local wording = require("pantry.sticky-context.present.wording")
 
 local make_sut
 
@@ -56,6 +57,27 @@ t.describe("sticky-context coverage reader", function()
     end)
 
     t.eq({ covered = 0, total = 2 }, result)
+  end)
+
+  t.it("attributes a retained zero to the full run even when a smaller run reached the function", function()
+    local read, files, invalidate = make_sut()
+    local request = { file = FILE, line = 2, last = 5, text = SOURCE, tick = 1 }
+    files.write(FILE, SOURCE, 10)
+    files.write(REPORT, table.concat({
+      "SF:src/main.js\nDA:3,0\nend_of_record",
+      "SF:src/other.js\nDA:3,1\nend_of_record",
+      "SF:src/third.js\nDA:3,1\nend_of_record",
+    }, "\n"), 20)
+    read(request, function() end)
+    files.write(REPORT, "SF:src/main.js\nDA:3,1\nend_of_record\n", 30)
+    invalidate()
+
+    local result
+    read(request, function(value)
+      result = value
+    end)
+
+    t.eq("the last full test run did not reach it", wording.of({ name = "coverage", value = result }))
   end)
 
   t.it("reuses an unchanged report when looking up another source file", function()

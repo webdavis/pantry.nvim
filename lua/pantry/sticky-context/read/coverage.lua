@@ -101,6 +101,7 @@ M.new = function(deps)
             local result = measure(match.lines, request, base.hunks, base.unmeasured)
             if result and result.total > 0 then
               result.partial = match.partial
+              result.retained = match.retained
               result.unit = match.kind == "go" and "statements" or nil
               done(result)
               return
