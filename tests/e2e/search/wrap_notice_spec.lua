@@ -42,6 +42,18 @@ t.describe("search wrap notice", function()
     eq({}, flashes())
   end)
 
+  t.it("disable() clears an active wrap flash immediately", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
+    n.exec_lua([[vim.notify = function() end; require("pantry.search").setup({ map = false })]])
+    Helpers.type_keys("/foo<CR>")
+    n.exec_lua([[require("pantry.search").next()]])
+    eq({ { 0, 3, "PantrySearchWrap" } }, flashes())
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq({}, flashes())
+  end)
+
   t.it("follow() announces a wrap between two places of the cursor", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
     n.exec_lua([[

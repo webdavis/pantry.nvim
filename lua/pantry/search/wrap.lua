@@ -41,10 +41,30 @@ local notices = {
 }
 
 local ns = vim.api.nvim_create_namespace("pantry.search.wrap")
+local flashes = {}
+
+M.clear = function()
+  for timer, clear in pairs(flashes) do
+    if not timer:is_closing() then
+      timer:close()
+    end
+    clear()
+    flashes[timer] = nil
+  end
+end
 
 M.announce = function(buf, match, direction)
+  for timer in pairs(flashes) do
+    if timer:is_closing() then
+      flashes[timer] = nil
+    end
+  end
+  local timer, clear =
+    vim.hl.range(buf, ns, "PantrySearchWrap", { match.row, match.col }, { match.row, match.end_col }, { timeout = 300 })
+  if timer then
+    flashes[timer] = clear
+  end
   vim.notify(notices[direction], vim.log.levels.WARN)
-  vim.hl.range(buf, ns, "PantrySearchWrap", { match.row, match.col }, { match.row, match.end_col }, { timeout = 300 })
 end
 
 local cursors = cache.win()

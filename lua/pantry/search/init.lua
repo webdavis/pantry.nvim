@@ -13,6 +13,7 @@ local refresh = require("pantry.search.refresh")
 local scope = require("pantry.search.scope")
 local status = require("pantry.search.status")
 local view = require("pantry.search.view")
+local wrap = require("pantry.search.wrap")
 
 local M = {}
 
@@ -107,6 +108,7 @@ local uninstall = function()
   cache.detach()
   complete.detach()
   highlights.detach()
+  wrap.clear()
   map.hide_all()
   limit.restore()
 end
