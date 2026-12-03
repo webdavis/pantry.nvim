@@ -24,4 +24,32 @@ end]]
 
     t.eq({ { line = 1, kind = "function" } }, chain)
   end)
+
+  t.it("lists the enclosing blocks of a Lua file from the outside in", function()
+    local source = [[
+local M = {
+  run = function(items)
+    for _, item in ipairs(items) do
+      while item.busy do
+        repeat
+          if item.ready then
+            |item:go()
+          end
+        until item.done
+      end
+    end
+  end,
+}]]
+
+    local chain = chain_at_cursor(source, "lua", lua_kinds)
+
+    t.eq({
+      { line = 1, kind = "data" },
+      { line = 2, kind = "function" },
+      { line = 3, kind = "loop" },
+      { line = 4, kind = "loop" },
+      { line = 5, kind = "loop" },
+      { line = 6, kind = "condition" },
+    }, chain)
+  end)
 end)
