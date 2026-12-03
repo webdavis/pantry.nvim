@@ -121,6 +121,12 @@ local neighbours = function(values)
   end
 end
 
+local breakpoints = function(values)
+  if said(values.breakpoints) then
+    return { name = "breakpoints", value = values.breakpoints }
+  end
+end
+
 local item = function(values)
   if values.item then
     return { name = "item", value = values.item }
@@ -205,6 +211,7 @@ local READERS = {
   family,
   size,
   neighbours,
+  breakpoints,
   item,
   keys,
   path,

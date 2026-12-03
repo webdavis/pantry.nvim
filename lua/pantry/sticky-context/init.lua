@@ -9,6 +9,7 @@ local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
 local placing = require("pantry.sticky-context.present.placing")
 local Source = require("pantry.sticky-context.read.source")
+local Session = require("pantry.sticky-context.read.session")
 local wording = require("pantry.sticky-context.present.wording")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
@@ -126,6 +127,8 @@ local values_of = Source.new({
   end,
 })
 
+local breakpoints_of = Session.new({ sign_getplaced = vim.fn.sign_getplaced })
+
 local file_of = function(buf)
   local name = vim.api.nvim_buf_get_name(buf)
   return name ~= "" and name or buf
@@ -207,6 +210,7 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   local values, columns, node, root, kind_of, language = values_of(buf, subject, cursor, steps, history, file)
   if facts.is_current_function(chain, subject) then
     values.coverage = coverage.get(win, buf, file, subject, cursor, columns)
+    values.breakpoints = breakpoints_of(buf, subject)
   else
     coverage.forget(win)
   end
