@@ -48,7 +48,8 @@ t.describe("clipboard git", function()
 
   t.it("a GitHub link escapes reserved characters in the file path", function()
     local answers = github("git@github.com:owner/repo.git")
-    answers["--literal-pathspecs ls-tree -z --full-name abc123 -- note#1.lua"] = "100644 blob abcd\tmy folder/note#1.lua\0"
+    answers["--literal-pathspecs ls-tree -z --full-name abc123 -- note#1.lua"] =
+      "100644 blob abcd\tmy folder/note#1.lua\0"
     local ctx = in_repo(answers)
     ctx.real_path = "/work/app/my folder/note#1.lua"
 

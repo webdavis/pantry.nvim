@@ -86,9 +86,11 @@ local enabled = false
 
 local are_modes = function(modes)
   modes = type(modes) == "table" and modes or { modes }
-  return vim.islist(modes) and #modes > 0 and vim.iter(modes):all(function(mode)
-    return vim.tbl_contains(MODES, mode)
-  end)
+  return vim.islist(modes)
+    and #modes > 0
+    and vim.iter(modes):all(function(mode)
+      return vim.tbl_contains(MODES, mode)
+    end)
 end
 
 local validate_fields = function(path, opts, allowed)
@@ -122,7 +124,13 @@ local validate = function(opts)
       validate_fields(path, what, { "text", "desc", "mode" })
       vim.validate(path .. ".text", what.text, "function")
       vim.validate(path .. ".desc", what.desc, "string", true)
-      vim.validate(path .. ".mode", what.mode, are_modes, true, "a mapping mode such as n or x, or a nonempty list of them")
+      vim.validate(
+        path .. ".mode",
+        what.mode,
+        are_modes,
+        true,
+        "a mapping mode such as n or x, or a nonempty list of them"
+      )
     end
   end
 end
