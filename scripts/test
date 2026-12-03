@@ -55,7 +55,8 @@ if [ "${#paths[@]}" -eq 0 ]; then
 fi
 
 if [ "$kind" = unit ]; then
-  exec nvim --clean -l "$harness/test/runner.lua" -X"$PWD/deps/runs/unit/xdg" "${paths[@]}"
+  exec nvim --clean --cmd 'lua vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/deps/parsers")' \
+    -l "$harness/test/runner.lua" -X"$PWD/deps/runs/unit/xdg" "${paths[@]}"
 fi
 
 find "${paths[@]}" -name '*_spec.lua' | sort |
