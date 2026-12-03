@@ -66,6 +66,7 @@ local LANGUAGES = {
   { name = "http", file = "sample.http" },
   { name = "javascript", file = "sample.js" },
   { name = "json", file = "sample.json" },
+  { name = "latex", file = "sample.tex" },
   { name = "lua", file = "sample.lua" },
   { name = "markdown", file = "sample.md" },
   { name = "python", file = "sample.py" },

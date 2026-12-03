@@ -1,0 +1,35 @@
+\documentclass{book}
+\usepackage{amsmath}
+\begin{document}
+\part{Field Guide}
+\chapter{Measurements}
+\section{Distances}
+\subsection{Triangles}
+\subsubsection{Right triangles}
+\paragraph{Theorem}
+\subparagraph{Formula}
+\begin{quote}
+\begin{verbatim}
+  a^2 + b^2 = c^2
+\end{verbatim}
+\begin{equation}
+  a^2 + b^2 = c^2
+\end{equation}
+\end{quote}
+\[
+  c = \sqrt{a^2 + b^2}
+\]
+\begin{lstlisting}
+  c = sqrt(a*a + b*b)
+\end{lstlisting}
+\begin{minted}{python}
+  c = (a*a + b*b)**0.5
+\end{minted}
+\begin{itemize}
+\item Measure the two shorter sides.
+  Use the same units for both measurements.
+\end{itemize}
+\newcommand{\guideTitle}[1]{
+  \textbf{Field Guide: #1}
+}
+\end{document}
