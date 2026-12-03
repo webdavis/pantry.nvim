@@ -89,6 +89,7 @@ local LANGUAGES = {
   { name = "r", file = "sample.R" },
   { name = "ruby", file = "sample.rb" },
   { name = "rust", file = "sample.rs" },
+  { name = "scala", file = "sample.scala" },
   { name = "scss", file = "sample.scss" },
   { name = "svelte", file = "sample.svelte" },
   { name = "swift", file = "sample.swift" },
