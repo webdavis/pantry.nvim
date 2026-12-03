@@ -15,4 +15,10 @@ M.show = function(buf, ranges, timeout)
   end
 end
 
+M.clear = function()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
+  end
+end
+
 return M

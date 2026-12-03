@@ -8,6 +8,18 @@ local is_enabled = function()
   return n.exec_lua("return require('pantry.autoreload').is_enabled()")
 end
 
+local reloaded_file = function()
+  local path = r.file(r.folder(), "note.txt")
+  r.open(path)
+  r.file(vim.fs.dirname(path), "note.txt", { "two two" })
+  n.command("checktime")
+end
+
+local highlights = function()
+  local namespace = n.api.nvim_get_namespaces()["pantry.autoreload"]
+  return #n.api.nvim_buf_get_extmarks(0, namespace, 0, -1, {})
+end
+
 t.describe("autoreload setup", function()
   Helpers.new_child()
 
@@ -80,5 +92,15 @@ t.describe("autoreload setup", function()
     r.call("disable")
 
     eq({}, n.api.nvim_get_autocmds({ group = "pantry.disk" }))
+  end)
+
+  t.it("disable removes the highlight of a reload", function()
+    r.setup({})
+    reloaded_file()
+    local before = highlights()
+
+    r.call("disable")
+
+    eq({ 1, 0 }, { before, highlights() })
   end)
 end)

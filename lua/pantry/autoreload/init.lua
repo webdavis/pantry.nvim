@@ -16,6 +16,7 @@ M.disable = function()
   following = nil
   buffers.detach()
   report.detach()
+  highlight.clear()
 end
 
 M.is_enabled = function()
