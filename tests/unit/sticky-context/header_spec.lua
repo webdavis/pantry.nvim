@@ -82,27 +82,27 @@ t.describe("sticky-context header", function()
 
   t.it("cuts the columns that are scrolled off the left, and moves the colours with them", function()
     local keyword = { from = 8, to = 16, group = "@keyword" }
-    local lines = { { number = 3, text = "M.run = function()", colours = { keyword } } }
+    local lines = { { number = 3, text = "M.run = function()", colours = { keyword }, cut = 6 } }
 
-    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = 0, leftcol = 6 })
+    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = 0 })
 
     t.eq({ "  3 = function()", { from = 6, to = 14, group = "@keyword" } }, { rows[1].text, rows[1].colours[1] })
   end)
 
   t.it("drops a colour that is scrolled off the left", function()
     local name = { from = 0, to = 5, group = "@variable" }
-    local lines = { { number = 3, text = "M.run = function()", colours = { name } } }
+    local lines = { { number = 3, text = "M.run = function()", colours = { name }, cut = 6 } }
 
-    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = 0, leftcol = 6 })
+    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = 0 })
 
     t.eq({}, rows[1].colours)
   end)
 
-  t.it("counts a multibyte character as one column when it cuts", function()
-    local lines = { { number = 3, text = "één = twee" } }
+  t.it("starts at the supplied byte offset without dropping the next multibyte character", function()
+    local lines = { { number = 3, text = "één = twee", cut = 2 } }
 
-    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = 0, leftcol = 4 })
+    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = 0 })
 
-    t.eq("  3 = twee", rows[1].text)
+    t.eq("  3 én = twee", rows[1].text)
   end)
 end)

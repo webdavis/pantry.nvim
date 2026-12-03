@@ -85,6 +85,22 @@ local rows_between = function(win, from, to)
   end)
 end
 
+local clip_at = function(win, line, leftcol, bytes)
+  if leftcol == 0 then
+    return 0, 0
+  end
+  local column = vim.fn.virtcol2col(win, line, leftcol + 1)
+  local cells = vim.fn.virtcol({ line, column }, true, win)
+  if cells[2] <= leftcol then
+    return bytes, 0
+  end
+  if cells[1] > leftcol then
+    return column - 1, 0
+  end
+  local following = vim.fn.virtcol2col(win, line, cells[2] + 1)
+  return following == column and bytes or following - 1, cells[2] - leftcol
+end
+
 local refresh = function(win)
   if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_config(win).relative ~= "" then
     return
@@ -102,10 +118,13 @@ local refresh = function(win)
   })
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
+    local cut, padding = clip_at(win, scope.line, info.leftcol, #scope.text)
     lines[index] = {
       line = scope.line,
       number = rows_between(win, scope.line, cursor[1]),
       text = scope.text,
+      cut = cut,
+      padding = padding,
       colours = colours.of_line(buf, scope.line),
     }
   end
@@ -113,7 +132,6 @@ local refresh = function(win)
     win,
     header.rows(lines, {
       gutter = info.textoff,
-      leftcol = info.leftcol,
       width = info.width,
       hidden = chosen.hidden,
       active = win == vim.api.nvim_get_current_win(),

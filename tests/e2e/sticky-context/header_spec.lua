@@ -352,6 +352,19 @@ t.describe("sticky-context header", function()
     eq({ "  7 n = function(items)", "  6 r _, item in ipairs(items) do" }, { header_lines()[1], header_lines()[2] })
   end)
 
+  t.it("uses the source window's display columns when scrolling through a tab", function()
+    open_source()
+    n.api.nvim_buf_set_lines(0, 3, 4, false, { "\tfor _, item in ipairs(items) do" })
+    n.api.nvim_set_option_value("tabstop", 8, { buf = 0 })
+    n.api.nvim_set_option_value("wrap", false, { win = 0 })
+    scroll_to(6, 10)
+
+    n.fn.winrestview({ leftcol = 4, col = 8 })
+    n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
+
+    eq("6     for _, item in ipairs(items) do", screen.line(2))
+  end)
+
   t.it("a click on a pinned line goes to that line", function()
     n.api.nvim_set_option_value("mouse", "a", {})
     open_source()
