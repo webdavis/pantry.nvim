@@ -60,6 +60,11 @@ local function request(deps, client, method, doc, node, context, done)
   end
 end
 
+local function byte_position(deps, doc, encoding, place)
+  local row = place.line
+  return row, deps.byte_index(doc.line(row), encoding, place.character, false)
+end
+
 local function match_location(deps, doc, encoding, result, match, done)
   local list = {}
   for uri, places in pairs(locations(result)) do
@@ -89,8 +94,7 @@ local function match_location(deps, doc, encoding, result, match, done)
       if not origin then
         return next_place()
       end
-      local row = place.line
-      local col = deps.byte_index(origin.line(row), encoding, place.character, false)
+      local row, col = byte_position(deps, origin, encoding, place)
       local node = origin.root:named_descendant_for_range(row, col, row, col + 1)
       match(origin, node, next_place)
     end
@@ -104,6 +108,7 @@ local function match_location(deps, doc, encoding, result, match, done)
 end
 
 M.locations = locations
+M.byte_position = byte_position
 M.request = function(deps, client, method, doc, node, context, done)
   deps.run(function(reply)
     return request(deps, client, method, doc, node, context, reply)

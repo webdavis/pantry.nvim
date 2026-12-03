@@ -39,8 +39,7 @@ local function count_owners(deps, doc, fn, encoding, result, select_node, done)
         if origin then
           local seen = {}
           for _, place in pairs(places) do
-            local row = place.line
-            local col = deps.byte_index(origin.line(row), encoding, place.character, false)
+            local row, col = protocol.byte_position(deps, origin, encoding, place)
             local node = select_node(origin, row, col)
             if node then
               local key = position(calls.enclosing(origin, node))
