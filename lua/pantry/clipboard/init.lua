@@ -1,0 +1,175 @@
+local context = require("pantry.clipboard.context")
+local copy = require("pantry.clipboard.copy")
+local flash = require("pantry.clipboard.flash")
+local keys = require("pantry.keys")
+local operator = require("pantry.clipboard.operator")
+local registry = require("pantry.clipboard.registry")
+
+local M = {}
+
+local defaults = { keys = {}, flash = true }
+local config = defaults
+local flash_group = "PantryClipboardCopy"
+local default_highlight = { link = "IncSearch", default = true }
+local owns_highlight = false
+local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), flash_group, vim.hl.range)
+
+local read_highlight = function()
+  return vim.api.nvim_get_hl(0, { name = flash_group, create = false })
+end
+
+local deps = {
+  write = function(text, regtype)
+    vim.fn.setreg("+", text, regtype or "")
+    vim.fn.setreg('"', { points_to = "+" })
+  end,
+  notify = function(message, level)
+    vim.notify(message, level)
+  end,
+  flash = function(buf, range)
+    flasher.show(buf, range, config.flash)
+  end,
+}
+
+local read_buffer = function(buf)
+  local options = vim.bo[buf]
+  return vim.api.nvim_buf_get_lines(buf, 0, -1, false), options.fileformat, options.endofline
+end
+
+local read_line = function(buf, row)
+  return vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1]
+end
+
+local state = {
+  command = function()
+    return vim.fn.histget(":", -1)
+  end,
+  search = function()
+    return vim.fn.getreg("/")
+  end,
+  messages = function()
+    return vim.fn.execute("messages")
+  end,
+  cwd = vim.fn.getcwd,
+}
+
+local run = function(found)
+  local ctx = context.read()
+  ctx.read_buffer = read_buffer
+  ctx.read_diagnostics = vim.diagnostic.get
+  ctx.read_line = read_line
+  ctx.state = state
+  copy.run(found, ctx, deps)
+  if vim.fn.mode() ~= "n" then
+    vim.cmd("normal! \27")
+  end
+end
+
+M.copy = function(what)
+  run(registry.find(what))
+end
+
+local operator_deps = {
+  notify = deps.notify,
+  flash = function(buf, range)
+    flasher.show(buf, range, flash.for_operator(config.flash))
+  end,
+}
+
+M.operator = function()
+  return operator.start(operator_deps)
+end
+
+local MODES = { "", "!", "c", "i", "l", "n", "o", "s", "t", "v", "x" }
+local keymaps = keys.new()
+local enabled = false
+
+local are_modes = function(modes)
+  modes = type(modes) == "table" and modes or { modes }
+  return vim.islist(modes)
+    and #modes > 0
+    and vim.iter(modes):all(function(mode)
+      return vim.tbl_contains(MODES, mode)
+    end)
+end
+
+local validate_fields = function(path, opts, allowed)
+  for key in pairs(opts) do
+    vim.validate(path .. "." .. tostring(key), key, function(field)
+      return vim.tbl_contains(allowed, field)
+    end, "a known option")
+  end
+end
+
+local validate = function(opts)
+  vim.validate("pantry.clipboard", opts, "table")
+  validate_fields("pantry.clipboard", opts, { "enabled", "keys", "flash" })
+  vim.validate("pantry.clipboard.enabled", opts.enabled, "boolean", true)
+  vim.validate("pantry.clipboard.keys", opts.keys, "table", true)
+  vim.validate("pantry.clipboard.flash", opts.flash, { "boolean", "table" }, true)
+  if type(opts.flash) == "table" then
+    validate_fields("pantry.clipboard.flash", opts.flash, { "timeout", "operator" })
+    vim.validate("pantry.clipboard.flash.timeout", opts.flash.timeout, function(timeout)
+      return type(timeout) == "number" and timeout >= 0
+    end, true, "a nonnegative number")
+    vim.validate("pantry.clipboard.flash.operator", opts.flash.operator, "boolean", true)
+  end
+  for lhs, what in pairs(opts.keys or {}) do
+    local path = ("pantry.clipboard.keys[%s]"):format(lhs)
+    keys.validate_lhs(path, lhs)
+    vim.validate(path, what, function(value)
+      return type(value) == "table" or registry.has(value)
+    end, "the name of a copy, or a table")
+    if type(what) == "table" then
+      validate_fields(path, what, { "text", "desc", "mode" })
+      vim.validate(path .. ".text", what.text, "function")
+      vim.validate(path .. ".desc", what.desc, "string", true)
+      vim.validate(
+        path .. ".mode",
+        what.mode,
+        are_modes,
+        true,
+        "a mapping mode such as n or x, or a nonempty list of them"
+      )
+    end
+  end
+end
+
+M.setup = function(opts)
+  if opts == nil then
+    opts = {}
+  end
+  validate(opts)
+  local next_config = vim.tbl_extend("force", defaults, opts)
+  local resolved = registry.resolve(next_config.keys)
+  M.disable()
+  config = next_config
+  if not next(read_highlight()) then
+    vim.api.nvim_set_hl(0, flash_group, default_highlight)
+    owns_highlight = true
+  end
+  for lhs, found in pairs(resolved) do
+    keymaps.map(found.mode or "n", lhs, function()
+      run(found)
+    end, { desc = found.desc and "clipboard: " .. found.desc })
+  end
+  enabled = true
+end
+
+M.disable = function()
+  keymaps.unmap()
+  operator.cancel()
+  flasher.clear()
+  if owns_highlight and vim.deep_equal(read_highlight(), default_highlight) then
+    vim.api.nvim_set_hl(0, flash_group, {})
+  end
+  owns_highlight = false
+  config = defaults
+  enabled = false
+end
+
+M.is_enabled = function()
+  return enabled
+end
+
+return M

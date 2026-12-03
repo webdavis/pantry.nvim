@@ -19,7 +19,10 @@ rest never load.
 | [savetools](docs/jars/savetools.md)   | Make the missing folder, make a new script executable, catch a slip such as `:w]`, and save through sudo                                      |
 | [parsers](docs/jars/parsers.md)       | Turn tree-sitter on for each file you open, and install the parser when it is missing                                                         |
 | [autoreload](docs/jars/autoreload.md) | Reload a file when another program changes it, show which lines changed, and never touch your unsaved changes                                 |
-| [foyer](docs/jars/foyer.md)           | Start in a screen of your work in progress, your next tasks from a file or a task program, and the files you opened last, each one key away   |
+| Jar                                 | What it does for you                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [foyer](docs/jars/foyer.md)         | Start in a screen of your work in progress, your next tasks from a file or a task program, and the files you opened last, each one key away |
+| [clipboard](docs/jars/clipboard.md) | Copy the line, the file's path, a GitHub link, a diagnostic and more to the system clipboard, each on a key you choose                      |
 
 Each jar's page lists its keys and options.
 
@@ -49,6 +52,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
     autosave = {},
     autoreload = {},
     savetools = {},
+    clipboard = {},
     foyer = {},
     parsers = {},
   },
@@ -73,6 +77,7 @@ require("pantry").setup({
   autosave = {},
   autoreload = {},
   savetools = {},
+  clipboard = {},
   foyer = {},
   parsers = {},
 })

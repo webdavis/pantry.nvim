@@ -1,5 +1,13 @@
 local M = {}
 
+local MAX_KEY_LENGTH = 50
+
+M.validate_lhs = function(path, lhs)
+  vim.validate(path, lhs, function(key)
+    return type(key) == "string" and key ~= "" and #vim.keycode(key) <= MAX_KEY_LENGTH
+  end, ("a key encoded as 1 to %d bytes"):format(MAX_KEY_LENGTH))
+end
+
 M.turned_off = function(opts, name)
   vim.validate(name, opts, "table", true)
   local keys = (opts or {}).keys
@@ -13,11 +21,12 @@ M.turned_off = function(opts, name)
   return off
 end
 
-local mapped_lhs = function(key, mode)
+local unmap_mode = function(key, mode)
   local maps = key.buffer and vim.api.nvim_buf_get_keymap(key.buffer, mode) or vim.api.nvim_get_keymap(mode)
   for _, found in ipairs(maps) do
     if found.callback == key.rhs and vim.keycode(found.lhs) == key.lhs then
-      return found.lhs
+      local modes = #found.mode > 1 and vim.split(found.mode, "") or vim.trim(found.mode)
+      vim.keymap.del(modes, found.lhs, { buffer = key.buffer })
     end
   end
 end
@@ -27,10 +36,7 @@ local unmap = function(key)
     return
   end
   for _, mode in ipairs(key.modes) do
-    local lhs = mapped_lhs(key, mode)
-    if lhs then
-      vim.keymap.del(mode, lhs, { buffer = key.buffer })
-    end
+    unmap_mode(key, mode)
   end
 end
 
