@@ -22,6 +22,7 @@ end
 local object = function(keys)
   local borrowed, unnamed = vim.fn.getreginfo("z"), vim.fn.getreginfo('"').points_to
   local view = vim.fn.winsaveview()
+  vim.fn.setreg("z", "")
   vim.cmd('silent! noautocmd normal! "zy' .. keys)
   local text = vim.fn.getreg("z")
   local range = between(vim.fn.getpos("'["), vim.fn.getpos("']"), vim.fn.getregtype("z"))

@@ -113,6 +113,13 @@ t.describe("clipboard context", function()
     eq(nil, (context.read().object("i(")))
   end)
 
+  t.it("a text object that the buffer does not have gives nothing, whatever the register held", function()
+    vim.fn.setreg("z", "stale")
+    Clipboard.buffer({ "no quotes on this line" })
+
+    eq(nil, (context.read().object('i"')))
+  end)
+
   t.it("reading a text object leaves the registers and the cursor as they were", function()
     Clipboard.buffer({ "kept", "", "one", "two" })
     vim.cmd("normal! yy")
