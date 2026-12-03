@@ -425,6 +425,7 @@ reports_after_rest = function()
     end
     stop_report_check = nil
     test_reports.check()
+    coverage.check()
   end)
   stop_report_check = cancel
 end

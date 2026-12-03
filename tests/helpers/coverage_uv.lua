@@ -1,7 +1,8 @@
 local M = {}
 
 M.new = function(paths)
-  local callbacks = {}
+  local callbacks, mtimes = {}, {}
+  local hold_path, held_stat
   local notify = function(path, events)
     local callback = callbacks[vim.fs.dirname(path)]
     if callback then
@@ -15,6 +16,18 @@ M.new = function(paths)
     write = function(path)
       paths[path] = "file"
       notify(path, { change = true })
+    end,
+    replace_without_event = function(path)
+      paths[path] = "file"
+      mtimes[path] = (mtimes[path] or 1) + 1
+    end,
+    hold_next_stat = function(path)
+      hold_path = path
+    end,
+    finish_stat = function()
+      local finish = held_stat
+      held_stat = nil
+      finish()
     end,
     mkdir = function(path)
       paths[path] = "directory"
@@ -35,8 +48,16 @@ M.new = function(paths)
     uv = {
       fs_stat = function(path, done)
         local kind = paths[path]
-        local stamp = { sec = 1, nsec = 0 }
-        done(nil, kind and { type = kind, dev = 1, ino = 1, size = 1, mtime = stamp, ctime = stamp })
+        local stamp = { sec = mtimes[path] or 1, nsec = 0 }
+        local stat = kind and { type = kind, dev = 1, ino = 1, size = 1, mtime = stamp, ctime = stamp }
+        if path == hold_path then
+          hold_path = nil
+          held_stat = function()
+            done(nil, stat)
+          end
+        else
+          done(nil, stat)
+        end
       end,
       fs_scandir = function(_, done)
         done()

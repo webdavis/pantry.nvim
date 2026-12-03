@@ -1,3 +1,5 @@
+local Freshness = require("pantry.sticky-context.read.report_freshness")
+
 local M = {}
 
 local REPORTS = {
@@ -20,29 +22,28 @@ local stamp_of = function(stat)
   return stat.mtime.sec + stat.mtime.nsec / 1e9
 end
 
-local revision_of = function(stat)
-  return table.concat({
-    stat.dev,
-    stat.ino,
-    stat.size,
-    stat.mtime.sec,
-    stat.mtime.nsec,
-    stat.ctime.sec,
-    stat.ctime.nsec,
-  }, ":")
-end
-
 M.new = function(deps)
   local uv, fs = deps.uv, deps.fs
   local watching = {}
+  local stamps = {}
+  local freshness
+  local check = Freshness.new({
+    stat = uv.fs_stat,
+    schedule = function(callback)
+      deps.schedule(callback)()
+    end,
+  })
   local cancel, closed
 
   local changed = function()
+    stamps = {}
+    freshness.clear()
     if cancel then
       cancel()
     end
     cancel = deps.defer(deps.changed, 20)
   end
+  freshness = Freshness.track(check, changed)
 
   local watch
   watch = function(dir, name)
@@ -92,7 +93,7 @@ M.new = function(deps)
         uv.fs_read(fd, stat.size, 0, function(_, text)
           uv.fs_close(fd)
           if text and #text == stat.size then
-            done(text, stamp_of(stat), revision_of(stat))
+            done(text, stamp_of(stat), Freshness.stamp(stat))
           else
             done()
           end
@@ -103,6 +104,7 @@ M.new = function(deps)
 
   local find = function(file, done)
     local parent = file
+    local observed = stamps
     local dirs, candidates = {}, {}
     local scan = function()
       if closed then
@@ -142,8 +144,10 @@ M.new = function(deps)
         pending = pending + 1
         uv.fs_stat(path, function(_, stat)
           if not closed and stat and stat.type == "file" then
+            local revision = Freshness.stamp(stat)
+            observed[path] = observed[path] or revision
             watch(fs.dirname(path), fs.basename(path))
-            local found = { path = path, base = base, kind = kind, revision = revision_of(stat) }
+            local found = { path = path, base = base, kind = kind, revision = revision }
             candidates[#candidates + 1] = found
           else
             observe(base, path)
@@ -202,8 +206,12 @@ M.new = function(deps)
   return {
     find = find,
     read = read,
+    check = function()
+      freshness.check(stamps)
+    end,
     close = function()
       closed = true
+      freshness.clear()
       if cancel then
         cancel()
       end
