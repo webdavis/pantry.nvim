@@ -1,0 +1,18 @@
+1: 1 data
+2:
+3: 3 condition
+4: 3 condition > 4 data
+5: 3 condition > 5 condition
+6: 3 condition > 5 condition > 6 data
+7: 3 condition > 7 condition
+8: 3 condition > 7 condition > 8 data
+9: 3 condition > 7 condition > 8 data
+10: 3 condition > 7 condition > 8 data
+11: 3 condition > 7 condition
+12:
+13: 13 function
+14: 13 function
+15: 13 function
+16: 13 function
+17: 17 block
+18: 17 block
