@@ -37,7 +37,7 @@ end
 local header_lines = function()
   return n.exec_lua([[
     for _, win in ipairs(vim.api.nvim_list_wins()) do
-      if vim.api.nvim_win_get_config(win).relative == "win" then
+      if vim.w[win].pantry_sticky_context then
         return vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
       end
     end
@@ -49,7 +49,7 @@ local header_colours = function()
   return n.exec_lua([[
     local colours = {}
     for _, win in ipairs(vim.api.nvim_list_wins()) do
-      if vim.api.nvim_win_get_config(win).relative == "win" then
+      if vim.w[win].pantry_sticky_context then
         local buf = vim.api.nvim_win_get_buf(win)
         for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })) do
           local text = vim.api.nvim_buf_get_text(buf, mark[2], mark[3], mark[4].end_row, mark[4].end_col, {})[1]
@@ -165,7 +165,7 @@ t.describe("sticky-context header", function()
     local teeth = n.exec_lua([[
       local colours = {}
       for _, win in ipairs(vim.api.nvim_list_wins()) do
-        if vim.api.nvim_win_get_config(win).relative == "win" then
+        if vim.w[win].pantry_sticky_context then
           local buf = vim.api.nvim_win_get_buf(win)
           local last = vim.api.nvim_buf_line_count(buf) - 1
           for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, { last, 4 }, { last, -1 }, { details = true })) do
@@ -216,4 +216,32 @@ t.describe("sticky-context header", function()
 
     eq({ '  6   "servers": {', '  4       "tls": {', " +1 " .. ("▼"):rep(76) }, header_lines())
   end)
+
+  t.it("greys the teeth of a split that is not the current one", function()
+    open_source()
+    scroll_to(6, 10)
+    local first = n.api.nvim_get_current_win()
+
+    n.command("vsplit")
+
+    local groups = n.exec_lua(
+      [[
+      local first = ...
+      local groups = {}
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        local config = vim.api.nvim_win_get_config(win)
+        if vim.w[win].pantry_sticky_context then
+          local buf = vim.api.nvim_win_get_buf(win)
+          local last = vim.api.nvim_buf_line_count(buf) - 1
+          local mark = vim.api.nvim_buf_get_extmarks(buf, -1, { last, 4 }, { last, -1 }, { details = true })[1]
+          groups[config.win == first and "other" or "current"] = mark[4].hl_group
+        end
+      end
+      return groups
+    ]],
+      first
+    )
+    eq({ current = "PantryStickyContextTooth1", other = "PantryStickyContextTeethInactive" }, groups)
+  end)
+
 end)

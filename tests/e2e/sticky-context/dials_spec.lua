@@ -37,7 +37,7 @@ end
 local header_lines = function()
   return n.exec_lua([[
     for _, win in ipairs(vim.api.nvim_list_wins()) do
-      if vim.api.nvim_win_get_config(win).relative == "win" then
+      if vim.w[win].pantry_sticky_context then
         return vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
       end
     end

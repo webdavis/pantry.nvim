@@ -21,6 +21,7 @@ local namespace = vim.api.nvim_create_namespace("pantry.sticky-context")
 
 M.define_highlights = function()
   vim.api.nvim_set_hl(0, "PantryStickyContext", { link = "NormalFloat", default = true })
+  vim.api.nvim_set_hl(0, "PantryStickyContextTeethInactive", { link = "NonText", default = true })
   vim.api.nvim_set_hl(0, "PantryStickyContextNumber", { link = "CursorLineNr", default = true })
   vim.api.nvim_set_hl(0, "PantryStickyContextTeethStart", { link = "Function", default = true })
   vim.api.nvim_set_hl(0, "PantryStickyContextTeethMiddle", { link = "Keyword", default = true })
@@ -76,6 +77,7 @@ M.new = function()
       vim.bo[buf].bufhidden = "wipe"
       header = vim.api.nvim_open_win(buf, false, place)
       vim.wo[header].winhighlight = "NormalFloat:PantryStickyContext"
+      vim.w[header].pantry_sticky_context = true
       headers[win] = header
     end
     local lines = {}
@@ -90,14 +92,14 @@ M.new = function()
         end_col = row.number.to,
         hl_group = "PantryStickyContextNumber",
       })
-      local groups = tooth_groups(#(row.teeth or {}))
+      local groups = row.active and tooth_groups(#(row.teeth or {})) or {}
       for tooth, span in ipairs(row.teeth or {}) do
         vim.api.nvim_buf_set_extmark(
           buf,
           namespace,
           index - 1,
           span.from,
-          { end_col = span.to, hl_group = groups[tooth] }
+          { end_col = span.to, hl_group = groups[tooth] or "PantryStickyContextTeethInactive" }
         )
       end
       for _, span in ipairs(row.colours) do

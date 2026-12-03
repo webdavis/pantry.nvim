@@ -74,7 +74,12 @@ local refresh = function(win)
   end
   draw.show(
     win,
-    header.rows(lines, { gutter = info.textoff, width = info.width, hidden = numbers.of_hidden(chosen.hidden) })
+    header.rows(lines, {
+      gutter = info.textoff,
+      width = info.width,
+      hidden = numbers.of_hidden(chosen.hidden),
+      active = win == vim.api.nvim_get_current_win(),
+    })
   )
 end
 
@@ -115,6 +120,14 @@ M.enable = function()
       end,
     }
   )
+  vim.api.nvim_create_autocmd("WinEnter", {
+    group = id,
+    callback = function()
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        refresh(win)
+      end
+    end,
+  })
   for dial, lhs in pairs(config.keys) do
     if lhs then
       keymaps.map("n", lhs, turn(dial), { desc = "sticky-context: " .. descriptions[dial] })
