@@ -3,6 +3,7 @@ local Progress = require("pantry.parsers.progress")
 local Queue = require("pantry.parsers.queue")
 local batch = require("pantry.parsers.batch")
 local start = require("pantry.parsers.start")
+local strings = require("pantry.validate").strings
 
 local M = {}
 
@@ -15,12 +16,7 @@ end
 
 local validate = function(opts)
   vim.validate("pantry.parsers", opts, "table")
-  vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, function(languages)
-    return vim.islist(languages)
-      and vim.iter(languages):all(function(language)
-        return type(language) == "string"
-      end)
-  end, true, "a list of language names")
+  vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, strings, true, "a list of language names")
   vim.validate("pantry.parsers.ignore", opts.ignore, function(ignore)
     return type(ignore) == "table"
       and vim.iter(pairs(ignore)):all(function(filetype, skip)
