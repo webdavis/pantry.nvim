@@ -196,7 +196,8 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
   GitHub links and `commit` then name that file.
 - A terminal, a scratch buffer and every other buffer that is not a file has no file. The path
   copies and the git copies copy nothing there. A help buffer is a file.
-- `symbol` gives the name of the nearest function, method or class around the cursor.
+- `symbol` gives the name of the nearest function, method or class around the cursor. A function
+  that has no name of its own has none to copy, such as `M.run = function()` in Lua.
 - `url` leaves out the punctuation that ends a sentence. It keeps a closing `)`, `]` or `}` only
   when the URL opens it, as in `https://en.wikipedia.org/wiki/Jar_(container)`.
 - `diagnostics` writes one line for each diagnostic, such as `12:5: unused variable`.
