@@ -43,6 +43,18 @@ local WORDS = {
   neighbours = function(value)
     return joined(value.above and "↑ " .. value.above, value.below and "↓ " .. value.below)
   end,
+  item = function(value)
+    return ("item %d of %d"):format(value.index, value.count)
+  end,
+  keys = function(value)
+    return counted(value, "key", "keys")
+  end,
+  words = function(value)
+    return counted(value, "word", "words")
+  end,
+  tasks = function(value)
+    return ("%d of %d tasks"):format(value.done, value.total)
+  end,
 }
 
 M.of = function(fact)

@@ -32,4 +32,17 @@ t.describe("sticky-context fact wording", function()
 
     t.eq({ "18 lines", "↓ teardown" }, { wording.of(size), wording.of(neighbours) })
   end)
+
+  t.it("words the facts of data and Markdown", function()
+    local data = {
+      { name = "item", value = { index = 3, count = 12 } },
+      { name = "keys", value = 7 },
+      { name = "words", value = 212 },
+      { name = "tasks", value = { done = 3, total = 7 } },
+    }
+
+    local words = vim.tbl_map(wording.of, data)
+
+    t.eq({ "item 3 of 12", "7 keys", "212 words", "3 of 7 tasks" }, words)
+  end)
 end)
