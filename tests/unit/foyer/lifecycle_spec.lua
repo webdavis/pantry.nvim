@@ -56,6 +56,15 @@ t.describe("foyer lifecycle", function()
     eq({ false, false, false, nil }, installed())
   end)
 
+  t.it("disable forgets the options of the setup before it", function()
+    sut.setup({ width = 50 })
+
+    sut.disable()
+    sut.open()
+
+    eq(74, shown.width)
+  end)
+
   t.it("setup and disable keep a color that the user set", function()
     vim.api.nvim_set_hl(0, "PantryFoyerKey", { fg = "#ff0000" })
 

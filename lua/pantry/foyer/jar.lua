@@ -22,7 +22,7 @@ M.new = function(screen, tools)
     pcall(vim.api.nvim_del_user_command, "Foyer")
     highlights.remove()
     screen.close()
-    enabled = false
+    config, enabled = options.resolve({}), false
   end
 
   jar.setup = function(opts)
