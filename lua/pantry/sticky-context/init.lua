@@ -9,8 +9,11 @@ local scopes = require("pantry.sticky-context.read.scopes")
 
 local M = {}
 
-local defaults =
-  { height = 4, heights = {}, keys = { fewer = "<M-->", more = "<M-=>", previous_view = "<M-_>", next_view = "<M-+>" } }
+local defaults = {
+  height = 4,
+  heights = {},
+  keys = { fewer = "<M-->", more = "<M-=>", previous_view = "<M-_>", next_view = "<M-+>", peek = "<M-0>" },
+}
 local config = defaults
 local on = false
 local dials = Dials.new({ default = defaults.height })
@@ -78,6 +81,7 @@ local descriptions = {
   more = "Show more context lines",
   previous_view = "Show the previous view",
   next_view = "Show the next view",
+  peek = "Show every level until the cursor moves",
 }
 
 M.is_enabled = function()
@@ -93,7 +97,10 @@ M.enable = function()
     { "CursorMoved", "CursorMovedI", "WinScrolled", "BufWinEnter", "TextChanged", "TextChangedI" },
     {
       group = id,
-      callback = function()
+      callback = function(event)
+        if event.event == "CursorMoved" or event.event == "CursorMovedI" then
+          dials.end_peek(event.buf)
+        end
         refresh(vim.api.nvim_get_current_win())
       end,
     }
