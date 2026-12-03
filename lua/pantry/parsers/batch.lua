@@ -37,11 +37,11 @@ return function(languages, deps)
         message(("%d of %d parsers installed"):format(done, total), "failed", percent)
       end
     else
+      cancel_check = deps.defer(report, interval)
       if done ~= shown then
         shown = done
         message(("installing parsers %d of %d"):format(done, total), "running", percent)
       end
-      cancel_check = deps.defer(report, interval)
     end
   end
 

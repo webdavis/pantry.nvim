@@ -29,6 +29,9 @@ local make_sut = function()
       local updates = sut.messages[#sut.messages]
       return function(text, status, percent)
         table.insert(updates, { text = text, status = status, percent = percent })
+        if status == "running" and sut.on_running then
+          sut.on_running()
+        end
       end
     end,
   }
@@ -131,6 +134,17 @@ t.describe("parsers batch", function()
     local stop = batch({ "lua", "python" }, sut.deps)
 
     stop()
+
+    eq({}, sut.timers)
+  end)
+
+  t.it("stopping from a progress update leaves no pending batch check", function()
+    local sut = make_sut()
+    local stop = batch({ "lua", "python" }, sut.deps)
+    sut.installed = { "lua" }
+    sut.on_running = stop
+
+    sut.tick()
 
     eq({}, sut.timers)
   end)
