@@ -216,8 +216,11 @@ local validate = function(opts)
   end
   vim.validate("pantry.sticky-context.keys", opts.keys, "table", true)
   for dial, lhs in pairs(opts.keys or {}) do
-    vim.validate("pantry.sticky-context.keys." .. dial, descriptions[dial], "string", false, "the name of a dial")
-    vim.validate("pantry.sticky-context.keys." .. dial, lhs, { "string", "boolean" })
+    local option = "pantry.sticky-context.keys." .. tostring(dial)
+    vim.validate(option, descriptions[dial], "string", false, "the name of a dial")
+    vim.validate(option, lhs, function(value)
+      return value == false or type(value) == "string" and value ~= ""
+    end, "a nonempty mapping or false")
   end
   vim.validate("pantry.sticky-context.remember", opts.remember, "boolean", true)
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)

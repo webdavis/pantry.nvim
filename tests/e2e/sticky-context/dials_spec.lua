@@ -75,6 +75,19 @@ t.describe("sticky-context dials", function()
     eq("", n.fn.maparg("<M-=>", "n"))
   end)
 
+  t.it("a rejected key leaves the live header and its keys in place", function()
+    n.exec_lua([[require("pantry.sticky-context").setup({ height = 1 })]])
+    open_source()
+    scroll_to(6, 10)
+
+    local message = t.pcall_err(n.exec_lua, [[require("pantry.sticky-context").setup({ keys = { more = true } })]])
+
+    t.matches("pantry.sticky%-context.keys.more", message)
+    eq(2, #header_lines())
+    Helpers.type_keys("<M-=>")
+    eq(3, #header_lines())
+  end)
+
   t.it("disable() removes the keys", function()
     n.exec_lua([[require("pantry.sticky-context").disable()]])
 
