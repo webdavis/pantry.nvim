@@ -5,7 +5,8 @@ export XDG_CONFIG_HOME := justfile_directory() / "deps/xdg"
 export XDG_STATE_HOME := justfile_directory() / "deps/xdg"
 
 parsers := "bash json lua markdown markdown_inline python rust swift toml yaml"
-pins := "nvim-treesitter/nvim-treesitter@19bdfc04f40ed2ccb3340591d125f759b0406875 nvim-treesitter/nvim-treesitter-textobjects@5c7b0263797dfd1bd6202f2b219f3b53a80b2187"
+treesitter_pin := "19bdfc04f40ed2ccb3340591d125f759b0406875"
+pins := "nvim-treesitter/nvim-treesitter@" + treesitter_pin + " nvim-treesitter/nvim-treesitter-textobjects@5c7b0263797dfd1bd6202f2b219f3b53a80b2187"
 latest := env("LATEST_PLUGINS", "")
 harness := "7fea6d0e7c2e5929733a5bcc7b478fd8544a873b"
 harness_dir := justfile_directory() / "deps/neovim-test" / harness
@@ -13,7 +14,7 @@ harness_dir := justfile_directory() / "deps/neovim-test" / harness
 alias t := test
 
 # Run the isolated tests: of every jar, of the jars you name, or of one file
-test *jars: _harness _parsers
+test *jars: _harness
     @scripts/test unit "{{ harness_dir }}" {{ jars }}
 
 # Run the end-to-end tests the same way. LATEST_PLUGINS=1 uses the newest test plugins
@@ -30,7 +31,7 @@ format:
 
 [private]
 _parsers:
-    @[ -f deps/parsers.ok ] || just _plugins
+    @[ "$(cat deps/parsers.ok 2>/dev/null)" = "{{ treesitter_pin }}" ] || LATEST_PLUGINS= just _plugins
 
 [private]
 _harness:
