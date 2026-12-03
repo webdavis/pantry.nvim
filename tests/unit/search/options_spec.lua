@@ -28,14 +28,20 @@ t.describe("search options", function()
     eq({ min_width = 80, min_height = 10 }, options.resolve({ map = true }).map)
   end)
 
-  t.it("toggle() turns a piece off and back on as it was", function()
+  t.it("toggle() restores the configured map size when the map comes back on", function()
     local config, kept = options.resolve({ map = { min_width = 120 } }), {}
-    eq({ true, true }, { options.toggle(config, "hints", kept), config.hints })
-    eq({ false, false }, { options.toggle(config, "hints", kept), config.hints })
-    eq({ false, false }, { options.toggle(config, "map", kept), config.map })
-    eq({ true, { min_width = 120, min_height = 10 } }, { options.toggle(config, "map", kept), config.map })
+    options.toggle(config, "map", kept)
+
+    options.toggle(config, "map", kept)
+
+    eq({ min_width = 120, min_height = 10 }, config.map)
+  end)
+
+  t.it("toggle() uses the defaults when enabling a map that started disabled", function()
     local off = options.resolve({ map = false })
+
     options.toggle(off, "map", {})
+
     eq({ min_width = 80, min_height = 10 }, off.map)
   end)
 
@@ -52,8 +58,12 @@ t.describe("search options", function()
     t.it("toggle() flips " .. piece .. " and brings it back", function()
       local config, kept = options.resolve({}), {}
       local on = default ~= false
-      eq({ not on, not on }, { options.toggle(config, piece, kept), config[piece] ~= false })
-      eq({ on, default }, { options.toggle(config, piece, kept), config[piece] })
+
+      local first = options.toggle(config, piece, kept)
+      local flipped = config[piece] ~= false
+      local second = options.toggle(config, piece, kept)
+
+      eq({ not on, not on, on, default }, { first, flipped, second, config[piece] })
     end)
   end
 
