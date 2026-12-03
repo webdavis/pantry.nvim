@@ -923,10 +923,11 @@ counts only on the lines on screen. It scans again when the pattern, buffer
 text or case settings change. When the cursor moves or the window scrolls,
 the jar redraws only the rows whose labels change.
 
-The jar tests Neovim's search pattern against each line separately. It does
-not count matches that span lines, such as `foo\nbar`. The labels, map, list,
-quickfix list and jar navigation use the same matches. Use Neovim's own
-search keys to jump to a match that spans lines.
+The jar checks one line at a time. If a pattern can span lines, such as
+`foo\nbar`, the badge and `status()` show `spans lines, not counted`.
+The jar hides the labels and map. It does not open a match list or
+quickfix list for that pattern. Use Neovim's `n` and `N` to jump to the
+matches.
 
 The map is a small floating window. The thumb follows the lines on screen, so
 it stays right when lines wrap and when folds are closed. The map covers the
@@ -989,7 +990,8 @@ not know the scope, so map |pantry.search.next()| and |pantry.search.prev()|.
 pantry.search.next()
 pantry.search.prev()
     Go to the next or previous match inside the scope, the way `n` and `N`
-    go. They take a count and follow 'wrapscan'.
+    go. They take a count and follow 'wrapscan'. They do not move for a
+    pattern that can span lines.
 
                                                      *pantry.search.syntax()*
 pantry.search.syntax({kind})
@@ -1009,7 +1011,8 @@ pantry.search.here()
 pantry.search.go({n})
     Go to match {n}, counted inside the scope. A number past the last match
     goes to the last match, and a number below 1 goes to the first. When
-    there is no match, it says so. Map a key that passes |v:count|.
+    there is no match, it says so. It does not move for a pattern that
+    can span lines. Map a key that passes |v:count|.
 
                                                        *pantry.search.list()*
 pantry.search.list({opts})
@@ -1033,12 +1036,13 @@ pantry.search.quickfix({opts})
                                                      *pantry.search.status()*
                                                                *PantrySearch*
 pantry.search.status()
-    Returns the index and the total, such as `4/12`, or an empty string
-    when no search is showing. The jar fires the |User| event
-    `PantrySearch` each time that text changes, and at no other time. The
-    total does not stop at 'maxsearchcount'. The jar raises the option if
-    its total is larger but no more than 9999. |pantry.search.disable()|
-    restores your last value unless you changed it again.
+    Returns the index and the total, such as `4/12`. It returns
+    `spans lines, not counted` for a pattern that can span lines, or an
+    empty string when no search is showing. The jar fires the |User| event
+    `PantrySearch` only when that text changes. The total does not stop at
+    'maxsearchcount'. The jar raises the option if its total is larger but
+    no more than 9999. |pantry.search.disable()| restores your last value
+    unless you changed it again.
 >lua
     vim.o.statusline = "%f %{v:lua.require'pantry.search'.status()}"
     vim.api.nvim_create_autocmd("User", {

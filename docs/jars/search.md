@@ -43,9 +43,9 @@ The jar draws the position, the badge, the hints, the numbers and the fold count
 on screen. It scans again when the pattern, buffer text or case settings change. When the cursor
 moves or the window scrolls, the jar redraws only the rows whose labels change.
 
-The jar tests Neovim's search pattern against each line separately. It does not count matches that
-span lines, such as `foo\nbar`. The labels, map, list, quickfix list and jar navigation use the same
-matches. Use Neovim's own search keys to jump to a match that spans lines.
+The jar checks one line at a time. If a pattern can span lines, such as `foo\nbar`, the badge and
+`status()` show `spans lines, not counted`. The jar hides the labels and map. It does not open a
+match list or quickfix list for that pattern. Use Neovim's `n` and `N` to jump to the matches.
 
 The map is a small floating window, not text in the buffer. The thumb follows the lines on screen,
 so it stays right when lines wrap and when folds are closed. The map covers the last column of the
@@ -108,13 +108,13 @@ is now on. Setting a scope's option to `false` also lifts the limit it has set.
 
 Neovim's own `n` and `N` do not know the scope and stop on every match. `next()` and `prev()` stop
 only on the matches inside it. They take a count, follow `'wrapscan'`, and go the same way as `n`
-and `N`.
+and `N`. They do not move for a pattern that can span lines.
 
 ## Go to a match by its number
 
 `go(n)` jumps to match `n`, counted inside the scope. A number past the last match goes to the last
-match, and a number below 1 goes to the first. When there is no match, it says so. Map a key that
-passes the count you type:
+match, and a number below 1 goes to the first. When there is no match, it says so. It does not move
+for a pattern that can span lines. Map a key that passes the count you type:
 
 ```lua
 vim.keymap.set("n", "<leader>sg", function()
@@ -171,9 +171,9 @@ Map `n` and `N` if you want to stay inside a scope. Keep Neovim's keys for match
 
 ## Show the position in a statusline
 
-`status()` returns the index and the total, such as `4/12`, or an empty string when no search is
-showing. The jar fires the `User` event `PantrySearch` each time that text changes, and at no other
-time.
+`status()` returns the index and the total, such as `4/12`. It returns `spans lines, not counted`
+for a pattern that can span lines, or an empty string when no search is showing. The jar fires the
+`User` event `PantrySearch` only when that text changes.
 
 ```lua
 vim.o.statusline = "%f %{v:lua.require'pantry.search'.status()}"
@@ -284,7 +284,7 @@ Call these from a mapping or from the command line.
 | `go(n)`          | Goes to match `n` inside the scope, or to the first or last when `n` is past them. |
 | `list(opts)`     | Opens the list of matches. `opts.all_buffers` lists every buffer.                  |
 | `quickfix(opts)` | Fills the quickfix list with the matches and opens it.                             |
-| `status()`       | Returns the position for a statusline, such as `4/12`.                             |
+| `status()`       | Returns the search count or notice for a statusline.                              |
 | `toggle(piece)`  | Turns a piece on or off: its option, such as `"numbers"` or `"map"`.               |
 | `disable()`      | Removes everything `setup()` installed. Call `setup()` again to bring it back.     |
 | `is_enabled()`   | Returns `true` while the jar is set up and not disabled.                           |
