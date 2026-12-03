@@ -32,4 +32,20 @@ t.describe("parsers teardown", function()
     eq("marker", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
     eq("1", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
   end)
+
+  t.it("disable preserves highlighting that a user started", function()
+    p.setup()
+    local buf = n.api.nvim_get_current_buf()
+    n.api.nvim_buf_set_lines(buf, 0, -1, false, { "local value = 7" })
+    n.exec_lua("vim.treesitter.start(0, 'lua')")
+    n.api.nvim_set_option_value("filetype", "c", { buf = buf })
+
+    n.exec_lua("require('pantry.parsers').disable()")
+    local language = n.exec_lua([[
+      local item = vim.inspect_pos(0, 0, 0).treesitter[1]
+      return item and item.lang
+    ]])
+
+    eq("lua", language)
+  end)
 end)
