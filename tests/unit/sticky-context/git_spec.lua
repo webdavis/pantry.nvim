@@ -87,6 +87,18 @@ t.describe("sticky-context git facts", function()
     t.eq("+02 −01 uncommitted", shown[1] and wording.of(shown[1]))
     t.eq("3d ago · Stephen", shown[2] and wording.of(shown[2]))
   end)
+
+  t.it("leaves Git facts out for a file outside a repository", function()
+    local read = make_sut({
+      ["rev-parse"] = function()
+        return { code = 128 }
+      end,
+    })
+
+    local found = read()
+
+    t.eq(nil, found)
+  end)
 end)
 
 make_sut = function(replies, request, text)
