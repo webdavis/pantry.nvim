@@ -1,14 +1,19 @@
 local t = require("test.testutil")
-local Clipboard = require("tests.helpers.clipboard")
 local copies = require("pantry.clipboard.diagnostics")
 local eq = t.eq
 
-local namespace = vim.api.nvim_create_namespace("pantry.clipboard.tests")
-
-local with_diagnostics = function(diagnostics, cursor)
-  local buf = Clipboard.buffer({ "one", "two", "three" }, cursor)
-  vim.diagnostic.set(namespace, buf, diagnostics)
-  return { buf = buf, cursor = cursor }
+local make_sut = function(diagnostics, cursor)
+  return {
+    cursor = cursor,
+    read_diagnostics = function(_, opts)
+      if not opts then
+        return diagnostics
+      end
+      return vim.tbl_filter(function(item)
+        return item.lnum == opts.lnum
+      end, diagnostics)
+    end,
+  }
 end
 
 local found = {
@@ -18,20 +23,25 @@ local found = {
 }
 
 t.describe("clipboard diagnostics", function()
-  Clipboard.wipe_buffers_after_each()
-
   t.it("diagnostic copies the diagnostics on the cursor line, or says there are none", function()
     local copy = copies.diagnostic
+    local on_line, off_line = make_sut(found, { 2, 0 }), make_sut(found, { 1, 0 })
 
-    eq("unused variable\nmissing return", copy.text(with_diagnostics(found, { 2, 0 })))
-    eq({ nil, "no diagnostic on this line" }, { copy.text(with_diagnostics(found, { 1, 0 })) })
+    local text = copy.text(on_line)
+    local missing = { copy.text(off_line) }
+
+    eq("unused variable\nmissing return", text)
+    eq({ nil, "no diagnostic on this line" }, missing)
   end)
 
   t.it("diagnostics copies every diagnostic in the buffer with its line and column, or says there are none", function()
     local copy = copies.diagnostics
-    local all = "2:1: unused variable\n2:3: missing return\n3:5: undefined global"
+    local ctx, empty = make_sut(found), make_sut({})
 
-    eq(all, copy.text(with_diagnostics(found, { 1, 0 })))
-    eq({ nil, "no diagnostic in this buffer" }, { copy.text(with_diagnostics({}, { 1, 0 })) })
+    local text = copy.text(ctx)
+    local missing = { copy.text(empty) }
+
+    eq("2:1: unused variable\n2:3: missing return\n3:5: undefined global", text)
+    eq({ nil, "no diagnostic in this buffer" }, missing)
   end)
 end)

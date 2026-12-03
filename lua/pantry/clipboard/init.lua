@@ -32,6 +32,7 @@ end
 local run = function(found)
   local ctx = context.read()
   ctx.read_buffer = read_buffer
+  ctx.read_diagnostics = vim.diagnostic.get
   copy.run(found, ctx, deps)
   if vim.fn.mode() ~= "n" then
     vim.cmd("normal! \27")
