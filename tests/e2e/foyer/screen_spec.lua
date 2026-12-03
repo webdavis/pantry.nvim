@@ -321,6 +321,22 @@ t.describe("foyer screen", function()
     eq({ { "/work/pantry/README.md" } }, fake.opened)
   end)
 
+  t.it("a pin whose file disappears no longer intercepts its letter", function()
+    local exists = true
+    local fake = tools({
+      exists = function()
+        return exists
+      end,
+    })
+    show({ pins = { j = "justfile" } }, fake)
+
+    exists = false
+    fake.answer("## main\0")
+    press("j")
+
+    eq({}, fake.opened)
+  end)
+
   t.it("an action letter runs its function", function()
     local ran = 0
     show({ actions = { f = {

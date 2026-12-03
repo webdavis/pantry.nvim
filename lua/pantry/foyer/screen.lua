@@ -1,6 +1,7 @@
 local changed = require("pantry.foyer.changed")
 local current = require("pantry.foyer.current")
 local git = require("pantry.foyer.git")
+local keys = require("pantry.keys")
 local layout = require("pantry.foyer.layout")
 local model = require("pantry.foyer.model")
 local project_files = require("pantry.foyer.project")
@@ -43,19 +44,30 @@ local paint = function(buf, drawn)
   end
 end
 
-local map_rows = function(buf, built, open)
-  for _, action in ipairs(built.actions) do
-    map(buf, action.key, action.run)
+local map_rows = function(buf, mappings, built, rows, open)
+  mappings.unmap()
+  local occupied = {}
+  for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+    occupied[vim.keycode(mapping.lhs)] = true
   end
-  for digit = 1, 9 do
-    pcall(vim.keymap.del, "n", tostring(digit), { buffer = buf })
-  end
-  for _, section in ipairs({ built.changed, built.tasks, built.recent, built.pins }) do
-    for _, row in ipairs(section) do
-      map(buf, row.key, function()
-        open(row)
-      end)
+  local bind = function(key, run)
+    if not occupied[vim.keycode(key)] then
+      mappings.map("n", key, run, { buffer = buf, nowait = true })
     end
+  end
+  local bind_file = function(row)
+    bind(row.key, function()
+      open(row)
+    end)
+  end
+  for _, action in ipairs(built.actions) do
+    bind(action.key, action.run)
+  end
+  for _, placed in ipairs(rows) do
+    bind_file(placed.row)
+  end
+  for _, pin in ipairs(built.pins) do
+    bind_file(pin)
   end
 end
 
@@ -94,6 +106,7 @@ M.show = function(config, tools)
     end
   end
   local state = { rows = {}, index = 1 }
+  local mappings = keys.new()
 
   local draw = function()
     facts.recent = project.recent(recent)
@@ -111,7 +124,7 @@ M.show = function(config, tools)
     else
       vim.api.nvim_win_set_cursor(win, drawn.cursor)
     end
-    map_rows(buf, built, open)
+    map_rows(buf, mappings, built, drawn.rows, open)
   end
 
   local jobs = {}
