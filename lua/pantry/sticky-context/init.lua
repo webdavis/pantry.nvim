@@ -77,7 +77,7 @@ local rows_between = function(win, from, to)
 end
 
 local refresh = function(win)
-  if vim.api.nvim_win_get_config(win).relative ~= "" then
+  if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_config(win).relative ~= "" then
     return
   end
   local buf = vim.api.nvim_win_get_buf(win)
@@ -173,7 +173,7 @@ M.enable = function()
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
   vim.api.nvim_create_autocmd(
-    { "CursorMoved", "CursorMovedI", "WinScrolled", "BufWinEnter", "TextChanged", "TextChangedI" },
+    { "CursorMoved", "CursorMovedI", "BufWinEnter", "TextChanged", "TextChangedI" },
     {
       group = id,
       callback = function(event)
@@ -184,6 +184,22 @@ M.enable = function()
       end,
     }
   )
+  vim.api.nvim_create_autocmd("WinScrolled", {
+    group = id,
+    callback = function()
+      local changes = vim.v.event
+      if next(changes) == nil then
+        refresh(vim.api.nvim_get_current_win())
+        return
+      end
+      for key in pairs(changes) do
+        local win = tonumber(key)
+        if win then
+          refresh(win)
+        end
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("WinEnter", {
     group = id,
     callback = refresh_visible,

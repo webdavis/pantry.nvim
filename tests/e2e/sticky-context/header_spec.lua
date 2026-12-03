@@ -250,6 +250,19 @@ t.describe("sticky-context header", function()
     eq("M", screen.cell(pos[1], pos[2] + 4))
   end)
 
+  t.it("extends the separator when an inactive split grows", function()
+    open_source()
+    scroll_to(6, 10)
+    local other = n.api.nvim_get_current_win()
+    n.command("vsplit")
+    n.command("redraw")
+
+    n.api.nvim_win_set_width(other, 55)
+
+    local pos = n.fn.win_screenpos(other)
+    eq("▼", screen.cell(pos[1] + 3, pos[2] + 54))
+  end)
+
   t.it("greys the teeth of a split that is not the current one", function()
     open_source()
     scroll_to(6, 10)
