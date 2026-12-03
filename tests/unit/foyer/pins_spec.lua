@@ -18,8 +18,11 @@ t.describe("foyer pins", function()
   end)
 
   t.it("a pin whose file is missing is left out", function()
-    local pins =
-      require("pantry.foyer.pins").present({ r = "README.md", a = "AGENTS.md" }, "/project", { ["README.md"] = true })
+    local pins = require("pantry.foyer.pins").present(
+      { r = "README.md", a = "AGENTS.md" },
+      "/project",
+      { ["README.md"] = true }
+    )
     eq({ { key = "r", name = "README.md", path = "/project/README.md" } }, pins)
   end)
 
@@ -31,10 +34,7 @@ t.describe("foyer pins", function()
 
   t.it("pins are listed in letter order", function()
     local pins = { t = "TASKS.md", j = "justfile", r = "README.md", a = "AGENTS.md", z = "z", b = "b", m = "m" }
-    eq(
-      { "a", "b", "j", "m", "r", "t", "z" },
-      letters(require("pantry.foyer.pins").present(pins, "/project", existing))
-    )
+    eq({ "a", "b", "j", "m", "r", "t", "z" }, letters(require("pantry.foyer.pins").present(pins, "/project", existing)))
   end)
 
   t.it("a pin on q or on a row key is left out", function()

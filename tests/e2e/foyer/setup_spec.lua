@@ -58,17 +58,19 @@ t.describe("foyer setup", function()
     end)
 
     local folder = vim.fs.basename(root)
-    local shown_path = drawn[1]:match("^(%S+)%s+(.*)$")
-    eq(folder, shown_path)
+    eq(folder, drawn[1]:match("^(%S+)%s+"))
     local path = drawn[1]:sub(#folder + 4)
+    local expected = vim.fn.fnamemodify(root, ":~")
     if vim.startswith(path, "…") then
-      eq(true, vim.endswith(root, path:sub(#"…" + 1)))
+      local visible = path:sub(#"…" + 1)
+      eq(true, visible ~= "" and vim.endswith(expected, visible))
     else
-      eq(root, path)
+      eq(expected, path)
     end
-    eq(true, vim.iter(drawn):any(function(line)
+    local task = vim.iter(drawn):any(function(line)
       return line:match("│%s+2%s+☐ Write the docs%s+│") ~= nil
-    end))
+    end)
+    eq(true, task)
 
     local screen = n.api.nvim_get_current_buf()
 
