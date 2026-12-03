@@ -1,3 +1,4 @@
+local Search = require("pantry.sticky-context.read.caller_search")
 local calls = require("pantry.sticky-context.read.calls")
 local family = require("pantry.sticky-context.read.family")
 local hover = require("pantry.sticky-context.read.hover")
@@ -201,6 +202,7 @@ local function match_location(deps, doc, encoding, result, match, done)
 end
 
 M.new = function(deps)
+  local search = Search.new(deps)
   return function(doc, fn, done)
     local clients = deps.clients(doc.buf)
     local function supporting(method)
@@ -222,7 +224,7 @@ M.new = function(deps)
       end
     end
     if doc.language ~= "bash" then
-      local name = calls.name(fn:field("name")[1])
+      local name = calls.declaration(fn)
       local ref_method = "textDocument/references"
       local refs = name and supporting(ref_method)
       if refs then
@@ -230,6 +232,9 @@ M.new = function(deps)
         request(deps, refs, ref_method, doc, name, { includeDeclaration = false }, function(result)
           read_references(deps, doc, fn, refs.offset_encoding, result, finish)
         end)
+      elseif name and #clients == 0 then
+        pending = pending + 1
+        search(doc, fn, name, finish)
       end
 
       local definition = supporting("textDocument/definition")

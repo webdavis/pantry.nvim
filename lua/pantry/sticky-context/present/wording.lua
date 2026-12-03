@@ -98,6 +98,9 @@ local WORDS = {
   end,
   callers = function(value)
     local count = counted(value.count, "caller", "callers")
+    if value.approximate then
+      return "~" .. count
+    end
     return count .. " in " .. counted(value.files, "file", "files")
   end,
   references = function(value)

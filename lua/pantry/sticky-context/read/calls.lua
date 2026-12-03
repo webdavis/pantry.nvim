@@ -78,6 +78,31 @@ M.enclosing = function(doc, node)
   return node
 end
 
+M.declaration = function(fn)
+  local name = fn:field("name")[1]
+  if not name and fn:type() == "call" then
+    local arguments = fn:field("arguments")[1] or fn:named_child(1)
+    local head = arguments and arguments:named_child(0)
+    if head and head:type() == "binary_operator" then
+      head = head:field("left")[1]
+    end
+    name = head and (head:field("target")[1] or head)
+  elseif not name then
+    local parent = fn:parent()
+    if parent and parent:type() == "expression_list" and parent:named_child_count() == 1 then
+      local assignment = parent:parent()
+      local left = assignment and assignment:named_child(0)
+      if left and left:type() == "variable_list" and left:named_child_count() == 1 then
+        name = left:named_child(0)
+      end
+    elseif parent then
+      local field = ({ assignment_expression = "left", pair = "key", field = "name", variable_declarator = "name" })[parent:type()]
+      name = field and parent:field(field)[1]
+    end
+  end
+  return M.name(name)
+end
+
 M.in_body = function(doc, fn)
   local found = {}
   local fields = FIELDS[doc.language]
@@ -103,6 +128,41 @@ M.in_body = function(doc, fn)
     visit(body)
   end
   return found
+end
+
+M.count_by_name = function(doc, name, own, text_of)
+  local fields = FIELDS[doc.language]
+  local definitions, count = 0, 0
+  if not fields then
+    return definitions, count
+  end
+  local function visit(node, function_name, called, inspect_function)
+    if not inspect_function and doc.kind_of(node) == "function" then
+      function_name = M.declaration(node)
+      if function_name and text_of(function_name, doc.source) == name then
+        definitions = definitions + 1
+      end
+      local found = visit(node, function_name, node == own or nil, true)
+      if found and node ~= own then
+        count = count + 1
+      end
+      return called
+    end
+    local callee = not called and M.name(callee_of(node, fields))
+    if callee and callee ~= function_name and text_of(callee, doc.source) == name then
+      called = true
+    end
+    for child in node:iter_children() do
+      if child:named() then
+        called = visit(child, function_name, called)
+      end
+    end
+    return called
+  end
+  if visit(doc.root) then
+    count = count + 1
+  end
+  return definitions, count
 end
 
 return M

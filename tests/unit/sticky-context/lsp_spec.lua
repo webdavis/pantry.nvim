@@ -133,11 +133,32 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "overrides Base.pay" }, shown)
   end)
+
+  t.it("limits approximate callers to the current file when another file defines that name", function()
+    local read = make_sut(
+      {
+        "local function parse()",
+        "  return 1",
+        "end",
+        "local function own()",
+        "  parse()",
+        "end",
+      },
+      nil,
+      {
+        ["/project/other.lua"] = { "local function parse() return 2 end", "parse()" },
+      }
+    )
+
+    local shown = read()
+
+    t.eq({ "~1 caller" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)
   subject = subject or { language = "lua", file = CURRENT, row = 0, col = 6 }
-  local client = fake.client(answers)
+  local client = answers and fake.client(answers)
   local kinds = require("pantry.blocks.languages." .. subject.language)
   local document = function(path, contents)
     local source = table.concat(contents, "\n")
@@ -167,6 +188,9 @@ make_sut = function(lines, answers, files, subject)
       end,
       text_of = vim.treesitter.get_node_text,
       uri_of = vim.uri_from_fname,
+      search = function(_, _, reply)
+        reply({ "/project/other.lua" })
+      end,
       path_of = vim.uri_to_fname,
       document = function(path, reply)
         reply(files and files[path] and document(path, files[path]))
