@@ -331,6 +331,17 @@ t.describe("foyer screen", function()
     eq(before, #vim.api.nvim_get_autocmds({ event = "WinResized" }))
   end)
 
+  t.it("disable closes the screen", function()
+    local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), tools())
+    jar.setup({ auto = false, ignored = true })
+    jar.open()
+    local screen = vim.api.nvim_get_current_buf()
+
+    jar.disable()
+
+    eq(false, vim.api.nvim_buf_is_valid(screen))
+  end)
+
   t.it("showing the screen while it is shown keeps it, so q still goes back to the buffer before it", function()
     local before = vim.api.nvim_get_current_buf()
     show()

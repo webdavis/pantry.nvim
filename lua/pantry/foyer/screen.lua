@@ -15,6 +15,14 @@ local namespace = vim.api.nvim_create_namespace("pantry.foyer")
 local BARE =
   { number = false, relativenumber = false, signcolumn = "no", foldcolumn = "0", list = false, cursorline = false }
 
+M.close = function()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.b[buf].pantry_foyer then
+      vim.api.nvim_buf_delete(buf, { force = true })
+    end
+  end
+end
+
 M.show = function(config, tools)
   if vim.b.pantry_foyer then
     return

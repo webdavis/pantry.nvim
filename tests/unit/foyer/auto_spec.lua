@@ -6,7 +6,7 @@ t.describe("foyer auto", function()
   local sut
 
   local make_sut = function()
-    local screen = { shown = 0 }
+    local screen = { shown = 0, close = function() end }
     screen.show = function()
       screen.shown = screen.shown + 1
     end

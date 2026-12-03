@@ -21,6 +21,7 @@ M.new = function(screen, tools)
     pcall(vim.api.nvim_del_augroup_by_name, "pantry.foyer")
     pcall(vim.api.nvim_del_user_command, "Foyer")
     highlights.remove()
+    screen.close()
     enabled = false
   end
 

@@ -11,6 +11,7 @@ t.describe("foyer lifecycle", function()
       show = function(config)
         shown = config
       end,
+      close = function() end,
     }, {})
   end)
   t.after_each(function()
