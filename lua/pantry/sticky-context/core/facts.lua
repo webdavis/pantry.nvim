@@ -24,6 +24,12 @@ local complexity = function(values, limits)
   end
 end
 
+local exits = function(values, limits)
+  if values.returns and values.returns > limits.exits then
+    return { name = "exits", value = values.returns, trouble = "warn" }
+  end
+end
+
 local notes = function(values)
   local found = values.notes
   if found and (said(found.todo) or said(found.fixme)) then
@@ -37,7 +43,7 @@ local size = function(values)
   end
 end
 
-local READERS = { problems, nesting, complexity, notes, size }
+local READERS = { problems, nesting, complexity, exits, notes, size }
 
 M.choose = function(values, limits)
   local chosen = {}

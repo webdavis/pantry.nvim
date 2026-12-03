@@ -37,4 +37,13 @@ t.describe("sticky-context facts", function()
     t.eq({ name = "complexity", value = 13, trouble = "warn" }, chosen[1])
     t.eq(nil, chosen[2])
   end)
+
+  t.it("shows the exit points only past their limit", function()
+    local scattered, few = { returns = 7 }, { returns = 6 }
+
+    local chosen = { facts.choose(scattered, LIMITS)[1], facts.choose(few, LIMITS)[1] }
+
+    t.eq({ name = "exits", value = 7, trouble = "warn" }, chosen[1])
+    t.eq(nil, chosen[2])
+  end)
 end)
