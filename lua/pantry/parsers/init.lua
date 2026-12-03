@@ -98,6 +98,23 @@ M.setup = function(opts)
       editor.transition(vim.api.nvim_win_get_buf(win), win, true)
     end,
   })
+  local split_source
+  vim.api.nvim_create_autocmd("WinNewPre", {
+    group = group,
+    callback = function()
+      split_source = vim.api.nvim_get_current_win()
+    end,
+  })
+  vim.api.nvim_create_autocmd("WinNew", {
+    group = group,
+    callback = function(event)
+      local source = split_source
+      split_source = nil
+      if source then
+        editor.inherit(event.buf, source, vim.api.nvim_get_current_win())
+      end
+    end,
+  })
   stop_previous = function()
     vim.api.nvim_del_augroup_by_id(group)
     stop_batch()

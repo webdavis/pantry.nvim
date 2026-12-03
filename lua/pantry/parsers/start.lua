@@ -67,6 +67,18 @@ M.new = function(treesitter)
     end
   end
 
+  editor.inherit = function(buf, source, target)
+    local state = attached[buf]
+    local previous = state and state.windows[source]
+    if previous and not previous.parked then
+      local options = vim.wo[source][0]
+      state.windows[target] = {
+        foldmethod = options.foldmethod == "expr" and previous.foldmethod or nil,
+        foldexpr = options.foldexpr == foldexpr and previous.foldexpr or nil,
+      }
+    end
+  end
+
   editor.start = function(buf, language)
     local state = attached[buf] or { windows = {} }
     local highlight = state.highlight
