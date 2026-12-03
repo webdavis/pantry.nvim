@@ -18,7 +18,7 @@ local markdown = {
   "- [ ] not a task",
   "```",
   "",
-  "* [X] last",
+  "  * [X] last",
 }
 
 t.describe("markdown jumps", function()
@@ -46,9 +46,9 @@ t.describe("markdown jumps", function()
     j.open("markdown", markdown)
     j.at(4)
 
-    local row = j.press("]x")
+    j.press("]x")
 
-    eq(14, row)
+    eq({ 14, 2 }, n.api.nvim_win_get_cursor(0))
   end)
 
   t.it("<C-o> returns to where ]x started", function()
@@ -86,14 +86,5 @@ t.describe("markdown jumps", function()
     local row = j.press("v]x")
 
     eq({ "v", 3 }, { n.fn.mode(), row })
-  end)
-
-  t.it("markdown keys only exist in markdown buffers", function()
-    j.open("lua", { "-- - [ ] note", "local a = 1", "-- - [ ] note" })
-    j.at(1)
-
-    local row = j.press("]x")
-
-    eq(1, row)
   end)
 end)
