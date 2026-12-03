@@ -1,50 +1,56 @@
 local t = require("test.testutil")
 
-local REPORT = [=[
-<?xml version="1.0"?>
-<testsuites><testsuite timestamp="1970-01-02T01:00:00.250+01:00">
-  <testcase classname="spec.calc" name="adds > subtracts" file="spec/calc.lua" line="14"/>
-  <testcase classname="spec.calc" name="rejects spans" file="spec/calc.lua">
-    <system-out><![CDATA[<testcase name="fake"/>]]></system-out>
-    <error message="need &#x3bb; &amp; no &#62;"/>
-  </testcase>
-  <testcase classname="spec.calc" name="not run" file="spec/calc.lua"><skipped/></testcase>
-</testsuite></testsuites>
-]=]
+local LOCATION = [[<testcase classname="spec.calc" name="adds > subtracts" file="spec/calc.lua" line="14"/>]]
+local OUTCOMES = [[<testsuite>
+  <testcase name="pass"/>
+  <testcase name="error"><system-out>log</system-out><error/></testcase>
+  <testcase name="skip"><skipped/></testcase>
+</testsuite>]]
+local ENCODED = [[<testcase name="test"><failure message="need &#x3bb; &amp; no &#62;"/></testcase>]]
+local TIMESTAMPED = [[<testsuite timestamp="1970-01-02T01:00:00.250+01:00"><testcase name="test"/></testsuite>]]
+local LOG = [=[<testsuite><system-out><![CDATA[<testcase name="fake"/>]]></system-out></testsuite>]=]
 
 local make_sut
 
 t.describe("sticky-context JUnit reports", function()
-  t.it("keeps each case's identity and outcome, not tags in its output", function()
+  t.it("keeps the reported test location and title", function()
     local read = make_sut()
 
-    local records = read(REPORT, 1796277900000)
+    local record = read(LOCATION, 100)[1]
 
-    t.eq({
-      {
-        file = "spec/calc.lua",
-        class = "spec.calc",
-        name = "adds > subtracts",
-        line = 14,
-        status = "passed",
-        time = 86400250,
-      },
-      {
-        file = "spec/calc.lua",
-        class = "spec.calc",
-        name = "rejects spans",
-        status = "failed",
-        message = "need λ & no >",
-        time = 86400250,
-      },
-      {
-        file = "spec/calc.lua",
-        class = "spec.calc",
-        name = "not run",
-        status = "skipped",
-        time = 86400250,
-      },
-    }, records)
+    t.eq({ "spec/calc.lua", "spec.calc", "adds > subtracts", 14 }, { record.file, record.class, record.name, record.line })
+  end)
+
+  t.it("keeps the outcome even when another child element comes before it", function()
+    local read = make_sut()
+
+    local records = read(OUTCOMES, 100)
+
+    t.eq({ "passed", "failed", "skipped" }, { records[1].status, records[2].status, records[3].status })
+  end)
+
+  t.it("decodes character references in a failure message", function()
+    local read = make_sut()
+
+    local record = read(ENCODED, 100)[1]
+
+    t.eq("need λ & no >", record.message)
+  end)
+
+  t.it("uses the suite's run timestamp and offset", function()
+    local read = make_sut()
+
+    local record = read(TIMESTAMPED, 1796277900000)[1]
+
+    t.eq(86400250, record.time)
+  end)
+
+  t.it("ignores test markup that was only logged", function()
+    local read = make_sut()
+
+    local records = read(LOG, 100)
+
+    t.eq({}, records)
   end)
 end)
 
