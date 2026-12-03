@@ -1,3 +1,5 @@
+local placing = require("pantry.sticky-context.present.placing")
+
 local M = {}
 
 local TOOTH = "▼"
@@ -11,6 +13,16 @@ local moved = function(colours, cut, gutter)
     end
   end
   return kept
+end
+
+local append = function(row_of_line, facts, position)
+  row_of_line.facts = {}
+  for index, fact in ipairs(facts) do
+    local gap = placing.gap(position, index)
+    local from = #row_of_line.text + #gap
+    row_of_line.text = row_of_line.text .. gap .. fact.text
+    row_of_line.facts[index] = { from = from, to = #row_of_line.text, trouble = fact.trouble }
+  end
 end
 
 local row = function(label, gutter, text, colours, cut, padding)
@@ -37,6 +49,14 @@ M.rows = function(lines, layout)
     rows[index] = row(tostring(line.number), layout.gutter, line.text, line.colours, line.cut, line.padding)
     rows[index].line = line.line
     rows[index].lit = line.line == layout.lit
+  end
+  if layout.facts then
+    append(rows[layout.facts.row], layout.facts.beside, "beside")
+    if #layout.facts.below > 0 then
+      local under = row("", layout.gutter, "")
+      append(under, layout.facts.below, "below")
+      table.insert(rows, layout.facts.row + 1, under)
+    end
   end
   local hidden = layout.hidden > 0 and "+" .. layout.hidden or ""
   local teeth = row(hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))

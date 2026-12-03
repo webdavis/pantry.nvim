@@ -94,7 +94,7 @@ t.describe("sticky-context dials", function()
 
     scroll_to(6, 10)
 
-    eq({ "  7 M.run = function(items)", " +2 " .. ("▼"):rep(76) }, header_lines())
+    eq({ "  7 M.run = function(items)  11 lines", " +2 " .. ("▼"):rep(76) }, header_lines())
   end)
 
   t.it("a key set to false stays unmapped", function()

@@ -1,11 +1,15 @@
 local blocks = require("pantry.blocks")
 local header = require("pantry.sticky-context.present.header")
+local facts = require("pantry.sticky-context.core.facts")
 local focus = require("pantry.focus")
 local path = require("pantry.sticky-context.present.path")
 local Dials = require("pantry.sticky-context.core.dials")
 local keys = require("pantry.keys")
 local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
+local placing = require("pantry.sticky-context.present.placing")
+local Source = require("pantry.sticky-context.read.source")
+local wording = require("pantry.sticky-context.present.wording")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
 local Memory = require("pantry.sticky-context.read.memory")
@@ -14,6 +18,7 @@ local M = {}
 
 local defaults = {
   height = 4,
+  limits = { nesting = 5, complexity = 12, exits = 6, arguments = 5 },
   remember = false,
   heights = {},
   keys = {
@@ -47,6 +52,14 @@ local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "st
   unlink = vim.uv.fs_unlink,
 })
 
+local values_of = Source.new({
+  tree = blocks.tree,
+  text_of = vim.treesitter.get_node_text,
+  diagnostics = function(buf)
+    return vim.diagnostic.get(buf, { enabled = true })
+  end,
+})
+
 local file_of = function(buf)
   local name = vim.api.nvim_buf_get_name(buf)
   return name ~= "" and name or buf
@@ -59,13 +72,10 @@ local with_text = function(buf, chain)
   return chain
 end
 
-local chain_at_cursor = function(buf, cursor)
-  return lines.worth_pinning(with_text(buf, blocks.chain(buf, cursor)), cursor[1])
-end
-
 local copy_path = function()
   local buf = vim.api.nvim_get_current_buf()
-  local found = path.of(with_text(buf, blocks.chain(buf, vim.api.nvim_win_get_cursor(0))))
+  local chain, steps = blocks.chain(buf, vim.api.nvim_win_get_cursor(0), true)
+  local found = steps and path.jq(steps) or path.of(with_text(buf, chain))
   if found == "" then
     return
   end
@@ -102,6 +112,21 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
+local facts_of = function(buf, cursor, steps, pinned, room)
+  if #pinned == 0 then
+    return nil
+  end
+  local row = facts.row(pinned)
+  local chosen = facts.choose(values_of(buf, pinned[row], cursor, steps), config.limits)
+  for _, fact in ipairs(chosen) do
+    fact.text = wording.of(fact)
+    fact.columns = vim.fn.strdisplaywidth(fact.text)
+  end
+  local placed = placing.place(chosen, room(pinned[row]))
+  placed.row = row
+  return placed
+end
+
 local refresh = function(win)
   if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_config(win).relative ~= "" then
     return
@@ -111,13 +136,26 @@ local refresh = function(win)
   local info = vim.fn.getwininfo(win)[1]
   local file = file_of(buf)
   local peeked = dials.is_peeked(file)
-  local chain = chain_at_cursor(buf, cursor)
-  local chosen = pins.choose(peeked and chain or views.show(chain, dials.view(file)), {
-    height = dials.height(file, vim.bo[buf].filetype),
-    room = peeked and info.height - TEETH_ROWS or rows_between(win, info.topline, cursor[1]) - TEETH_ROWS,
+  local chain, steps = blocks.chain(buf, cursor, true)
+  with_text(buf, chain)
+  local pinnable = lines.worth_pinning(chain, cursor[1])
+  local height = dials.height(file, vim.bo[buf].filetype)
+  local room_above = rows_between(win, info.topline, cursor[1]) - TEETH_ROWS
+  local chosen = pins.choose(peeked and pinnable or views.show(pinnable, dials.view(file)), {
+    height = height,
+    room = peeked and info.height - TEETH_ROWS or room_above,
     top_line = info.topline,
   })
   local lit = focus.lit(win)
+  local text_columns = info.width - info.textoff
+  local found = facts_of(buf, cursor, steps, chosen.pinned, function(scope)
+    return {
+      beside = text_columns - math.max(0, vim.fn.strdisplaywidth(scope.text) - info.leftcol),
+      below = text_columns,
+      height = height,
+      free_rows = room_above - #chosen.pinned,
+    }
+  end)
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
     local cut, padding = clip_at(win, scope.line, info.leftcol, #scope.text)
@@ -138,6 +176,7 @@ local refresh = function(win)
       hidden = chosen.hidden,
       active = win == vim.api.nvim_get_current_win(),
       lit = lit and pins.opening(chosen.pinned, lit),
+      facts = found,
     })
   )
 end
@@ -210,6 +249,16 @@ M.enable = function()
         dials.end_peek(file_of(event.buf))
       end
       refresh(vim.api.nvim_get_current_win())
+    end,
+  })
+  vim.api.nvim_create_autocmd("DiagnosticChanged", {
+    group = id,
+    callback = function(event)
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.api.nvim_win_get_buf(win) == event.buf then
+          refresh(win)
+        end
+      end
     end,
   })
   vim.api.nvim_create_autocmd("WinScrolled", {
@@ -290,6 +339,14 @@ local validate = function(opts)
     vim.validate(option, lhs, function(value)
       return value == false or type(value) == "string" and value ~= ""
     end, "a nonempty mapping or false")
+  end
+  vim.validate("pantry.sticky-context.limits", opts.limits, "table", true)
+  for name, limit in pairs(opts.limits or {}) do
+    local option = "pantry.sticky-context.limits." .. tostring(name)
+    vim.validate(option, name, function(key)
+      return defaults.limits[key] ~= nil
+    end, "the name of a limit")
+    vim.validate(option, limit, rows, "a whole number, 0 or more")
   end
   vim.validate("pantry.sticky-context.remember", opts.remember, "boolean", true)
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)

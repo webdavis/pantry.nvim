@@ -1,0 +1,82 @@
+local path = require("pantry.sticky-context.present.path")
+
+local M = {}
+
+local counted = function(count, singular, plural)
+  return ("%d %s"):format(count, count == 1 and singular or plural)
+end
+
+local joined = function(...)
+  local kept = {}
+  for index = 1, select("#", ...) do
+    local part = select(index, ...)
+    if part then
+      kept[#kept + 1] = part
+    end
+  end
+  return table.concat(kept, " · ")
+end
+
+local WORDS = {
+  problems = function(value)
+    return joined(
+      value.errors > 0 and counted(value.errors, "error", "errors") or nil,
+      value.warnings > 0 and counted(value.warnings, "warning", "warnings") or nil
+    )
+  end,
+  notes = function(value)
+    return joined(
+      value.todo > 0 and ("%d TODO"):format(value.todo) or nil,
+      value.fixme > 0 and ("%d FIXME"):format(value.fixme) or nil
+    )
+  end,
+  nesting = function(value)
+    return ("nesting %d"):format(value)
+  end,
+  complexity = function(value)
+    return ("complexity %d"):format(value)
+  end,
+  exits = function(value)
+    return counted(value, "exit point", "exit points")
+  end,
+  arguments = function(value)
+    local labels = {}
+    for index, argument in ipairs(value) do
+      labels[index] = "$" .. argument.position .. (argument.label and " " .. argument.label or "")
+    end
+    return table.concat(labels, " · ")
+  end,
+  doc = function(value)
+    return value
+  end,
+  return_type = function(value)
+    return "returns " .. value
+  end,
+  size = function(value)
+    return counted(value, "line", "lines")
+  end,
+  neighbours = function(value)
+    local above = value.above and "↑ " .. value.above
+    local below = value.below and "↓ " .. value.below
+    return above and below and above .. " " .. below or above or below
+  end,
+  item = function(value)
+    return ("item %d of %d"):format(value.index, value.count)
+  end,
+  keys = function(value)
+    return counted(value, "key", "keys")
+  end,
+  path = path.jq,
+  words = function(value)
+    return counted(value, "word", "words")
+  end,
+  tasks = function(value)
+    return ("%d of %d tasks"):format(value.done, value.total)
+  end,
+}
+
+M.of = function(fact)
+  return WORDS[fact.name](fact.value)
+end
+
+return M

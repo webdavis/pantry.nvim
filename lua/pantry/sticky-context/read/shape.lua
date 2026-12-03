@@ -1,0 +1,94 @@
+local declaration = require("pantry.sticky-context.read.declaration")
+
+local M = {}
+
+local OWN_SCOPE_ENDS = { ["function"] = true, class = true }
+local BRANCHES = { condition = true, loop = true }
+
+local is_return = function(node, text_of)
+  local first = node:child(0)
+  if first and not first:named() and first:type() == "return" then
+    return true
+  end
+  return node:type() == "command" and text_of(node):match("^return%f[%W]") ~= nil
+end
+
+local function function_in(node, kind_of)
+  local row = node:start()
+  if kind_of(node) == "function" then
+    return node
+  end
+  for child in node:iter_children() do
+    if child:start() == row then
+      local found = function_in(child, kind_of)
+      if found then
+        return found
+      end
+    end
+  end
+end
+
+local name_of = function(node, text_of)
+  local named = node:field("name")[1]
+  if named then
+    return text_of(named)
+  end
+  local line = text_of(declaration.statement_of(node)):match("[^\n]*")
+  return line:match("([%w_.:]+)%s*=")
+end
+
+local neighbour = function(statement, step, kind_of, text_of)
+  local at = statement[step](statement)
+  while at do
+    local found = function_in(at, kind_of)
+    if found then
+      return name_of(found, text_of)
+    end
+    at = at[step](at)
+  end
+end
+
+local is_clause = function(node)
+  local name = node:type()
+  return name:find("clause$")
+    or name:find("arm$")
+    or name:find("entry$")
+    or name:find("^else")
+    or name:find("case_item$")
+end
+
+M.of = function(node, kind_of, text_of)
+  local found = { branches = 0, depth = 0, returns = 0, notes = { todo = 0, fixme = 0 } }
+  local function walk(at, depth)
+    for child in at:iter_children() do
+      if child:type():find("comment") then
+        local said = text_of(child)
+        found.notes.todo = found.notes.todo + select(2, said:gsub("%f[%w]TODO%f[%W]", ""))
+        found.notes.fixme = found.notes.fixme + select(2, said:gsub("%f[%w]FIXME%f[%W]", ""))
+      elseif not OWN_SCOPE_ENDS[kind_of(child)] then
+        local kind = kind_of(child)
+        if child:named() and is_return(child, text_of) then
+          found.returns = found.returns + 1
+        end
+        local child_depth = depth
+        if BRANCHES[kind] and child:type() ~= "else_clause" and child:type() ~= "else_statement" then
+          found.branches = found.branches + 1
+          if not is_clause(child) then
+            child_depth = depth + 1
+            found.depth = math.max(found.depth, child_depth)
+          end
+        end
+        walk(child, child_depth)
+      end
+    end
+  end
+  walk(node, 0)
+  local statement = declaration.statement_of(node)
+  found.neighbours = {
+    above = neighbour(statement, "prev_named_sibling", kind_of, text_of),
+    below = neighbour(statement, "next_named_sibling", kind_of, text_of),
+  }
+  return found
+end
+
+return M

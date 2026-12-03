@@ -105,4 +105,31 @@ t.describe("sticky-context header", function()
 
     t.eq({ false, true }, { rows[1].lit, rows[2].lit })
   end)
+
+  t.it("adds the facts beside the row they ride on", function()
+    local lines = { { number = 3, text = "function M.run()" } }
+    local facts = { row = 1, beside = { { text = "18 lines" }, { text = "2 TODO" } }, below = {} }
+
+    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = 0, facts = facts })
+
+    t.eq("  3 function M.run()  18 lines  2 TODO", rows[1].text)
+  end)
+
+  t.it("marks where each fact sits and whether it is trouble", function()
+    local lines = { { number = 3, text = "run()" } }
+    local facts = { row = 1, beside = { { text = "2 errors", trouble = "error" }, { text = "9 lines" } }, below = {} }
+
+    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = 0, facts = facts })
+
+    t.eq({ { from = 11, to = 19, trouble = "error" }, { from = 21, to = 28 } }, rows[1].facts)
+  end)
+
+  t.it("adds a row under it for the facts that did not fit beside", function()
+    local lines = { { number = 3, text = "run()" } }
+    local facts = { row = 1, beside = {}, below = { { text = "↑ setup" } } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = 0, facts = facts })
+
+    t.eq({ "  3 run()", "    ↑ setup", "    ▼▼" }, texts_of(rows))
+  end)
 end)

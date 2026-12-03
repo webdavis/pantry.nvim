@@ -1,5 +1,11 @@
 local gradient = require("pantry.sticky-context.present.gradient")
 
+local FACT_GROUPS = {
+  calm = "PantryStickyContextFact",
+  warn = "PantryStickyContextFactWarn",
+  error = "PantryStickyContextFactError",
+}
+
 local M = {}
 
 local TEETH_STOPS = { "PantryStickyContextTeethStart", "PantryStickyContextTeethMiddle", "PantryStickyContextTeethEnd" }
@@ -42,6 +48,9 @@ M.new = function()
     define("PantryStickyContextTeethInactive", { link = "NonText" })
     define("PantryStickyContextNumber", { link = "CursorLineNr" })
     define("PantryStickyContextLit", { link = "DiagnosticWarn" })
+    define("PantryStickyContextFact", { link = "Comment" })
+    define("PantryStickyContextFactWarn", { link = "DiagnosticWarn" })
+    define("PantryStickyContextFactError", { link = "DiagnosticError" })
     define("PantryStickyContextTeethStart", { link = "Function" })
     define("PantryStickyContextTeethMiddle", { link = "Keyword" })
     define("PantryStickyContextTeethEnd", { link = "Constant" })
@@ -136,6 +145,15 @@ M.new = function()
       end
       for _, span in ipairs(row.colours) do
         vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, span.from, { end_col = span.to, hl_group = span.group })
+      end
+      for _, fact in ipairs(row.facts or {}) do
+        vim.api.nvim_buf_set_extmark(
+          buf,
+          namespace,
+          index - 1,
+          fact.from,
+          { end_col = fact.to, hl_group = FACT_GROUPS[fact.trouble or "calm"] }
+        )
       end
     end
   end

@@ -1,0 +1,137 @@
+local M = {}
+
+local said = function(count)
+  return (count or 0) > 0
+end
+
+local problems = function(values)
+  local found = values.problems
+  if found and (said(found.errors) or said(found.warnings)) then
+    return { name = "problems", value = found, trouble = said(found.errors) and "error" or "warn" }
+  end
+end
+
+local nesting = function(values, limits)
+  if values.depth and values.depth >= limits.nesting then
+    return { name = "nesting", value = values.depth, trouble = "warn" }
+  end
+end
+
+local complexity = function(values, limits)
+  local paths = values.branches and values.branches + 1
+  if paths and paths > limits.complexity then
+    return { name = "complexity", value = paths, trouble = "warn" }
+  end
+end
+
+local exits = function(values, limits)
+  if values.returns and values.returns > limits.exits then
+    return { name = "exits", value = values.returns, trouble = "warn" }
+  end
+end
+
+local arguments = function(values, limits)
+  local found = values.arguments
+  if found and #found > 0 then
+    return { name = "arguments", value = found, trouble = #found > limits.arguments and "warn" or nil }
+  end
+end
+
+local notes = function(values)
+  local found = values.notes
+  if found and (said(found.todo) or said(found.fixme)) then
+    return { name = "notes", value = found }
+  end
+end
+
+local doc = function(values)
+  if values.doc then
+    return { name = "doc", value = values.doc }
+  end
+end
+
+local return_type = function(values)
+  if values.return_type then
+    return { name = "return_type", value = values.return_type }
+  end
+end
+
+local size = function(values)
+  if values.lines then
+    return { name = "size", value = values.lines }
+  end
+end
+
+local neighbours = function(values)
+  local found = values.neighbours
+  if found and (found.above or found.below) then
+    return { name = "neighbours", value = found }
+  end
+end
+
+local item = function(values)
+  if values.item then
+    return { name = "item", value = values.item }
+  end
+end
+
+local keys = function(values)
+  if said(values.keys) then
+    return { name = "keys", value = values.keys }
+  end
+end
+
+local path = function(values)
+  if values.path then
+    return { name = "path", value = values.path }
+  end
+end
+
+local words = function(values)
+  if said(values.words) then
+    return { name = "words", value = values.words }
+  end
+end
+
+local tasks = function(values)
+  if values.tasks and said(values.tasks.total) then
+    return { name = "tasks", value = values.tasks }
+  end
+end
+
+local READERS = {
+  problems,
+  nesting,
+  complexity,
+  exits,
+  arguments,
+  notes,
+  doc,
+  return_type,
+  size,
+  neighbours,
+  item,
+  keys,
+  path,
+  words,
+  tasks,
+}
+
+M.choose = function(values, limits)
+  local chosen = {}
+  for _, read in ipairs(READERS) do
+    chosen[#chosen + 1] = read(values, limits)
+  end
+  return chosen
+end
+
+M.row = function(pinned)
+  for index = #pinned, 1, -1 do
+    if pinned[index].kind == "function" then
+      return index
+    end
+  end
+  return #pinned
+end
+
+return M

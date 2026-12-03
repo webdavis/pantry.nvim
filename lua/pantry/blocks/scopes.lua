@@ -20,6 +20,7 @@ M.all = function(root, kind_of)
 end
 
 local LISTS = { array = true, block_sequence = true, flow_sequence = true }
+local PAIRS = { pair = true, block_mapping_pair = true, flow_pair = true }
 
 local text_of = function(node, source)
   return (vim.treesitter.get_node_text(node, source):gsub("\n.*", ""))
@@ -42,9 +43,8 @@ local name_of = function(node, kind, source)
   return named and text_of(named, source) or nil
 end
 
-local index_of = function(node)
-  local parent = node:parent()
-  if not parent or not LISTS[parent:type()] then
+local index_of = function(node, parent)
+  if not parent or not LISTS[parent:type()] or node:type() == "comment" then
     return nil
   end
   local index = 0
@@ -52,29 +52,41 @@ local index_of = function(node)
     if sibling:id() == node:id() then
       return index
     end
-    if sibling:named() then
+    if sibling:named() and sibling:type() ~= "comment" then
       index = index + 1
     end
   end
 end
 
-M.chain = function(node, kind_of, source)
-  local chain = {}
+M.chain = function(node, kind_of, source, with_path)
+  local chain, path = {}, with_path and {} or nil
   while node do
-    local kind = kind_of(node)
-    local line = node:start() + 1
+    local kind, parent = kind_of(node), node:parent()
+    local index = (kind or path) and index_of(node, parent)
+    local name = kind and source and name_of(node, kind, source)
     if kind then
       table.insert(chain, 1, {
-        line = line,
+        line = node:start() + 1,
         last = last_line_of(node),
         kind = kind,
-        name = source and name_of(node, kind, source),
-        index = index_of(node),
+        name = name,
+        index = index,
       })
     end
-    node = node:parent()
+    if path then
+      if PAIRS[node:type()] then
+        name = kind == "key" and name or name_of(node, "key", source)
+        if name then
+          table.insert(path, 1, { kind = "key", name = name })
+        end
+      end
+      if index ~= nil then
+        table.insert(path, 1, { index = index })
+      end
+    end
+    node = parent
   end
-  return chain
+  return chain, path
 end
 
 return M
