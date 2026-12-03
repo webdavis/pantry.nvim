@@ -60,6 +60,16 @@ t.describe("sticky-context remember", function()
     eq(3, header_height())
   end)
 
+  t.it("changing the view does not write a remembered height", function()
+    start(state, { remember = true })
+    open_deep_file(path)
+    local saved = n.fn.stdpath("state") .. "/pantry/sticky-context.json"
+
+    Helpers.type_keys("<M-+>")
+
+    eq(0, vim.fn.filereadable(saved))
+  end)
+
   t.it("forgets the height by default", function()
     start(state, {})
     open_deep_file(path)

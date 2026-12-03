@@ -133,8 +133,8 @@ end
 local turn = function(dial)
   return function()
     local buf = vim.api.nvim_get_current_buf()
-    dials[dial](file_of(buf), vim.bo[buf].filetype)
-    if config.remember then
+    local changed = dials[dial](file_of(buf), vim.bo[buf].filetype)
+    if config.remember and changed then
       memory.save(dials.set_heights())
     end
     refresh(vim.api.nvim_get_current_win())

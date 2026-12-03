@@ -37,10 +37,16 @@ M.new = function(heights, remembered)
 
   dials.more = function(file, filetype)
     set[file] = chosen(file, filetype) + 1
+    return true
   end
 
   dials.fewer = function(file, filetype)
-    set[file] = math.max(chosen(file, filetype) - 1, 0)
+    local height = chosen(file, filetype)
+    if height > 0 then
+      set[file] = height - 1
+      return true
+    end
+    return false
   end
 
   dials.end_peek = function(file)
