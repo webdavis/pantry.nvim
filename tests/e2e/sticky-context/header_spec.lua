@@ -265,4 +265,14 @@ t.describe("sticky-context header", function()
     ]])
     )
   end)
+
+  t.it("counts a closed fold between a pinned line and the cursor as one line", function()
+    open_source()
+    n.command("7,9fold")
+
+    scroll_to(6, 10)
+
+    eq("  3     if item.ready then", header_lines()[3])
+  end)
+
 end)

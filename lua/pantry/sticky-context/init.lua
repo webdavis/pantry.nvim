@@ -60,6 +60,19 @@ local chain_at_cursor = function(buf, cursor)
   return lines.worth_pinning(chain)
 end
 
+local rows_between = function(win, from, to)
+  return vim.api.nvim_win_call(win, function()
+    local rows = 0
+    local line = from
+    while line < to do
+      local fold_end = vim.fn.foldclosedend(line)
+      line = (fold_end == -1 and line or fold_end) + 1
+      rows = rows + 1
+    end
+    return rows
+  end)
+end
+
 local refresh = function(win)
   if vim.api.nvim_win_get_config(win).relative ~= "" then
     return
@@ -73,7 +86,7 @@ local refresh = function(win)
     top_line = info.topline,
   })
   for _, scope in ipairs(chosen.pinned) do
-    scope.distance = cursor[1] - scope.line
+    scope.distance = rows_between(win, scope.line, cursor[1])
   end
   local labels = numbers.of_pinned(chosen.pinned)
   local lines = {}
