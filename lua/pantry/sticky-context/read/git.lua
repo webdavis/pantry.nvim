@@ -75,8 +75,10 @@ M.new = function(deps)
         local values = {}
         if committed ~= text then
           local added, removed
-          first, last, added, removed = git_range.of(first, last, deps.diff(committed, text))
-          if added + removed > 0 then
+          first, last, added, removed = git_range.of(first, last, deps.diff(committed, text), function(...)
+            return deps.find_function(committed, request, ...)
+          end)
+          if added and added + removed > 0 then
             values.uncommitted = { added = added, removed = removed }
           end
         end

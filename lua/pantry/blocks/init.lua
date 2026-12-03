@@ -23,6 +23,11 @@ M.tree = function(buf)
   return root, kinds.at(language, root, buf), language
 end
 
+M.find_function = function(text, language, ...)
+  local root = vim.treesitter.get_string_parser(text, language):parse()[1]:root()
+  return scopes.find_function(root, kinds.at(language, root, text), ...)
+end
+
 M.ranges = function(buf)
   local root, kind_of = M.tree(buf)
   if not root then

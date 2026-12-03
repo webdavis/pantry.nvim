@@ -116,6 +116,26 @@ t.describe("sticky-context git facts", function()
     t.eq("uncommitted", shown[1].name)
     t.eq({ added = 3, removed = 0 }, shown[1].value)
   end)
+
+  t.it("does not charge a deletion above a renamed function to that function", function()
+    local committed = "-- credit belongs outside\n" .. TEXT
+    local edited = "local function rename()\n  return {}\nend\n"
+    local read = make_sut({
+      ["cat-file"] = function()
+        return { code = 0, stdout = committed }
+      end,
+      log = function(command)
+        local range = command[#command - 2]
+        local author = range == "2,4:./sort.lua" and "Stephen" or "Outside author"
+        return { code = 0, stdout = tostring(TODAY - 3 * DAY) .. "\0" .. author .. "\n" }
+      end,
+    }, REQUEST, edited)
+
+    local shown = facts.choose(read() or {}, LIMITS)
+
+    t.eq("3d ago · Stephen", shown[1] and wording.of(shown[1]))
+    t.eq("commits", shown[2].name)
+  end)
 end)
 
 make_sut = function(replies, request, text)
@@ -135,6 +155,9 @@ make_sut = function(replies, request, text)
       run = process.run,
       diff = function(committed, current)
         return vim.text.diff(committed, current, { result_type = "indices" })
+      end,
+      find_function = function(source, _, ...)
+        return require("pantry.blocks").find_function(source, "lua", ...)
       end,
       clock = function()
         return TODAY
