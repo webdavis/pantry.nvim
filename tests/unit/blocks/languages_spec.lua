@@ -56,9 +56,11 @@ end
 
 local LANGUAGES = {
   { name = "bash", file = "sample.sh" },
+  { name = "cmake", file = "sample.cmake" },
   { name = "css", file = "sample.css" },
   { name = "dtd", file = "sample.dtd" },
   { name = "elixir", file = "sample.ex" },
+  { name = "fish", file = "sample.fish" },
   { name = "go", file = "sample.go" },
   { name = "graphql", file = "sample.graphql" },
   { name = "heex", file = "sample.heex" },
@@ -66,10 +68,17 @@ local LANGUAGES = {
   { name = "http", file = "sample.http" },
   { name = "javascript", file = "sample.js" },
   { name = "json", file = "sample.json" },
+  { name = "just", file = "sample.just" },
   { name = "latex", file = "sample.tex" },
   { name = "lua", file = "sample.lua" },
+  { name = "make", file = "sample.mk" },
   { name = "markdown", file = "sample.md" },
+  { name = "ninja", file = "sample.ninja" },
+  { name = "nu", file = "sample.nu" },
+  { name = "perl", file = "sample.pl" },
+  { name = "powershell", file = "sample.ps1" },
   { name = "python", file = "sample.py" },
+  { name = "r", file = "sample.R" },
   { name = "ruby", file = "sample.rb" },
   { name = "rust", file = "sample.rs" },
   { name = "scss", file = "sample.scss" },
@@ -79,10 +88,12 @@ local LANGUAGES = {
   { name = "tsx", file = "sample.tsx" },
   { name = "typescript", file = "sample.ts" },
   { name = "typst", file = "sample.typ" },
+  { name = "vim", file = "sample.vim" },
   { name = "vue", file = "sample.vue" },
   { name = "xml", file = "sample.xml" },
   { name = "yaml", file = "sample.yaml" },
   { name = "zig", file = "sample.zig" },
+  { name = "zsh", file = "sample.zsh" },
 }
 
 t.describe("blocks languages", function()
@@ -173,5 +184,13 @@ t.describe("blocks names", function()
     local names = names_at("python", "sample.py", 8)
 
     t.eq({ "A", "run", "-", "-", "-", "-" }, names)
+  end)
+
+  t.it("leaves R function blocks unnamed rather than using the function keyword", function()
+    local assigned = names_at("r", "sample.R", 8)
+    local callback = names_at("r", "sample.R", 21)
+
+    t.eq({ "-", "-", "-", "-", "-", "-" }, assigned)
+    t.eq({ "-", "-" }, callback)
   end)
 end)

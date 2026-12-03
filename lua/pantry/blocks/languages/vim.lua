@@ -1,0 +1,16 @@
+return {
+  function_definition = "function",
+  lambda_expression = "function",
+  for_loop = "loop",
+  while_loop = "loop",
+  if_statement = "condition",
+  elseif_statement = "condition",
+  else_statement = "condition",
+  try_statement = "block",
+  catch_statement = "block",
+  finally_statement = "block",
+  list = "data",
+  dictionnary = "data",
+  literal_dictionary = "data",
+  heredoc = "data",
+}

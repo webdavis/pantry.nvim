@@ -9,15 +9,22 @@ M.find_function = function(root, kind_of, first_from, first_to, last_from, last_
   local found_first, found_last, ambiguous
   local function visit(node)
     local first, last = node:start() + 1, last_line_of(node)
-    if ambiguous or first > first_to or last < last_from then
+    if ambiguous or first > last_to or last < last_from then
       return
     end
-    if first >= first_from and last <= last_to and kind_of(node) == "function" then
-      if found_first and (first ~= found_first or last ~= found_last) then
-        ambiguous = true
-        return
+    if last <= last_to then
+      local kind, opener = kind_of(node)
+      local opening = opener and opener:start() + 1 or first
+      if kind == "function" and opening >= first_from and opening <= first_to then
+        if found_first and (opening ~= found_first or last ~= found_last) then
+          ambiguous = true
+          return
+        end
+        found_first, found_last = opening, last
       end
-      found_first, found_last = first, last
+    end
+    if first > first_to then
+      return
     end
     for child in node:iter_children() do
       visit(child)
@@ -30,9 +37,9 @@ end
 M.all = function(root, kind_of)
   local found = {}
   local function visit(node)
-    local kind, _, alternative = kind_of(node, true)
+    local kind, opener, alternative = kind_of(node, true)
     if kind then
-      found[#found + 1] = { first = node:start() + 1, last = last_line_of(node) }
+      found[#found + 1] = { first = (opener or node):start() + 1, last = last_line_of(node) }
     end
     if alternative then
       found[#found + 1] = { first = alternative:start() + 1, last = last_line_of(node) }
@@ -52,10 +59,15 @@ local text_of = function(node, source)
   return (vim.treesitter.get_node_text(node, source):gsub("\n.*", ""))
 end
 
+local named_field = function(node, field)
+  local value = node:field(field)[1]
+  return value and value:named() and value or nil
+end
+
 local name_of = function(node, kind, source)
   if kind == "section" then
     local heading = node:named_child(0)
-    local title = heading and heading:field("heading_content")[1]
+    local title = heading and named_field(heading, "heading_content")
     if title then
       local text = text_of(title, source)
       if heading:type() == "atx_heading" then
@@ -65,7 +77,7 @@ local name_of = function(node, kind, source)
     end
     return nil
   end
-  local named = node:field("name")[1] or node:field("key")[1] or kind == "key" and node:named_child(0)
+  local named = named_field(node, "name") or named_field(node, "key") or kind == "key" and node:named_child(0)
   return named and text_of(named, source) or nil
 end
 
@@ -90,7 +102,7 @@ M.chain = function(node, kind_of, source, with_path, row, column)
     row, column = node:start()
   end
   while node do
-    local kind, _, alternative = kind_of(node, true)
+    local kind, opener, alternative = kind_of(node, true)
     local parent = node:parent()
     local index = (kind or path) and index_of(node, parent)
     local name = kind and source and name_of(node, kind, source)
@@ -102,7 +114,7 @@ M.chain = function(node, kind_of, source, with_path, row, column)
     end
     if kind then
       table.insert(chain, 1, {
-        line = node:start() + 1,
+        line = (opener or node):start() + 1,
         last = last_line_of(node),
         kind = kind,
         name = name,

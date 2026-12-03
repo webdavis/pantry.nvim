@@ -1,0 +1,11 @@
+pool workers
+  depth = 2
+
+rule cc
+  command = cc -c $in -o $out
+  description = compiling $in
+  pool = workers
+
+build app.o: cc app.c
+  cflags = -g
+  description = compiling app

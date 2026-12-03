@@ -42,6 +42,29 @@ t.describe("blocks kinds", function()
     t.eq({ "1 function" }, chain_with(sut))
   end)
 
+  t.it("starts the block at its opener and ends it at the body", function()
+    local sut = make_sut({
+      list = {
+        block = function(node)
+          if node:parent():type() == "if_statement" then
+            return "function", node:prev_named_sibling()
+          end
+        end,
+      },
+    })
+    local root = vim.treesitter.get_string_parser(SOURCE, "lua"):parse()[1]:root()
+    local kind_of = sut.at("lua", root, SOURCE, CURSOR_LINE - 1)
+    local node = root:named_descendant_for_range(3, 6, 3, 6)
+
+    local chain = scopes.chain(node, kind_of)
+    local ranges = scopes.all(root, kind_of)
+    local first, last = scopes.find_function(root, kind_of, 2, 2, 5, 5)
+
+    t.eq({ { line = 2, last = 5, kind = "function" } }, chain)
+    t.eq({ { first = 2, last = 5 } }, ranges)
+    t.eq({ 2, 5 }, { first, last })
+  end)
+
   t.it("takes the folding rules for a language with no list", function()
     local sut = make_sut({ folds = "[(function_declaration) (table_constructor)] @fold" })
 

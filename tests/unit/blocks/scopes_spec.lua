@@ -103,6 +103,31 @@ print("after")]]
     t.eq({ 5, 4 }, { chain[1].last, chain[2].last })
   end)
 
+  t.it("does not use an anonymous keyword as a block name", function()
+    local source = "return 1"
+    local root = vim.treesitter.get_string_parser(source, "lua"):parse()[1]:root()
+    local statement = root:named_child(0)
+    local keyword = statement:child(0)
+    local definition = {
+      field = function(_, field)
+        return field == "name" and { keyword } or {}
+      end,
+      start = function()
+        return statement:start()
+      end,
+      range = function()
+        return statement:range()
+      end,
+      parent = function() end,
+    }
+
+    local chain = scopes.chain(definition, function()
+      return "function"
+    end, source)
+
+    t.eq({ { line = 1, last = 1, kind = "function" } }, chain)
+  end)
+
   t.it("lists every block of a tree with its first and last line", function()
     local source = [[
 local function greet(name)

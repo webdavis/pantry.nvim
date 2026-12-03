@@ -180,11 +180,15 @@ These keys need a tree-sitter parser for the buffer's language: `{`, `}`, `]j`, 
 
 - In a buffer with no parser, `{` and `}` keep their paragraph motion, and the other keys that need
   a parser stay put.
-- `{`, `}`, `[[` and `]]` use pantry's own list of blocks for Bash, CSS, DTD, Elixir, Go, GraphQL,
-  HEEx, HTML, HTTP, JavaScript, JSON, LaTeX, Lua, Markdown, Python, Ruby, Rust, SCSS, Svelte, Swift,
-  TOML, TSX, TypeScript, Typst, Vue, XML, YAML and Zig. In Markdown a block is a heading's section.
+- `{`, `}`, `[[` and `]]` use pantry's own list of blocks for Bash, CMake, CSS, DTD, Elixir,
+  fish, Go, GraphQL, HEEx, HTML, HTTP, JavaScript, JSON, just, LaTeX, Lua, Make, Markdown, Ninja,
+  Nushell, Perl, PowerShell, Python, R, Ruby, Rust, SCSS, Svelte, Swift, TOML, TSX, TypeScript,
+  Typst, Vim script, Vue, XML, YAML, Zig and Zsh. In Markdown a block is a heading's section.
 - For another language they use its folding rules. Without folding rules, every node that spans
   lines is a block.
+
+PowerShell buffers with filetype `ps1` need the `powershell` parser registered for that filetype.
+If your parser setup does not register it, use `vim.treesitter.language.register("powershell", "ps1")`.
 
 ## Keys that moved to the markdown jar
 

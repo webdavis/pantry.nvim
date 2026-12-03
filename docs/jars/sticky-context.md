@@ -25,12 +25,20 @@ language of the file.
 require("pantry").setup({ ["sticky-context"] = {} })
 ```
 
+PowerShell buffers with filetype `ps1` need the `powershell` parser registered for that filetype.
+If your parser setup does not register it, add this line to your config:
+
+```lua
+vim.treesitter.language.register("powershell", "ps1")
+```
+
 ## What it pins
 
 The jar reads the blocks around the cursor from the file's tree-sitter tree.
 
-- Bash, CSS, DTD, Elixir, Go, GraphQL, HEEx, HTML, HTTP, JavaScript, JSON, LaTeX, Lua, Markdown,
-  Python, Ruby, Rust, SCSS, Svelte, Swift, TOML, TSX, TypeScript, Typst, Vue, XML, YAML and Zig have
+- Bash, CMake, CSS, DTD, Elixir, fish, Go, GraphQL, HEEx, HTML, HTTP, JavaScript, JSON, just, LaTeX,
+  Lua, Make, Markdown, Ninja, Nushell, Perl, PowerShell, Python, R, Ruby, Rust, SCSS, Svelte, Swift,
+  TOML, TSX, TypeScript, Typst, Vim script, Vue, XML, YAML, Zig and Zsh have
   their own lists of blocks.
 - Other languages use the folds that their parser gives. A language with no folds uses every node
   that spans more than one line.
