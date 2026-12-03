@@ -9,6 +9,10 @@ local OUTCOMES = [[<testsuite>
 local ENCODED = [[<testcase name="test"><failure message="need &#x3bb; &amp; no &#62;"/></testcase>]]
 local TIMESTAMPED = [[<testsuite timestamp="1970-01-02T01:00:00.250+01:00"><testcase name="test"/></testsuite>]]
 local LOG = [=[<testsuite><system-out><![CDATA[<testcase name="fake"/>]]></system-out></testsuite>]=]
+local ZONELESS = [[<testsuite timestamp="1970-01-02T00:00:00">
+  <testcase classname="spec.calc_spec_lua:10" name="adds"/>
+  <testcase classname="test_calc" name="test_adds"/>
+</testsuite>]]
 
 local make_sut
 
@@ -43,6 +47,14 @@ t.describe("sticky-context JUnit reports", function()
     local record = read(TIMESTAMPED, 1796277900000)[1]
 
     t.eq(86400250, record.time)
+  end)
+
+  t.it("treats the timestamp as UTC only when the report has Busted's case format", function()
+    local read = make_sut()
+
+    local records = read(ZONELESS, 1796277900000)
+
+    t.eq({ 86400000, 1796277900000 }, { records[1].time, records[2].time })
   end)
 
   t.it("ignores test markup that was only logged", function()

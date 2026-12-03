@@ -94,12 +94,18 @@ M.new = function(deps)
       end
       if not closing and name == "testcase" and not test then
         local attrs = attributes(raw)
+        local busted_line = attrs.classname and attrs.classname:match("_lua:(%d+)$")
+        local time = report_time.iso(attrs.timestamp)
+        if not time and busted_line then
+          local utc = attrs.timestamp or parent.timestamp
+          time = utc and report_time.iso(utc .. "Z")
+        end
         test = {
           name = attrs.name,
           file = attrs.file or parent.file,
           class = attrs.classname,
-          line = tonumber(attrs.line),
-          time = report_time.iso(attrs.timestamp) or parent.time,
+          line = tonumber(attrs.line or busted_line),
+          time = time or parent.time,
           status = "passed",
         }
       elseif test and not closing and parent.name == "testcase" then
@@ -124,6 +130,7 @@ M.new = function(deps)
         stack[#stack + 1] = {
           name = name,
           file = attrs.file or parent.file,
+          timestamp = attrs.timestamp or parent.timestamp,
           time = report_time.iso(attrs.timestamp) or parent.time,
         }
       end
