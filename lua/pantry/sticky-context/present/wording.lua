@@ -103,6 +103,10 @@ local WORDS = {
   references = function(value)
     return counted(value, "reference", "references")
   end,
+  callees = function(value)
+    local names = table.concat(value, ", ", 1, math.min(2, #value))
+    return "calls " .. names .. (#value > 2 and (" +%d"):format(#value - 2) or "")
+  end,
   size = function(value)
     return counted(value, "line", "lines")
   end,

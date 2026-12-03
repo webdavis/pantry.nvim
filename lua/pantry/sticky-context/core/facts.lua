@@ -163,6 +163,12 @@ local references = function(values)
   end
 end
 
+local callees = function(values)
+  if values.callees and #values.callees > 0 then
+    return { name = "callees", value = values.callees }
+  end
+end
+
 local READERS = {
   problems,
   test_failure,
@@ -182,6 +188,7 @@ local READERS = {
   return_type,
   callers,
   references,
+  callees,
   size,
   neighbours,
   item,

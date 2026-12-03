@@ -78,4 +78,31 @@ M.enclosing = function(doc, node)
   return node
 end
 
+M.in_body = function(doc, fn)
+  local found = {}
+  local fields = FIELDS[doc.language]
+  if not fields then
+    return found
+  end
+  local function visit(node)
+    if doc.kind_of(node) == "function" then
+      return
+    end
+    local name = M.name(callee_of(node, fields))
+    if name then
+      found[#found + 1] = name
+    end
+    for child in node:iter_children() do
+      if child:named() then
+        visit(child)
+      end
+    end
+  end
+  local body = fn:field("body")[1]
+  if body then
+    visit(body)
+  end
+  return found
+end
+
 return M

@@ -39,6 +39,31 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "2 callers in 2 files", "4 references" }, shown)
   end)
+
+  t.it("names distinct project calls in body order without counting a nested function's calls", function()
+    local read = make_sut({
+      "local function run()",
+      "  local function later() ignored() end",
+      "  parse(); render()",
+      "  parse(); print(); save()",
+      "end",
+    }, {
+      ["textDocument/definition"] = function(params)
+        local row, col = params.position.line, params.position.character
+        local file = row == 1 and "ignored.lua"
+          or row == 2 and (col == 2 and "parse.lua" or "render.lua")
+          or row == 3 and (col == 2 and "parse.lua" or col == 20 and "save.lua")
+        return {
+          uri = file and "file:///project/" .. file or "file:///runtime/print.lua",
+          range = { start = { line = 0, character = 0 } },
+        }
+      end,
+    })
+
+    local shown = read()
+
+    t.eq({ "calls parse, render +1" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files)
@@ -61,19 +86,22 @@ make_sut = function(lines, answers, files)
     }
   end
   local doc = document(CURRENT, files and files[CURRENT] or lines)
-  local reader = leaks.track(require("pantry.sticky-context.read.lsp").new({
-    clients = function()
-      return { client }
-    end,
-    text_of = vim.treesitter.get_node_text,
-    uri_of = vim.uri_from_fname,
-    path_of = vim.uri_to_fname,
-    document = function(path, reply)
-      reply(files[path] and document(path, files[path]))
-    end,
-    byte_index = vim.str_byteindex,
-    utf_index = vim.str_utfindex,
-  }), "sticky LSP reader")
+  local reader = leaks.track(
+    require("pantry.sticky-context.read.lsp").new({
+      clients = function()
+        return { client }
+      end,
+      text_of = vim.treesitter.get_node_text,
+      uri_of = vim.uri_from_fname,
+      path_of = vim.uri_to_fname,
+      document = function(path, reply)
+        reply(files and files[path] and document(path, files[path]))
+      end,
+      byte_index = vim.str_byteindex,
+      utf_index = vim.str_utfindex,
+    }),
+    "sticky LSP reader"
+  )
   return function()
     local shown
     reader(doc, doc.root:named_child(0), function(values)

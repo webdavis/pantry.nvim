@@ -94,21 +94,79 @@ local function request(deps, client, method, doc, node, context, done)
   end
 end
 
+local function read_callees(deps, client, doc, fn, done)
+  local nodes = calls.in_body(doc, fn)
+  local pending, resolved = #nodes + 1, {}
+  local function finish()
+    pending = pending - 1
+    if pending == 0 then
+      local found, seen = {}, {}
+      for index, node in ipairs(nodes) do
+        local key = resolved[index]
+        if key and not seen[key] then
+          seen[key] = true
+          found[#found + 1] = deps.text_of(node, doc.source)
+        end
+      end
+      done({ callees = found })
+    end
+  end
+  local prefix = client.root_dir:gsub("/+$", "") .. "/"
+  for index, node in ipairs(nodes) do
+    request(deps, client, "textDocument/definition", doc, node, nil, function(result)
+      for uri, places in pairs(locations(result)) do
+        if uri:sub(1, 7) == "file://" and deps.path_of(uri):sub(1, #prefix) == prefix then
+          local key = next(places)
+          if not resolved[index] or uri .. key < resolved[index] then
+            resolved[index] = uri .. key
+          end
+        end
+      end
+      finish()
+    end)
+  end
+  finish()
+end
+
 M.new = function(deps)
   return function(doc, fn, done)
-    local name = calls.name(fn:field("name")[1])
-    if name and doc.language ~= "bash" then
-      local method = "textDocument/references"
-      for _, client in ipairs(deps.clients(doc.buf)) do
+    local clients = deps.clients(doc.buf)
+    local function supporting(method)
+      for _, client in ipairs(clients) do
         if client.name ~= "bashls" and client:supports_method(method, doc.buf) then
-          request(deps, client, method, doc, name, { includeDeclaration = false }, function(result)
-            read_references(deps, doc, fn, client.offset_encoding, result, done)
-          end)
-          return
+          return client
         end
       end
     end
-    done({})
+
+    local pending, values = 1, {}
+    local function finish(found)
+      for key, value in pairs(found) do
+        values[key] = value
+      end
+      pending = pending - 1
+      if pending == 0 then
+        done(values)
+      end
+    end
+    if doc.language ~= "bash" then
+      local name = calls.name(fn:field("name")[1])
+      local ref_method = "textDocument/references"
+      local refs = name and supporting(ref_method)
+      if refs then
+        pending = pending + 1
+        request(deps, refs, ref_method, doc, name, { includeDeclaration = false }, function(result)
+          read_references(deps, doc, fn, refs.offset_encoding, result, finish)
+        end)
+      end
+
+      local definition = supporting("textDocument/definition")
+      if definition and definition.root_dir then
+        pending = pending + 1
+        read_callees(deps, definition, doc, fn, finish)
+      end
+    end
+    finish({})
   end
 end
 
