@@ -10,6 +10,18 @@ local lit = function()
   return n.exec_lua([[return require("pantry.focus").lit(0)]])
 end
 
+local count_events = function()
+  n.exec_lua([[
+    _G.focus_events = 0
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "PantryFocus",
+      callback = function()
+        _G.focus_events = _G.focus_events + 1
+      end,
+    })
+  ]])
+end
+
 t.describe("focus lit block", function()
   Helpers.new_child()
 
@@ -32,5 +44,28 @@ t.describe("focus lit block", function()
     local found = lit()
 
     eq(vim.NIL, found)
+  end)
+
+  t.it("tells other jars when the lit block changes", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+    f.open("lua", LUA)
+    f.at(3)
+    f.call("enable")
+    count_events()
+
+    Helpers.type_keys("<M-o>")
+
+    eq(1, n.exec_lua("return _G.focus_events"))
+  end)
+
+  t.it("tells other jars when focus turns off", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+    f.open("lua", LUA)
+    f.call("enable")
+    count_events()
+
+    f.call("disable")
+
+    eq(1, n.exec_lua("return _G.focus_events"))
   end)
 end)
