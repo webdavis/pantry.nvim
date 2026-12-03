@@ -42,4 +42,12 @@ t.describe("sticky-context dials", function()
 
     t.eq(0, sut.height("a.lua", "lua"))
   end)
+
+  t.it("shows every level while a file is peeked at", function()
+    local sut = make_sut({ default = 4 })
+
+    sut.peek("a.lua")
+
+    t.eq({ math.huge, 4 }, { sut.height("a.lua", "lua"), sut.height("b.lua", "lua") })
+  end)
 end)

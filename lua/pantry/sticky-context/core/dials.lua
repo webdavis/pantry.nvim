@@ -3,17 +3,26 @@ local M = {}
 M.new = function(heights)
   local dials = {}
   local set = {}
+  local peeked = {}
 
-  dials.height = function(file, filetype)
+  local chosen = function(file, filetype)
     return set[file] or heights[filetype] or heights.default
   end
 
+  dials.height = function(file, filetype)
+    return peeked[file] and math.huge or chosen(file, filetype)
+  end
+
+  dials.peek = function(file)
+    peeked[file] = true
+  end
+
   dials.more = function(file, filetype)
-    set[file] = dials.height(file, filetype) + 1
+    set[file] = chosen(file, filetype) + 1
   end
 
   dials.fewer = function(file, filetype)
-    set[file] = math.max(dials.height(file, filetype) - 1, 0)
+    set[file] = math.max(chosen(file, filetype) - 1, 0)
   end
 
   return dials
