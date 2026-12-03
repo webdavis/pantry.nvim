@@ -1,5 +1,12 @@
 local M = {}
 
+local namespace = vim.api.nvim_create_namespace("pantry.sticky-context")
+
+M.define_highlights = function()
+  vim.api.nvim_set_hl(0, "PantryStickyContext", { link = "NormalFloat", default = true })
+  vim.api.nvim_set_hl(0, "PantryStickyContextNumber", { link = "CursorLineNr", default = true })
+end
+
 M.new = function()
   local draw = {}
   local headers = {}
@@ -48,13 +55,22 @@ M.new = function()
       local buf = vim.api.nvim_create_buf(false, true)
       vim.bo[buf].bufhidden = "wipe"
       header = vim.api.nvim_open_win(buf, false, place)
+      vim.wo[header].winhighlight = "NormalFloat:PantryStickyContext"
       headers[win] = header
     end
     local lines = {}
     for index, row in ipairs(rows) do
       lines[index] = row.text
     end
-    vim.api.nvim_buf_set_lines(vim.api.nvim_win_get_buf(header), 0, -1, false, lines)
+    local buf = vim.api.nvim_win_get_buf(header)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
+    for index, row in ipairs(rows) do
+      vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, row.number.from, {
+        end_col = row.number.to,
+        hl_group = "PantryStickyContextNumber",
+      })
+    end
   end
 
   return draw

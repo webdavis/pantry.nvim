@@ -44,6 +44,26 @@ local header_lines = function()
   ]])
 end
 
+local header_colours = function()
+  return n.exec_lua([[
+    local colours = {}
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      if vim.api.nvim_win_get_config(win).relative == "win" then
+        local buf = vim.api.nvim_win_get_buf(win)
+        for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })) do
+          local text = vim.api.nvim_buf_get_text(buf, mark[2], mark[3], mark[4].end_row, mark[4].end_col, {})[1]
+          colours[#colours + 1] = ("%d %s %s"):format(mark[2] + 1, mark[4].hl_group, text)
+        end
+      end
+    end
+    return colours
+  ]])
+end
+
+local has = function(colours, wanted)
+  return vim.tbl_contains(colours, wanted)
+end
+
 t.describe("sticky-context header", function()
   Helpers.new_child([[require("pantry.sticky-context").setup()]])
 
@@ -104,5 +124,13 @@ t.describe("sticky-context header", function()
 
     t.matches("pantry.sticky%-context.height", message)
     eq({}, header_lines())
+  end)
+
+  t.it("colours each number", function()
+    open_source()
+
+    scroll_to(6, 10)
+
+    eq(true, has(header_colours(), "1 PantryStickyContextNumber 7"))
   end)
 end)

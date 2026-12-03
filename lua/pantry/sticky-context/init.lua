@@ -8,7 +8,8 @@ local M = {}
 local defaults = { height = 4 }
 local config = defaults
 local on = false
-local draw = require("pantry.sticky-context.draw").new()
+local Draw = require("pantry.sticky-context.draw")
+local draw = Draw.new()
 local group = "pantry.sticky-context"
 
 local TEETH_ROWS = 1
@@ -60,10 +61,13 @@ end
 
 M.enable = function()
   on = true
+  local id = vim.api.nvim_create_augroup(group, {})
+  Draw.define_highlights()
+  vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = Draw.define_highlights })
   vim.api.nvim_create_autocmd(
     { "CursorMoved", "CursorMovedI", "WinScrolled", "BufWinEnter", "TextChanged", "TextChangedI" },
     {
-      group = vim.api.nvim_create_augroup(group, {}),
+      group = id,
       callback = function()
         refresh(vim.api.nvim_get_current_win())
       end,
