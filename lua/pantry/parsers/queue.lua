@@ -8,7 +8,7 @@ M.new = function(deps)
   local closed = false
 
   local function check_later(language, checks)
-    deps.defer(function()
+    waiting[language].cancel_check = deps.defer(function()
       if closed then
         return
       end
@@ -51,6 +51,7 @@ M.new = function(deps)
   queue.close = function()
     closed = true
     for language, install in pairs(waiting) do
+      install.cancel_check()
       install.message("no longer waiting for " .. language, "cancel")
     end
     waiting = {}

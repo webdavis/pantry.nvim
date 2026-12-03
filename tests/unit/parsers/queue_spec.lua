@@ -16,7 +16,16 @@ local make_sut = function()
       table.sort(sut.started)
     end,
     defer = function(fn, ms)
-      table.insert(sut.timers, { fn = fn, ms = ms })
+      local timer = { fn = fn, ms = ms }
+      table.insert(sut.timers, timer)
+      return function()
+        for i, pending in ipairs(sut.timers) do
+          if pending == timer then
+            table.remove(sut.timers, i)
+            break
+          end
+        end
+      end
     end,
     progress = function()
       sut.messages[#sut.messages + 1] = {}
@@ -119,13 +128,24 @@ t.describe("parsers queue", function()
     eq({ text = "python did not install", status = "failed" }, sut.messages[1][2])
   end)
 
+  t.it("closing the queue cancels every pending parser check", function()
+    local sut = make_sut()
+    sut.queue.add(1, "python")
+    sut.queue.add(2, "rust")
+
+    sut.queue.close()
+
+    eq({}, sut.timers)
+  end)
+
   t.it("a closed queue starts nothing and reports nothing once the parser is built", function()
     local sut = make_sut()
     sut.queue.add(1, "python")
+    local check = table.remove(sut.timers, 1).fn
 
     sut.queue.close()
     sut.built = true
-    sut.tick()
+    check()
 
     eq({ {}, 2, 0 }, { sut.started, #sut.messages[1], #sut.timers })
   end)

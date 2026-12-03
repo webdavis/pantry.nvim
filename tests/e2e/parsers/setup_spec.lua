@@ -86,8 +86,9 @@ t.describe("parsers setup", function()
 
     p.setup({ ignore = { python = true } }, { "python" })
     p.build()
-    p.tick()
+    local had_pending_check = p.tick()
 
+    eq(false, had_pending_check)
     eq(false, p.highlighted(buf))
   end)
 

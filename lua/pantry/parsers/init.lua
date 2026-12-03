@@ -59,7 +59,7 @@ M.setup = function(opts)
     end,
     is_built = is_built,
     start = start,
-    defer = vim.defer_fn,
+    defer = defer,
     progress = progress,
   })
   local attach = Attach.new({

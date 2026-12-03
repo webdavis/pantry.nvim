@@ -102,10 +102,14 @@ p.hold_timers = function()
 end
 
 p.tick = function()
-  n.exec_lua([[
+  return n.exec_lua([[
     local timer = _G.timers[1]
+    if not timer then
+      return false
+    end
     timer:close()
     timer.fn()
+    return true
   ]])
 end
 
