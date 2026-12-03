@@ -25,4 +25,18 @@ t.describe("search cache", function()
     vim.api.nvim_buf_delete(buf, { force = true })
     eq(nil, kept[buf])
   end)
+
+  t.it("clear() drops everything that is kept and says what it dropped", function()
+    local dropped = {}
+    local wins = cache.win(function(entry)
+      table.insert(dropped, entry)
+    end)
+    local bufs = cache.buf()
+    wins[vim.api.nvim_get_current_win()] = "seen"
+    bufs[vim.api.nvim_get_current_buf()] = "scanned"
+
+    cache.clear()
+
+    eq({ {}, {}, { "seen" } }, { wins, bufs, dropped })
+  end)
 end)

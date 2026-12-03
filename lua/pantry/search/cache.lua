@@ -12,12 +12,26 @@ end
 
 M.win, M.buf = new("win"), new("buf")
 
+local drop = function(cache, id)
+  local entry = cache.entries[id]
+  cache.entries[id] = nil
+  if entry ~= nil and cache.dropped then
+    cache.dropped(entry)
+  end
+end
+
 local forget = function(kind, id)
   for _, cache in ipairs(kept[kind]) do
-    local entry = cache.entries[id]
-    cache.entries[id] = nil
-    if entry ~= nil and cache.dropped then
-      cache.dropped(entry)
+    drop(cache, id)
+  end
+end
+
+M.clear = function()
+  for _, caches in pairs(kept) do
+    for _, cache in ipairs(caches) do
+      for id in pairs(cache.entries) do
+        drop(cache, id)
+      end
     end
   end
 end

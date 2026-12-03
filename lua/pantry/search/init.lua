@@ -117,6 +117,7 @@ end
 M.disable = function()
   uninstall()
   scope.reset({})
+  cache.clear()
   status.publish("")
   vim.api.nvim__redraw({ valid = false })
 end
