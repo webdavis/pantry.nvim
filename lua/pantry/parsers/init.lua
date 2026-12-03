@@ -85,6 +85,19 @@ M.setup = function(opts)
       editor.detach(event.buf)
     end,
   })
+  vim.api.nvim_create_autocmd({ "BufLeave", "BufWinEnter", "WinLeave" }, {
+    group = group,
+    callback = function(event)
+      editor.transition(event.buf, vim.api.nvim_get_current_win(), event.event == "BufLeave")
+    end,
+  })
+  vim.api.nvim_create_autocmd("WinClosed", {
+    group = group,
+    callback = function(event)
+      local win = tonumber(event.match)
+      editor.transition(vim.api.nvim_win_get_buf(win), win, true)
+    end,
+  })
   stop_previous = function()
     vim.api.nvim_del_augroup_by_id(group)
     stop_batch()

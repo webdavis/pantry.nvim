@@ -17,6 +17,21 @@ local restore = function(options, previous, key, value)
   end
 end
 
+local change_fold = function(options, previous, key, value, leaving)
+  local saved = previous[key]
+  if saved ~= nil then
+    local from, to = value, saved
+    if not leaving then
+      from, to = saved, value
+    end
+    if options[key] == from then
+      options[key] = to
+    else
+      previous[key] = nil
+    end
+  end
+end
+
 M.new = function(treesitter)
   local attached = {}
   local editor = {}
@@ -38,6 +53,17 @@ M.new = function(treesitter)
     end
     if options.spelloptions ~= spell then
       options.spelloptions = spell
+    end
+  end
+
+  editor.transition = function(buf, win, leaving)
+    local state = attached[buf]
+    local previous = state and state.windows[win]
+    if previous and (previous.parked == true) ~= leaving then
+      local options = vim.wo[win][0]
+      change_fold(options, previous, "foldmethod", "expr", leaving)
+      change_fold(options, previous, "foldexpr", foldexpr, leaving)
+      previous.parked = leaving
     end
   end
 
@@ -68,6 +94,7 @@ M.new = function(treesitter)
     for _, win in ipairs(vim.fn.win_findbuf(buf)) do
       local previous = state.windows[win] or {}
       state.windows[win] = previous
+      previous.parked = false
       local window = vim.wo[win][0]
       set(window, previous, "foldexpr", foldexpr)
       set(window, previous, "foldmethod", "expr")
@@ -80,6 +107,9 @@ M.new = function(treesitter)
     if not state then
       return
     end
+    for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+      editor.transition(buf, win, true)
+    end
     attached[buf] = nil
     if not vim.api.nvim_buf_is_loaded(buf) then
       return
@@ -89,14 +119,6 @@ M.new = function(treesitter)
       stop(buf, highlight)
     end
     restore(vim.bo[buf], state, "indentexpr", indent)
-    for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-      local previous = state.windows[win]
-      if previous then
-        local options = vim.wo[win][0]
-        restore(options, previous, "foldmethod", "expr")
-        restore(options, previous, "foldexpr", foldexpr)
-      end
-    end
   end
 
   editor.close = function()
