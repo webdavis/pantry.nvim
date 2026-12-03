@@ -5,7 +5,7 @@ local levels = require("pantry.jumps.levels")
 local M = {}
 
 local directions = { next = 1, prev = -1 }
-local owned = {}
+local keymaps = keys.new()
 local on = false
 
 local map = function(kind, way)
@@ -15,7 +15,7 @@ local map = function(kind, way)
     end
     cursor.jump(kind.find, directions[way], vim.v.count1)
   end
-  keys.map(owned, kind.modes, kind.keys[way], jump, { desc = "jumps: " .. kind.desc[way] })
+  keymaps.map(kind.modes, kind.keys[way], jump, { desc = "jumps: " .. kind.desc[way] })
 end
 
 local map_both_ways = function(kind, off)
@@ -32,8 +32,7 @@ M.is_enabled = function()
 end
 
 M.disable = function()
-  keys.unmap(owned)
-  owned = {}
+  keymaps.unmap()
   levels.forget()
   on = false
 end

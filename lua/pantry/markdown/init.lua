@@ -3,17 +3,15 @@ local keys = require("pantry.keys")
 local M = {}
 
 local group = "pantry.markdown"
-local mapped = {}
+local keymaps = keys.new()
 local on = false
 
 local map = function(buf, off)
-  local owned = {}
   for _, key in ipairs(require("pantry.markdown.registry")) do
     if not off[vim.keycode(key.lhs)] then
-      keys.map(owned, key.modes, key.lhs, key.action, { buffer = buf, desc = "markdown: " .. key.desc })
+      keymaps.map(key.modes, key.lhs, key.action, { buffer = buf, desc = "markdown: " .. key.desc })
     end
   end
-  mapped[buf] = owned
 end
 
 M.is_enabled = function()
@@ -22,10 +20,7 @@ end
 
 M.disable = function()
   vim.api.nvim_create_augroup(group, {})
-  for _, owned in pairs(mapped) do
-    keys.unmap(owned)
-  end
-  mapped = {}
+  keymaps.unmap()
   on = false
 end
 
