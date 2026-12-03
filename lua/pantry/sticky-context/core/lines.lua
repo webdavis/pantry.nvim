@@ -1,5 +1,9 @@
 local M = {}
 
+M.contains = function(block, line)
+  return line >= block.line and line <= block.last
+end
+
 M.worth_pinning = function(chain, cursor_line)
   local kept = {}
   for _, scope in ipairs(chain) do

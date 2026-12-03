@@ -127,6 +127,12 @@ local WORDS = {
     local below = value.below and "↓ " .. value.below
     return above and below and above .. " " .. below or above or below
   end,
+  breakpoints = function(value)
+    return counted(value, "breakpoint", "breakpoints")
+  end,
+  search_matches = function(value)
+    return ("%d of %s"):format(value.inside, counted(value.total, "match", "matches"))
+  end,
   item = function(value)
     return ("item %d of %d"):format(value.index, value.count)
   end,
