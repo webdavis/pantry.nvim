@@ -46,6 +46,14 @@ t.describe("sticky-context fact wording", function()
     t.eq("↓ teardown", label)
   end)
 
+  t.it("puts one space between the two neighbours", function()
+    local fact = { name = "neighbours", value = { above = "setup", below = "teardown" } }
+
+    local label = wording.of(fact)
+
+    t.eq("↑ setup ↓ teardown", label)
+  end)
+
   t.it("words the facts of a data file", function()
     local data = {
       { name = "item", value = { index = 3, count = 12 } },

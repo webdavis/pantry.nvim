@@ -56,7 +56,9 @@ local WORDS = {
     return counted(value, "line", "lines")
   end,
   neighbours = function(value)
-    return joined(value.above and "↑ " .. value.above, value.below and "↓ " .. value.below)
+    local above = value.above and "↑ " .. value.above
+    local below = value.below and "↓ " .. value.below
+    return above and below and above .. " " .. below or above or below
   end,
   item = function(value)
     return ("item %d of %d"):format(value.index, value.count)
