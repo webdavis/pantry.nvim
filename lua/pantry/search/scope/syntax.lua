@@ -1,3 +1,5 @@
+local treesitter = require("pantry.treesitter")
+
 local M = {}
 
 M.kind = function(captures)
@@ -22,10 +24,7 @@ M.keep = function(buf, matches, setting)
   if setting == "all" then
     return matches
   end
-  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
-  if parser then
-    parser:parse()
-  end
+  treesitter.root(buf)
   return vim.tbl_filter(function(match)
     return M.kind(captures_at(buf, match)) == setting
   end, matches)

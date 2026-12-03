@@ -1,3 +1,5 @@
+local treesitter = require("pantry.treesitter")
+
 local M = {}
 
 M.spans = function(captures, place, floor, length)
@@ -16,12 +18,11 @@ M.captures = function(buf, row)
   if not vim.treesitter.highlighter.active[buf] then
     return {}
   end
-  local parser = vim.treesitter.get_parser(buf)
-  local lang = parser:lang()
-  local query = vim.treesitter.query.get(lang, "highlights")
+  local root, lang = treesitter.root(buf)
+  local query = root and vim.treesitter.query.get(lang, "highlights")
   local found = {}
   if query then
-    for id, node in query:iter_captures(parser:parse()[1]:root(), buf, row, row + 1) do
+    for id, node in query:iter_captures(root, buf, row, row + 1) do
       local first, first_col, last, last_col = node:range()
       table.insert(found, { first, first_col, last, last_col, "@" .. query.captures[id] .. "." .. lang })
     end
