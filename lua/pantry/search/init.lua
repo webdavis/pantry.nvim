@@ -111,12 +111,12 @@ local uninstall = function()
   wrap.clear()
   map.hide_all()
   limit.restore()
+  scope.reset({})
+  cache.clear()
 end
 
 M.disable = function()
   uninstall()
-  scope.reset({})
-  cache.clear()
   status.publish("")
   vim.api.nvim__redraw({ valid = false })
 end
@@ -125,7 +125,6 @@ M.setup = function(opts)
   local resolved = options.resolve(opts == nil and {} or opts)
   uninstall()
   config, kept, on = resolved, {}, true
-  scope.reset({ syntax = scope_is_on("syntax"), here = scope_is_on("here") })
   highlights.attach()
   cache.attach()
   provider.attach(config, refresh_soon)

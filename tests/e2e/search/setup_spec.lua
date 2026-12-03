@@ -118,6 +118,24 @@ t.describe("search setup", function()
     eq(999, n.api.nvim_get_option_value("maxsearchcount", {}))
   end)
 
+  t.it("a replacement setup starts with the full search scope", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "local foo = 1", "-- foo" })
+    n.exec_lua([[
+      vim.treesitter.start(0, "lua")
+      vim.notify = function() end
+      local search = require("pantry.search")
+      search.setup({ map = false })
+      search.syntax("comments")
+    ]])
+    Helpers.type_keys("/foo<CR>")
+    n.api.nvim_win_set_cursor(0, { 2, 3 })
+    eq("1/1", n.exec_lua([[return require("pantry.search").status()]]))
+
+    n.exec_lua([[require("pantry.search").setup({ map = false })]])
+
+    eq("2/2", n.exec_lua([[return require("pantry.search").status()]]))
+  end)
+
   t.it("disable() forgets the matches it found", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
     n.exec_lua([[require("pantry.search").setup({ map = false })]])
