@@ -42,8 +42,8 @@ return function(names)
     opened = opened,
     handles = handles,
     watchers = watchers,
-    finish_read = function()
-      table.remove(pending, 1)(nil, "{}")
+    finish_read = function(text)
+      table.remove(pending, 1)(nil, text or "{}")
     end,
   }
 end

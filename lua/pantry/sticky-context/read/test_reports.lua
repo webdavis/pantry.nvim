@@ -80,7 +80,12 @@ M.new = function(deps)
       if not block.relative then
         return done()
       end
+      local cancel
+      local left = false
       records_in(project_at(root), function(records)
+        if left then
+          return
+        end
         local function finish()
           local found = result.latest(records, block)
           if found and found.status == "failed" then
@@ -94,15 +99,24 @@ M.new = function(deps)
         if block.language == "rust" then
           for _, record in ipairs(records) do
             if not record.file and record.class then
-              return deps.nextest(block.file, function(target)
-                block.rust_target = target
-                finish()
+              cancel = deps.nextest(block.file, function(target)
+                if not left then
+                  block.rust_target = target
+                  finish()
+                end
               end)
+              return
             end
           end
         end
         finish()
       end)
+      return function()
+        left = true
+        if cancel then
+          cancel()
+        end
+      end
     end,
   })
 

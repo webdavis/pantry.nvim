@@ -313,9 +313,10 @@ test_reports = TestReports.new({
       end
     end,
     run = function(argv, done)
-      vim.system(argv, { text = true, timeout = 1500 }, vim.schedule_wrap(function(result)
+      local opts = { text = true, timeout = 1500, cwd = vim.fs.dirname(argv[#argv]) }
+      return run_process(argv, opts, function(result)
         done(result.code == 0 and result.stdout or nil)
-      end))
+      end)
     end,
   }),
   project = function(file)
