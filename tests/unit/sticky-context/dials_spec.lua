@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local Dials = require("pantry.sticky-context.core.dials")
+local Dials = require("tests.helpers.sticky_layers")("core.dials")
 
 local make_sut = function(heights)
   return Dials.new(heights or { default = 4 })

@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local pins = require("pantry.sticky-context.core.pins")
+local pins = require("tests.helpers.sticky_layers")("core.pins")
 
 local scope = function(line, kind)
   return { line = line, kind = kind or "condition" }

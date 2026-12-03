@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local gradient = require("pantry.sticky-context.present.gradient")
+local gradient = require("tests.helpers.sticky_layers")("present.gradient")
 
 local BLUE, MAUVE, PEACH = 0x0000ff, 0x800080, 0xff8000
 

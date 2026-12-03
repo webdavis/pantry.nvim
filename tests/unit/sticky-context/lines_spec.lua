@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local lines = require("pantry.sticky-context.core.lines")
+local lines = require("tests.helpers.sticky_layers")("core.lines")
 
 local scope = function(line, text)
   return { line = line, kind = "data", text = text }

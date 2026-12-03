@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local path = require("pantry.sticky-context.present.path")
+local path = require("tests.helpers.sticky_layers")("present.path")
 
 t.describe("sticky-context path", function()
   t.it("joins the names of the blocks around the cursor in code", function()

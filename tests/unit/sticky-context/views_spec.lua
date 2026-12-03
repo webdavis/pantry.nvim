@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local views = require("pantry.sticky-context.core.views")
+local views = require("tests.helpers.sticky_layers")("core.views")
 
 local kinds_of = function(chain)
   local kinds = {}

@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local header = require("pantry.sticky-context.present.header")
+local header = require("tests.helpers.sticky_layers")("present.header")
 
 local texts_of = function(rows)
   local texts = {}
