@@ -3,8 +3,14 @@ local M = {}
 local TOOTH = "▼"
 
 local row = function(label, gutter, text)
-  local pad = gutter - 1 - #label
-  return { text = (" "):rep(pad) .. label .. " " .. text, number = { from = pad, to = pad + #label } }
+  if #label >= gutter then
+    label = ""
+  end
+  local pad = math.max(gutter - 1 - #label, 0)
+  return {
+    text = (" "):rep(pad) .. label .. (" "):rep(gutter - pad - #label) .. text,
+    number = { from = pad, to = pad + #label },
+  }
 end
 
 M.rows = function(lines, layout)

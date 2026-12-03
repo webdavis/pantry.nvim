@@ -37,4 +37,12 @@ t.describe("sticky-context header", function()
 
     t.eq({ { from = 2, to = 4 }, { from = 2, to = 4 } }, { rows[1].number, rows[2].number })
   end)
+
+  t.it("leaves out a number that does not fit the gutter", function()
+    local lines = { { number = "120", text = "function M.run()" } }
+
+    local rows = header.rows(lines, { gutter = 3, width = 5, hidden = "" })
+
+    t.eq({ "   function M.run()", "   ▼▼" }, texts_of(rows))
+  end)
 end)
