@@ -126,12 +126,11 @@ M.show = function(config, tools)
       end
     end)
   end
-  vim.api.nvim_create_autocmd("WinResized", {
+  local resized = vim.api.nvim_create_autocmd("WinResized", { callback = draw })
+  vim.api.nvim_create_autocmd("BufWipeout", {
+    buffer = buf,
     callback = function()
-      if not vim.api.nvim_buf_is_valid(buf) then
-        return true
-      end
-      draw()
+      vim.api.nvim_del_autocmd(resized)
     end,
   })
   for field, question in pairs({ status = git.status, unstaged = git.unstaged, staged = git.staged, commit = git.log }) do

@@ -322,6 +322,15 @@ t.describe("foyer screen", function()
     eq(false, vim.api.nvim_buf_is_valid(screen))
   end)
 
+  t.it("closing the screen removes its resize autocommand", function()
+    local before = #vim.api.nvim_get_autocmds({ event = "WinResized" })
+    show()
+
+    press("q")
+
+    eq(before, #vim.api.nvim_get_autocmds({ event = "WinResized" }))
+  end)
+
   t.it("showing the screen while it is shown keeps it, so q still goes back to the buffer before it", function()
     local before = vim.api.nvim_get_current_buf()
     show()
