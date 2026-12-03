@@ -98,6 +98,7 @@ local LANGUAGES = {
   { name = "rust", file = "sample.rs" },
   { name = "scala", file = "sample.scala" },
   { name = "scss", file = "sample.scss" },
+  { name = "sql", file = "sample.sql" },
   { name = "svelte", file = "sample.svelte" },
   { name = "swift", file = "sample.swift" },
   { name = "terraform", file = "sample.tf" },
