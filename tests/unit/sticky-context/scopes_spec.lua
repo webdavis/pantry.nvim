@@ -52,4 +52,17 @@ local M = {
       { line = 6, kind = "condition" },
     }, chain)
   end)
+
+  t.it("leaves out a block that starts on the cursor line", function()
+    local source = [[
+local function greet(name)
+  if name th|en
+    print(name)
+  end
+end]]
+
+    local chain = chain_at_cursor(source, "lua", lua_kinds)
+
+    t.eq({ { line = 1, kind = "function" } }, chain)
+  end)
 end)
