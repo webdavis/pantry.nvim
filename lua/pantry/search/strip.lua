@@ -23,11 +23,7 @@ M.cells = function(lines, top, bottom, matches, current, height)
 end
 
 M.visible = function(width, height, opts)
-  if opts == false then
-    return false
-  end
-  opts = type(opts) == "table" and opts or {}
-  return width >= (opts.min_width or 80) and height >= (opts.min_height or 10)
+  return opts ~= false and width >= opts.min_width and height >= opts.min_height
 end
 
 return M

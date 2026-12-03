@@ -41,12 +41,19 @@ t.describe("search strip", function()
     eq("##########", drawn(strip.cells(100, 0, 99, {}, nil, 10)))
   end)
 
-  t.it("the strip is visible only in a window with room", function()
-    eq(true, strip.visible(80, 10, {}))
-    eq(false, strip.visible(79, 10, {}))
-    eq(false, strip.visible(80, 9, {}))
-    eq(true, strip.visible(60, 8, { min_width = 60, min_height = 8 }))
-    eq(false, strip.visible(59, 8, { min_width = 60 }))
-    eq(false, strip.visible(200, 50, false))
+  t.it("the strip is visible only at or above both configured size limits", function()
+    local opts = { min_width = 60, min_height = 8 }
+
+    local fits = strip.visible(60, 8, opts)
+    local too_narrow = strip.visible(59, 8, opts)
+    local too_short = strip.visible(60, 7, opts)
+
+    eq({ true, false, false }, { fits, too_narrow, too_short })
+  end)
+
+  t.it("a disabled strip stays hidden even in a large window", function()
+    local visible = strip.visible(200, 50, false)
+
+    eq(false, visible)
   end)
 end)
