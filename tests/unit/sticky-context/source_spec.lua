@@ -52,4 +52,20 @@ t.describe("sticky-context fact sources", function()
 
     t.eq({ done = 2, total = 3 }, found.tasks)
   end)
+
+  t.it("counts the if but not its unconditional else as a decision", function()
+    local read = make_sut({
+      "local function choose(ready)",
+      "  if ready then",
+      "    return 1",
+      "  else",
+      "    return 2",
+      "  end",
+      "end",
+    }, "lua")
+
+    local found = read(nil, { line = 1, last = 7, kind = "function" }, { 5, 6 })
+
+    t.eq(1, found.branches)
+  end)
 end)

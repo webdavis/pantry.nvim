@@ -83,7 +83,7 @@ M.of = function(node, kind_of, source)
           found.returns = found.returns + 1
         end
         local child_depth = depth
-        if BRANCHES[kind] then
+        if BRANCHES[kind] and child:type() ~= "else_clause" and child:type() ~= "else_statement" then
           found.branches = found.branches + 1
           if not is_clause(child) then
             child_depth = depth + 1
