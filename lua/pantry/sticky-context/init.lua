@@ -444,12 +444,25 @@ M.enable = function()
       end
     end,
   })
-  vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
+  vim.api.nvim_create_autocmd({
+    "BufFilePost",
+    "BufWritePost",
+    "BufUnload",
+    "FileChangedShellPost",
+    "LspAttach",
+    "LspDetach",
+    "TextChanged",
+    "TextChangedI",
+    "TextChangedP",
+  }, {
     group = id,
-    callback = function()
+    callback = function(event)
+      if vim.bo[event.buf].buftype ~= "" or vim.api.nvim_buf_get_name(event.buf) == "" then
+        return
+      end
+      related.clear()
       vim.schedule(function()
         if augroup == id then
-          related.clear()
           refresh_visible()
         end
       end)
@@ -479,6 +492,7 @@ M.enable = function()
     group = id,
     callback = function()
       git.clear()
+      related.clear()
       refresh_visible()
     end,
   })
