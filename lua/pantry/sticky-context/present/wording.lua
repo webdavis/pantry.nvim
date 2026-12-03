@@ -67,6 +67,9 @@ local WORDS = {
     return counted(value, "exit point", "exit points")
   end,
   coverage = function(value)
+    if value.covered == 0 then
+      return "the last test run did not reach it"
+    end
     if value.partial then
       return ("the last test run reached %d of %d %s"):format(value.covered, value.total, value.unit or "lines")
     end

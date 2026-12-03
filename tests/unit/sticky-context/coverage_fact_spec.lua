@@ -23,4 +23,12 @@ t.describe("sticky-context coverage fact", function()
 
     t.eq("the last test run reached 3 of 7 lines", wording.of(fact))
   end)
+
+  t.it("says the run did not reach an unvisited function", function()
+    local values = { coverage = { covered = 0, total = 7 } }
+
+    local fact = facts.choose(values, { coverage = 80 })[1]
+
+    t.eq("the last test run did not reach it", wording.of(fact))
+  end)
 end)
