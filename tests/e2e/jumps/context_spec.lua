@@ -35,7 +35,7 @@ t.describe("jumps context", function()
     eq(50, j.press("<C-o>"))
   end)
 
-  t.it("without nvim-treesitter-context [[ stays put", function()
+  t.it("[[ works without nvim-treesitter-context", function()
     n.exec_lua([[
     package.loaded["treesitter-context"] = nil
     package.preload["treesitter-context"] = function()
@@ -43,7 +43,13 @@ t.describe("jumps context", function()
     end
   ]])
     nested()
-    eq(50, j.press("[["))
+    eq(2, j.press("[["))
+  end)
+
+  t.it("[[ stays put outside every block", function()
+    j.open("lua", { "local a = 1", "local b = 2" })
+    j.at(2)
+    eq(2, j.press("[["))
   end)
 
   t.it("a buffer-local [[ from another plugin still wins", function()
@@ -52,6 +58,7 @@ t.describe("jumps context", function()
     eq(50, j.press("[["))
     eq(1, n.api.nvim_get_var("other"))
   end)
+
 
   t.it("]] keeps Neovim's meaning", function()
     eq("", n.fn.maparg("]]", "n"))

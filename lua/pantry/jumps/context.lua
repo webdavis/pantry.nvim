@@ -1,10 +1,14 @@
+local blocks = require("pantry.blocks")
+
 local M = {}
 
-M.move = function(_, count)
-  local ok, context = pcall(require, "treesitter-context")
-  if ok then
-    context.go_to_context(count)
+M.find = function(buf, cursor, _, count)
+  local chain = blocks.chain(buf, cursor)
+  local block = chain[math.max(#chain - count + 1, 1)]
+  if not block then
+    return nil
   end
+  return block.line
 end
 
 return M
