@@ -164,7 +164,8 @@ they use the current directory.
 - Names sort with digits compared as numbers, so `test2` comes before `test10`.
 - Images, PDFs, archives, audio, video, fonts, lock files, swap files, `.DS_Store`,
   `lazy-lock.json`, `package-lock.json`, and `pnpm-lock.yaml` are skipped.
-- Files that git ignores are skipped. Outside a git repository, no file is skipped for this.
+- Files that git ignores are skipped. Outside a git repository, or when git cannot start, no file is
+  skipped for this.
 - Folders are skipped. Links to files are kept.
 - A buffer whose file is not in the list, such as a new file, sits between the names that sort
   around it.
