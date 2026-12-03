@@ -16,6 +16,49 @@ local is_return = function(node, source)
   return node:type() == "command" and vim.treesitter.get_node_text(node, source):match("^return%f[%W]") ~= nil
 end
 
+local statement_of = function(node)
+  local parent = node:parent()
+  while parent and parent:parent() and parent:start() == node:start() and parent:end_() == node:end_() do
+    node, parent = parent, parent:parent()
+  end
+  return node
+end
+
+local function function_in(node, kind_of)
+  local row = node:start()
+  if kind_of(node) == "function" then
+    return node
+  end
+  for child in node:iter_children() do
+    if child:start() == row then
+      local found = function_in(child, kind_of)
+      if found then
+        return found
+      end
+    end
+  end
+end
+
+local name_of = function(node, source)
+  local named = node:field("name")[1]
+  if named then
+    return vim.treesitter.get_node_text(named, source)
+  end
+  local line = vim.treesitter.get_node_text(statement_of(node), source):match("[^\n]*")
+  return line:match("([%w_.:]+)%s*=")
+end
+
+local neighbour = function(statement, step, kind_of, source)
+  local at = statement[step](statement)
+  while at do
+    local found = function_in(at, kind_of)
+    if found then
+      return name_of(found, source)
+    end
+    at = at[step](at)
+  end
+end
+
 local is_clause = function(node)
   local name = node:type()
   return name:find("clause$")
@@ -52,6 +95,11 @@ M.of = function(node, kind_of, source)
     end
   end
   walk(node, 0)
+  local statement = statement_of(node)
+  found.neighbours = {
+    above = neighbour(statement, "prev_named_sibling", kind_of, source),
+    below = neighbour(statement, "next_named_sibling", kind_of, source),
+  }
   return found
 end
 

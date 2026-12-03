@@ -68,4 +68,10 @@ t.describe("sticky-context shape", function()
 
     t.eq({ todo = 1, fixme = 0 }, found.notes)
   end)
+
+  t.it("names the functions above and below it", function()
+    local found = shape_of_run()
+
+    t.eq({ above = "setup", below = "teardown" }, found.neighbours)
+  end)
 end)
