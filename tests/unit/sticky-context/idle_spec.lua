@@ -43,6 +43,20 @@ t.describe("sticky-context idle facts", function()
     t.eq("new render", idle.get(1, "render"))
     t.eq(nil, idle.get(1, "parse", "parse"))
   end)
+
+  t.it("uses the stored answer when returning to a function", function()
+    local idle, timer = make_sut(function(value, done)
+      done(value)
+    end)
+    idle.get(1, "parse", "Stephen")
+    timer.advance(80)
+    idle.get(1, "render", "Katherine")
+    timer.advance(80)
+
+    local answer = idle.get(1, "parse", "new author")
+
+    t.eq("Stephen", answer)
+  end)
 end)
 
 make_sut = function(read)
