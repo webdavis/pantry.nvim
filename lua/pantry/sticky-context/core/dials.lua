@@ -25,6 +25,10 @@ M.new = function(heights)
     set[file] = math.max(chosen(file, filetype) - 1, 0)
   end
 
+  dials.end_peek = function(file)
+    peeked[file] = nil
+  end
+
   return dials
 end
 

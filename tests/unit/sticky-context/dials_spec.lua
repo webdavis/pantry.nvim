@@ -50,4 +50,13 @@ t.describe("sticky-context dials", function()
 
     t.eq({ math.huge, 4 }, { sut.height("a.lua", "lua"), sut.height("b.lua", "lua") })
   end)
+
+  t.it("returns to its height when the peek ends", function()
+    local sut = make_sut({ default = 4 })
+    sut.peek("a.lua")
+
+    sut.end_peek("a.lua")
+
+    t.eq(4, sut.height("a.lua", "lua"))
+  end)
 end)
