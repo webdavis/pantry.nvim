@@ -74,6 +74,7 @@ local LANGUAGES = {
   { name = "make", file = "sample.mk" },
   { name = "markdown", file = "sample.md" },
   { name = "ninja", file = "sample.ninja" },
+  { name = "nu", file = "sample.nu" },
   { name = "python", file = "sample.py" },
   { name = "ruby", file = "sample.rb" },
   { name = "rust", file = "sample.rs" },
