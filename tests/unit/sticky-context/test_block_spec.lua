@@ -75,13 +75,13 @@ t.describe("sticky-context test blocks", function()
     t.eq({ status = "failed", time = 100 }, found)
   end)
 
-  t.it("recognizes the Bashunit test behind a human-readable report title", function()
-    local read = make_sut(BASH, "bash", "spec/reader.test.sh")
+  t.it("recognizes the Bashunit title from a .bash test file", function()
+    local read = make_sut(BASH, "bash", "spec/reader.test.bash")
     local result = require("tests.helpers.sticky_layers")("core.test_result")
-    local records = { { file = "./spec/reader.test.sh", name = "Saves bytes", status = "passed", time = 300 } }
+    local records = { { file = "./spec/reader.test.bash", name = "Saves bytes", status = "passed", time = 300 } }
 
     local block = read({ 2, 5 })
-    block.language, block.file, block.relative = "bash", "/root/spec/reader.test.sh", "spec/reader.test.sh"
+    block.language, block.file, block.relative = "bash", "/root/spec/reader.test.bash", "spec/reader.test.bash"
     local found = result.latest(records, block)
 
     t.eq({ status = "passed", time = 300 }, found)

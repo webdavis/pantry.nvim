@@ -91,7 +91,8 @@ end
 local RULES = {
   bash = function(node, text, file)
     if node:type() == "function_definition" then
-      local name = file:match("[tT]est%.sh$") and name_of(node, text):match("^test.*$")
+      local test_file = file:match("test%.sh$") or file:match("test%.bash$")
+      local name = test_file and name_of(node, text):match("^test_.+$")
       return "function", name
     end
   end,
