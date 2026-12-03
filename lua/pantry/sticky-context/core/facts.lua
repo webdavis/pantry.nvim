@@ -84,4 +84,13 @@ M.choose = function(values, limits)
   return chosen
 end
 
+M.row = function(pinned)
+  for index = #pinned, 1, -1 do
+    if pinned[index].kind == "function" then
+      return index
+    end
+  end
+  return #pinned
+end
+
 return M

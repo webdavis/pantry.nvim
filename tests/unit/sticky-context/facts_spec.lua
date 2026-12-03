@@ -70,4 +70,20 @@ t.describe("sticky-context facts", function()
 
     t.eq({ "words", "tasks" }, names_of(chosen))
   end)
+
+  t.it("puts the facts on the row of the function the cursor is in", function()
+    local pinned = { { line = 1, kind = "class" }, { line = 3, kind = "function" }, { line = 5, kind = "loop" } }
+
+    local row = facts.row(pinned)
+
+    t.eq(2, row)
+  end)
+
+  t.it("puts the facts on the row nearest the cursor when no function is pinned", function()
+    local pinned = { { line = 1, kind = "key" }, { line = 2, kind = "data" } }
+
+    local row = facts.row(pinned)
+
+    t.eq(2, row)
+  end)
 end)
