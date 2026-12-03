@@ -47,4 +47,19 @@ servers:
 
     t.eq({ "1 key", "2 data", "3 key", "5 key" }, chain_at_cursor("yaml", source))
   end)
+
+  t.it("lists the enclosing blocks of TOML", function()
+    local source = [==[
+[server]
+name = "a"
+
+[[hosts]]
+ports = [
+  1,
+  |2,
+]
+]==]
+
+    t.eq({ "4 key", "5 key" }, chain_at_cursor("toml", source))
+  end)
 end)
