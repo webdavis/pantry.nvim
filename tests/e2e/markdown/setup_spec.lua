@@ -71,4 +71,39 @@ t.describe("markdown setup", function()
       t.pcall_err(n.exec_lua, [[require("pantry.markdown").setup({ keys = "]x" })]])
     )
   end)
+
+  t.it("setup() rejects an empty key without replacing existing mappings", function()
+    n.exec_lua([[require("pantry.markdown").setup()]])
+    j.open("markdown", tasks)
+    j.at(1)
+
+    local message =
+      t.pcall_err(n.exec_lua, [[require("pantry.markdown").setup({ keys = { [""] = false, ["]x"] = false } })]])
+
+    t.matches('pantry%.markdown%.keys%[""%]: expected', message)
+    eq(3, j.press("]x"))
+  end)
+
+  t.it("replacing and disabling markdown preserves user autocmds in its group", function()
+    n.exec_lua([[
+      require("pantry.markdown").setup()
+      local group = vim.api.nvim_create_augroup("pantry.markdown", { clear = false })
+      vim.api.nvim_create_autocmd("FileType", {
+        group = group,
+        pattern = "markdown",
+        callback = function(event)
+          vim.b[event.buf].user_markdown_event = true
+        end,
+      })
+    ]])
+
+    n.exec_lua([[
+      local markdown = require("pantry.markdown")
+      markdown.setup()
+      markdown.disable()
+    ]])
+    j.open("markdown", tasks)
+
+    eq(true, n.exec_lua([[return vim.b.user_markdown_event]]))
+  end)
 end)
