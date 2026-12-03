@@ -65,6 +65,23 @@ t.describe("foyer lifecycle", function()
     eq(74, shown.width)
   end)
 
+  t.it("setup leaves a command that already owns the Foyer name in place", function()
+    local called = false
+    vim.api.nvim_create_user_command("Foyer", function()
+      called = true
+    end, {})
+
+    sut.setup({ auto = false })
+    vim.cmd.Foyer()
+    sut.disable()
+
+    local survives = vim.fn.exists(":Foyer")
+    if survives == 2 then
+      vim.api.nvim_del_user_command("Foyer")
+    end
+    eq({ true, 2 }, { called, survives })
+  end)
+
   t.it("setup and disable keep a color that the user set", function()
     vim.api.nvim_set_hl(0, "PantryFoyerKey", { fg = "#ff0000" })
 

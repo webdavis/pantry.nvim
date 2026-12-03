@@ -8,6 +8,11 @@ M.new = function(screen, tools)
   local jar = {}
   local config = options.resolve({})
   local enabled = false
+  local command
+
+  local foyer_command = function()
+    return vim.api.nvim_get_commands({ builtin = false }).Foyer
+  end
 
   jar.open = function()
     screen.show(config, tools)
@@ -19,7 +24,11 @@ M.new = function(screen, tools)
 
   jar.disable = function()
     pcall(vim.api.nvim_del_augroup_by_name, "pantry.foyer")
-    pcall(vim.api.nvim_del_user_command, "Foyer")
+    local current = foyer_command()
+    if command and current and current.callback == command then
+      vim.api.nvim_del_user_command("Foyer")
+    end
+    command = nil
     highlights.remove()
     screen.close()
     config, enabled = options.resolve({}), false
@@ -33,7 +42,12 @@ M.new = function(screen, tools)
     end
     config, enabled = resolved, true
     local group = vim.api.nvim_create_augroup("pantry.foyer", {})
-    vim.api.nvim_create_user_command("Foyer", jar.open, { desc = "Show the foyer screen" })
+    if not foyer_command() then
+      command = function()
+        jar.open()
+      end
+      vim.api.nvim_create_user_command("Foyer", command, { desc = "Show the foyer screen" })
+    end
     highlights.install()
     if not config.auto then
       return
