@@ -27,6 +27,15 @@ local WORDS = {
       value.fixme > 0 and ("%d FIXME"):format(value.fixme) or nil,
     })
   end,
+  nesting = function(value)
+    return ("nesting %d"):format(value)
+  end,
+  complexity = function(value)
+    return ("complexity %d"):format(value)
+  end,
+  exits = function(value)
+    return counted(value, "exit point", "exit points")
+  end,
 }
 
 M.of = function(fact)

@@ -13,4 +13,16 @@ t.describe("sticky-context fact wording", function()
 
     t.eq("2 TODO · 1 FIXME", wording.of(fact))
   end)
+
+  t.it("words the shape facts that pass a limit", function()
+    local shapes = {
+      { name = "nesting", value = 6 },
+      { name = "complexity", value = 13 },
+      { name = "exits", value = 7 },
+    }
+
+    local words = vim.tbl_map(wording.of, shapes)
+
+    t.eq({ "nesting 6", "complexity 13", "7 exit points" }, words)
+  end)
 end)
