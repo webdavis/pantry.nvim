@@ -129,6 +129,32 @@ M.show = function(config, tools)
 
   local jobs = {}
   local closed = false
+  local resized
+  local close = function()
+    if closed then
+      return
+    end
+    closed = true
+    vim.api.nvim_del_autocmd(resized)
+    for _, cancel in ipairs(jobs) do
+      cancel()
+    end
+    jobs = nil
+  end
+
+  local while_open = function(callback)
+    return function(...)
+      if closed then
+        return
+      end
+      if not vim.api.nvim_buf_is_valid(buf) then
+        close()
+        return
+      end
+      callback(...)
+    end
+  end
+
   local track = function(cancel)
     if not cancel then
       return
@@ -141,15 +167,13 @@ M.show = function(config, tools)
   end
 
   local learn = function(field)
-    return function(answer)
-      if not closed then
-        facts[field] = answer
-        if field == "status" then
-          facts.changed = project.changed(changed.files(answer, root))
-        end
-        draw()
+    return while_open(function(answer)
+      facts[field] = answer
+      if field == "status" then
+        facts.changed = project.changed(changed.files(answer, root))
       end
-    end
+      draw()
+    end)
   end
 
   current.follow(buf, state)
@@ -168,21 +192,18 @@ M.show = function(config, tools)
       end
     end
   end)
-  local resized = vim.api.nvim_create_autocmd("WinResized", { callback = draw })
-  vim.api.nvim_create_autocmd("BufWipeout", {
-    buffer = buf,
-    callback = function()
-      closed = true
-      vim.api.nvim_del_autocmd(resized)
-      for _, cancel in ipairs(jobs) do
-        cancel()
-      end
-    end,
-  })
+  resized = vim.api.nvim_create_autocmd("WinResized", { callback = while_open(draw) })
+  vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
 
   draw()
   if config.tasks and not closed then
-    track(source.load(config.tasks, facts.root, tools, learn("tasks")))
+    local task_tools = {
+      read = tools.read,
+      run = function(argv, cwd, done)
+        return tools.run(argv, cwd, while_open(done))
+      end,
+    }
+    track(source.load(config.tasks, facts.root, task_tools, learn("tasks")))
   end
   if config.ignored == false and not closed then
     local learn_ignored = learn("ignored")

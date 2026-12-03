@@ -247,6 +247,30 @@ t.describe("foyer screen", function()
     eq(0, mapped)
   end)
 
+  t.it("the next reply cleans up a screen wiped with noautocmd", function()
+    local fake = with_command({ code = 0, stdout = "[]", stderr = "" })
+    local resized = #vim.api.nvim_get_autocmds({ event = "WinResized" })
+    local mapped = false
+    show({
+      tasks = {
+        count = 3,
+        title = "Tasks",
+        source = { "chores" },
+        map = function(items)
+          mapped = true
+          return items
+        end,
+      },
+    }, fake)
+    vim.cmd("noautocmd bwipeout!")
+
+    fake.finish()
+    fake.answer("## main\0")
+
+    eq(false, mapped)
+    eq(resized, #vim.api.nvim_get_autocmds({ event = "WinResized" }))
+  end)
+
   t.it("the tasks of a source command appear when it finishes, and open through the open option", function()
     local fake = with_command({ code = 0, stdout = '[{"text": "Fix the exit", "id": 7}]', stderr = "" })
     local opened = {}
