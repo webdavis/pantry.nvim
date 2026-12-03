@@ -128,6 +128,12 @@ M.enable = function()
       end
     end,
   })
+  vim.api.nvim_create_autocmd("WinClosed", {
+    group = id,
+    callback = function(event)
+      draw.hide(tonumber(event.match))
+    end,
+  })
   for dial, lhs in pairs(config.keys) do
     if lhs then
       keymaps.map("n", lhs, turn(dial), { desc = "sticky-context: " .. descriptions[dial] })

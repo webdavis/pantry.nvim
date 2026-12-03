@@ -244,4 +244,25 @@ t.describe("sticky-context header", function()
     eq({ current = "PantryStickyContextTooth1", other = "PantryStickyContextTeethInactive" }, groups)
   end)
 
+  t.it("takes the header away with its window", function()
+    open_source()
+    scroll_to(6, 10)
+    n.command("vsplit")
+    scroll_to(6, 10)
+
+    n.command("close")
+
+    eq(
+      1,
+      n.exec_lua([[
+      local headers = 0
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        if vim.w[win].pantry_sticky_context then
+          headers = headers + 1
+        end
+      end
+      return headers
+    ]])
+    )
+  end)
 end)
