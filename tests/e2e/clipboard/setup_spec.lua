@@ -61,4 +61,13 @@ t.describe("clipboard setup", function()
     c.press('"+yy')
     eq({}, c.notices())
   end)
+
+  t.it("a count typed before a key reaches its copy", function()
+    c.setup('{ keys = { Y = "line_end" } }')
+    c.open({ "one aaa", "two bbb", "three" }, { 1, 4 })
+
+    c.press("2Y")
+
+    eq("aaa\ntwo bbb", c.text())
+  end)
 end)
