@@ -2,6 +2,10 @@ local M = {}
 
 local MAX_ANSWERS = 128
 
+M.after_rest = function(defer, callback)
+  return defer(callback, 80)
+end
+
 M.new = function(deps)
   local windows = {}
   local answers = {}
@@ -66,7 +70,7 @@ M.new = function(deps)
       end
       local entry = { key = key, motion = motion, group = group, revision = revision }
       windows[window] = entry
-      entry.cancel = deps.defer(function()
+      entry.cancel = M.after_rest(deps.defer, function()
         if windows[window] ~= entry then
           return
         end
@@ -79,7 +83,7 @@ M.new = function(deps)
           remember(key, value, group, revision)
           deps.changed(window)
         end)
-      end, 80)
+      end)
     end,
   }
 end
