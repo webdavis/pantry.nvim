@@ -14,7 +14,7 @@ rest never load.
 | [jumps](docs/jars/jumps.md)                   | Go to the next or previous function, block, diagnostic, merge conflict, or file in the same folder                                            |
 | [focus](docs/jars/focus.md)                   | Dim everything except the code around the cursor, and show more or less of it with a key                                                      |
 | [markdown](docs/jars/markdown.md)             | Check off a task with one key, and move between checkboxes and code blocks                                                                    |
-| [messages](docs/jars/messages.md)             | See every message again on a key you choose, with its time and level. It also turns on Neovim's experimental message window                   |
+| [messages](docs/jars/messages.md)             | Open the message history with a key you choose. The jar also turns on Neovim's experimental message window                                 |
 | [autosave](docs/jars/autosave.md)             | Save a file for you when you stop working on it, and never over a change that someone else made on disk                                       |
 | [savetools](docs/jars/savetools.md)           | Make the missing folder, make a new script executable, catch a slip such as `:w]`, and save through sudo                                      |
 | [parsers](docs/jars/parsers.md)               | Turn tree-sitter on for each file you open, and install the parser when it is missing                                                         |
