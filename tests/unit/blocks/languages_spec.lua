@@ -91,6 +91,7 @@ local LANGUAGES = {
   { name = "powershell", file = "sample.ps1" },
   { name = "proto", file = "sample.proto" },
   { name = "python", file = "sample.py" },
+  { name = "query", file = "sample.scm" },
   { name = "r", file = "sample.R" },
   { name = "ron", file = "sample.ron" },
   { name = "ruby", file = "sample.rb" },
