@@ -1,0 +1,25 @@
+1: 1 function
+2: 1 function > 2 block
+3: 1 function > 2 block > 3 loop
+4: 1 function > 2 block > 3 loop > 4 loop
+5: 1 function > 2 block > 3 loop > 4 loop > 5 condition
+6: 1 function > 2 block > 3 loop > 4 loop > 5 condition
+7: 1 function > 2 block > 3 loop > 4 loop > 5 condition
+8: 1 function > 2 block > 3 loop > 4 loop > 5 condition
+9: 1 function > 2 block > 3 loop > 4 loop > 5 condition
+10: 1 function > 2 block > 3 loop > 4 loop > 5 condition > 7 condition > 10 function
+11: 1 function > 2 block > 3 loop > 4 loop > 5 condition > 7 condition > 10 function
+12: 1 function > 2 block > 3 loop > 4 loop > 5 condition > 7 condition > 10 function
+13: 1 function > 2 block > 3 loop > 4 loop > 5 condition > 7 condition > 10 function
+14: 1 function > 2 block > 3 loop > 4 loop > 5 condition
+15: 1 function > 2 block > 3 loop > 4 loop > 5 condition > 14 condition
+16: 1 function > 2 block > 3 loop > 4 loop > 5 condition
+17: 1 function > 2 block > 3 loop > 4 loop
+18: 1 function > 2 block > 3 loop > 4 loop
+19: 1 function > 2 block > 3 loop
+20: 1 function > 2 block
+21: 1 function
+22:
+23: 23 function
+24: 23 function
+25: 23 function

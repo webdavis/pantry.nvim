@@ -56,6 +56,7 @@ end
 
 local LANGUAGES = {
   { name = "bash", file = "sample.sh" },
+  { name = "cmake", file = "sample.cmake" },
   { name = "css", file = "sample.css" },
   { name = "dtd", file = "sample.dtd" },
   { name = "elixir", file = "sample.ex" },
