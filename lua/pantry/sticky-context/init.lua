@@ -186,8 +186,15 @@ M.enable = function()
       draw.hide(tonumber(event.match))
     end,
   })
+  local mapped = {}
+  for _, mapping in ipairs(vim.api.nvim_get_keymap("n")) do
+    mapped[mapping.lhsraw] = true
+    if mapping.lhsrawalt then
+      mapped[mapping.lhsrawalt] = true
+    end
+  end
   for dial, lhs in pairs(config.keys) do
-    if lhs then
+    if lhs and not mapped[vim.keycode(lhs)] then
       local action = dial == "copy_path" and copy_path or dial == "click" and click(lhs) or turn(dial)
       keymaps.map("n", lhs, action, { desc = "sticky-context: " .. descriptions[dial], expr = dial == "click" })
     end

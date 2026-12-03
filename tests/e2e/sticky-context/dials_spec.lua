@@ -94,6 +94,21 @@ t.describe("sticky-context dials", function()
     eq("", n.fn.maparg("<M-->", "n"))
   end)
 
+  t.it("leaves the user's global mapping alone across setup and disable", function()
+    n.exec_lua([[
+      local jar = require("pantry.sticky-context")
+      jar.disable()
+      vim.keymap.set("n", "<M-=>", "<Cmd>let g:more = 1<CR>")
+      jar.setup()
+    ]])
+
+    Helpers.type_keys("<M-=>")
+    n.exec_lua([[require("pantry.sticky-context").disable()]])
+
+    eq(1, n.api.nvim_get_var("more"))
+    eq("<Cmd>let g:more = 1<CR>", n.fn.maparg("<M-=>", "n"))
+  end)
+
   t.it("<M-+> shows only the definitions and <M-_> shows everything again", function()
     open_source()
     scroll_to(6, 10)
