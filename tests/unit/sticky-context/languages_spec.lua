@@ -34,4 +34,17 @@ t.describe("sticky-context languages", function()
 
     t.eq({ "2 key", "4 key" }, chain_at_cursor("json", source))
   end)
+
+  t.it("lists the enclosing blocks of YAML", function()
+    local source = [[
+servers:
+  - name: a
+    tls:
+      on: true
+      list:
+        - |x
+]]
+
+    t.eq({ "1 key", "2 data", "3 key", "5 key" }, chain_at_cursor("yaml", source))
+  end)
 end)
