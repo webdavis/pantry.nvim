@@ -65,11 +65,19 @@ t.describe("sticky-context header", function()
     scroll_to(6, 10)
 
     eq({
-      "  7 M.run = function(items)",
+      "  7 M.run = function(items)  11 lines",
       "  6   for _, item in ipairs(items) do",
       "  5     if item.ready then",
       "    " .. ("▼"):rep(76),
     }, header_lines())
+  end)
+
+  t.it("shows the size of the function beside its line", function()
+    open_source()
+
+    scroll_to(6, 10)
+
+    eq("  7 M.run = function(items)  11 lines", header_lines()[1])
   end)
 
   t.it("disable() takes the header away", function()
@@ -211,7 +219,7 @@ t.describe("sticky-context header", function()
     scroll_to(6, 10)
 
     eq({
-      "7 M.run = function(items)",
+      "7 M.run = function(items)  11 lines",
       "6   for _, item in ipairs(items) do",
       "5     if item.ready then",
       ("▼"):rep(76),
@@ -316,7 +324,7 @@ t.describe("sticky-context header", function()
     n.fn.winrestview({ leftcol = 4, col = 8 })
     n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
 
-    eq({ "  7 n = function(items)", "  6 r _, item in ipairs(items) do" }, { header_lines()[1], header_lines()[2] })
+    eq({ "  7 n = function(items)  11 lines", "  6 r _, item in ipairs(items) do" }, { header_lines()[1], header_lines()[2] })
   end)
 
   t.it("uses the source window's display columns when scrolling through a tab", function()

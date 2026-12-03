@@ -1,11 +1,18 @@
 local blocks = require("pantry.blocks")
 local header = require("pantry.sticky-context.present.header")
+local data = require("pantry.sticky-context.read.data")
+local facts = require("pantry.sticky-context.core.facts")
 local focus = require("pantry.focus")
 local path = require("pantry.sticky-context.present.path")
 local Dials = require("pantry.sticky-context.core.dials")
 local keys = require("pantry.keys")
 local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
+local placing = require("pantry.sticky-context.present.placing")
+local problems = require("pantry.sticky-context.read.problems")
+local section = require("pantry.sticky-context.read.section")
+local shape = require("pantry.sticky-context.read.shape")
+local wording = require("pantry.sticky-context.present.wording")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
 local Memory = require("pantry.sticky-context.read.memory")
@@ -14,6 +21,7 @@ local M = {}
 
 local defaults = {
   height = 4,
+  limits = { nesting = 5, complexity = 12, exits = 6 },
   remember = false,
   heights = {},
   keys = {
@@ -102,6 +110,58 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
+local function function_node(node, kind_of, row)
+  if node:start() == row and kind_of(node) == "function" then
+    return node
+  end
+  for child in node:iter_children() do
+    if child:start() <= row and child:end_() >= row then
+      local found = function_node(child, kind_of, row)
+      if found then
+        return found
+      end
+    end
+  end
+end
+
+local values_of = function(buf, subject, cursor)
+  local root, kind_of = blocks.tree(buf)
+  if not root then
+    return {}
+  end
+  if subject.kind == "function" then
+    local node = function_node(root, kind_of, subject.line - 1)
+    local values = node and shape.of(node, kind_of, buf) or {}
+    if vim.diagnostic.is_enabled({ bufnr = buf }) then
+      values.problems = problems.count(vim.diagnostic.get(buf), subject)
+    end
+    return values
+  end
+  if subject.kind == "section" then
+    return section.of(vim.api.nvim_buf_get_lines(buf, subject.line - 1, subject.last, false))
+  end
+  local row = cursor[1] - 1
+  return data.of(root:named_descendant_for_range(row, cursor[2], row, cursor[2]))
+end
+
+local facts_of = function(buf, cursor, pinned, room)
+  if #pinned == 0 then
+    return nil
+  end
+  local row = facts.row(pinned)
+  local chosen = facts.choose(values_of(buf, pinned[row], cursor), config.limits)
+  local words = vim.tbl_map(wording.of, chosen)
+  local placed = placing.place(words, room(pinned[row]))
+  local on = function(texts, offset)
+    local list = {}
+    for index, text in ipairs(texts) do
+      list[index] = { text = text, trouble = chosen[offset + index].trouble }
+    end
+    return list
+  end
+  return { row = row, beside = on(placed.beside, 0), below = on(placed.below, #placed.beside) }
+end
+
 local refresh = function(win)
   if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_config(win).relative ~= "" then
     return
@@ -118,6 +178,15 @@ local refresh = function(win)
     top_line = info.topline,
   })
   local lit = focus.lit(win)
+  local text_columns = info.width - info.textoff
+  local free_rows = rows_between(win, info.topline, cursor[1]) - TEETH_ROWS - #chosen.pinned
+  local one_line = dials.height(file, vim.bo[buf].filetype) == 1
+  local found = facts_of(buf, cursor, chosen.pinned, function(scope)
+    return {
+      beside = text_columns - vim.fn.strdisplaywidth(scope.text) + info.leftcol,
+      below = one_line and free_rows > 0 and text_columns or 0,
+    }
+  end)
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
     local cut, padding = clip_at(win, scope.line, info.leftcol, #scope.text)
@@ -138,6 +207,7 @@ local refresh = function(win)
       hidden = chosen.hidden,
       active = win == vim.api.nvim_get_current_win(),
       lit = lit and pins.opening(chosen.pinned, lit),
+      facts = found,
     })
   )
 end
