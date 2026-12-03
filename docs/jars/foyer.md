@@ -148,6 +148,10 @@ cursor shows a bar at its left and a lit key. Opening a file closes the screen.
 
 There are nine rows. When the open tasks and the file rows need more, the file rows give way.
 
+A letter that a pin or an action uses does only that in the screen. The default pin `j` opens
+`justfile`, so `j` does not move the cursor down in a project that has a `justfile`. Use `<Down>`
+there, or drop the pin with `pins = { j = false }`.
+
 ## Tasks
 
 `tasks.source` says where the tasks come from. It is one of three things:

@@ -920,6 +920,11 @@ cursor starts on the first row and moves only from row to row, and `<CR>`
 opens the row under it. Each pin and each action has its own letter. `q`
 closes the screen. Opening a file closes it too.
 
+A letter that a pin or an action uses does only that in the screen. The
+default pin `j` opens `justfile`, so `j` does not move the cursor down in a
+project that has a `justfile`. Use `<Down>` there, or set `pins` to
+`{ j = false }`.
+
                                                                     *:Foyer*
 :Foyer
     Show the screen in the current window. The jar maps no key for it.
