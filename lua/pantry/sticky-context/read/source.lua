@@ -20,7 +20,7 @@ local function_node = function(node, kind_of, row)
 end
 
 M.new = function(deps)
-  return function(buf, subject, cursor)
+  return function(buf, subject, cursor, chain)
     local root, kind_of, language = deps.tree(buf)
     if not root then
       return {}
@@ -50,7 +50,16 @@ M.new = function(deps)
     if enclosing then
       return section.of(enclosing, deps.text_of(enclosing, buf))
     end
-    return data.of(at)
+    local values = data.of(at)
+    if language == "json" or language == "yaml" then
+      for _, scope in ipairs(chain) do
+        if scope.index or scope.kind == "key" and scope.name then
+          values.path = chain
+          break
+        end
+      end
+    end
+    return values
   end
 end
 

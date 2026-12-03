@@ -384,7 +384,7 @@ t.describe("sticky-context header", function()
     eq("7 M.run = function(items)  11 lines", screen.line(1))
   end)
 
-  t.it("shows the place of the list item and the count of its keys in JSON", function()
+  t.it("shows the list position, key count and jq path in JSON", function()
     local json = {
       "{",
       '  "servers": [',
@@ -405,7 +405,7 @@ t.describe("sticky-context header", function()
 
     scroll_to(3, 5)
 
-    eq('  3   "servers": [  item 1 of 1  3 keys', header_lines()[1])
+    eq('3   "servers": [  item 1 of 1  3 keys  .servers[0]', screen.line(1))
   end)
 
   t.it("puts the facts that do not fit beside the line on a row under it at height one", function()

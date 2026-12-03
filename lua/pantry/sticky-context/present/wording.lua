@@ -1,3 +1,5 @@
+local path = require("pantry.sticky-context.present.path")
+
 local M = {}
 
 local counted = function(count, singular, plural)
@@ -62,6 +64,7 @@ local WORDS = {
   keys = function(value)
     return counted(value, "key", "keys")
   end,
+  path = path.jq,
   words = function(value)
     return counted(value, "word", "words")
   end,

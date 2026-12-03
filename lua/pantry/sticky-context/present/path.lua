@@ -2,7 +2,7 @@ local M = {}
 
 local is_data = function(chain)
   for _, scope in ipairs(chain) do
-    if scope.kind == "key" then
+    if scope.kind == "key" or scope.index then
       return true
     end
   end
@@ -25,11 +25,11 @@ local jq_key = function(key)
   return '."' .. escaped .. '"'
 end
 
-local jq = function(chain)
+M.jq = function(chain)
   local parts = {}
   for _, scope in ipairs(chain) do
     if scope.index then
-      parts[#parts + 1] = ("[%d]"):format(scope.index)
+      parts[#parts + 1] = ("%s[%d]"):format(#parts == 0 and "." or "", scope.index)
     elseif scope.kind == "key" and scope.name then
       parts[#parts + 1] = jq_key(scope.name)
     end
@@ -39,7 +39,7 @@ end
 
 M.of = function(chain)
   if is_data(chain) then
-    return jq(chain)
+    return M.jq(chain)
   end
   local labels = {}
   for index, scope in ipairs(chain) do

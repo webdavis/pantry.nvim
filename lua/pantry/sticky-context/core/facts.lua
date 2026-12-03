@@ -81,6 +81,12 @@ local keys = function(values)
   end
 end
 
+local path = function(values)
+  if values.path then
+    return { name = "path", value = values.path }
+  end
+end
+
 local words = function(values)
   if said(values.words) then
     return { name = "words", value = values.words }
@@ -106,6 +112,7 @@ local READERS = {
   neighbours,
   item,
   keys,
+  path,
   words,
   tasks,
 }

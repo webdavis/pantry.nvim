@@ -24,8 +24,8 @@ local make_sut = function(lines, language)
       return {}
     end,
   })
-  return function(subject, cursor)
-    return read(source, subject, cursor)
+  return function(subject, cursor, chain)
+    return read(source, subject, cursor, chain)
   end
 end
 
@@ -112,5 +112,15 @@ t.describe("sticky-context fact sources", function()
     local shown = facts.choose(read({ line = 1, last = 5, kind = "function" }, { 4, 5 }), LIMITS)
 
     t.eq("returns bool", wording.of(shown[1]))
+  end)
+
+  t.it("shows a jq path to the cursor in YAML, even when the last key is not pinned", function()
+    local read = make_sut({ "servers:", "  - name: a", "  - tls: true" }, "yaml")
+    local pinned = { line = 1, last = 3, kind = "key", name = "servers" }
+    local chain = { pinned, { kind = "data", index = 1 }, { kind = "key", name = "tls" } }
+
+    local chosen = facts.choose(read(pinned, { 3, 5 }, chain), LIMITS)
+
+    t.eq(".servers[1].tls", wording.of(chosen[#chosen]))
   end)
 end)

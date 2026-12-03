@@ -72,10 +72,6 @@ local with_text = function(buf, chain)
   return chain
 end
 
-local chain_at_cursor = function(buf, cursor)
-  return lines.worth_pinning(with_text(buf, blocks.chain(buf, cursor)), cursor[1])
-end
-
 local copy_path = function()
   local buf = vim.api.nvim_get_current_buf()
   local found = path.of(with_text(buf, blocks.chain(buf, vim.api.nvim_win_get_cursor(0))))
@@ -115,12 +111,12 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
-local facts_of = function(buf, cursor, pinned, room)
+local facts_of = function(buf, cursor, chain, pinned, room)
   if #pinned == 0 then
     return nil
   end
   local row = facts.row(pinned)
-  local chosen = facts.choose(values_of(buf, pinned[row], cursor), config.limits)
+  local chosen = facts.choose(values_of(buf, pinned[row], cursor, chain), config.limits)
   local words = vim.tbl_map(wording.of, chosen)
   local placed = placing.place(words, room(pinned[row]))
   local on = function(texts, offset)
@@ -142,8 +138,9 @@ local refresh = function(win)
   local info = vim.fn.getwininfo(win)[1]
   local file = file_of(buf)
   local peeked = dials.is_peeked(file)
-  local chain = chain_at_cursor(buf, cursor)
-  local chosen = pins.choose(peeked and chain or views.show(chain, dials.view(file)), {
+  local chain = with_text(buf, blocks.chain(buf, cursor))
+  local pinnable = lines.worth_pinning(chain, cursor[1])
+  local chosen = pins.choose(peeked and pinnable or views.show(pinnable, dials.view(file)), {
     height = dials.height(file, vim.bo[buf].filetype),
     room = peeked and info.height - TEETH_ROWS or rows_between(win, info.topline, cursor[1]) - TEETH_ROWS,
     top_line = info.topline,
@@ -152,7 +149,7 @@ local refresh = function(win)
   local text_columns = info.width - info.textoff
   local free_rows = rows_between(win, info.topline, cursor[1]) - TEETH_ROWS - #chosen.pinned
   local one_line = dials.height(file, vim.bo[buf].filetype) == 1
-  local found = facts_of(buf, cursor, chosen.pinned, function(scope)
+  local found = facts_of(buf, cursor, chain, chosen.pinned, function(scope)
     return {
       beside = text_columns - vim.fn.strdisplaywidth(scope.text) + info.leftcol,
       below = one_line and free_rows > 0 and text_columns or 0,
