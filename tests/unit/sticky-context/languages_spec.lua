@@ -145,4 +145,28 @@ class A: B {
       chain_at_cursor("swift", source)
     )
   end)
+
+  t.it("lists the enclosing blocks of Bash", function()
+    local source = [==[
+run() {
+  for x in y; do
+    while true; do
+      if x; then
+        go
+      elif y; then
+        case $x in
+          a)
+            |go
+            ;;
+        esac
+      fi
+    done
+  done
+}]==]
+
+    t.eq(
+      { "1 function", "2 loop", "3 loop", "4 condition", "6 condition", "7 condition", "8 condition" },
+      chain_at_cursor("bash", source)
+    )
+  end)
 end)
