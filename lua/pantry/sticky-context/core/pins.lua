@@ -24,7 +24,18 @@ local nearest = function(chain, first)
   return scopes
 end
 
+local off_screen = function(chain, top_line)
+  local scopes = {}
+  for _, scope in ipairs(chain) do
+    if scope.line < top_line then
+      scopes[#scopes + 1] = scope
+    end
+  end
+  return scopes
+end
+
 M.choose = function(chain, limits)
+  chain = off_screen(chain, limits.top_line or math.huge)
   local rows = math.min(limits.height, limits.room)
   local first = #chain - rows + 1
   local anchor = outermost(chain, is_function) or outermost(chain, has_key)

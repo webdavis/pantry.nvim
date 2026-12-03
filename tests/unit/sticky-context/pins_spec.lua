@@ -77,4 +77,12 @@ t.describe("sticky-context pins", function()
 
     t.eq({ 1 }, lines_of(chosen))
   end)
+
+  t.it("pins only the scopes that have scrolled off the top of the window", function()
+    local chain = { scope(1), scope(4), scope(9) }
+
+    local chosen = pins.choose(chain, { height = 4, room = 10, top_line = 5 })
+
+    t.eq({ 1, 4 }, lines_of(chosen))
+  end)
 end)
