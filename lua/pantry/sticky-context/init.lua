@@ -39,6 +39,11 @@ local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "st
   mkdir = function(dir)
     vim.fn.mkdir(dir, "p")
   end,
+  mkstemp = vim.uv.fs_mkstemp,
+  write = vim.uv.fs_write,
+  close = vim.uv.fs_close,
+  rename = vim.uv.fs_rename,
+  unlink = vim.uv.fs_unlink,
 })
 
 local file_of = function(buf)
@@ -140,7 +145,10 @@ local turn = function(dial)
     local buf = vim.api.nvim_get_current_buf()
     local changed = dials[dial](file_of(buf), vim.bo[buf].filetype)
     if config.remember and changed then
-      memory.save(dials.set_heights())
+      local saved, err = memory.save(dials.set_heights())
+      if not saved then
+        vim.notify("sticky-context: could not save heights: " .. err, vim.log.levels.WARN)
+      end
     end
     refresh(vim.api.nvim_get_current_win())
   end
