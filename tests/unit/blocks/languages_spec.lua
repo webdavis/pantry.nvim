@@ -70,6 +70,7 @@ local LANGUAGES = {
   { name = "ruby", file = "sample.rb" },
   { name = "rust", file = "sample.rs" },
   { name = "scss", file = "sample.scss" },
+  { name = "svelte", file = "sample.svelte" },
   { name = "swift", file = "sample.swift" },
   { name = "toml", file = "sample.toml" },
   { name = "tsx", file = "sample.tsx" },
