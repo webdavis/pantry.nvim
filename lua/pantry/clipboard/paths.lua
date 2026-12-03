@@ -4,8 +4,8 @@ local or_miss = require("pantry.clipboard.or_miss")
 local no_file = "the buffer has no file"
 
 local path_and_lines = function(ctx)
-  local path = location.path(ctx)
-  return or_miss(path and path .. ":" .. location.lines(ctx), no_file)
+  local path, reason = location.path(ctx)
+  return or_miss(path and path .. ":" .. location.lines(ctx), reason or no_file)
 end
 
 return {
@@ -30,7 +30,8 @@ return {
   path = {
     desc = "Copy the path from the project root",
     text = function(ctx)
-      return or_miss(location.path(ctx), no_file)
+      local path, reason = location.path(ctx)
+      return or_miss(path, reason or no_file)
     end,
   },
   path_line = {

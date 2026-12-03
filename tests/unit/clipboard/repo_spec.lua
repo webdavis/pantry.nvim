@@ -31,6 +31,21 @@ t.describe("clipboard repo", function()
     eq(nil, repo.git("/work/app/lua/a.lua", { "rev-parse", "HEAD" }, nil, system))
   end)
 
+  t.it("a git command that times out returns a specific reason", function()
+    local system = function()
+      return {
+        wait = function(_, timeout)
+          local bounded = type(timeout) == "number" and timeout > 0 and timeout <= 1000
+          return { code = bounded and 124 or 0, stdout = "late" }
+        end,
+      }
+    end
+
+    local result, reason = repo.git("/work/app/lua/a.lua", { "rev-parse", "HEAD" }, nil, system)
+
+    eq({ nil, "git command timed out" }, { result, reason })
+  end)
+
   t.it("a git that cannot start gives nothing instead of an error", function()
     local missing = function()
       error("ENOENT: no such file or directory")

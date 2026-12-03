@@ -4,9 +4,12 @@ M.path = function(ctx)
   if ctx.path == "" then
     return nil
   end
-  local prefix = ctx.git({ "rev-parse", "--show-prefix" })
+  local prefix, reason = ctx.git({ "rev-parse", "--show-prefix" })
   if prefix then
     return prefix .. vim.fs.basename(ctx.real_path)
+  end
+  if reason then
+    return nil, reason
   end
   return vim.fn.fnamemodify(ctx.path, ":.")
 end

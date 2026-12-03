@@ -6,7 +6,10 @@ local fenced = function(ctx)
     return nil, "no text is selected"
   end
   local block = ("```%s\n%s\n```"):format(vim.bo[ctx.buf].filetype, ctx.selection)
-  local path = location.path(ctx)
+  local path, reason = location.path(ctx)
+  if reason then
+    return nil, reason
+  end
   local header = path and ("%s:%s\n"):format(path, location.lines(ctx)) or ""
   return header .. block, nil, ctx.range
 end

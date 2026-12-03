@@ -1,18 +1,18 @@
 local location = require("pantry.clipboard.location")
 
 local permalink = function(ctx)
-  local commit = ctx.git({ "rev-parse", "HEAD" })
+  local commit, reason = ctx.git({ "rev-parse", "HEAD" })
   if not commit then
-    return nil, "the file is not in a git repository"
+    return nil, reason or "the file is not in a git repository"
   end
-  local file = ctx.git({ "ls-files", "--full-name", "--error-unmatch", "--", vim.fs.basename(ctx.real_path) })
+  local file, file_reason = ctx.git({ "ls-files", "--full-name", "--error-unmatch", "--", vim.fs.basename(ctx.real_path) })
   if not file then
-    return nil, "git does not track this file"
+    return nil, file_reason or "git does not track this file"
   end
-  local remote = ctx.git({ "config", "--get", "remote.origin.url" }) or ""
-  local repository = remote:match("github%.com[:/](.+)$")
+  local remote, remote_reason = ctx.git({ "config", "--get", "remote.origin.url" })
+  local repository = remote and remote:match("github%.com[:/](.+)$")
   if not repository then
-    return nil, "the origin remote is not on GitHub"
+    return nil, remote_reason or "the origin remote is not on GitHub"
   end
   local lines = location.lines(ctx):gsub("-", "-L")
   return ("https://github.com/%s/blob/%s/%s#L%s"):format(repository:gsub("%.git$", ""), commit, file, lines)
@@ -29,10 +29,10 @@ end
 local commit_of_line = function(ctx)
   local line = ctx.first_line .. "," .. ctx.first_line
   local file = vim.fs.basename(ctx.real_path)
-  local blame = ctx.git({ "blame", "-L", line, "--porcelain", "--contents", "-", "--", file }, as_saved(ctx.buf))
+  local blame, reason = ctx.git({ "blame", "-L", line, "--porcelain", "--contents", "-", "--", file }, as_saved(ctx.buf))
   local sha = (blame or ""):match("^(%x+)%s")
   if not sha then
-    return nil, "git has no commit for this line"
+    return nil, reason or "git has no commit for this line"
   elseif sha:match("^0+$") then
     return nil, "the line is not committed yet"
   end
