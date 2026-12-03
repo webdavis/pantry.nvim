@@ -97,6 +97,15 @@ t.describe("clipboard keymaps", function()
     eq(nil, described("gz", "n"))
   end)
 
+  t.it("setup rejects false instead of dropping the previous keys", function()
+    setup([[{ keys = { gz = "line" } }]])
+
+    local message = t.pcall_err(setup, "false")
+
+    t.matches("pantry.clipboard", message, true)
+    eq(true, mapped("gz"))
+  end)
+
   t.it("disable removes its key under a buffer mapping of the same key", function()
     setup([[{ keys = { gy = "line" } }]])
     n.exec_lua([[vim.keymap.set("n", "gy", "<Nop>", { buffer = 0 })]])

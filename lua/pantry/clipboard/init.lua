@@ -82,8 +82,11 @@ local validate = function(opts)
 end
 
 M.setup = function(opts)
-  validate(opts or {})
-  local next_config = vim.tbl_extend("force", defaults, opts or {})
+  if opts == nil then
+    opts = {}
+  end
+  validate(opts)
+  local next_config = vim.tbl_extend("force", defaults, opts)
   local resolved = registry.resolve(next_config.keys)
   M.disable()
   config = next_config
