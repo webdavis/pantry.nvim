@@ -52,14 +52,12 @@ t.describe("sticky-context pins", function()
     t.eq({ 3, 9, 12 }, lines_of(chosen))
   end)
 
-  t.it("keeps the top-level key in a file with no functions", function()
-    local root = scope(1, "data")
-    local servers = scope(2, "key")
-    local chain = { root, servers, scope(3, "data"), scope(4, "data"), scope(5, "data") }
+  t.it("keeps the top-level JSON key when nested keys fill the header", function()
+    local chain = { scope(1, "data"), scope(2, "key"), scope(3, "key"), scope(4, "key") }
 
-    local chosen = pins.choose(chain, { height = 3, room = 10 })
+    local chosen = pins.choose(chain, { height = 2, room = 3, top_line = 5 })
 
-    t.eq({ 2, 4, 5 }, lines_of(chosen))
+    t.eq({ 2, 4 }, lines_of(chosen))
   end)
 
   t.it("pins nothing when there is no room above the cursor", function()
