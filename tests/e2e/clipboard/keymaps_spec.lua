@@ -115,4 +115,16 @@ t.describe("clipboard keymaps", function()
 
     eq(false, mapped("<Bslash>yl"))
   end)
+
+  t.it("setup refuses a key that cannot be mapped and keeps the keys it had", function()
+    setup([[{ keys = { gz = "line" } }]])
+    local refuses = function(keys_source)
+      t.matches("pantry.clipboard.keys", t.pcall_err(setup, "{ keys = " .. keys_source .. " }"), true)
+      eq(true, mapped("gz"))
+    end
+
+    refuses([[{ [1] = "line" }]])
+    refuses([[{ [""] = "line" }]])
+    refuses([[{ [("a"):rep(51)] = "line" }]])
+  end)
 end)

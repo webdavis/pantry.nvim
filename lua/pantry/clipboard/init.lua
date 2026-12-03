@@ -60,6 +60,7 @@ local validate = function(opts)
   end
   for lhs, what in pairs(opts.keys or {}) do
     local path = ("pantry.clipboard.keys[%s]"):format(lhs)
+    vim.validate(path, lhs, keys.mappable, "a key of 1 to 50 characters")
     vim.validate(path, what, { "string", "table" })
     if type(what) == "table" then
       vim.validate(path .. ".text", what.text, "function")
