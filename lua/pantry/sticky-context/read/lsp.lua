@@ -223,8 +223,13 @@ M.new = function(deps)
         done(values)
       end
     end
-    if doc.language ~= "bash" then
-      local name = calls.declaration(fn)
+    local name = calls.declaration(fn)
+    if doc.language == "bash" then
+      if name then
+        local _, count = calls.count_by_name(doc, deps.text_of(name, doc.source), fn, deps.text_of)
+        values.callers = { count = count, files = 1 }
+      end
+    else
       local ref_method = "textDocument/references"
       local refs = name and supporting(ref_method)
       if refs then

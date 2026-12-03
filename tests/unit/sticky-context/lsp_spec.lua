@@ -154,6 +154,25 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "~1 caller" }, shown)
   end)
+
+  t.it("counts Bash callers in the current script without asking the Bash server", function()
+    local read = make_sut({
+      "work() {",
+      "  echo working",
+      "}",
+      "first() { work; work; }",
+      "second() { work; }",
+      "echo work",
+    }, {
+      ["textDocument/references"] = function()
+        error("the Bash server must not receive reference requests")
+      end,
+    }, nil, { language = "bash", file = "/project/main.sh", row = 0, col = 1 })
+
+    local shown = read()
+
+    t.eq({ "2 callers in 1 file" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)
