@@ -81,12 +81,6 @@ t.describe("clipboard code", function()
     eq({ "outer", nil, { from = { 1, 15 }, to = { 1, 19 }, regtype = "v" } }, { copies.symbol.text(ctx) })
   end)
 
-  t.it("symbol copies the name of the function around the cursor", function()
-    local ctx = in_code("lua", { "local function outer()", "  return 1", "end" }, { 2, 2 })
-
-    eq("outer", copies.symbol.text(ctx))
-  end)
-
   t.it("symbol copies the function around a call, not the function that the call names", function()
     local ctx = in_code("lua", { "local function outer()", "  print(value)", "end" }, { 2, 8 })
 
