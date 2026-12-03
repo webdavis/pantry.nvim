@@ -1,0 +1,33 @@
+1:
+2:
+3: 3 class
+4: 3 class > 4 class
+5: 3 class > 4 class > 5 data
+6: 3 class > 4 class > 5 data > 6 data
+7: 3 class > 4 class > 5 data > 6 data
+8: 3 class > 4 class > 5 data > 6 data
+9: 3 class > 4 class > 5 data > 6 data
+10: 3 class > 4 class > 5 data
+11: 3 class > 4 class > 5 data
+12: 3 class > 4 class
+13: 3 class > 13 class
+14: 3 class > 13 class
+15: 3 class > 13 class
+16: 3 class > 13 class
+17: 3 class
+18: 3 class
+19:
+20: 20 class
+21: 20 class
+22: 20 class
+23:
+24: 24 class
+25: 24 class > 25 function
+26: 24 class > 25 function > 26 data
+27: 24 class > 25 function > 26 data > 27 data
+28: 24 class > 25 function > 26 data > 27 data
+29: 24 class > 25 function > 26 data > 27 data
+30: 24 class > 25 function > 26 data > 27 data
+31: 24 class > 25 function
+32: 24 class > 25 function
+33: 24 class

@@ -84,6 +84,7 @@ local LANGUAGES = {
   { name = "perl", file = "sample.pl" },
   { name = "php", file = "sample.php" },
   { name = "powershell", file = "sample.ps1" },
+  { name = "proto", file = "sample.proto" },
   { name = "python", file = "sample.py" },
   { name = "r", file = "sample.R" },
   { name = "ruby", file = "sample.rb" },

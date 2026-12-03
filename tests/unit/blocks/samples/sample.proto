@@ -1,0 +1,33 @@
+syntax = "proto2";
+
+message Request {
+  message Filter {
+    oneof choice {
+      group Interval = 1 {
+        optional int32 minimum = 2;
+        optional int32 maximum = 3;
+      }
+      string exact = 4;
+    }
+  }
+  enum Mode {
+    MODE_DEFAULT = 0;
+    MODE_STRICT = 1;
+  }
+  extensions 100 to max;
+}
+
+extend Request {
+  optional string label = 100;
+}
+
+service Search {
+  rpc Find(Request) returns (Request) {
+    option (route) = {
+      labels: [
+        "default",
+        "strict"
+      ]
+    };
+  }
+}
