@@ -16,6 +16,20 @@ local SOURCE = {
   "",
 }
 
+local JAVASCRIPT = {
+  "describe('prices', () => {",
+  "  test('adds tax', () => {",
+  "    const net = 10",
+  "    const tax = 2",
+  "    const total = net + tax",
+  "    expect(total).toBe(12)",
+  "    expect(net).toBeLessThan(total)",
+  "    expect(tax).toBeLessThan(total)",
+  "    expect(net).toBeGreaterThan(tax)",
+  "  })",
+  "})",
+}
+
 local function write_result(report, status)
   n.exec_lua(
     [[
@@ -70,6 +84,29 @@ t.describe("sticky-context test reports", function()
     t.eq(true, header_shows("test failed"))
 
     write_result(report, "passed")
+
+    t.eq(true, header_shows("test passed"))
+  end)
+
+  t.it("shows a JUnit result on the pinned test block in JavaScript", function()
+    n.exec_lua(
+      [[
+      local project = vim.fn.tempname()
+      vim.fn.mkdir(project .. '/.pwe', 'p')
+      local file = project .. '/prices.test.js'
+      assert(vim.fn.writefile(..., file) == 0)
+      assert(vim.fn.writefile({
+        '<testsuites><testsuite><testcase classname="prices.test.js" name="prices &gt; adds tax"/>',
+        '</testsuite></testsuites>',
+      }, project .. '/.pwe/junit.xml') == 0)
+      vim.cmd.edit(file)
+      vim.wo.scrolloff = 0
+    ]],
+      JAVASCRIPT
+    )
+
+    n.fn.winrestview({ topline = 4, lnum = 9 })
+    n.exec_lua([[vim.api.nvim_exec_autocmds('WinScrolled', {})]])
 
     t.eq(true, header_shows("test passed"))
   end)
