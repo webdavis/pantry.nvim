@@ -61,6 +61,12 @@ t.describe("clipboard code", function()
     eq("outer", copies.symbol.text(ctx))
   end)
 
+  t.it("symbol copies the function around a call, not the function that the call names", function()
+    local ctx = in_code("lua", { "local function outer()", "  print(value)", "end" }, { 2, 8 })
+
+    eq("outer", (copies.symbol.text(ctx)))
+  end)
+
   t.it("symbol says when there is no parser, or no function or class around the cursor", function()
     local copy = copies.symbol
 

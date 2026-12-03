@@ -8,7 +8,8 @@ local fenced = function(ctx)
 end
 
 local is_definition = function(kind)
-  return kind:find("function") or kind:find("method") or kind:find("class")
+  local names_one = kind:find("function") or kind:find("method") or kind:find("class")
+  return names_one and not kind:find("call")
 end
 
 local symbol = function(ctx)
