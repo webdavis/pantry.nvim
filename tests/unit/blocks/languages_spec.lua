@@ -60,6 +60,7 @@ local LANGUAGES = {
   { name = "dtd", file = "sample.dtd" },
   { name = "elixir", file = "sample.ex" },
   { name = "go", file = "sample.go" },
+  { name = "graphql", file = "sample.graphql" },
   { name = "heex", file = "sample.heex" },
   { name = "html", file = "sample.html" },
   { name = "javascript", file = "sample.js" },

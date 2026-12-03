@@ -1,0 +1,87 @@
+1: 1 function
+2: 1 function > 2 data
+3: 1 function > 2 data > 3 data
+4: 1 function > 2 data > 3 data > 4 condition
+5: 1 function > 2 data > 3 data > 4 condition > 5 data
+6: 1 function > 2 data > 3 data > 4 condition > 5 data > 6 data
+7: 1 function > 2 data > 3 data > 4 condition > 5 data > 6 data
+8: 1 function > 2 data > 3 data > 4 condition > 5 data > 6 data > 8 data
+9: 1 function > 2 data > 3 data > 4 condition > 5 data > 6 data > 8 data
+10: 1 function > 2 data > 3 data > 4 condition > 5 data > 6 data > 8 data
+11: 1 function > 2 data > 3 data > 4 condition > 5 data > 6 data
+12: 1 function > 2 data > 3 data > 4 condition > 5 data
+13: 1 function > 2 data > 3 data > 4 condition > 5 data
+14: 1 function > 2 data > 3 data > 4 condition > 5 data
+15: 1 function > 2 data > 3 data > 4 condition
+16: 1 function > 2 data > 3 data
+17: 1 function > 2 data
+18: 1 function
+19:
+20: 20 function
+21: 20 function > 21 data
+22: 20 function
+23:
+24: 24 class
+25: 24 class
+26: 24 class
+27:
+28: 28 class
+29: 28 class > 29 data
+30: 28 class > 29 data > 30 data
+31: 28 class > 29 data > 30 data > 31 data
+32: 28 class > 29 data > 30 data > 31 data
+33: 28 class > 29 data > 30 data > 31 data
+34: 28 class > 29 data > 30 data
+35: 28 class > 29 data
+36: 28 class
+37:
+38: 38 class
+39: 38 class > 39 data
+40: 38 class
+41:
+42: 42 class
+43: 42 class
+44: 42 class
+45:
+46: 46 class
+47: 46 class
+48: 46 class
+49: 46 class
+50:
+51: 51 class
+52: 51 class
+53: 51 class
+54:
+55: 55 class
+56: 55 class > 56 data
+57: 55 class
+58:
+59: 59 class
+60: 59 class > 60 data
+61: 59 class
+62:
+63: 63 class
+64: 63 class
+65: 63 class
+66:
+67: 67 class
+68: 67 class
+69: 67 class
+70:
+71: 71 class
+72: 71 class
+73: 71 class
+74:
+75: 75 class
+76: 75 class
+77: 75 class
+78:
+79: 79 class
+80: 79 class
+81: 79 class
+82:
+83: 83 class
+84: 83 class
+85:
+86: 86 class
+87: 86 class
