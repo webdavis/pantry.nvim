@@ -84,7 +84,7 @@ t.describe("sticky-context git facts", function()
 
     local shown = facts.choose(read() or {}, LIMITS, TODAY)
 
-    t.eq("+02 −01 uncommitted", shown[1] and wording.of(shown[1]))
+    t.eq("+2 −1 uncommitted", shown[1] and wording.of(shown[1]))
     t.eq("3d ago · Stephen", shown[2] and wording.of(shown[2]))
   end)
 

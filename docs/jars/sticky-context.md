@@ -56,7 +56,7 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 | Complexity      | `complexity 13`            | The function has more than 12 paths.          |
 | Exit points     | `7 exit points`            | The function returns from more than 6 places. |
 | Bash arguments  | `$1 label · $@ rest`       | A Bash function uses positional arguments.    |
-| Uncommitted changes | `+12 −03 uncommitted` | A tracked function has staged, saved or unsaved edits. |
+| Uncommitted changes | `+12 −3 uncommitted` | The function has lines added to or removed from the last commit. |
 | Last change     | `3d ago · Stephen`        | Git has a commit for the function.            |
 | Change frequency | `14 commits/90d`        | Git has a commit for the function in the past 90 days. |
 | Notes           | `2 TODO · 1 FIXME`         | Its comments hold `TODO` or `FIXME`.          |
@@ -73,6 +73,11 @@ Problems come from enabled Neovim diagnostic namespaces. When you turn diagnosti
 updates at the next header refresh. Git facts show when Git answers after the cursor rests. They do
 not show outside a repository or when Git is not installed. The other facts come from the file's
 tree-sitter tree. Markdown counts include subsections.
+
+The uncommitted count compares the current buffer, including unsaved edits, with `HEAD`. It counts
+only lines in the function. It does not count staged changes separately. For a newly staged file,
+all lines in the function count as additions. If Git cannot separate a function edit from an
+adjacent edit, the count does not show.
 
 Facts that do not fit beside the line are left out. At a height of 1, they go to a row under the
 line when there is room above the cursor.
