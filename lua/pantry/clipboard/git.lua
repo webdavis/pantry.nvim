@@ -5,9 +5,11 @@ local permalink = function(ctx)
   if not commit then
     return nil, reason or "the file is not in a git repository"
   end
-  local file, file_reason = ctx.git({ "ls-files", "--full-name", "--error-unmatch", "--", vim.fs.basename(ctx.real_path) })
+  local name = vim.fs.basename(ctx.real_path)
+  local entry, file_reason = ctx.git({ "--literal-pathspecs", "ls-tree", "-z", "--full-name", commit, "--", name })
+  local file = entry and entry:match("^%d+ blob %x+\t([^%z]+)%z$")
   if not file then
-    return nil, file_reason or "git does not track this file"
+    return nil, file_reason or "the file is not in this commit"
   end
   local remote, remote_reason = ctx.git({ "config", "--get", "remote.origin.url" })
   local repository = remote and remote:match("github%.com[:/](.+)$")

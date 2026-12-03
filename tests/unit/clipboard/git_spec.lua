@@ -13,11 +13,11 @@ local in_repo = function(answers, last_line)
   return ctx
 end
 
-local tracked = "ls-files --full-name --error-unmatch -- a.lua"
+local tracked = "--literal-pathspecs ls-tree -z --full-name abc123 -- a.lua"
 
 local github = function(remote)
   return {
-    [tracked] = "lua/a.lua",
+    [tracked] = "100644 blob abcd\tlua/a.lua\0",
     ["rev-parse HEAD"] = "abc123",
     ["config --get remote.origin.url"] = remote,
   }
@@ -67,11 +67,11 @@ t.describe("clipboard git", function()
     eq({ nil, "the file is not in a git repository" }, { copies.github_link.text(in_repo({})) })
   end)
 
-  t.it("a file that git does not track has no GitHub link", function()
+  t.it("a file absent from the linked commit has no GitHub link", function()
     local answers = github("git@github.com:owner/repo.git")
     answers[tracked] = nil
 
-    eq({ nil, "git does not track this file" }, { copies.github_link.text(in_repo(answers)) })
+    eq({ nil, "the file is not in this commit" }, { copies.github_link.text(in_repo(answers)) })
   end)
 
   t.it("commit copies the SHA of the commit that last changed the line", function()
