@@ -10,6 +10,10 @@ local named = function()
   return copies
 end
 
+M.has = function(name)
+  return named()[name] ~= nil
+end
+
 M.find = function(what)
   if type(what) == "function" then
     return { text = what }
@@ -21,8 +25,7 @@ M.resolve = function(keys)
   local copies = named()
   local resolved = {}
   for lhs, what in pairs(keys or {}) do
-    local unknown = 'pantry.clipboard: %s maps to "%s", and no copy has that name'
-    resolved[lhs] = type(what) == "table" and what or copies[what] or error(unknown:format(lhs, what))
+    resolved[lhs] = type(what) == "table" and what or copies[what]
   end
   return resolved
 end

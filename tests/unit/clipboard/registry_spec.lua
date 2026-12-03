@@ -15,12 +15,6 @@ t.describe("clipboard registry", function()
     eq({ "Copy the file name", mine }, { copies["<leader>yf"].desc, copies["<leader>yq"] })
   end)
 
-  t.it("resolve fails on a misspelt name, and says the key and the name", function()
-    local message = t.pcall_err(registry.resolve, { ["<leader>yf"] = "flename" })
-
-    t.matches('pantry.clipboard: <leader>yf maps to "flename", and no copy has that name', message, true)
-  end)
-
   t.it("find gives the copy with a name, from any group", function()
     local descs = {}
 

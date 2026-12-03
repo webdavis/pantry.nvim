@@ -140,4 +140,11 @@ t.describe("clipboard keymaps", function()
     refuses([[{ "n", "nx" }]])
     refuses([[{ "n", 1 }]])
   end)
+
+  t.it("setup refuses a name that no copy has by the full name of its key, and says the name", function()
+    local message = t.pcall_err(setup, [[{ keys = { ["<leader>yf"] = "flename" } }]])
+
+    t.matches("pantry.clipboard.keys[<leader>yf]", message, true)
+    t.matches("flename", message, true)
+  end)
 end)
