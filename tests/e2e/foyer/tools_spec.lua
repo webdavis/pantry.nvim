@@ -1,10 +1,14 @@
 local t = require("test.testutil")
+local changed = require("pantry.foyer.changed")
+local git = require("pantry.foyer.git")
+local repository = require("tests.helpers.foyer").repository
+local tools = require("pantry.foyer.tools")
 local eq = t.eq
 
 t.describe("foyer tools", function()
   local run = function(argv, cwd)
     local result
-    require("pantry.foyer.tools").run(argv, cwd, function(answer)
+    tools.run(argv, cwd, function(answer)
       result = answer
     end)
     vim.wait(5000, function()
@@ -24,19 +28,38 @@ t.describe("foyer tools", function()
   end)
 
   t.it("git is asked in the background which of the given files it ignores", function()
-    local root = vim.uv.fs_realpath(vim.fs.dirname(vim.fn.tempname())) .. "/ignore-repo"
-    vim.fn.mkdir(root, "p")
-    vim.system({ "git", "init", "--quiet", root }):wait()
-    vim.fn.writefile({ "*.log" }, root .. "/.gitignore")
+    local root = repository("main", { [".gitignore"] = { "*.log" } })
     local answer
-    require("pantry.foyer.tools").ignored(root, { root .. "/a.log", root .. "/b.lua" }, function(ignored)
+
+    tools.ignored(root, { root .. "/a.log", root .. "/b.lua" }, function(ignored)
       answer = ignored
     end)
     eq(nil, answer)
     vim.wait(5000, function()
       return answer ~= nil
     end)
+
     eq({ [root .. "/a.log"] = true }, answer)
+  end)
+
+  t.it("git status lists each untracked file inside a new folder", function()
+    local root = repository("main", { ["tracked.txt"] = { "first" } })
+    vim.fn.mkdir(root .. "/new")
+    vim.fn.writefile({ "one" }, root .. "/new/one.txt")
+    vim.fn.writefile({ "two" }, root .. "/new/two.txt")
+    local answer
+
+    tools.git(root, git.status, function(result)
+      answer = result
+    end)
+    vim.wait(5000, function()
+      return answer ~= nil
+    end)
+
+    eq({
+      { path = root .. "/new/one.txt", status = "??", word = "new" },
+      { path = root .. "/new/two.txt", status = "??", word = "new" },
+    }, changed.files(answer, root))
   end)
 
   t.it("a question to git that cannot start answers with nothing", function()
@@ -45,7 +68,6 @@ t.describe("foyer tools", function()
       vim.env.PATH = path
     end)
     vim.env.PATH = ""
-    local tools = require("pantry.foyer.tools")
     local answers = {}
 
     tools.git("/repo", { "status" }, function(answer)
