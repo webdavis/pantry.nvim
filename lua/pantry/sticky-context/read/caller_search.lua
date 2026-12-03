@@ -24,7 +24,7 @@ M.new = function(deps)
           answer(unique and count or local_count)
         end
       end
-      for _, file in ipairs(files) do
+      local function inspect(file)
         if not seen[file] then
           seen[file] = true
           pending = pending + 1
@@ -37,6 +37,12 @@ M.new = function(deps)
             finish()
           end)
         end
+      end
+      for _, file in ipairs(files) do
+        inspect(file)
+      end
+      for _, file in ipairs(deps.loaded_files(doc)) do
+        inspect(file)
       end
       finish()
     end)

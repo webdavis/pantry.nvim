@@ -70,6 +70,22 @@ M.new = function(deps)
       end
     )
   end
+  local function loaded_files(doc)
+    local found = {}
+    local root = deps.project_root(doc.file)
+    if root then
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].modified and vim.bo[buf].buftype == "" then
+          local file = vim.api.nvim_buf_get_name(buf)
+          if file ~= "" and vim.fs.relpath(root, file) then
+            found[#found + 1] = file
+          end
+        end
+      end
+    end
+    return found
+  end
+
   local function project_files(root, paths, done)
     local command = { "git", "--literal-pathspecs", "-C", root, "ls-files", "-z", "--cached", "--" }
     for path in pairs(paths) do
@@ -168,6 +184,7 @@ M.new = function(deps)
     path_of = vim.uri_to_fname,
     attach_file = attach_file,
     document = document,
+    loaded_files = loaded_files,
     search = search,
     project_root = deps.project_root,
     project_files = project_files,

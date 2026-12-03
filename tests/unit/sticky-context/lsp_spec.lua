@@ -134,7 +134,7 @@ t.describe("sticky-context language server facts", function()
     t.eq({ "overrides Base.pay" }, shown)
   end)
 
-  t.it("limits approximate callers to the current file when another file defines that name", function()
+  t.it("limits approximate callers to the current file when an unsaved file adds a second definition", function()
     local read = make_sut(
       {
         "local function parse()",
@@ -146,8 +146,10 @@ t.describe("sticky-context language server facts", function()
       },
       nil,
       {
-        ["/project/other.lua"] = { "local function parse() return 2 end", "parse()" },
-      }
+        ["/project/other.lua"] = { "parse()" },
+        ["/project/unsaved.lua"] = { "local function parse() return 2 end" },
+      },
+      { language = "lua", file = CURRENT, row = 0, col = 6, loaded = { "/project/unsaved.lua" } }
     )
 
     local shown = read()
@@ -344,6 +346,9 @@ make_sut = function(lines, answers, files, subject)
       end,
       search = function(_, _, reply)
         reply({ "/project/other.lua" })
+      end,
+      loaded_files = function()
+        return subject.loaded or {}
       end,
       path_of = vim.uri_to_fname,
       document = function(path, reply)
