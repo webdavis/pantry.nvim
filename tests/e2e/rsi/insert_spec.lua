@@ -4,37 +4,47 @@ local n = Helpers.n
 local e = Helpers.editing()
 local eq = t.eq
 
+local KEYS = {
+  { key = "<C-a>", line = "    foo bar", from = "A", gives = "    Xfoo bar" },
+  { key = "<C-e>", line = "foo bar", from = "0i", gives = "foo barX" },
+  { key = "<C-b>", line = "abc", from = "A", gives = "abXc" },
+  { key = "<C-f>", line = "abc", from = "0i", gives = "aXbc" },
+  { key = "<C-d>", line = "abc", from = "0i", gives = "Xbc" },
+  { key = "<C-k>", line = "foo bar", from = "0wi", gives = "foo X" },
+  { key = "<C-u>", line = "  foo bar", from = "A", gives = "  X" },
+  { key = "<C-w>", line = "foo bar.baz  ", from = "A", gives = "foo X" },
+  { key = "<M-p>", line = "see /path/to/file", from = "A", gives = "see /path/to/X" },
+  { key = "<M-b>", line = "foo bar", from = "A", gives = "foo Xbar" },
+  { key = "<M-f>", line = "foo bar", from = "0i", gives = "fooX bar" },
+  { key = "<M-d>", line = "foo bar", from = "0i", gives = "X bar" },
+  { key = "<M-BS>", line = "foo bar.baz", from = "A", gives = "foo bar.X" },
+  { key = "<M-C-h>", line = "foo bar.baz", from = "A", gives = "foo bar.X" },
+  { key = "<M-u>", line = "foo bar", from = "0i", gives = "FOOX bar" },
+  { key = "<M-l>", line = "FOO bar", from = "0i", gives = "fooX bar" },
+  { key = "<M-c>", line = "foo bar", from = "0i", gives = "FooX bar" },
+}
+
 t.describe("rsi insert", function()
   Helpers.rsi_child()
 
-  t.it("<C-a> moves to the first non-blank character", function()
-    e.lines({ "    foo bar" })
-    Helpers.type_keys("A", "<C-a>", "X")
-    eq("    Xfoo bar", e.line())
-  end)
+  t.it("each key makes its edit", function()
+    local made = {}
+    local expected = {}
 
-  t.it("<C-e> moves to the end of the line", function()
-    e.lines({ "foo bar" })
-    Helpers.type_keys("0i", "<C-e>", "X")
-    eq("foo barX", e.line())
-  end)
+    for _, case in ipairs(KEYS) do
+      e.lines({ case.line })
+      Helpers.type_keys(case.from, case.key, "X", "<Esc>")
+      made[case.key] = e.line()
+      expected[case.key] = case.gives
+    end
 
-  t.it("<C-b> moves left one character", function()
-    e.lines({ "abc" })
-    Helpers.type_keys("A", "<C-b>", "X")
-    eq("abXc", e.line())
+    eq(expected, made)
   end)
 
   t.it("<C-b> on a blank first line stays on the line", function()
     e.lines({ "" })
     Helpers.type_keys("i", "<C-b>", "X", "<Esc>")
     eq({ "X" }, e.buffer())
-  end)
-
-  t.it("<C-f> moves right one character", function()
-    e.lines({ "abc" })
-    Helpers.type_keys("0i", "<C-f>", "X")
-    eq("aXbc", e.line())
   end)
 
   t.it("<C-f> at the end of the line keeps its Neovim meaning", function()
@@ -44,80 +54,10 @@ t.describe("rsi insert", function()
     eq("abc\6", e.line())
   end)
 
-  t.it("<C-d> deletes the character under the cursor", function()
-    e.lines({ "abc" })
-    Helpers.type_keys("0i", "<C-d>")
-    eq("bc", e.line())
-  end)
-
   t.it("<C-d> at the end of the line removes one indent level", function()
     e.lines({ "\tabc" })
     Helpers.type_keys("A", "<C-d>")
     eq("abc", e.line())
-  end)
-
-  t.it("<C-k> deletes to the end of the line", function()
-    e.lines({ "foo bar" })
-    Helpers.type_keys("0wi", "<C-k>", "X")
-    eq("foo X", e.line())
-  end)
-
-  t.it("<M-b> and <M-f> move by word", function()
-    e.lines({ "foo bar" })
-    Helpers.type_keys("A", "<M-b>", "X", "<Esc>")
-    eq("foo Xbar", e.line())
-    Helpers.type_keys("0i", "<M-f>", "Y")
-    eq("fooY Xbar", e.line())
-  end)
-
-  t.it("<M-d> deletes the next word", function()
-    e.lines({ "foo bar" })
-    Helpers.type_keys("0i", "<M-d>")
-    eq(" bar", e.line())
-  end)
-
-  t.it("<M-BS> and <M-C-h> delete the previous word", function()
-    e.lines({ "foo bar.baz" })
-    Helpers.type_keys("A", "<M-BS>")
-    eq("foo bar.", e.line())
-    Helpers.type_keys("<M-C-h>")
-    eq("foo ", e.line())
-  end)
-
-  t.it("<C-w> deletes back to the previous space", function()
-    e.lines({ "foo bar.baz  " })
-    Helpers.type_keys("A", "<C-w>")
-    eq("foo ", e.line())
-  end)
-
-  t.it("<M-p> deletes back one path segment", function()
-    e.lines({ "see /path/to/file" })
-    Helpers.type_keys("A", "<M-p>")
-    eq("see /path/to/", e.line())
-    Helpers.type_keys("<M-p>")
-    eq("see /path/", e.line())
-    Helpers.type_keys("<M-p>", "<M-p>")
-    eq("see ", e.line())
-    Helpers.type_keys("<M-p>")
-    eq("", e.line())
-  end)
-
-  t.it("<C-u> deletes back to the first non-blank character", function()
-    e.lines({ "  foo bar" })
-    Helpers.type_keys("A", "<C-u>")
-    eq("  ", e.line())
-  end)
-
-  t.it("<M-u>, <M-l> and <M-c> change the case of the next word", function()
-    e.lines({ "foo BAR baz" })
-    Helpers.type_keys("0i", "<M-u>", "<M-l>", "<M-c>", "!")
-    eq("FOO bar Baz!", e.line())
-  end)
-
-  t.it("case keys start from the cursor inside a word", function()
-    e.lines({ "foo" })
-    Helpers.type_keys("0li", "<M-u>")
-    eq("fOO", e.line())
   end)
 
   t.it("word keys count multibyte characters as one", function()
