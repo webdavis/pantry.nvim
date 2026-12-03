@@ -48,13 +48,28 @@ local neighbour = function(statement, step, kind_of, text_of)
   end
 end
 
-local is_clause = function(node)
+local branch_delta = function(node)
   local name = node:type()
-  return name:find("clause$")
-    or name:find("arm$")
-    or name:find("entry$")
-    or name:find("^else")
-    or name:find("case_item$")
+  if name:match("^els?e?if") then
+    return 1, 0
+  end
+  local parent = node:parent()
+  if parent and node == parent:field("alternative")[1] then
+    return node:field("condition")[1] and 1 or 0, 0
+  end
+  if
+    name:match("clause$")
+    or name:match("arm$")
+    or name:match("entry$")
+    or name:match("^else")
+    or name:match("case_item$")
+    or name:match("_case$")
+    or name:match("_default$")
+    or name == "when"
+  then
+    return 0, 0
+  end
+  return 1, 1
 end
 
 M.of = function(node, kind_of, text_of)
@@ -65,20 +80,21 @@ M.of = function(node, kind_of, text_of)
         local said = text_of(child)
         found.notes.todo = found.notes.todo + select(2, said:gsub("%f[%w]TODO%f[%W]", ""))
         found.notes.fixme = found.notes.fixme + select(2, said:gsub("%f[%w]FIXME%f[%W]", ""))
-      elseif not OWN_SCOPE_ENDS[kind_of(child)] then
+      else
         local kind = kind_of(child)
-        if child:named() and is_return(child, text_of) then
-          found.returns = found.returns + 1
-        end
-        local child_depth = depth
-        if BRANCHES[kind] and child:type() ~= "else_clause" and child:type() ~= "else_statement" then
-          found.branches = found.branches + 1
-          if not is_clause(child) then
-            child_depth = depth + 1
+        if not OWN_SCOPE_ENDS[kind] then
+          if child:named() and is_return(child, text_of) then
+            found.returns = found.returns + 1
+          end
+          local child_depth = depth
+          if BRANCHES[kind] then
+            local decisions, nesting = branch_delta(child)
+            found.branches = found.branches + decisions
+            child_depth = depth + nesting
             found.depth = math.max(found.depth, child_depth)
           end
+          walk(child, child_depth)
         end
-        walk(child, child_depth)
       end
     end
   end
