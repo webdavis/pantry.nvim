@@ -178,14 +178,7 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   local subject = pinned[row]
   local history = history_of(win, buf, subject, cursor)
   local values = values_of(buf, subject, cursor, steps, history)
-  local current
-  for index = #chain, 1, -1 do
-    if chain[index].kind == "function" then
-      current = chain[index]
-      break
-    end
-  end
-  if current == subject then
+  if facts.is_current_function(chain, subject) then
     values.coverage = coverage.get(win, buf, file, subject, cursor)
   else
     coverage.forget(win)

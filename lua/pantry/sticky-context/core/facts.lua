@@ -170,13 +170,20 @@ M.choose = function(values, limits, now)
   return chosen
 end
 
-M.row = function(pinned)
-  for index = #pinned, 1, -1 do
-    if pinned[index].kind == "function" then
+local function_row = function(chain)
+  for index = #chain, 1, -1 do
+    if chain[index].kind == "function" then
       return index
     end
   end
-  return #pinned
+end
+
+M.row = function(pinned)
+  return function_row(pinned) or #pinned
+end
+
+M.is_current_function = function(chain, subject)
+  return chain[function_row(chain)] == subject
 end
 
 return M
