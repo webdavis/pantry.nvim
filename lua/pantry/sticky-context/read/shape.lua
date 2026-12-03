@@ -8,6 +8,14 @@ local last_line_of = function(node)
   return last_column == 0 and last or last + 1
 end
 
+local is_return = function(node, source)
+  local first = node:child(0)
+  if first and not first:named() and first:type() == "return" then
+    return true
+  end
+  return node:type() == "command" and vim.treesitter.get_node_text(node, source):match("^return%f[%W]") ~= nil
+end
+
 local is_clause = function(node)
   local name = node:type()
   return name:find("clause$")
@@ -17,12 +25,15 @@ local is_clause = function(node)
     or name:find("case_item$")
 end
 
-M.of = function(node, kind_of)
-  local found = { lines = last_line_of(node) - node:start(), branches = 0, depth = 0 }
+M.of = function(node, kind_of, source)
+  local found = { lines = last_line_of(node) - node:start(), branches = 0, depth = 0, returns = 0 }
   local function walk(at, depth)
     for child in at:iter_children() do
       local kind = kind_of(child)
       if not OWN_SCOPE_ENDS[kind] then
+        if child:named() and is_return(child, source) then
+          found.returns = found.returns + 1
+        end
         local child_depth = depth
         if BRANCHES[kind] then
           found.branches = found.branches + 1

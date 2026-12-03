@@ -56,4 +56,10 @@ t.describe("sticky-context shape", function()
 
     t.eq(3, found.depth)
   end)
+
+  t.it("counts the places the function returns from", function()
+    local found = shape_of_run()
+
+    t.eq(3, found.returns)
+  end)
 end)
