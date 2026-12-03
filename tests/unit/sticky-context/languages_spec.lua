@@ -96,4 +96,30 @@ class A(B):
       chain_at_cursor("python", source)
     )
   end)
+
+  t.it("lists the enclosing blocks of Rust", function()
+    local source = [==[
+impl A for B {
+    fn run(&self) {
+        for x in y {
+            while x {
+                loop {
+                    if x {
+                        match y {
+                            Some(z) => {
+                                |go();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}]==]
+
+    t.eq(
+      { "1 class", "2 function", "3 loop", "4 loop", "5 loop", "6 condition", "7 condition", "8 condition" },
+      chain_at_cursor("rust", source)
+    )
+  end)
 end)
