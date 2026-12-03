@@ -54,6 +54,25 @@ t.describe("search wrap notice", function()
     eq({}, flashes())
   end)
 
+  t.it("a counted repeat warns and flashes the match it lands on after wrapping", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "  foo", "foo" })
+    n.exec_lua([[
+      _G.notices = {}
+      vim.notify = function(message)
+        table.insert(_G.notices, message)
+      end
+      require("pantry.search").setup({ map = false })
+    ]])
+    Helpers.type_keys("/foo<CR>")
+    n.api.nvim_win_set_cursor(0, { 3, 0 })
+    n.command("redraw")
+
+    Helpers.type_keys("2n")
+
+    eq({ "Search hit the bottom and continued at the top" }, n.exec_lua("return _G.notices"))
+    eq({ { 2, 5, "PantrySearchWrap" } }, flashes())
+  end)
+
   t.it("follow() announces a wrap between two places of the cursor", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
     n.exec_lua([[

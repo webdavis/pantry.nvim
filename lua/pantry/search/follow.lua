@@ -32,7 +32,7 @@ M.new = function(view_of, redraw, wrap)
         local win = vim.api.nvim_get_current_win()
         local seen = view_of(win, opts)
         if opts.wrap ~= false then
-          wrap.follow(win, seen, motion.travel(last_key, vim.v.searchforward == 1))
+          wrap.follow(win, seen, motion.travel(last_key, vim.v.searchforward == 1), vim.v.count1)
         end
         redraw(win, seen, opts)
       end,

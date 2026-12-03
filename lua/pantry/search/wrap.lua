@@ -1,5 +1,6 @@
 local cursor_of = require("pantry.search.cursor")
 local order = require("pantry.search.order")
+local target = require("pantry.search.nav").target
 
 local M = {}
 
@@ -7,16 +8,15 @@ local same = function(a, b)
   return order(a) == order(b)
 end
 
-M.direction = function(matches, from, to, travel)
-  local first, last = matches[1], matches[#matches]
-  if same(from, to) then
+M.direction = function(matches, from, to, travel, count)
+  if not travel or same(from, to) then
     return nil
   end
-  if travel == "down" and same(to, first) and order(from) >= order(last) then
-    return "top"
-  end
-  if travel == "up" and same(to, last) and order(from) <= order(first) then
-    return "bottom"
+  local steps = (count or 1) * (travel == "down" and 1 or -1)
+  local index, direction = target(matches, from, steps, true)
+  local landed = direction and matches[index]
+  if landed and same(to, landed) then
+    return direction, landed
   end
 end
 
@@ -75,13 +75,14 @@ M.new = function(cursors)
     vim.notify(notices[direction], vim.log.levels.WARN)
   end
 
-  wrap.follow = function(win, view, travel)
+  wrap.follow = function(win, view, travel, count)
     local from, to = cursors[win], cursor_of(win)
     cursors[win] = to
-    local direction = view and from and M.direction(view.matches, from, to, travel)
-    if direction then
-      local landed = view.matches[direction == "top" and 1 or #view.matches]
-      wrap.announce(vim.api.nvim_win_get_buf(win), landed, direction)
+    if view and from then
+      local direction, landed = M.direction(view.matches, from, to, travel, count)
+      if direction then
+        wrap.announce(vim.api.nvim_win_get_buf(win), landed, direction)
+      end
     end
   end
 
