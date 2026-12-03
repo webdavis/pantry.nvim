@@ -47,4 +47,14 @@ t.describe("sticky-context coverage in the header", function()
 
     screen:expect({ any = "66%% covered" })
   end)
+
+  t.it("rejects an out-of-range coverage limit without disabling the active setup", function()
+    local sticky = 'require("pantry.sticky-context")'
+    local setup = sticky .. ".setup({ enabled = false, limits = { coverage = 101 } })"
+
+    local message = t.pcall_err(n.exec_lua, setup)
+
+    t.matches("pantry%.sticky%-context%.limits%.coverage", message)
+    t.eq(true, n.exec_lua("return " .. sticky .. ".is_enabled()"))
+  end)
 end)
