@@ -57,6 +57,27 @@ t.describe("sticky-context idle facts", function()
 
     t.eq("Stephen", answer)
   end)
+
+  t.it("clears stored answers and abandons work on reset", function()
+    local reading = {}
+    local idle, timer, refreshed = make_sut(function(name, done)
+      reading[name] = done
+    end)
+    idle.get(1, "parse", "parse")
+    idle.get(2, "render", "render")
+    timer.advance(80)
+    reading.parse("Stephen")
+    idle.get(3, "draw", "draw")
+
+    idle.clear()
+    reading.render("old render")
+    timer.advance(80)
+    local answer = idle.get(1, "parse", "parse")
+
+    t.eq(nil, answer)
+    t.eq(nil, reading.draw)
+    t.eq({ 1 }, refreshed)
+  end)
 end)
 
 make_sut = function(read)
