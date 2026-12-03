@@ -104,6 +104,20 @@ t.describe("search setup", function()
     eq("longest:full", n.api.nvim_get_option_value("wildmode", {}))
   end)
 
+  t.it("does not raise 'maxsearchcount' after a status listener disables search", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
+    n.exec_lua([[
+      local search = require("pantry.search")
+      search.setup({ map = false })
+      vim.api.nvim_create_autocmd("User", { pattern = "PantrySearch", once = true, callback = search.disable })
+    ]])
+
+    Helpers.type_keys("/foo<CR>")
+    n.command("redraw")
+
+    eq(999, n.api.nvim_get_option_value("maxsearchcount", {}))
+  end)
+
   t.it("disable() forgets the matches it found", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
     n.exec_lua([[require("pantry.search").setup({ map = false })]])

@@ -21,11 +21,11 @@ return function(opts)
   local current = vim.api.nvim_get_current_win()
   local seen = view.of(current, opts)
   wrap.follow(current, nil)
-  status.publish(status.text(seen))
   limit.raise(seen and #seen.matches or 0)
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
     if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).relative == "" then
       draw_map(win, opts)
     end
   end
+  status.publish(status.text(seen))
 end
