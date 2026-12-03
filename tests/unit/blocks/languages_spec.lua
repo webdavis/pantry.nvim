@@ -102,3 +102,40 @@ t.describe("blocks languages", function()
     end)
   end
 end)
+
+t.describe("blocks names", function()
+  parsers.use()
+
+  local names_at = function(language, file, line)
+    local source = table.concat(vim.fn.readfile(SAMPLES .. file), "\n")
+    local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+    local row = line - 1
+    local column = #vim.fn.readfile(SAMPLES .. file)[line] - 1
+    local node = root:named_descendant_for_range(row, column, row, column)
+    local list = require("pantry.blocks.languages." .. language)
+    local kind_of = function(found)
+      return list[found:type()]
+    end
+    local names = {}
+    for _, scope in ipairs(scopes.chain(node, line + 1, kind_of, source)) do
+      names[#names + 1] = scope.index and ("[%d]"):format(scope.index) or scope.name or "-"
+    end
+    return names
+  end
+
+  t.it("names the keys of JSON and numbers the items of its lists", function()
+    t.eq({ "-", '"servers"', "[0]", '"tls"', '"on"' }, names_at("json", "sample.json", 5))
+  end)
+
+  t.it("names the keys of YAML and numbers the items of its lists", function()
+    t.eq({ "servers", "[0]", "tls", "list", "[0]" }, names_at("yaml", "sample.yaml", 6))
+  end)
+
+  t.it("names the tables and keys of TOML", function()
+    t.eq({ "hosts", "ports" }, names_at("toml", "sample.toml", 7))
+  end)
+
+  t.it("names classes and functions, and leaves other blocks unnamed", function()
+    t.eq({ "A", "run", "-", "-", "-", "-" }, names_at("python", "sample.py", 8))
+  end)
+end)

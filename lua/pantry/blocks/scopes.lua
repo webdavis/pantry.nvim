@@ -19,7 +19,34 @@ M.all = function(root, kind_of)
   return found
 end
 
-M.chain = function(node, cursor_line, kind_of)
+local LISTS = { array = true, block_sequence = true, flow_sequence = true }
+
+local text_of = function(node, source)
+  return (vim.treesitter.get_node_text(node, source):gsub("\n.*", ""))
+end
+
+local name_of = function(node, kind, source)
+  local named = node:field("name")[1] or node:field("key")[1] or kind == "key" and node:named_child(0)
+  return named and text_of(named, source) or nil
+end
+
+local index_of = function(node)
+  local parent = node:parent()
+  if not parent or not LISTS[parent:type()] then
+    return nil
+  end
+  local index = 0
+  for sibling in parent:iter_children() do
+    if sibling:id() == node:id() then
+      return index
+    end
+    if sibling:named() then
+      index = index + 1
+    end
+  end
+end
+
+M.chain = function(node, cursor_line, kind_of, source)
   local chain = {}
   while node do
     local kind = kind_of(node)
@@ -28,7 +55,13 @@ M.chain = function(node, cursor_line, kind_of)
       if chain[1] and chain[1].line == line then
         table.remove(chain, 1)
       end
-      table.insert(chain, 1, { line = line, last = last_line_of(node), kind = kind })
+      table.insert(chain, 1, {
+        line = line,
+        last = last_line_of(node),
+        kind = kind,
+        name = source and name_of(node, kind, source),
+        index = index_of(node),
+      })
     end
     node = node:parent()
   end
