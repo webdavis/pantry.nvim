@@ -17,6 +17,7 @@ CONTENTS                                                     *pantry-contents*
  12. foyer ................................................ |pantry-foyer|
  13. clipboard ........................................ |pantry-clipboard|
  14. search .............................................. |pantry-search|
+ 15. sticky-context .............................. |pantry-sticky-context|
 
 ==============================================================================
 INTRODUCTION                                                          *pantry*
@@ -1492,5 +1493,92 @@ flash
                                                 *pantry-clipboard-highlights*
 PantryClipboardCopy   The flash. Links to |hl-IncSearch|.
 A colorscheme can set its own color for it.
+<
+
+==============================================================================
+STICKY-CONTEXT                                         *pantry-sticky-context*
+
+pantry.sticky-context shows where the cursor is. When the lines that open
+the blocks around the cursor scroll off the top of the window, the jar shows
+them again in a header over the top rows. Each number says how many lines
+the pinned line is above the cursor. A row of teeth ends the header.
+
+The jar reads the blocks from the file's |treesitter| tree. Lua, JSON, YAML,
+TOML, Markdown, Python, Rust, Swift and Bash have their own list of blocks.
+Other languages use the folds of their parser, or else every node that spans
+more than one line. A line that holds only brackets is not pinned.
+
+When there are more blocks than fit, the jar keeps the blocks nearest the
+cursor and always the outermost function, or the top-level key in a file
+with no functions. `+3` before the teeth says that three blocks are not
+shown. The header never covers the cursor line. A closed fold counts as one
+line. Each window has its own header, and the teeth of a window that is not
+the current one are grey.
+
+Key           Mode     Action ~
+<M-->         normal   show fewer lines; at 0 the header goes
+<M-=>         normal   show more lines
+<M-_>         normal   show the previous view
+<M-+>         normal   show the next view
+<M-0>         normal   peek: show every block until the cursor moves
+<leader>ys    normal   copy the path to the cursor
+<LeftMouse>   normal   go to the pinned line under the mouse
+
+The views are everything, and definitions only: classes, functions, keys
+and Markdown sections. A click anywhere else does what it does without the
+jar. The jar does not replace a key that you mapped before setup.
+
+The path goes to the |quoteplus| register. In code it names the blocks, such
+as `Parser > run > for`. In JSON and YAML it is a `jq` path, such as
+`.servers[2].tls`. In Markdown it names the headings.
+
+When |pantry-focus| is on, the number of the pinned line that opens the lit
+block has its own colour.
+
+                                          *pantry.sticky-context.enable()*
+                                         *pantry.sticky-context.disable()*
+                                      *pantry.sticky-context.is_enabled()*
+pantry.sticky-context.enable()
+pantry.sticky-context.disable()
+    Show the headers, or take the headers and keys away.
+pantry.sticky-context.is_enabled()
+    Returns `true` while the jar is on.
+
+                                             *pantry-sticky-context-options*
+height
+    The most lines the header shows. `0` hides it. Default: `4`.
+
+heights
+    A height per filetype, such as `{ json = 6 }`. Default: `{}`.
+
+remember
+    Set to `true` to keep the height of each file after Neovim closes. The
+    heights go to `sticky-context.json` in the `pantry` folder of
+    |stdpath()| `"state"`. Default: `false`.
+
+keys
+    A table of keys by name: `fewer`, `more`, `previous_view`, `next_view`,
+    `peek`, `copy_path` and `click`. Set a key to `false` to leave it
+    unmapped.
+>lua
+    require("pantry").setup({
+      ["sticky-context"] = {
+        heights = { json = 6, yaml = 6 },
+        keys = { copy_path = "<leader>cp" },
+      },
+    })
+<
+                                          *pantry-sticky-context-highlights*
+PantryStickyContext                The header. Links to |hl-NormalFloat|.
+PantryStickyContextNumber          The numbers. Links to |hl-CursorLineNr|.
+PantryStickyContextLit             The number of focus's lit block. Links to
+                                   `DiagnosticWarn`.
+PantryStickyContextTeethStart      The first tooth. Links to `Function`.
+PantryStickyContextTeethMiddle     The middle tooth. Links to `Keyword`.
+PantryStickyContextTeethEnd        The last tooth. Links to `Constant`.
+PantryStickyContextTeethInactive   The teeth of a window that is not
+                                   current. Links to |hl-NonText|.
+The teeth between the first, middle and last tooth blend from one colour to
+the next. The jar keeps a colour that you set.
 
  vim:tw=78:ts=8:ft=help:norl:
