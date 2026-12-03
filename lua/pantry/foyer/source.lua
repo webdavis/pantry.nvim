@@ -99,7 +99,7 @@ M.load = function(options, root, tools, done)
       return done({ name = source, problem = "map reads only the output of a command" })
     end
     local path = from_root(source, root)
-    local items = tasks.open(tools.read(path), math.huge)
+    local items = tasks.open(tools.read(path))
     for _, item in ipairs(items) do
       item.path = path
     end

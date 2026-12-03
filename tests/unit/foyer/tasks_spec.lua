@@ -7,15 +7,10 @@ t.describe("foyer tasks", function()
     eq({
       { line = 4, text = "Write the docs" },
       { line = 5, text = "Add a table" },
-    }, require("pantry.foyer.tasks").open(lines, 3))
-  end)
-
-  t.it("only the first tasks are listed, up to the count", function()
-    local lines = { "- [ ] One", "- [ ] Two", "- [ ] Three" }
-    eq({ { line = 1, text = "One" }, { line = 2, text = "Two" } }, require("pantry.foyer.tasks").open(lines, 2))
+    }, require("pantry.foyer.tasks").open(lines))
   end)
 
   t.it("a project with no task file has no tasks", function()
-    eq({}, require("pantry.foyer.tasks").open(nil, 3))
+    eq({}, require("pantry.foyer.tasks").open(nil))
   end)
 end)
