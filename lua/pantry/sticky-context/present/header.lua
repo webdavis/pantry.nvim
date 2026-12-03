@@ -16,8 +16,11 @@ end
 local GAP = "  "
 
 local beside = function(row_of_line, facts)
+  row_of_line.facts = {}
   for _, fact in ipairs(facts) do
+    local from = #row_of_line.text + #GAP
     row_of_line.text = row_of_line.text .. GAP .. fact.text
+    row_of_line.facts[#row_of_line.facts + 1] = { from = from, to = #row_of_line.text, trouble = fact.trouble }
   end
 end
 
