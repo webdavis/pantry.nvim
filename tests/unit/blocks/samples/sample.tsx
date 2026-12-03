@@ -83,3 +83,21 @@ namespace Paint {
     fallback: Color;
   };
 }
+
+const Preview = () => (
+  <section>
+    <Swatch
+      color="blue"
+    />
+  </section>
+);
+
+module Paint {
+  export const color = "blue";
+}
+
+class Screen {
+  static {
+    prepare();
+  }
+}

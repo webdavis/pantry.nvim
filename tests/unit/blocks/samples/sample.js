@@ -57,3 +57,15 @@ for (let i = 0; i < 3; i++) {
     } while (busy());
   }
 }
+
+class Preview {
+  static {
+    publish(
+      <section>
+        <Swatch
+          color="blue"
+        />
+      </section>
+    );
+  }
+}

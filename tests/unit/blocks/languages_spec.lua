@@ -171,6 +171,10 @@ t.describe("blocks language constructs", function()
     )
   end)
 
+  t.it("keeps nested TSX elements inside a component", function()
+    t.eq({ "87 function", "88 block", "89 block" }, chain_at("tsx", "sample.tsx", 90))
+  end)
+
   t.it("keeps TypeScript type declarations inside their namespace", function()
     t.eq({ "80 class", "81 data" }, chain_at("typescript", "sample.ts", 82))
     t.eq({ "80 class", "86 data" }, chain_at("typescript", "sample.ts", 87))

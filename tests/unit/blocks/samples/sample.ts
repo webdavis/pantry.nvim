@@ -87,3 +87,13 @@ namespace Paint {
     fallback: Color;
   };
 }
+
+declare module "paint" {
+  export const color: string;
+}
+
+class Preview {
+  static {
+    prepare();
+  }
+}
