@@ -74,4 +74,11 @@ t.describe("sticky-context dials", function()
     t.eq({ "definitions", "everything", "everything" }, { second, sut.view("a.lua"), sut.view("b.lua") })
   end)
 
+  t.it("goes back a view from the first to the last", function()
+    local sut = make_sut()
+
+    sut.previous_view("a.lua")
+
+    t.eq("definitions", sut.view("a.lua"))
+  end)
 end)

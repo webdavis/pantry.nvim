@@ -44,6 +44,10 @@ M.new = function(heights)
     turn_view(file, 1)
   end
 
+  dials.previous_view = function(file)
+    turn_view(file, -1)
+  end
+
   return dials
 end
 
