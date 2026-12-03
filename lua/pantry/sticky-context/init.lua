@@ -82,14 +82,7 @@ local git = Idle.new({
       return blocks.find_function(text, vim.treesitter.get_parser(request.buf):lang(), ...)
     end,
   }),
-  defer = function(work, delay)
-    local timer = vim.defer_fn(work, delay)
-    return function()
-      if not timer:is_closing() then
-        timer:close()
-      end
-    end
-  end,
+  defer = require("pantry.defer")(vim.defer_fn),
   changed = function(win)
     refresh(win)
   end,
