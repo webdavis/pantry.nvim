@@ -6,6 +6,9 @@ local from_list = function(list, source, get_text)
     return get_text(node, source)
   end
   return function(node)
+    if not node:named() then
+      return nil
+    end
     local kind = list[node:type()]
     if type(kind) == "function" then
       return kind(node, text_of)
