@@ -18,6 +18,12 @@ t.describe("search locate", function()
     eq({ current = 2, before = 2, upto = 2 }, locate(found, { row = 2, col = 6 }))
   end)
 
+  t.it("while a search is typed, a cursor at the end of a match counts as on its start", function()
+    eq({ current = 2, before = 1, upto = 2 }, locate(found, { row = 2, col = 7 }, true))
+    eq({ current = 2, before = 2, upto = 2 }, locate(found, { row = 2, col = 8 }, true))
+    eq({ current = 2, before = 2, upto = 2 }, locate(found, { row = 2, col = 7 }))
+  end)
+
   t.it("off a match, the current index is the one Neovim's own count gives", function()
     local lines = { "x", "foo", "x x", "foo foo x", "x" }
     local buf = vim.api.nvim_create_buf(false, true)
