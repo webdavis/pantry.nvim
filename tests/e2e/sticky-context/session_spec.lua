@@ -14,6 +14,19 @@ local SOURCE = {
   "end",
 }
 
+local SEARCH_SOURCE = {
+  "-- Needle",
+  "local function run()",
+  "  -- Needle Needle",
+  "  prepare()",
+  "  process()",
+  "  finish()",
+  "  notify()",
+  "  return true -- Needle",
+  "end",
+  "-- Needle needle",
+}
+
 local move_to = function(line)
   n.fn.winrestview({ topline = 4, lnum = line })
   n.api.nvim_exec_autocmds("CursorMoved", {})
@@ -42,5 +55,55 @@ t.describe("sticky-context session facts in the header", function()
 
     expect_label(before, "1 breakpoint", true)
     expect_label(after, "breakpoint", false)
+  end)
+
+  t.it("hides the search label on a cursor move after search highlighting is cleared", function()
+    Helpers.jumping().open("lua", SEARCH_SOURCE)
+    n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
+    n.command("set hlsearch ignorecase smartcase")
+    n.command([[execute "normal! /Needle\<CR>"]])
+    move_to(7)
+    local before = screen.line(1)
+
+    n.command("nohlsearch")
+    move_to(8)
+    local after = screen.line(1)
+
+    expect_label(before, "3 of 5 matches", true)
+    expect_label(after, "matches", false)
+  end)
+
+  t.it("leaves the cached search position at the cursor after the header refreshes", function()
+    Helpers.jumping().open("lua", SEARCH_SOURCE)
+    n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
+    n.command("set hlsearch shortmess-=S")
+    n.command([[execute "normal! /Needle\<CR>"]])
+    move_to(7)
+    local before = n.fn.searchcount({ maxcount = 0 })
+
+    n.api.nvim_exec_autocmds("CursorMoved", {})
+    local after = n.fn.searchcount({ recompute = 0 })
+
+    t.eq(before, after)
+  end)
+
+  t.it("clears the search label in an inactive split after the cursor moves", function()
+    Helpers.jumping().open("lua", SEARCH_SOURCE)
+    n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
+    n.command("set hlsearch splitbelow")
+    n.command([[execute "normal! /Needle\<CR>"]])
+    n.command("split")
+    move_to(7)
+    n.command("wincmd k")
+    move_to(7)
+    n.command("wincmd j")
+    local before = screen.line(1)
+
+    n.command("nohlsearch")
+    move_to(8)
+    local after = screen.line(1)
+
+    expect_label(before, "3 of 5 matches", true)
+    expect_label(after, "3 of 5 matches", false)
   end)
 end)
