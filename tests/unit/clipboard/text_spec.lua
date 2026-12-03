@@ -52,8 +52,7 @@ t.describe("clipboard text", function()
     eq({ "alpha beta gamma\nsecond line here", "V", whole_lines(1, 2) }, { copies.selected_lines.text(ctx) })
   end)
 
-  t.it("line_end copies to the last non-blank character, in normal mode only", function()
-    eq(nil, copies.line_end.mode)
+  t.it("line_end copies to the last non-blank character", function()
     eq("indented tail", text_of(copies.line_end.text(at_cursor({ "  indented tail   " }, { 1, 2 }))))
   end)
 

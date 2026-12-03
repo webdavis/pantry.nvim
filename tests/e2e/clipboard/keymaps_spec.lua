@@ -40,12 +40,14 @@ t.describe("clipboard keymaps", function()
       keys = {
         ["<leader>yf"] = "filename",
         ["<leader>y"] = "selection",
+        Y = "line_end",
         ["<leader>yq"] = { desc = "Copy mine", mode = "x", text = function() end },
       },
     }]])
 
     eq({ "clipboard: Copy the file name" }, { described("\\yf", "n"), described("\\yf", "x") })
     eq({ "clipboard: Copy the selection exactly as selected" }, { described("\\y", "x"), described("\\y", "n") })
+    eq({ "clipboard: Copy to the last non-blank character" }, { described("Y", "n"), described("Y", "x") })
     eq({ "clipboard: Copy mine" }, { described("\\yq", "x"), described("\\ya", "n") })
   end)
 
