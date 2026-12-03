@@ -1,3 +1,4 @@
+local cursor_of = require("pantry.search.cursor")
 local order = require("pantry.search.order")
 local view = require("pantry.search.view")
 local wrap = require("pantry.search.wrap")
@@ -36,8 +37,7 @@ local land = function(win, match)
 end
 
 M.go = function(win, matches, steps)
-  local cursor = vim.api.nvim_win_get_cursor(win)
-  local index, wrapped = M.target(matches, { row = cursor[1] - 1, col = cursor[2] }, steps, vim.o.wrapscan)
+  local index, wrapped = M.target(matches, cursor_of(win), steps, vim.o.wrapscan)
   local match = matches[index]
   if match then
     land(win, match)

@@ -1,8 +1,6 @@
-local M = {}
+local row_of = require("pantry.search.row")
 
-local row_of = function(at)
-  return at.row
-end
+local M = {}
 
 M.marks = function(row, view, length)
   local marks = {}

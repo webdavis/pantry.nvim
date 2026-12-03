@@ -1,8 +1,6 @@
-local M = {}
+local row_of = require("pantry.search.row")
 
-local row_of = function(at)
-  return at.row
-end
+local M = {}
 
 local tick = function(matches, current, first, past)
   if current and current.row >= first and current.row < past then

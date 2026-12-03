@@ -1,11 +1,8 @@
 local hints = require("pantry.search.hints")
 local position = require("pantry.search.position")
+local row_of = require("pantry.search.row")
 
 local M = {}
-
-local row_of = function(at)
-  return at.row
-end
 
 M.eol = function(row, view, opts)
   local first = vim.list.bisect(view.matches, { row = row }, { key = row_of })

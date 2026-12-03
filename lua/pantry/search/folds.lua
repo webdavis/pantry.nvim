@@ -1,8 +1,6 @@
-local M = {}
+local row_of = require("pantry.search.row")
 
-local row_of = function(at)
-  return at.row
-end
+local M = {}
 
 M.text = function(matches, first, last)
   local from = vim.list.bisect(matches, { row = first }, { key = row_of })

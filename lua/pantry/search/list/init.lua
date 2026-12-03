@@ -1,3 +1,4 @@
+local cursor_of = require("pantry.search.cursor")
 local items = require("pantry.search.list.items")
 local locate = require("pantry.search.locate")
 local quickfix = require("pantry.search.quickfix")
@@ -23,9 +24,9 @@ local gather = function(opts)
 end
 
 local current_match = function(win)
-  local buf, cursor = vim.api.nvim_win_get_buf(win), vim.api.nvim_win_get_cursor(win)
+  local buf = vim.api.nvim_win_get_buf(win)
   local found = view.found(buf, vim.fn.getreg("/"))
-  local place = locate(found, { row = cursor[1] - 1, col = cursor[2] })
+  local place = locate(found, cursor_of(win))
   return buf, place and found[place.current]
 end
 

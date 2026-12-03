@@ -1,3 +1,4 @@
+local cursor_of = require("pantry.search.cursor")
 local locate = require("pantry.search.locate")
 local matches = require("pantry.search.matches")
 local scope = require("pantry.search.scope")
@@ -30,8 +31,7 @@ M.of = function(win, opts)
     return nil
   end
   local found = M.found(buf, pattern)
-  local cursor = vim.api.nvim_win_get_cursor(win)
-  local place = locate(found, { row = cursor[1] - 1, col = cursor[2] }, source.typing(now))
+  local place = locate(found, cursor_of(win), source.typing(now))
   return place and { matches = found, place = place, forward = vim.v.searchforward == 1 }
 end
 

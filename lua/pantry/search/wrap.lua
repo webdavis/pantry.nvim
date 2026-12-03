@@ -1,13 +1,11 @@
 local cache = require("pantry.search.cache")
+local cursor_of = require("pantry.search.cursor")
+local order = require("pantry.search.order")
 
 local M = {}
 
-local before = function(a, b)
-  return a.row < b.row or a.row == b.row and a.col < b.col
-end
-
 local same = function(a, b)
-  return a.row == b.row and a.col == b.col
+  return order(a) == order(b)
 end
 
 M.direction = function(matches, from, to, travel)
@@ -15,10 +13,10 @@ M.direction = function(matches, from, to, travel)
   if same(from, to) then
     return nil
   end
-  if travel == "down" and same(to, first) and not before(from, last) then
+  if travel == "down" and same(to, first) and order(from) >= order(last) then
     return "top"
   end
-  if travel == "up" and same(to, last) and not before(first, from) then
+  if travel == "up" and same(to, last) and order(from) <= order(first) then
     return "bottom"
   end
 end
@@ -52,8 +50,7 @@ end
 local cursors = cache.win()
 
 M.follow = function(win, view, travel)
-  local cursor = vim.api.nvim_win_get_cursor(win)
-  local from, to = cursors[win], { row = cursor[1] - 1, col = cursor[2] }
+  local from, to = cursors[win], cursor_of(win)
   cursors[win] = to
   local direction = view and from and M.direction(view.matches, from, to, travel)
   if direction then

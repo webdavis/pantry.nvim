@@ -1,5 +1,6 @@
 local cache = require("pantry.search.cache")
 local complete = require("pantry.search.complete")
+local cursor_of = require("pantry.search.cursor")
 local follow = require("pantry.search.follow")
 local highlights = require("pantry.search.highlights")
 local limit = require("pantry.search.limit")
@@ -65,8 +66,7 @@ M.here = function()
   if not scope_is_on("here") then
     return
   end
-  local cursor = vim.api.nvim_win_get_cursor(0)
-  local block = scope.here(vim.api.nvim_get_current_buf(), { row = cursor[1] - 1, col = cursor[2] })
+  local block = scope.here(vim.api.nvim_get_current_buf(), cursor_of(0))
   local where = block and ("lines %d to %d"):format(block[1] + 1, block[3] + 1) or "the whole buffer"
   vim.notify("Search scope: " .. where)
   vim.api.nvim__redraw({ valid = false })
