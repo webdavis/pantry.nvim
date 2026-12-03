@@ -827,8 +827,9 @@ An option of the wrong type stops setup with an error that names it, such as
                                                 *pantry.parsers.disable()*
                                              *pantry.parsers.is_enabled()*
 pantry.parsers.disable()
-    Stops turning tree-sitter on and drops the buffers that wait for an
-    install. Tree-sitter stays on where the jar already started it.
+    Stops the jar and undoes its editor changes. It stops only the
+    highlighting that the jar started. It restores the options that the jar
+    changed, unless you changed them later.
 pantry.parsers.is_enabled()
     Returns whether the jar is set up and not disabled.
 

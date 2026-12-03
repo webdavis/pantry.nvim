@@ -1,6 +1,12 @@
 local t = require("test.testutil")
-local batch = require("pantry.parsers.batch")
+local new_batch = require("pantry.parsers.batch")
 local eq = t.eq
+
+local batch = function(languages, deps)
+  local job = new_batch(languages, deps)
+  job.start()
+  return job.stop
+end
 
 local make_sut = function()
   local sut = { installs = {}, installed = {}, timers = {}, messages = {} }
@@ -13,13 +19,25 @@ local make_sut = function()
       return sut.installed
     end,
     defer = function(fn, ms)
-      table.insert(sut.timers, { fn = fn, ms = ms })
+      local timer = { fn = fn, ms = ms }
+      table.insert(sut.timers, timer)
+      return function()
+        for i, pending in ipairs(sut.timers) do
+          if pending == timer then
+            table.remove(sut.timers, i)
+            break
+          end
+        end
+      end
     end,
     progress = function()
       sut.messages[#sut.messages + 1] = {}
       local updates = sut.messages[#sut.messages]
       return function(text, status, percent)
         table.insert(updates, { text = text, status = status, percent = percent })
+        if status == "running" and sut.on_running then
+          sut.on_running()
+        end
       end
     end,
   }
@@ -117,13 +135,34 @@ t.describe("parsers batch", function()
     eq(1, #sut.timers)
   end)
 
-  t.it("a stopped batch reports nothing more", function()
+  t.it("stopping a batch cancels its pending progress check", function()
     local sut = make_sut()
     local stop = batch({ "lua", "python" }, sut.deps)
 
     stop()
-    sut.installed = { "python", "lua" }
+
+    eq({}, sut.timers)
+  end)
+
+  t.it("stopping from a progress update leaves no pending batch check", function()
+    local sut = make_sut()
+    local stop = batch({ "lua", "python" }, sut.deps)
+    sut.installed = { "lua" }
+    sut.on_running = stop
+
     sut.tick()
+
+    eq({}, sut.timers)
+  end)
+
+  t.it("a stopped batch reports nothing more", function()
+    local sut = make_sut()
+    local stop = batch({ "lua", "python" }, sut.deps)
+    local check = table.remove(sut.timers, 1).fn
+
+    stop()
+    sut.installed = { "python", "lua" }
+    check()
 
     eq({ 2, 0 }, { #sut.messages[1], #sut.timers })
   end)

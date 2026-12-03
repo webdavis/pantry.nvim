@@ -1,0 +1,89 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local p = require("tests.helpers.parsers")
+local n = Helpers.n
+local eq = t.eq
+
+t.describe("parsers teardown", function()
+  Helpers.new_child()
+
+  t.it("disable restores folds saved for a hidden buffer", function()
+    p.setup()
+    local buf = n.api.nvim_get_current_buf()
+    n.api.nvim_set_option_value("foldmethod", "marker", { win = 0, scope = "local" })
+    n.api.nvim_set_option_value("filetype", "c", { buf = buf })
+    local other = n.api.nvim_create_buf(false, true)
+    n.api.nvim_win_set_buf(0, other)
+
+    n.exec_lua("require('pantry.parsers').disable()")
+    n.api.nvim_win_set_buf(0, buf)
+
+    eq("marker", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
+  end)
+
+  t.it("disable restores folds that a split inherited", function()
+    p.setup()
+    n.command("setlocal foldmethod=marker foldexpr=1")
+    n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
+    n.command("split")
+
+    n.exec_lua("require('pantry.parsers').disable()")
+
+    eq("marker", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
+    eq("1", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
+  end)
+
+  t.it("disable restores folds that a tab split inherited", function()
+    p.setup()
+    n.command("setlocal foldmethod=marker foldexpr=1")
+    n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
+    n.command("tab split")
+
+    n.exec_lua("require('pantry.parsers').disable()")
+
+    eq("marker", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
+    eq("1", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
+  end)
+
+  t.it("disable preserves highlighting that a user started", function()
+    p.setup()
+    local buf = n.api.nvim_get_current_buf()
+    n.api.nvim_buf_set_lines(buf, 0, -1, false, { "local value = 7" })
+    n.exec_lua("vim.treesitter.start(0, 'lua')")
+    n.api.nvim_set_option_value("filetype", "c", { buf = buf })
+
+    n.exec_lua("require('pantry.parsers').disable()")
+    local language = n.exec_lua([[
+      local item = vim.inspect_pos(0, 0, 0).treesitter[1]
+      return item and item.lang
+    ]])
+
+    eq("lua", language)
+  end)
+
+  t.it("disable preserves option values the user changed after attachment", function()
+    p.setup()
+    n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
+    n.command("setlocal indentexpr=7 foldmethod=indent foldexpr=1 syntax=cpp spelloptions=camel")
+
+    n.exec_lua("require('pantry.parsers').disable()")
+
+    eq("7", n.api.nvim_get_option_value("indentexpr", { buf = 0 }))
+    eq("indent", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
+    eq("1", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
+    eq("cpp", n.api.nvim_get_option_value("syntax", { buf = 0 }))
+    eq("camel", n.api.nvim_get_option_value("spelloptions", { buf = 0 }))
+  end)
+
+  t.it("setting up again removes highlighting from a newly ignored filetype", function()
+    p.setup()
+    local buf = p.open("c", "int main(void) {}")
+    local before = p.highlighted(buf)
+
+    p.setup({ ignore = { c = true } })
+    n.api.nvim_set_option_value("filetype", "c", { buf = buf })
+
+    eq(true, before)
+    eq(false, p.highlighted(buf))
+  end)
+end)

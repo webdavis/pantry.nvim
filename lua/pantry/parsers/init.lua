@@ -1,8 +1,8 @@
 local Attach = require("pantry.parsers.attach")
 local Progress = require("pantry.parsers.progress")
 local Queue = require("pantry.parsers.queue")
-local batch = require("pantry.parsers.batch")
-local start = require("pantry.parsers.start")
+local new_batch = require("pantry.parsers.batch")
+local Start = require("pantry.parsers.start")
 local strings = require("pantry.validate").strings
 
 local M = {}
@@ -14,8 +14,16 @@ local is_built = function(language)
   return ok and loaded
 end
 
+local defer = function(fn, ms)
+  local timer = vim.defer_fn(fn, ms)
+  return function()
+    if not timer:is_closing() then
+      timer:close()
+    end
+  end
+end
+
 local validate = function(opts)
-  vim.validate("pantry.parsers", opts, "table")
   vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, strings, true, "a list of language names")
   vim.validate("pantry.parsers.ignore", opts.ignore, function(ignore)
     return type(ignore) == "table"
@@ -27,35 +35,38 @@ local validate = function(opts)
 end
 
 M.setup = function(opts)
+  vim.validate("pantry.parsers", opts, "table", true)
   opts = opts or {}
   validate(opts)
   local treesitter = require("nvim-treesitter")
   local config = require("nvim-treesitter.config")
   M.disable()
   local progress = Progress.new({ echo = vim.api.nvim_echo, enabled = opts.progress })
-  local stop_batch = function() end
+  local batch
   if opts.ensure_installed then
-    stop_batch = batch(opts.ensure_installed, {
+    batch = new_batch(opts.ensure_installed, {
       install = function(languages, on_done)
         treesitter.install(languages):await(on_done)
       end,
       installed = config.get_installed,
-      defer = vim.defer_fn,
+      defer = defer,
       progress = progress,
     })
   end
+  local editor = Start.new(vim.treesitter)
   local queue = Queue.new({
     install = function(language)
       treesitter.install({ language })
     end,
     is_built = is_built,
-    start = start,
-    defer = vim.defer_fn,
+    start = editor.start,
+    defer = defer,
     progress = progress,
   })
   local attach = Attach.new({
     ignore = opts.ignore,
-    start = start,
+    language_for = vim.treesitter.language.get_lang,
+    start = editor.start,
     available = config.get_available,
     queue = queue,
   })
@@ -71,19 +82,71 @@ M.setup = function(opts)
     group = group,
     callback = function(event)
       queue.forget(event.buf)
+      editor.detach(event.buf)
+    end,
+  })
+  vim.api.nvim_create_autocmd({ "BufLeave", "BufWinEnter", "WinLeave" }, {
+    group = group,
+    callback = function(event)
+      editor.transition(event.buf, vim.api.nvim_get_current_win(), event.event == "BufLeave")
+    end,
+  })
+  vim.api.nvim_create_autocmd("WinClosed", {
+    group = group,
+    callback = function(event)
+      local win = tonumber(event.match)
+      editor.transition(vim.api.nvim_win_get_buf(win), win, true)
+    end,
+  })
+  local split_source
+  vim.api.nvim_create_autocmd("WinNewPre", {
+    group = group,
+    callback = function()
+      split_source = vim.api.nvim_get_current_win()
+    end,
+  })
+  vim.api.nvim_create_autocmd("WinNew", {
+    group = group,
+    callback = function(event)
+      local source = split_source
+      split_source = nil
+      if source then
+        editor.inherit(event.buf, source, vim.api.nvim_get_current_win())
+      end
+    end,
+  })
+  local tab_source
+  vim.api.nvim_create_autocmd({ "TabLeave", "TabNew", "TabEnter" }, {
+    group = group,
+    callback = function(event)
+      local win = vim.api.nvim_get_current_win()
+      if event.event == "TabLeave" then
+        tab_source = win
+      elseif event.event == "TabEnter" then
+        tab_source = nil
+      elseif tab_source and vim.api.nvim_win_get_buf(tab_source) == event.buf then
+        editor.inherit(event.buf, tab_source, win)
+      end
     end,
   })
   stop_previous = function()
-    stop_batch()
-    queue.close()
     vim.api.nvim_del_augroup_by_id(group)
+    if batch then
+      batch.stop()
+    end
+    queue.close()
+    editor.close()
+  end
+  if batch then
+    batch.start()
   end
 end
 
 M.disable = function()
-  if stop_previous then
-    stop_previous()
-    stop_previous = nil
+  local stop = stop_previous
+  stop_previous = nil
+  if stop then
+    stop()
   end
 end
 

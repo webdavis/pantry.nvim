@@ -4,8 +4,12 @@ local eq = t.eq
 
 local make_sut = function(ignore)
   local sut = { loaded = {}, available = {}, started = {}, queued = {} }
+  sut.aliases = { checkhealth = "vimdoc" }
   sut.attach = Attach.new({
     ignore = ignore,
+    language_for = function(filetype)
+      return sut.aliases[filetype]
+    end,
     start = function(_, language)
       if sut.loaded[language] then
         table.insert(sut.started, language)
@@ -25,6 +29,16 @@ local make_sut = function(ignore)
 end
 
 t.describe("parsers attach", function()
+  t.it("queues the registered language for an aliased filetype", function()
+    local sut = make_sut()
+    sut.aliases.custom = "python"
+    sut.available = { "python" }
+
+    sut.attach(1, "custom")
+
+    eq({ "python" }, sut.queued)
+  end)
+
   t.it("a parser that is loaded but not listed is started and not queued", function()
     local sut = make_sut()
     sut.loaded.c = true
