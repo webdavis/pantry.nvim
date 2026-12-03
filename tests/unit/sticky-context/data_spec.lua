@@ -29,4 +29,12 @@ t.describe("sticky-context data facts", function()
 
     t.eq(3, found.keys)
   end)
+
+  t.it("reads the lists and mappings of YAML", function()
+    local yaml = { "servers:", "  - name: a", "  - name: b", "    port: 80" }
+
+    local found = facts_at(yaml, "yaml", 3, 6)
+
+    t.eq({ item = { index = 2, count = 2 }, keys = 2 }, found)
+  end)
 end)
