@@ -1,0 +1,335 @@
+# clipboard
+
+The clipboard jar copies things to the system clipboard by name: the line, the path of the file, a
+GitHub link to the line, the diagnostic under the cursor, and more. Each copy shows a one-line
+preview of what it took, and text taken from the buffer flashes for a moment. When there is nothing
+to copy, it warns and leaves the clipboard as it was.
+
+## Turn it on
+
+Add `clipboard` to your setup. It needs Neovim 0.12 or newer.
+
+```lua
+require("pantry").setup({ clipboard = {} })
+```
+
+The clipboard jar maps no key. Pick the copies you want and give each one a key, as
+[Map the copies](#map-the-copies) shows.
+
+## What it needs
+
+Every copy loads without these. A copy that needs one says so and copies nothing.
+
+| To get                                     | What you need                                   |
+| ------------------------------------------ | ----------------------------------------------- |
+| `path` and `path_line` from the git root   | git. Without it, they start from the cwd.       |
+| `github_link`, `github_lines` and `commit` | git, and a file inside a git repository.        |
+| `symbol`                                   | A tree-sitter parser for the buffer's language. |
+
+## Copies
+
+Each copy has a name. The mode is the one that `keys` maps it in.
+
+| Name                   | Mode   | What it copies                                                          |
+| ---------------------- | ------ | ----------------------------------------------------------------------- |
+| `line_end`             | Normal | From the cursor to the last non-blank character of the line             |
+| `line`                 | Normal | The line                                                                |
+| `paragraph`            | Normal | The paragraph                                                           |
+| `buffer`               | Normal | The whole buffer                                                        |
+| `word`                 | Normal | The word under the cursor                                               |
+| `WORD`                 | Normal | The WORD under the cursor                                               |
+| `inside_parens`        | Normal | The text inside the nearest `( )` pair                                  |
+| `inside_braces`        | Normal | The text inside the nearest `{ }` pair                                  |
+| `inside_brackets`      | Normal | The text inside the nearest `[ ]` pair                                  |
+| `inside_double_quotes` | Normal | The text inside the nearest pair of `"` quotes                          |
+| `inside_single_quotes` | Normal | The text inside the nearest pair of `'` quotes                          |
+| `filename`             | Normal | The file name, such as `init.lua`                                       |
+| `path`                 | Normal | The path from the project root, such as `lua/pantry/init.lua`           |
+| `absolute_path`        | Normal | The absolute path                                                       |
+| `folder`               | Normal | The absolute path of the file's folder                                  |
+| `path_line`            | Normal | The path and the line number, such as `lua/pantry/init.lua:12`          |
+| `github_link`          | Normal | A GitHub link to the line                                               |
+| `commit`               | Normal | The SHA of the commit that last changed the line                        |
+| `symbol`               | Normal | The name of the function or class around the cursor                     |
+| `diagnostic`           | Normal | The diagnostic messages on the line                                     |
+| `diagnostics`          | Normal | Every diagnostic in the buffer, each with its line and column           |
+| `command`              | Normal | The last `:` command                                                    |
+| `search`               | Normal | The last search pattern                                                 |
+| `message`              | Normal | The last message                                                        |
+| `cwd`                  | Normal | The working directory                                                   |
+| `url`                  | Normal | The URL under the cursor                                                |
+| `selection`            | Visual | The selection, exactly as selected                                      |
+| `selected_lines`       | Visual | The whole lines the selection sits in                                   |
+| `dedented`             | Visual | The selection without the indent its lines share                        |
+| `path_lines`           | Visual | The path and the selected lines, such as `lua/pantry/init.lua:12-18`    |
+| `github_lines`         | Visual | A GitHub link to the selected lines                                     |
+| `code_block`           | Visual | The selection as a fenced markdown code block, under its path and lines |
+
+## Map the copies
+
+The jar maps only the keys you give it. `keys` takes a key for each copy you want, and the jar maps
+that key in the mode of its copy.
+
+This [lazy.nvim](https://github.com/folke/lazy.nvim) spec gives every copy and the operator a key.
+The keys are suggestions. Paste the spec, then change or remove any line:
+
+```lua
+{
+  "webdavis/pantry.nvim",
+  dependencies = { "nvim-treesitter/nvim-treesitter" },
+  opts = {
+    -- Add your other jars here, such as rsi = {}.
+    clipboard = {
+      keys = {
+        Y = "line_end",
+        ["<leader>yl"] = "line",
+        ["<leader>yp"] = "paragraph",
+        ["<leader>ya"] = "buffer",
+        ["<leader>yw"] = "word",
+        ["<leader>yW"] = "WORD",
+        ["<leader>y("] = "inside_parens",
+        ["<leader>y)"] = "inside_parens",
+        ["<leader>y{"] = "inside_braces",
+        ["<leader>y}"] = "inside_braces",
+        ["<leader>y["] = "inside_brackets",
+        ["<leader>y]"] = "inside_brackets",
+        ['<leader>y"'] = "inside_double_quotes",
+        ["<leader>y'"] = "inside_single_quotes",
+        ["<leader>yf"] = "filename",
+        ["<leader>yr"] = "path",
+        ["<leader>yA"] = "absolute_path",
+        ["<leader>yd"] = "folder",
+        ["<leader>yL"] = "path_line",
+        ["<leader>yg"] = "github_link",
+        ["<leader>yc"] = "commit",
+        ["<leader>ys"] = "symbol",
+        ["<leader>yx"] = "diagnostic",
+        ["<leader>yX"] = "diagnostics",
+        ["<leader>y:"] = "command",
+        ["<leader>y/"] = "search",
+        ["<leader>ym"] = "message",
+        ["<leader>y."] = "cwd",
+        ["<leader>yu"] = "url",
+        ["<leader>y"] = "selection",
+        ["<leader>Yd"] = "dedented",
+        ["<leader>YL"] = "path_lines",
+        ["<leader>Yg"] = "github_lines",
+        ["<leader>Y`"] = "code_block",
+      },
+    },
+  },
+  config = function(_, opts)
+    require("pantry").setup(opts)
+    local clipboard = require("pantry.clipboard")
+    vim.keymap.set("n", "<leader>y", clipboard.operator, { expr = true, desc = "Copy a motion" })
+    vim.keymap.set("x", "Y", function()
+      clipboard.copy("selected_lines")
+    end, { desc = "Copy the whole selected lines" })
+  end,
+}
+```
+
+`config` maps two keys by hand:
+
+- `<leader>y` in normal mode is the [operator](#copy-a-motion), which is a function and not a copy.
+- `Y` in visual mode copies the whole selected lines. `keys` holds one copy for each key, and `Y`
+  already holds `line_end` there. To give one key a second copy in another mode, map it yourself
+  with `copy()`.
+
+With another plugin manager, give `require("pantry").setup()` the same `clipboard` table, and run
+the lines of `config` after it.
+
+If you already highlight every yank from a `TextYankPost` autocmd, add
+`flash = { operator = false }` beside `keys`, so the operator's text flashes once and not twice.
+
+### Keys that start with another key
+
+When one key starts another, Neovim waits for the longer one. Two things follow in the example
+above:
+
+- In normal mode, `<leader>yl` wins over the operator `<leader>y` followed by the motion `l`. The
+  operator still takes every motion that no longer key starts with, such as `<leader>yiw`.
+- In visual mode, `<leader>y` is the only key that starts with `<leader>y`, so it copies at once.
+  That is why the other visual copies start with `<leader>Y`. A visual key under `<leader>y` would
+  make every plain `<leader>y` wait for `'timeoutlen'`.
+
+## What every copy does
+
+- The text goes to the `+` register, which is the system clipboard. `p` pastes it too.
+- A message shows what was copied, such as `Copied: lua/pantry/init.lua:12`. A long line is cut at
+  60 characters. A copy of several lines shows the first line and the number of lines.
+- Text that sits in the buffer flashes for 200 milliseconds: a selection, a line, a word, a
+  paragraph, the inside of a pair, a motion, the name that `symbol` took or the URL. A copy of
+  anything else, such as a path, a link or a message, flashes nothing. The `flash` option turns this
+  off or sets the time.
+- When there is nothing to copy, a warning says why, such as
+  `Nothing to copy: the buffer has no file`. The clipboard keeps what it had.
+- A copy from visual mode leaves visual mode and keeps the cursor where it was.
+
+## Copy a motion
+
+`operator()` copies any motion or text object. Map it with `expr = true`:
+
+```lua
+vim.keymap.set("n", "<leader>y", require("pantry.clipboard").operator, { expr = true })
+```
+
+Then `<leader>yiw` copies a word, `<leader>yip` a paragraph and `<leader>y$` the rest of the line.
+The key runs Neovim's own `"+y`, so a count works and the dot command keeps what it had.
+
+## Notes on some copies
+
+- `line_end` takes a count: `3Y` copies to the end of the third line. Without a count it refuses a
+  blank line.
+- `paragraph` and the `inside_` copies read Neovim's own text objects, such as `ap` and `i(`. They
+  leave the cursor and your registers alone. An empty pair such as `()` has nothing to copy.
+- `selection` keeps the kind of the selection: charwise, linewise or blockwise. A block taken to the
+  end of the line with `$` keeps each line whole.
+- `path`, `path_line` and `path_lines` start from the root of the file's git repository. Outside a
+  git repository they start from the working directory.
+- `github_link` and `github_lines` build the link on the SHA of the current commit, so the link
+  keeps pointing at the same lines. They read the `origin` remote and work only for GitHub. A file
+  that git does not track has no link.
+- `commit` blames the buffer as it is now, so it finds the right line when you have not saved. A
+  line that is not committed yet has no SHA.
+- When the buffer's file is a symlink, git runs beside the file it points at. The path copies, the
+  GitHub links and `commit` then name that file.
+- `symbol` gives the name of the nearest function, method or class around the cursor.
+- `url` leaves out the punctuation that ends a sentence. It keeps a closing `)`, `]` or `}` only
+  when the URL opens it, as in `https://en.wikipedia.org/wiki/Jar_(container)`.
+- `diagnostics` writes one line for each diagnostic, such as `12:5: unused variable`.
+- `message` gives the last line of `:messages`.
+- `code_block` puts the path and the lines above the block, and the filetype after the fence. A
+  buffer with no file gets the block alone.
+
+## Colors
+
+`PantryClipboardCopy` colors the flash. It links to `IncSearch`. A colorscheme can set its own color
+for it.
+
+## Copies of your own
+
+A copy of your own is a function. It gets a table about the cursor and returns the text to copy:
+
+```lua
+local clipboard = require("pantry.clipboard")
+
+vim.keymap.set("n", "<leader>yt", function()
+  clipboard.copy(function(ctx)
+    return vim.bo[ctx.buf].filetype
+  end)
+end)
+```
+
+`keys` takes the same function in a table, with the mode and a description for the key:
+
+```lua
+require("pantry").setup({
+  clipboard = {
+    keys = {
+      ["<leader>yt"] = {
+        desc = "Copy the filetype",
+        text = function(ctx)
+          return vim.bo[ctx.buf].filetype
+        end,
+      },
+    },
+  },
+})
+```
+
+The function gets these fields:
+
+| Field        | Meaning                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `buf`        | The buffer number.                                                                                                      |
+| `path`       | The absolute path of the file, or `""` when the buffer has no file.                                                     |
+| `real_path`  | `path` with every symlink followed. The same as `path` for a file that is not on disk.                                  |
+| `cursor`     | The cursor as `{ line, column }`. The line starts at 1, the column at 0.                                                |
+| `count`      | The count typed before the key, or 0.                                                                                   |
+| `first_line` | The first selected line. In normal mode, the cursor line.                                                               |
+| `last_line`  | The last selected line. In normal mode, the cursor line.                                                                |
+| `selection`  | The selected text. Only in visual mode.                                                                                 |
+| `regtype`    | `"v"`, `"V"` or `"b"` for the kind of selection. Only in visual mode.                                                   |
+| `range`      | Where the selection sits, as a range. Only in visual mode.                                                              |
+| `object`     | A function. `object("ip")` gives the text of that text object and its range, or `nil`.                                  |
+| `git`        | A function. `git({ "rev-parse", "HEAD" })` runs git beside the file and gives what it printed, or `nil` when git fails. |
+
+The function returns up to three values:
+
+- The text to copy. A second value of `"v"`, `"V"` or `"b"` makes it paste as characters, lines or a
+  block.
+- `nil` or `""` when there is nothing to copy. A second value says why, and the warning shows it.
+- A third value is the range in the buffer that the text came from, and that range flashes. Leave it
+  out to flash nothing.
+
+A range is a table with `from`, `to` and `regtype`:
+
+- `from` and `to` are the first and the last character, each as `{ line, column }`. The line starts
+  at 1 and the column at 0, as in `cursor`.
+- `regtype` is `"v"` for the characters from one to the other, or `"V"` for whole lines.
+
+This copies the rest of the paragraph and flashes it:
+
+```lua
+require("pantry.clipboard").copy(function(ctx)
+  local text, range = ctx.object("}")
+  return text, nil, range
+end)
+```
+
+## Options
+
+The clipboard jar has two options.
+
+| Option  | Default | Meaning                                                                        |
+| ------- | ------- | ------------------------------------------------------------------------------ |
+| `keys`  | `{}`    | Maps a key to the name of a copy, or to a table with a copy of your own.       |
+| `flash` | `true`  | `false` turns the flash off. A table sets how long it stays and who it is for. |
+
+A table in `keys` has `text`, and can have `desc` and `mode`. `mode` is `"n"` when you leave it out.
+
+A name that no copy has stops setup with an error that says the key and the name. A bad option
+stops setup too, before it maps anything, and the error names the option, like
+`pantry.clipboard.keys[gy].text`.
+
+Each setup starts again from the defaults. A key that an earlier setup mapped and this one leaves
+out stops copying.
+
+The `flash` table has two fields:
+
+| Field      | Default | Meaning                                             |
+| ---------- | ------- | --------------------------------------------------- |
+| `timeout`  | `200`   | How long the flash stays, in milliseconds.          |
+| `operator` | `true`  | `false` leaves the operator's copy without a flash. |
+
+The operator runs a real yank. Set `operator = false` when you already highlight every yank
+yourself, so its text flashes once. Every other copy keeps its flash.
+
+This keeps the flash for half a second:
+
+```lua
+require("pantry").setup({
+  clipboard = {
+    flash = { timeout = 500 },
+  },
+})
+```
+
+## Functions
+
+| Function       | What it does                                                          |
+| -------------- | --------------------------------------------------------------------- |
+| `copy(what)`   | Runs the copy with that name, or the function you pass.               |
+| `operator()`   | Starts a copy of the motion you type next. Map it with `expr = true`. |
+| `disable()`    | Removes the keys setup mapped. Keys you mapped yourself stay.         |
+| `is_enabled()` | Says whether the jar is set up and not disabled.                      |
+
+Each function lives on the clipboard module. For example, copy the path and the line:
+
+```lua
+require("pantry.clipboard").copy("path_line")
+```
+
+`copy()` reads the mode it runs in. From a visual mapping, `copy("path_line")` gives the selected
+lines, as `path_lines` does.

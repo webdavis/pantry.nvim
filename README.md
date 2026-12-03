@@ -19,7 +19,10 @@ rest never load.
 | [savetools](docs/jars/savetools.md)   | Make the missing folder, make a new script executable, catch a slip such as `:w]`, and save through sudo                                      |
 | [parsers](docs/jars/parsers.md)       | Turn tree-sitter on for each file you open, and install the parser when it is missing                                                         |
 | [autoreload](docs/jars/autoreload.md) | Reload a file when another program changes it, show which lines changed, and never touch your unsaved changes                                 |
-| [foyer](docs/jars/foyer.md)           | Start in a screen of your work in progress, your next tasks from a file or a task program, and the files you opened last, each one key away   |
+| Jar                                 | What it does for you                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [foyer](docs/jars/foyer.md)         | Start in a screen of your work in progress, your next tasks from a file or a task program, and the files you opened last, each one key away |
+| [clipboard](docs/jars/clipboard.md) | Copy the line, the file's path, a GitHub link, a diagnostic and more to the system clipboard, each on a key you choose                      |
 
 Each jar's page lists its keys and options.
 
@@ -49,6 +52,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
     autosave = {},
     autoreload = {},
     savetools = {},
+    clipboard = {},
     foyer = {},
     parsers = {},
   },
@@ -73,6 +77,7 @@ require("pantry").setup({
   autosave = {},
   autoreload = {},
   savetools = {},
+  clipboard = {},
   foyer = {},
   parsers = {},
 })
@@ -87,6 +92,73 @@ vim.keymap.set("n", "<leader>uf", function()
   require("pantry.focus").toggle()
 end)
 ```
+
+### Map keys for clipboard
+
+clipboard maps no key of its own. This lazy.nvim spec gives every copy and the operator a key. The
+keys are suggestions. Paste the spec, then change or remove any line:
+
+```lua
+{
+  "webdavis/pantry.nvim",
+  dependencies = { "nvim-treesitter/nvim-treesitter" },
+  opts = {
+    -- Add your other jars here, such as rsi = {}.
+    clipboard = {
+      keys = {
+        Y = "line_end",
+        ["<leader>yl"] = "line",
+        ["<leader>yp"] = "paragraph",
+        ["<leader>ya"] = "buffer",
+        ["<leader>yw"] = "word",
+        ["<leader>yW"] = "WORD",
+        ["<leader>y("] = "inside_parens",
+        ["<leader>y)"] = "inside_parens",
+        ["<leader>y{"] = "inside_braces",
+        ["<leader>y}"] = "inside_braces",
+        ["<leader>y["] = "inside_brackets",
+        ["<leader>y]"] = "inside_brackets",
+        ['<leader>y"'] = "inside_double_quotes",
+        ["<leader>y'"] = "inside_single_quotes",
+        ["<leader>yf"] = "filename",
+        ["<leader>yr"] = "path",
+        ["<leader>yA"] = "absolute_path",
+        ["<leader>yd"] = "folder",
+        ["<leader>yL"] = "path_line",
+        ["<leader>yg"] = "github_link",
+        ["<leader>yc"] = "commit",
+        ["<leader>ys"] = "symbol",
+        ["<leader>yx"] = "diagnostic",
+        ["<leader>yX"] = "diagnostics",
+        ["<leader>y:"] = "command",
+        ["<leader>y/"] = "search",
+        ["<leader>ym"] = "message",
+        ["<leader>y."] = "cwd",
+        ["<leader>yu"] = "url",
+        ["<leader>y"] = "selection",
+        ["<leader>Yd"] = "dedented",
+        ["<leader>YL"] = "path_lines",
+        ["<leader>Yg"] = "github_lines",
+        ["<leader>Y`"] = "code_block",
+      },
+    },
+  },
+  config = function(_, opts)
+    require("pantry").setup(opts)
+    local clipboard = require("pantry.clipboard")
+    vim.keymap.set("n", "<leader>y", clipboard.operator, { expr = true, desc = "Copy a motion" })
+    vim.keymap.set("x", "Y", function()
+      clipboard.copy("selected_lines")
+    end, { desc = "Copy the whole selected lines" })
+  end,
+}
+```
+
+`config` maps the operator and the visual `Y` by hand. The
+[clipboard page](docs/jars/clipboard.md#map-the-copies) says why, and what each copy takes.
+
+If you already highlight every yank from a `TextYankPost` autocmd, add
+`flash = { operator = false }` beside `keys`, so the operator's text flashes once and not twice.
 
 ### Turn off a key or change an option
 

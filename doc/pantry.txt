@@ -15,6 +15,7 @@ CONTENTS                                                     *pantry-contents*
  10. savetools ........................................ |pantry-savetools|
  11. parsers ............................................ |pantry-parsers|
  12. foyer ................................................ |pantry-foyer|
+ 13. clipboard ........................................ |pantry-clipboard|
 
 ==============================================================================
 INTRODUCTION                                                          *pantry*
@@ -1097,4 +1098,159 @@ suggests a key for |:Foyer|:
       },
     }
 <
+<
+
+==============================================================================
+<
+
+==============================================================================
+CLIPBOARD                                                   *pantry-clipboard*
+
+pantry.clipboard copies things to the system clipboard by name. Each copy
+shows a one-line preview of what it took. When there is nothing to copy, it
+warns, says why, and leaves the clipboard as it was. The text goes to the
+`+` register, and |p| pastes it too.
+
+Text that sits in the buffer flashes for a moment: a selection, a line, a
+word, a paragraph, the inside of a pair, a motion, the name that `symbol`
+took or the URL. A copy of anything else, such as a path, a link or a
+message, flashes nothing.
+
+The jar maps no key. List a key for each copy you want in `keys`, or map
+|pantry.clipboard.copy()| yourself. The mode below is the one that `keys`
+maps the copy in.
+
+Name                   Mode     Copies ~
+line_end               normal   from the cursor to the last non-blank
+                                character; takes a count, and refuses a
+                                blank line without one
+line                   normal   the line
+paragraph              normal   the paragraph
+buffer                 normal   the whole buffer
+word                   normal   the word under the cursor
+WORD                   normal   the WORD under the cursor
+inside_parens          normal   the text inside the nearest ( ) pair
+inside_braces          normal   the text inside the nearest { } pair
+inside_brackets        normal   the text inside the nearest [ ] pair
+inside_double_quotes   normal   the text inside the nearest pair of "
+inside_single_quotes   normal   the text inside the nearest pair of '
+filename               normal   the file name
+path                   normal   the path from the git root, or from the
+                                working directory outside git
+absolute_path          normal   the absolute path
+folder                 normal   the absolute path of the file's folder
+path_line              normal   the path and the line number
+github_link            normal   a GitHub link to the line, built on the SHA
+                                of the current commit
+commit                 normal   the SHA of the commit that last changed the
+                                line
+symbol                 normal   the name of the function or class around
+                                the cursor; needs a |treesitter| parser
+diagnostic             normal   the diagnostic messages on the line
+diagnostics            normal   every diagnostic in the buffer, each with
+                                its line and column
+command                normal   the last |:| command
+search                 normal   the last search pattern
+message                normal   the last line of |:messages|
+cwd                    normal   the working directory
+url                    normal   the URL under the cursor
+selection              visual   the selection, exactly as selected
+selected_lines         visual   the whole lines the selection sits in
+dedented               visual   the selection without the indent its lines
+                                share
+path_lines             visual   the path and the selected line numbers
+github_lines           visual   a GitHub link to the selected lines
+code_block             visual   the selection as a fenced markdown code
+                                block, under its path and lines
+
+The paths and the git copies run git beside the buffer's file, or beside
+the file it points at when it is a symlink. A copy that cannot get what it
+needs says so and copies nothing. A file that git does not track has no
+GitHub link. The URL keeps a closing bracket only when the URL opens it.
+
+                                                    *pantry.clipboard.copy()*
+pantry.clipboard.copy({what})
+    Runs the copy named {what}. {what} can also be a function of your own.
+    It gets a table and returns the text to copy. It returns `nil` when
+    there is nothing to copy, and a second value then says why. A second
+    value of `"v"`, `"V"` or `"b"` beside the text sets how it pastes.
+    A third value beside the text is the range it came from, and that range
+    flashes. A range is `{ from = { line, column }, to = { line, column },
+    regtype = "v" }`, with the line from 1 and the column from 0. `"V"` as
+    its `regtype` means whole lines.
+    The table has `buf`, `path`, `real_path`, `cursor`, `count`,
+    `first_line` and `last_line`. `real_path` is `path` with every symlink
+    followed. In visual mode it also has `selection`, `regtype` and `range`.
+    `object("ip")` gives the text of a text object and its range, and
+    `git({ "rev-parse", "HEAD" })` gives what git printed, or `nil`.
+>lua
+    vim.keymap.set("x", "Y", function()
+      require("pantry.clipboard").copy("selected_lines")
+    end)
+<
+                                                *pantry.clipboard.operator()*
+pantry.clipboard.operator()
+    Starts a copy of the motion or text object you type next. Map it with
+    `expr = true`. It runs Neovim's own `"+y`, so a count works and the dot
+    command keeps what it had.
+>lua
+    vim.keymap.set("n", "<leader>y", require("pantry.clipboard").operator, {
+      expr = true,
+    })
+<
+When one key starts another, Neovim waits for the longer one. With the
+operator on `<leader>y` and `line` on `<leader>yl`, `<leader>yl` copies the
+line, and the operator takes every motion that no longer key starts with.
+In visual mode, keep the key of `selection` from starting another key, or
+each plain copy waits for 'timeoutlen'.
+
+                                                 *pantry.clipboard.disable()*
+pantry.clipboard.disable()
+    Removes the keys setup mapped. Keys you mapped yourself stay.
+
+                                              *pantry.clipboard.is_enabled()*
+pantry.clipboard.is_enabled()
+    Returns `true` while the jar is set up and not disabled.
+
+                                                   *pantry-clipboard-options*
+keys
+    Maps each key to the name of a copy, or to a table with a copy of your
+    own. The table has `text`, and can have `desc` and `mode`. A name that
+    no copy has, or a bad option, stops setup with an error that names the
+    option. Each setup starts from the defaults and removes the keys an
+    earlier setup mapped that it leaves out. Default: `{}`.
+>lua
+    require("pantry").setup({
+      clipboard = {
+        keys = {
+          ["<leader>yf"] = "filename",
+          ["<leader>yL"] = "path_line",
+          ["<leader>y"] = "selection",
+          ["<leader>yt"] = {
+            desc = "Copy the filetype",
+            text = function(ctx)
+              return vim.bo[ctx.buf].filetype
+            end,
+          },
+        },
+      },
+    })
+<
+flash
+    Set to `false` to turn the flash off. Set to a table to change it:
+    `timeout` says how many milliseconds it stays, and `operator = false`
+    leaves the operator's copy without a flash. Set `operator = false` when
+    you already highlight every yank yourself, so that text flashes once.
+    Default: `true`, for 200 milliseconds and every copy.
+>lua
+    require("pantry").setup({
+      clipboard = {
+        flash = { timeout = 500 },
+      },
+    })
+<
+                                                *pantry-clipboard-highlights*
+PantryClipboardCopy   The flash. Links to |hl-IncSearch|.
+A colorscheme can set its own color for it.
+
  vim:tw=78:ts=8:ft=help:norl:
