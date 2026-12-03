@@ -396,4 +396,15 @@ t.describe("sticky-context header", function()
 
     eq('  3   "servers": [  item 1 of 1  3 keys', header_lines()[1])
   end)
+
+  t.it("puts the facts that do not fit beside the line on a row under it at height one", function()
+    n.exec_lua([[require("pantry.sticky-context").setup({ height = 1 })]])
+    open_source()
+    n.command("vsplit")
+    n.api.nvim_win_set_width(0, 32)
+
+    scroll_to(6, 10)
+
+    eq({ "  7 M.run = function(items)", "    11 lines" }, { header_lines()[1], header_lines()[2] })
+  end)
 end)
