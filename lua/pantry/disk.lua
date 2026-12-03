@@ -38,10 +38,19 @@ M.unwatch = function(watcher)
     return
   end
   watchers[watcher] = nil
-  if next(watchers) == nil then
+  local stopped = next(watchers) == nil
+  if stopped then
     vim.api.nvim_create_augroup(group, {})
+  end
+  local manual_saves = watcher == "savetools"
+  if stopped or manual_saves then
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-      vim.b[buf].pantry_disk = nil
+      local buffer = vim.b[buf]
+      if manual_saves and buffer.pantry_disk then
+        buffer.pantry_disk_for_manual_save = true
+      elseif stopped and not buffer.pantry_disk_for_manual_save then
+        buffer.pantry_disk = nil
+      end
     end
   end
 end

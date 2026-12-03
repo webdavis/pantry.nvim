@@ -106,19 +106,44 @@ t.describe("autoreload setup", function()
     eq({}, n.api.nvim_get_autocmds({ group = "pantry.disk" }))
   end)
 
-  t.it("disk state forgets the last read only when the last jar stops watching", function()
+  t.it("stopping the last watcher forgets an autoreload-only baseline", function()
     r.open(r.file(r.folder(), "note.txt"))
     r.setup({})
-    n.exec_lua([[require("pantry.savetools").setup()]])
     local state = function()
       return n.exec_lua([[return require("pantry.disk").state(0)]])
     end
 
+    local before = state()
     r.call("disable")
-    local with_savetools_left = state()
+
+    eq({ "same", "changed" }, { before, state() })
+  end)
+
+  t.it("manual sudo still checks against the last known disk contents after disable", function()
+    local folder = r.folder()
+    r.open(r.file(folder, "note.txt"))
+    r.setup({ highlight = false, notify = false })
+    n.exec_lua([[
+      require("pantry.savetools").setup()
+      vim.bo.autoread = false
+      _G.sudo_prompts = 0
+      vim.fn.inputsecret = function()
+        _G.sudo_prompts = _G.sudo_prompts + 1
+        return ""
+      end
+    ]])
+    r.change({ "mine" })
+    r.call("disable")
     n.exec_lua([[require("pantry.savetools").disable()]])
 
-    eq({ "same", "changed" }, { with_savetools_left, state() })
+    local unchanged = n.exec_lua([[
+      require("pantry.savetools").sudo()
+      return _G.sudo_prompts
+    ]])
+    r.file(folder, "note.txt", { "outside change" })
+    n.exec_lua([[require("pantry.savetools").sudo()]])
+
+    eq({ 1, 1 }, { unchanged, n.exec_lua("return _G.sudo_prompts") })
   end)
 
   t.it("disable removes the highlight of a reload", function()
