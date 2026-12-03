@@ -24,7 +24,6 @@ M.is_enabled = function()
 end
 
 local validate = function(opts)
-  vim.validate("pantry.autoreload", opts, "table")
   vim.validate("pantry.autoreload.highlight", opts.highlight, function(value)
     return value == false or type(value) == "table"
   end, true, "false or a table")
@@ -37,11 +36,13 @@ local validate = function(opts)
 end
 
 M.setup = function(opts)
-  validate(opts or {})
+  vim.validate("pantry.autoreload", opts, "table", true)
+  opts = opts or {}
+  validate(opts)
   M.disable()
   following = watcher.new()
   buffers.attach(following)
-  local on_reload = feedback.new(opts or {}, {
+  local on_reload = feedback.new(opts, {
     highlight = highlight.show,
     notify = function(message)
       vim.notify(message)

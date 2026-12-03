@@ -86,6 +86,18 @@ t.describe("autoreload setup", function()
     eq(false, is_enabled())
   end)
 
+  t.it("rejecting false leaves the active setup in place", function()
+    r.setup({ highlight = false, notify = false })
+
+    local error_path = n.exec_lua([[
+      local ok, err = pcall(require("pantry.autoreload").setup, false)
+      return not ok and err:match("pantry%.autoreload[%w_.]*") or nil
+    ]])
+    reloaded_file()
+
+    eq({ "pantry.autoreload", {} }, { error_path, r.notices() })
+  end)
+
   t.it("disable stops the disk watcher", function()
     r.setup({})
 
