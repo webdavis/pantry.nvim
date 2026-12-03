@@ -95,4 +95,19 @@ t.describe("parsers setup", function()
     })
     eq(false, p.is_enabled())
   end)
+
+  t.it("setup without nvim-treesitter fails and keeps the earlier setup", function()
+    p.setup({}, {})
+    n.exec_lua([[
+      package.loaded["nvim-treesitter"] = nil
+      package.preload["nvim-treesitter"] = function()
+        error("nvim-treesitter is missing")
+      end
+    ]])
+
+    local message = t.pcall_err(n.exec_lua, "require('pantry.parsers').setup()")
+
+    t.matches("nvim%-treesitter is missing", message)
+    eq({ true, true }, { p.is_enabled(), p.highlighted(p.open("c")) })
+  end)
 end)

@@ -29,8 +29,9 @@ end
 M.setup = function(opts)
   opts = opts or {}
   validate(opts)
-  M.disable()
   local treesitter = require("nvim-treesitter")
+  local config = require("nvim-treesitter.config")
+  M.disable()
   local progress = Progress.new({ echo = vim.api.nvim_echo, enabled = opts.progress })
   local stop_batch = function() end
   if opts.ensure_installed then
@@ -38,7 +39,7 @@ M.setup = function(opts)
       install = function(languages, on_done)
         treesitter.install(languages):await(on_done)
       end,
-      installed = require("nvim-treesitter.config").get_installed,
+      installed = config.get_installed,
       defer = vim.defer_fn,
       progress = progress,
     })
@@ -55,7 +56,7 @@ M.setup = function(opts)
   local attach = Attach.new({
     ignore = opts.ignore,
     start = start,
-    available = require("nvim-treesitter.config").get_available,
+    available = config.get_available,
     queue = queue,
   })
   local group = vim.api.nvim_create_augroup("pantry.parsers", {})
