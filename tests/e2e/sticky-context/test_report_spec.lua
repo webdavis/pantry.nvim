@@ -43,22 +43,30 @@ local function write_result(report, status)
   )
 end
 
-local function header_shows(label)
+local function header_shows(label, opening, count)
   return n.exec_lua(
     [[
-    local label = ...
+    local label, opening, count = ...
     return vim.wait(1500, function()
+      local matches = 0
       for _, win in ipairs(vim.api.nvim_list_wins()) do
-        if vim.w[win].pantry_sticky_context then
-          local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
-          if table.concat(lines, '\n'):find(label, 1, true) then
-            return true
+        local config = vim.api.nvim_win_get_config(win)
+        if config.relative == 'win' and not config.focusable then
+          for _, line in ipairs(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)) do
+            if (line:sub(-#label) == label or line:find(label .. '  ', 1, true))
+              and (not opening or line:find(opening, 1, true))
+            then
+              matches = matches + 1
+            end
           end
         end
       end
+      return matches == count
     end, 10)
   ]],
-    label
+    label,
+    opening or false,
+    count or 1
   )
 end
 
