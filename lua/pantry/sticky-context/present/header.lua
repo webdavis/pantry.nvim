@@ -36,6 +36,7 @@ M.rows = function(lines, layout)
   for index, line in ipairs(lines) do
     rows[index] = row(tostring(line.number), layout.gutter, line.text, line.colours, line.cut, line.padding)
     rows[index].line = line.line
+    rows[index].lit = line.line == layout.lit
   end
   local hidden = layout.hidden > 0 and "+" .. layout.hidden or ""
   local teeth = row(hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))

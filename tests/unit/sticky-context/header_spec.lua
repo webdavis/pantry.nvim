@@ -96,4 +96,13 @@ t.describe("sticky-context header", function()
 
     t.eq("  3 én = twee", rows[1].text)
   end)
+
+  t.it("marks the number of the line that opens the lit block", function()
+    local lines =
+      { { line = 4, number = 8, text = "function M.run()" }, { line = 9, number = 3, text = "  if ready then" } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = 0, lit = 9 })
+
+    t.eq({ false, true }, { rows[1].lit, rows[2].lit })
+  end)
 end)
