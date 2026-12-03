@@ -4,6 +4,8 @@ return function(lines, span, hunks)
     local removed, start, added = hunk[2], hunk[3], hunk[4]
     if added == 0 and start < span.line or added > 0 and start + added <= span.line then
       shift = shift + removed - added
+    elseif added == 0 and start < span.last or added > 0 and start <= span.last then
+      return nil
     end
   end
   local covered, total = 0, 0

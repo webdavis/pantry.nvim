@@ -11,4 +11,14 @@ t.describe("sticky-context coverage measurement", function()
 
     t.eq({ covered = 1, total = 2 }, result)
   end)
+
+  t.it("withholds coverage when a deletion took place inside the function", function()
+    local lines = { [4] = true, [5] = false }
+    local span = { line = 3, last = 7 }
+    local hunks = { { 5, 1, 4, 0 } }
+
+    local result = measure(lines, span, hunks)
+
+    t.eq(nil, result)
+  end)
 end)
