@@ -44,6 +44,12 @@ local notes = function(values)
   end
 end
 
+local uncommitted = function(values)
+  if values.uncommitted then
+    return { name = "uncommitted", value = values.uncommitted }
+  end
+end
+
 local last_change = function(values)
   if values.last_change then
     return { name = "last_change", value = values.last_change }
@@ -121,6 +127,7 @@ local READERS = {
   exits,
   frequency(true),
   arguments,
+  uncommitted,
   notes,
   last_change,
   frequency(false),

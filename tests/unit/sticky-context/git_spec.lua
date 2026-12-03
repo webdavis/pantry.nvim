@@ -51,6 +51,42 @@ t.describe("sticky-context git facts", function()
     t.eq("7 commits/90d", calm[2] and wording.of(calm[2]))
     t.eq(nil, calm[2].trouble)
   end)
+
+  t.it("counts only edits inside the function and follows its committed lines", function()
+    local committed = table.concat({
+      "local function sort()",
+      "  local discarded = false",
+      "  local preserved = true",
+      "  return {}",
+      "end",
+      "",
+    }, "\n")
+    local edited = table.concat({
+      "-- outside",
+      "local function sort()",
+      "  local preserved = true",
+      "  preserved = not preserved",
+      "  assert(preserved)",
+      "  return {}",
+      "end",
+      "",
+    }, "\n")
+    local read = make_sut({
+      ["cat-file"] = function()
+        return { code = 0, stdout = committed }
+      end,
+      log = function(command)
+        if command[#command - 2] == "1,5:./sort.lua" then
+          return { code = 0, stdout = tostring(TODAY - 3 * DAY) .. "\0Stephen\n" }
+        end
+      end,
+    }, { name = "sort.lua", dir = "/project/src", first = 2, last = 7 }, edited)
+
+    local shown = facts.choose(read() or {}, LIMITS)
+
+    t.eq("+02 −01 uncommitted", shown[1] and wording.of(shown[1]))
+    t.eq("3d ago · Stephen", shown[2] and wording.of(shown[2]))
+  end)
 end)
 
 make_sut = function(replies, request, text)
@@ -64,6 +100,9 @@ make_sut = function(replies, request, text)
   })), "git process")
   local read = leaks.track(Git.new({
     run = process.run,
+    diff = function(committed, current)
+      return vim.text.diff(committed, current, { result_type = "indices" })
+    end,
     clock = function()
       return TODAY
     end,

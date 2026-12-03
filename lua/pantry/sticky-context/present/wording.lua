@@ -47,6 +47,9 @@ local WORDS = {
       value.fixme > 0 and ("%d FIXME"):format(value.fixme) or nil
     )
   end,
+  uncommitted = function(value)
+    return ("+%02d −%02d uncommitted"):format(value.added, value.removed)
+  end,
   last_change = function(value)
     return age_of(value.age) .. " ago · " .. value.author
   end,

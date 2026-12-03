@@ -1,9 +1,10 @@
+local git_range = require("pantry.sticky-context.read.git_range")
+
 local M = {}
 
 local DAY = 86400
 
-local history_of = function(history, now)
-  local values = {}
+local add_history = function(values, history, now)
   local recent, quarter = 0, 0
   for time, author in history:gmatch("(%d+)%z([^\r\n]*)") do
     local age = now - tonumber(time)
@@ -18,7 +19,6 @@ local history_of = function(history, now)
   if quarter > 0 then
     values.commits = { recent = recent, quarter = quarter }
   end
-  return next(values) and values or nil
 end
 
 M.new = function(deps)
@@ -26,23 +26,38 @@ M.new = function(deps)
     local options = { cwd = request.dir, text = true, env = { GIT_NO_LAZY_FETCH = "1" } }
     local file = "./" .. request.name
     local cancel
+    local cancelled = false
     local run = function(command, reply)
       cancel = deps.run(command, options, function(result)
         cancel = nil
-        if result.code ~= 0 then
-          done(nil)
-        else
-          reply(result.stdout)
+        if not cancelled then
+          reply(result.code == 0 and result.stdout or nil)
         end
       end)
     end
     run({ "git", "--no-pager", "rev-parse", "--verify", "HEAD" }, function(head)
-      local revision = head:match("^%x+")
+      local revision = head and head:match("^%x+")
+      if not revision then
+        return done(nil)
+      end
       run({ "git", "--no-pager", "cat-file", "blob", revision .. ":" .. file }, function(committed)
-        if deps.text(request) ~= committed then
+        local text = committed and deps.text(request)
+        if not text then
           return done(nil)
         end
-        local range = ("%d,%d:%s"):format(request.first, request.last, file)
+        local first, last = request.first, request.last
+        local values = {}
+        if committed ~= text then
+          local added, removed
+          first, last, added, removed = git_range.of(first, last, deps.diff(committed, text))
+          if added + removed > 0 then
+            values.uncommitted = { added = added, removed = removed }
+          end
+        end
+        if not first then
+          return done(values)
+        end
+        local range = ("%d,%d:%s"):format(first, last, file)
         run({
           "git",
           "--no-pager",
@@ -57,11 +72,15 @@ M.new = function(deps)
           revision,
           "--",
         }, function(history)
-          done(history_of(history, deps.clock()))
+          if history then
+            add_history(values, history, deps.clock())
+          end
+          done(next(values) and values or nil)
         end)
       end)
     end)
     return function()
+      cancelled = true
       if cancel then
         cancel()
       end
