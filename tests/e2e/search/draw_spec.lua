@@ -1,0 +1,42 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local screen = Helpers.screen()
+local eq = t.eq
+
+t.describe("search draw", function()
+  Helpers.new_child([[require("pantry").setup({ search = { map = false, hints = true, badge = false } })]])
+
+  local show = function(lines)
+    n.api.nvim_set_option_value("lines", 16, {})
+    n.api.nvim_set_option_value("columns", 40, {})
+    n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+  end
+
+  t.it("a typed search labels every window from its own cursor until :nohlsearch", function()
+    show({ "foo one", "two", "foo three foo", "four", "foo five" })
+    Helpers.type_keys("/foo<CR>")
+    eq("foo one  ↑ 1N", screen.line(1))
+    eq("foo three foo  2/4 · ↑1 ↓2", screen.line(3))
+    eq("foo five  ↓ 2n", screen.line(5))
+    n.command("split")
+    n.api.nvim_win_set_cursor(0, { 5, 0 })
+    eq("foo five  4/4 · ↑3 ↓0", screen.line(5))
+    eq("foo five  ↓ 2n", screen.line(13))
+    n.command("nohlsearch")
+    eq("foo one", screen.line(1))
+  end)
+
+  t.it("a search being typed shows its count before Enter, unless preview is off", function()
+    show({ "foo one", "two", "foo three foo", "four", "foo five" })
+    Helpers.type_keys("/fo")
+    t.matches("^foo three foo  2/5 · ↑1 ↓3", screen.line(3))
+    Helpers.type_keys("<Esc>")
+    eq("foo three foo", screen.line(3))
+    n.exec_lua([[require("pantry.search").setup({ preview = false, map = false, badge = false })]])
+    Helpers.type_keys("/fo")
+    eq("foo three foo", screen.line(3))
+    Helpers.type_keys("<CR>")
+    eq("foo three foo  2/5 · ↑1 ↓3", screen.line(3))
+  end)
+end)

@@ -1,0 +1,113 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local screen = Helpers.screen()
+local eq = t.eq
+
+t.describe("search provider", function()
+  Helpers.new_child([[require("pantry.search").setup({ map = false, hints = true, badge = false })]])
+
+  local setup = function(opts)
+    n.exec_lua([[require("pantry.search").setup(...)]], opts)
+  end
+
+  local searched = function(lines, pattern)
+    n.api.nvim_set_option_value("lines", 10, {})
+    n.api.nvim_set_option_value("columns", 40, {})
+    n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    n.fn.setreg("/", pattern)
+    n.command("let v:hlsearch = 1")
+  end
+
+  t.it("moving the cursor counts again", function()
+    searched({ "foo", "x", "foo" }, "foo")
+    eq("foo  1/2 · ↑0 ↓1", screen.line(1))
+    Helpers.type_keys("j")
+    eq("foo  1/2 · ↑0 ↓1  ↑ 1N", screen.line(1))
+  end)
+
+  t.it("a closed fold shows how many matches it hides", function()
+    searched({ "x", "foo", "foo foo", "x" }, "foo")
+    n.command("2,3fold")
+    eq(" 3 matches", screen.line(2):sub(-10))
+    n.command("normal! zR")
+    eq("foo foo  ↓ 2n", screen.line(3))
+  end)
+
+  t.it("folds = false leaves a closed fold as it is", function()
+    n.exec_lua([[require("pantry.search").setup({ folds = false, map = false, hints = true, badge = false })]])
+    searched({ "x", "foo", "foo foo", "x" }, "foo")
+    n.command("2,3fold")
+    eq(("·"):rep(5), screen.line(2):sub(-10))
+  end)
+
+  t.it("wrap = false stays quiet when a search wraps", function()
+    n.exec_lua([[
+    _G.notices = {}
+    vim.notify = function(message)
+      table.insert(_G.notices, message)
+    end
+  ]])
+    searched({ "foo", "x", "foo" }, "foo")
+    Helpers.type_keys("n", "n")
+    eq({ "Search hit the bottom and continued at the top" }, n.exec_lua("return _G.notices"))
+    setup({ wrap = false, map = false })
+    Helpers.type_keys("n", "n")
+    eq(1, n.exec_lua("return #_G.notices"))
+  end)
+
+  t.it("the hints are off until they are asked for", function()
+    setup({ map = false, badge = false })
+    searched({ "foo", "x", "foo" }, "foo")
+    eq("foo", screen.line(3))
+    setup({ hints = true, map = false, badge = false })
+    eq("foo  ↓ 1n", screen.line(3))
+  end)
+
+  t.it("toggle() turns a piece on or off while Neovim runs", function()
+    searched({ "foo", "x", "foo" }, "foo")
+    eq("foo  ↓ 1n", screen.line(3))
+    n.exec_lua([[require("pantry.search").toggle("hints")]])
+    eq("foo", screen.line(3))
+    n.exec_lua([[require("pantry.search").toggle("hints")]])
+    eq("foo  ↓ 1n", screen.line(3))
+  end)
+
+  t.it("the badge sits at the top right corner of the window while a search shows", function()
+    setup({ map = false })
+    searched({ "x", "foo", "foo" }, "foo")
+    eq("x" .. (" "):rep(33) .. "0 / 2", screen.line(1))
+    n.command("nohlsearch")
+    eq("x", screen.line(1))
+  end)
+
+  t.it("the badge stays in the corner when the window scrolls", function()
+    setup({ map = false })
+    local lines = { "foo" }
+    for row = 2, 40 do
+      lines[row] = "x"
+    end
+    searched(lines, "foo")
+    n.api.nvim_win_set_cursor(0, { 6, 0 })
+    eq("1 / 1", screen.line(1):sub(-5))
+    Helpers.type_keys("<C-e>", "<C-e>")
+    eq("1 / 1", screen.line(1):sub(-5))
+  end)
+
+  t.it("numbers = true lays the index of each match over the text right after it", function()
+    setup({ numbers = true, map = false, badge = false, position = false })
+    searched({ "foo bar foo", "x" }, "foo")
+    eq("foo1/2r foo 2", screen.line(1))
+    Helpers.type_keys("n")
+    eq("foo1bar foo 2/2", screen.line(1))
+    setup({ map = false, badge = false, position = false })
+    eq("foo bar foo", screen.line(1))
+  end)
+
+  t.it("the number of a match that ends its line sits a cell further, before the labels", function()
+    setup({ numbers = true, map = false, badge = false })
+    searched({ "foo", "x foo" }, "foo")
+    eq("foo 1/2 1/2 · ↑0 ↓1", screen.line(1))
+    eq("x foo 2", screen.line(2))
+  end)
+end)

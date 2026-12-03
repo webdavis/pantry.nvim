@@ -1,0 +1,82 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local eq = t.eq
+
+t.describe("search setup", function()
+  Helpers.new_child()
+
+  local link = function(name)
+    return n.api.nvim_get_hl(0, { name = name }).link
+  end
+
+  t.it("setup() links the highlight groups and a colorscheme can set its own", function()
+    n.exec_lua([[vim.api.nvim_set_hl(0, "PantrySearchHint", { fg = "#ff0000" })]])
+    n.exec_lua([[require("pantry").setup({ search = {} })]])
+    eq(0xff0000, n.api.nvim_get_hl(0, { name = "PantrySearchHint" }).fg)
+    local links = {
+      PantrySearchPosition = "DiagnosticVirtualTextInfo",
+      PantrySearchFold = "DiagnosticVirtualTextInfo",
+      PantrySearchBadge = "CurSearch",
+      PantrySearchNumber = "DiagnosticVirtualTextHint",
+      PantrySearchMapTrack = "PmenuSbar",
+      PantrySearchMapThumb = "PmenuThumb",
+      PantrySearchMap = "Search",
+      PantrySearchMapCurrent = "CurSearch",
+      PantrySearchWrap = "IncSearch",
+      PantrySearchListMatch = "Search",
+      PantrySearchListLine = "LineNr",
+      PantrySearchListFile = "Directory",
+      PantrySearchListTitle = "Title",
+    }
+    for name, target in pairs(links) do
+      eq({ name, target }, { name, link(name) })
+    end
+    n.command("highlight clear")
+    n.command("doautocmd ColorScheme")
+    eq("NonText", link("PantrySearchHint"))
+  end)
+
+  t.it("complete = false leaves the search command line as Neovim has it", function()
+    n.exec_lua([[require("pantry.search").setup({})]])
+    eq(1, n.fn.exists("#pantry.search.complete#CmdlineChanged"))
+    n.exec_lua([[require("pantry.search").setup({ complete = false })]])
+    eq(0, n.fn.exists("#pantry.search.complete#CmdlineChanged"))
+  end)
+
+  t.it("setup() clears what it keeps for closed windows and wiped buffers", function()
+    n.exec_lua([[require("pantry.search").setup({})]])
+    eq(1, n.fn.exists("#pantry.search.cache#WinClosed"))
+    eq(1, n.fn.exists("#pantry.search.cache#BufWipeout"))
+  end)
+
+  local installed = function()
+    local count = function(group)
+      return #n.api.nvim_get_autocmds({ group = group })
+    end
+    local floats = vim.tbl_filter(function(win)
+      return n.api.nvim_win_get_config(win).relative ~= ""
+    end, n.api.nvim_list_wins())
+    return {
+      count("pantry.search"),
+      count("pantry.search.cache"),
+      count("pantry.search.complete"),
+      count("pantry.search.highlights"),
+      #floats,
+      n.exec_lua([[return require("pantry.search").is_enabled()]]),
+    }
+  end
+
+  t.it("setup() twice installs one set, and disable() removes it all", function()
+    eq(false, n.exec_lua([[return require("pantry.search").is_enabled()]]))
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
+    n.exec_lua([[require("pantry.search").setup({ map = { min_width = 0, min_height = 0 } })]])
+    n.exec_lua([[require("pantry.search").setup({ map = { min_width = 0, min_height = 0 } })]])
+    Helpers.type_keys("/foo<CR>")
+    n.command("redraw")
+    eq({ 3, 2, 3, 1, 1, true }, installed())
+    n.exec_lua([[require("pantry.search").disable()]])
+    n.command("redraw")
+    eq({ 0, 0, 0, 0, 0, false }, installed())
+  end)
+end)
