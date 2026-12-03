@@ -1,8 +1,22 @@
 local M = {}
 
 local FALLBACK_KIND = "block"
+local JS_FUNCTIONS = {
+  abstract_method_signature = true,
+  arrow_function = true,
+  function_declaration = true,
+  function_expression = true,
+  function_signature = true,
+  generator_function = true,
+  generator_function_declaration = true,
+  method_definition = true,
+  method_signature = true,
+}
 local FUNCTIONS = {
   go = { function_declaration = true, method_declaration = true, func_literal = true },
+  javascript = JS_FUNCTIONS,
+  tsx = JS_FUNCTIONS,
+  typescript = JS_FUNCTIONS,
   zig = { function_declaration = true },
 }
 
