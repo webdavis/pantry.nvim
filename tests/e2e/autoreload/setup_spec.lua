@@ -15,9 +15,9 @@ local reloaded_file = function()
   n.command("checktime")
 end
 
-local highlights = function()
+local has_highlights = function()
   local namespace = n.api.nvim_get_namespaces()["pantry.autoreload"]
-  return #n.api.nvim_buf_get_extmarks(0, namespace, 0, -1, {})
+  return next(n.api.nvim_buf_get_extmarks(0, namespace, 0, -1, {})) ~= nil
 end
 
 t.describe("autoreload setup", function()
@@ -124,11 +124,11 @@ t.describe("autoreload setup", function()
   t.it("disable removes the highlight of a reload", function()
     r.setup({})
     reloaded_file()
-    local before = highlights()
+    local before = has_highlights()
 
     r.call("disable")
 
-    eq({ 1, 0 }, { before, highlights() })
+    eq({ true, false }, { before, has_highlights() })
   end)
 
   t.it("disable closes pending highlight timers", function()
