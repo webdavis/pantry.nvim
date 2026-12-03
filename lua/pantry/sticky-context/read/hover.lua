@@ -20,10 +20,31 @@ M.target = function(fn, language, name)
   return name
 end
 
+local function parameter_start(signature)
+  local opening = signature:find("(", 1, true)
+  local generic = signature:find("<", 1, true)
+  if not opening or not generic or generic > opening then
+    return opening
+  end
+  local depth = 0
+  for index = generic, #signature do
+    local char = signature:sub(index, index)
+    if char == "<" then
+      depth = depth + 1
+    elseif char == ">" and signature:sub(index - 1, index - 1) ~= "=" then
+      depth = depth - 1
+      if depth == 0 then
+        return signature:find("(", index + 1, true)
+      end
+    end
+  end
+end
+
 local function signature(value, language)
   local suffix = SUFFIX[language]
   local without_kind = value:gsub("^%s*%([%a ]+%)%s*", "")
-  local _, last = without_kind:find("%b()")
+  local first = suffix == ":" and parameter_start(without_kind) or 1
+  local _, last = without_kind:find("%b()", first)
   local tail = last and without_kind:sub(last + 1)
   local result = tail and tail:match("^%s*" .. suffix .. "%s*(.+)")
   if not result and tail and suffix == ":" then
