@@ -31,4 +31,25 @@ t.describe("sticky-context fact sources", function()
 
     t.eq({ done = 1, total = 1 }, found.tasks)
   end)
+
+  t.it("counts ordered tasks in subsections but ignores task examples in fences", function()
+    local read = make_sut({
+      "# Plan",
+      "",
+      "1. [x] Ship",
+      "",
+      "## Checks",
+      "",
+      "1. [X] Build",
+      "2. [ ] Test",
+      "",
+      "```",
+      "- [x] Example",
+      "```",
+    }, "markdown")
+
+    local found = read(nil, { line = 1, kind = "section" }, { 3, 0 })
+
+    t.eq({ done = 2, total = 3 }, found.tasks)
+  end)
 end)

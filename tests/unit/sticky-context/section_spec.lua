@@ -12,8 +12,10 @@ t.describe("sticky-context section facts", function()
       "- [ ] open the port",
       "  - [X] read the docs",
     }
+    local text = table.concat(lines, "\n")
+    local node = vim.treesitter.get_string_parser(text, "markdown"):parse()[1]:root():named_child(0)
 
-    local found = section.of(table.concat(lines, "\n"))
+    local found = section.of(node, text)
 
     t.eq({ words = 14, tasks = { done = 2, total = 3 } }, found)
   end)

@@ -35,7 +35,7 @@ M.new = function(deps)
       enclosing = enclosing:parent()
     end
     if enclosing then
-      return section.of(deps.text_of(enclosing, buf))
+      return section.of(enclosing, deps.text_of(enclosing, buf))
     end
     return data.of(at)
   end
