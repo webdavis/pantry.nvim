@@ -47,4 +47,13 @@ M.choose = function(chain, limits)
   return { pinned = pinned, hidden = #chain - #pinned }
 end
 
+M.opening = function(pinned, lit)
+  for index = #pinned, 1, -1 do
+    local scope = pinned[index]
+    if scope.line <= lit.first and scope.last >= lit.last then
+      return scope.line
+    end
+  end
+end
+
 return M

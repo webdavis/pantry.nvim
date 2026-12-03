@@ -99,4 +99,12 @@ t.describe("sticky-context pins", function()
 
     t.eq({ 1, 5, 7 }, lines_of(chosen))
   end)
+
+  t.it("names the innermost pinned line whose block holds the lit block", function()
+    local pinned = { { line = 3, last = 13 }, { line = 4, last = 12 }, { line = 5, last = 11 } }
+
+    local line = pins.opening(pinned, { first = 6, last = 10 })
+
+    t.eq(5, line)
+  end)
 end)
