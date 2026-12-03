@@ -285,6 +285,18 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ 17, 1, 0 }, { cancelled, releases, replies })
   end)
+
+  t.it("counts a Rust function called inside a macro argument", function()
+    local read = make_sut({ "fn parse() -> i32 { 1 }", "fn run() {", "    assert_eq!(parse(), 1);", "}" }, {
+      ["textDocument/references"] = {
+        { uri = "file:///project/main.rs", range = { start = { line = 2, character = 15 } } },
+      },
+    }, nil, { language = "rust", file = "/project/main.rs", row = 0, col = 4 })
+
+    local shown = read()
+
+    t.eq({ "1 caller in 1 file" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)

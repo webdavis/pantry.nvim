@@ -57,6 +57,13 @@ M.at = function(doc, row, col)
     return nil
   end
   local at = doc.root:named_descendant_for_range(row, col, row, col + 1)
+  if doc.language == "rust" and at and at:type() == "identifier" then
+    local parent, following = at:parent(), at:next_sibling()
+    local opener = following and following:type() == "token_tree" and following:child(0)
+    if parent and parent:type() == "token_tree" and opener and opener:type() == "(" then
+      return at
+    end
+  end
   local node = at
   while node do
     local callee = callee_of(node, fields)
