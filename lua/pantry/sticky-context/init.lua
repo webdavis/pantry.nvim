@@ -1,5 +1,6 @@
 local blocks = require("pantry.blocks")
 local header = require("pantry.sticky-context.present.header")
+local focus = require("pantry.focus")
 local path = require("pantry.sticky-context.present.path")
 local Dials = require("pantry.sticky-context.core.dials")
 local keys = require("pantry.keys")
@@ -116,6 +117,7 @@ local refresh = function(win)
     room = peeked and info.height - TEETH_ROWS or rows_between(win, info.topline, cursor[1]) - TEETH_ROWS,
     top_line = info.topline,
   })
+  local lit = focus.lit(win)
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
     local cut, padding = clip_at(win, scope.line, info.leftcol, #scope.text)
@@ -135,6 +137,7 @@ local refresh = function(win)
       width = info.width,
       hidden = chosen.hidden,
       active = win == vim.api.nvim_get_current_win(),
+      lit = lit and pins.opening(chosen.pinned, lit),
     })
   )
 end

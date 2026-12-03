@@ -41,6 +41,7 @@ M.new = function()
     define("PantryStickyContext", { link = "NormalFloat" })
     define("PantryStickyContextTeethInactive", { link = "NonText" })
     define("PantryStickyContextNumber", { link = "CursorLineNr" })
+    define("PantryStickyContextLit", { link = "DiagnosticWarn" })
     define("PantryStickyContextTeethStart", { link = "Function" })
     define("PantryStickyContextTeethMiddle", { link = "Keyword" })
     define("PantryStickyContextTeethEnd", { link = "Constant" })
@@ -121,7 +122,7 @@ M.new = function()
     for index, row in ipairs(rows) do
       vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, row.number.from, {
         end_col = row.number.to,
-        hl_group = "PantryStickyContextNumber",
+        hl_group = row.lit and "PantryStickyContextLit" or "PantryStickyContextNumber",
       })
       local groups = row.active and tooth_groups(#(row.teeth or {}), define) or {}
       for tooth, span in ipairs(row.teeth or {}) do
