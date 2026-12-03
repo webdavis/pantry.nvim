@@ -37,8 +37,8 @@ end
 
 local file_buftypes = { [""] = true, help = true }
 
-M.read = function(fakes)
-  local host = vim.tbl_extend("force", { realpath = vim.uv.fs_realpath, system = vim.system }, fakes or {})
+M.read = function(host)
+  host = vim.tbl_extend("force", { realpath = vim.uv.fs_realpath, system = vim.system }, host or {})
   local buf = vim.api.nvim_get_current_buf()
   local cursor = vim.api.nvim_win_get_cursor(0)
   local path = file_buftypes[vim.bo[buf].buftype] and vim.api.nvim_buf_get_name(buf) or ""
