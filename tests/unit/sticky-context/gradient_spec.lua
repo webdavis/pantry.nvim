@@ -9,4 +9,10 @@ t.describe("sticky-context gradient", function()
 
     t.eq({ BLUE, PEACH }, colours)
   end)
+
+  t.it("blends two colours evenly between them", function()
+    local colours = gradient.across({ 0x000000, 0x204060 }, 3)
+
+    t.eq({ 0x000000, 0x102030, 0x204060 }, colours)
+  end)
 end)
