@@ -8,6 +8,7 @@ local watcher = require("pantry.autoreload.watcher")
 local M = {}
 
 local following
+local highlights
 
 M.disable = function()
   if not following then
@@ -17,7 +18,8 @@ M.disable = function()
   following = nil
   buffers.detach()
   report.detach()
-  highlight.clear()
+  highlights.clear()
+  highlights = nil
 end
 
 M.is_enabled = function()
@@ -43,8 +45,9 @@ M.setup = function(opts)
   M.disable()
   following = watcher.new(disk)
   buffers.attach(following)
+  highlights = highlight.new(vim.hl.range)
   local on_reload = feedback.new(opts, {
-    highlight = highlight.show,
+    highlight = highlights.show,
     notify = function(message)
       vim.notify(message)
     end,
