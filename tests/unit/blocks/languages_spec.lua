@@ -58,6 +58,7 @@ local LANGUAGES = {
   { name = "bash", file = "sample.sh" },
   { name = "c", file = "sample.c" },
   { name = "c_sharp", file = "sample.cs" },
+  { name = "clojure", file = "sample.cljc" },
   { name = "cmake", file = "sample.cmake" },
   { name = "cpp", file = "sample.cpp" },
   { name = "css", file = "sample.css" },
