@@ -1,0 +1,82 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local eq = t.eq
+
+t.describe("search view", function()
+  Helpers.new_child([[require("pantry.search").setup({ map = false })]])
+
+  local searched = function(lines, pattern)
+    n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    n.fn.setreg("/", pattern)
+    n.command("let v:hlsearch = 1")
+  end
+
+  local status = function(win)
+    return n.exec_lua([[return vim.api.nvim_win_call(..., require("pantry.search").status)]], win)
+  end
+
+  t.it("a floating window is left alone", function()
+    searched({ "foo", "x", "foo" }, "foo")
+    local float = n.api.nvim_open_win(0, false, { relative = "editor", row = 1, col = 1, width = 10, height = 2 })
+    eq("1/2", status(n.api.nvim_get_current_win()))
+    eq("", status(float))
+  end)
+
+  t.it("the current index agrees with Neovim across the buffer", function()
+    local lines = { "x", "foo", "x x", "foo foo x", "x" }
+    searched(lines, "foo")
+    local win = n.api.nvim_get_current_win()
+
+    local positions = {}
+    for row, line in ipairs(lines) do
+      for col = 0, #line - 1 do
+        n.api.nvim_win_set_cursor(win, { row, col })
+        positions[#positions + 1] = {
+          row,
+          col,
+          n.fn.searchcount().current,
+          tonumber(status(win):match("^%d+")),
+        }
+      end
+    end
+
+    for _, at in ipairs(positions) do
+      eq({ at[1], at[2], at[3] }, { at[1], at[2], at[4] })
+    end
+  end)
+
+  t.it("changing 'ignorecase' refreshes the matches without a text edit", function()
+    n.command("set noignorecase")
+    searched({ "foo Foo" }, "foo")
+    local win = n.api.nvim_get_current_win()
+    eq("1/1", status(win))
+
+    n.command("set ignorecase nosmartcase")
+
+    eq("1/2", status(win))
+  end)
+
+  t.it("a view holds only the matches inside the scope", function()
+    searched({ "local foo = 'foo' -- foo" }, "foo")
+    n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })
+    n.exec_lua([[vim.treesitter.start()]])
+    n.api.nvim_win_set_cursor(0, { 1, 21 })
+
+    n.exec_lua([[require("pantry.search").syntax("comments")]])
+
+    eq("1/1", status(n.api.nvim_get_current_win()))
+  end)
+
+  t.it("starting Tree-sitter refreshes a previously empty comment scope", function()
+    searched({ "local foo = 1 -- foo" }, "foo")
+    n.api.nvim_win_set_cursor(0, { 1, 17 })
+    n.exec_lua([[require("pantry.search").syntax("comments")]])
+    local win = n.api.nvim_get_current_win()
+    eq("", status(win))
+
+    n.exec_lua([[vim.treesitter.start(0, "lua")]])
+
+    eq("1/1", status(win))
+  end)
+end)

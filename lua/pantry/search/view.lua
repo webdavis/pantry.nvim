@@ -1,0 +1,34 @@
+local cursor_of = require("pantry.search.cursor")
+local locate = require("pantry.search.locate")
+local source = require("pantry.search.source")
+
+local M = {}
+
+local state = function()
+  return {
+    hlsearch = vim.v.hlsearch,
+    last = vim.fn.getreg("/"),
+    cmdtype = vim.fn.getcmdtype(),
+    cmdline = vim.fn.getcmdline(),
+    incsearch = vim.o.incsearch,
+  }
+end
+
+M.new = function(find)
+  return function(win, opts)
+    local now = state()
+    local pattern = source.pattern(now, opts)
+    if not pattern or vim.api.nvim_win_get_config(win).relative ~= "" then
+      return nil
+    end
+    local buf = vim.api.nvim_win_get_buf(win)
+    if vim.bo[buf].filetype == "pantry-search" then
+      return nil
+    end
+    local found = find(buf, pattern)
+    local place = locate(found, cursor_of(win), source.typing(now))
+    return place and { matches = found, place = place, forward = vim.v.searchforward == 1 }
+  end
+end
+
+return M

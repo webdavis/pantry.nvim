@@ -1,0 +1,86 @@
+local cursor_of = require("pantry.search.cursor")
+local motion = require("pantry.search.wrap")
+
+local M = {}
+
+local ns = vim.api.nvim_create_namespace("pantry.search.keys")
+local group = "pantry.search"
+
+M.new = function(view_of, redraw, wrap, invalidate_native)
+  local follow = {}
+
+  local last_key, attached
+
+  follow.attach = function(opts)
+    attached = true
+    vim.on_key(function(key)
+      last_key = key
+      if (key == "*" or key == "#") and vim.fn.mode() == "n" then
+        invalidate_native()
+      end
+    end, ns)
+    vim.api.nvim_create_augroup(group, {})
+    vim.api.nvim_create_autocmd("CmdlineLeave", {
+      group = group,
+      callback = function(event)
+        if (event.file == "/" or event.file == "?") and not vim.v.event.abort then
+          invalidate_native()
+        end
+      end,
+    })
+    if opts.wrap ~= false then
+      vim.api.nvim_create_autocmd("SearchWrapped", {
+        group = group,
+        callback = function()
+          local travel = motion.travel(last_key, vim.v.searchforward == 1)
+          if not travel then
+            return
+          end
+          local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
+          local from, count = cursor_of(win), vim.v.count1
+          -- Neovim applies the search offset and moves the cursor after this event.
+          vim.schedule(function()
+            if not attached or win ~= vim.api.nvim_get_current_win() or buf ~= vim.api.nvim_get_current_buf() then
+              return
+            end
+            local to = cursor_of(win)
+            if count <= 1 and from.row == to.row and from.col == to.col then
+              return
+            end
+            local seen = view_of(win, opts)
+            wrap.announce(buf, motion.landing(seen, to), travel == "down" and "top" or "bottom")
+          end)
+        end,
+      })
+    end
+    vim.api.nvim_create_autocmd("WinScrolled", {
+      group = group,
+      callback = function()
+        for id in pairs(vim.v.event) do
+          local win = tonumber(id)
+          if win and vim.api.nvim_win_is_valid(win) then
+            redraw(win, view_of(win, opts), opts)
+          end
+        end
+      end,
+    })
+    vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
+      group = group,
+      callback = function()
+        local win = vim.api.nvim_get_current_win()
+        local seen = view_of(win, opts)
+        redraw(win, seen, opts)
+      end,
+    })
+  end
+
+  follow.detach = function()
+    vim.on_key(nil, ns)
+    vim.api.nvim_create_augroup(group, {})
+    last_key, attached = nil, false
+  end
+
+  return follow
+end
+
+return M
