@@ -23,4 +23,10 @@ t.describe("sticky-context data facts", function()
 
     t.eq({ index = 2, count = 3 }, found.item)
   end)
+
+  t.it("counts the keys of the object around the cursor", function()
+    local found = facts_at(JSON, "json", 3, 20)
+
+    t.eq(3, found.keys)
+  end)
 end)

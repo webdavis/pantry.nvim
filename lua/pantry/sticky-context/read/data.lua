@@ -1,6 +1,7 @@
 local M = {}
 
 local LISTS = { array = true, block_sequence = true, flow_sequence = true }
+local MAPPINGS = { object = true, block_mapping = true, flow_mapping = true }
 
 local named_children = function(node)
   local children = {}
@@ -27,8 +28,17 @@ local item_of = function(node)
   end
 end
 
+local keys_of = function(node)
+  while node do
+    if MAPPINGS[node:type()] then
+      return #named_children(node)
+    end
+    node = node:parent()
+  end
+end
+
 M.of = function(node)
-  return { item = item_of(node) }
+  return { item = item_of(node), keys = keys_of(node) }
 end
 
 return M
