@@ -102,9 +102,18 @@ M.load = function(options, root, tools, done)
     return done({ name = source, items = items })
   elseif is_argv(source) then
     local name = vim.fs.basename(source[1])
-    return tools.run(source, root, function(result)
-      done(M.answer(name, result, options.map, root))
+    local active = true
+    local cancel = tools.run(source, root, function(result)
+      if active then
+        done(M.answer(name, result, options.map, root))
+      end
     end)
+    return function()
+      active = false
+      if cancel then
+        cancel()
+      end
+    end
   end
   done({ name = "source", problem = "source gave no file or argv" })
 end

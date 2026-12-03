@@ -223,6 +223,30 @@ t.describe("foyer screen", function()
     eq(true, stopped)
   end)
 
+  t.it("a successful task reply delivered after disable does not call the mapper", function()
+    local fake = with_command({ code = 0, stdout = "[]", stderr = "" })
+    local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), fake, Highlights.new())
+    t.finally(jar.disable)
+    local mapped = 0
+    jar.setup({
+      auto = false,
+      ignored = true,
+      tasks = {
+        source = { "chores" },
+        map = function(items)
+          mapped = mapped + 1
+          return items
+        end,
+      },
+    })
+    jar.open()
+
+    jar.disable()
+    fake.finish()
+
+    eq(0, mapped)
+  end)
+
   t.it("the tasks of a source command appear when it finishes, and open through the open option", function()
     local fake = with_command({ code = 0, stdout = '[{"text": "Fix the exit", "id": 7}]', stderr = "" })
     local opened = {}
