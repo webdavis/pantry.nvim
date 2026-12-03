@@ -83,7 +83,7 @@ M.new = function(deps)
   local find = function(file, done)
     local parent = file
     local dirs, candidates = {}, {}
-    local scan = function(project)
+    local scan = function()
       if closed then
         return
       end
@@ -96,7 +96,7 @@ M.new = function(deps)
       end
       local observe
       observe = function(base, path)
-        if closed or (not project and base ~= dirs[1]) then
+        if closed then
           complete()
           return
         end
@@ -176,7 +176,7 @@ M.new = function(deps)
       dirs[#dirs + 1] = dir
       uv.fs_stat(fs.joinpath(dir, ".git"), function(_, stat)
         if stat then
-          scan(true)
+          scan()
         elseif not closed then
           climb()
         end

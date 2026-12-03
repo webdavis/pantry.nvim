@@ -13,6 +13,15 @@ t.describe("sticky-context coverage discovery", function()
 
     t.eq({ "changed" }, changes)
   end)
+
+  t.it("notices the first report above the source folder without Git", function()
+    local fs, disk, changes = make_sut({ ["/project/coverage"] = "directory" })
+    fs.find("/project/src/main.py", function() end)
+
+    disk.write("/project/coverage/lcov.info")
+
+    t.eq({ "changed" }, changes)
+  end)
 end)
 
 make_sut = function(paths)
