@@ -1,6 +1,7 @@
 local context = require("pantry.clipboard.context")
 local copy = require("pantry.clipboard.copy")
 local flash = require("pantry.clipboard.flash")
+local keys = require("pantry.keys")
 local operator = require("pantry.clipboard.operator")
 local registry = require("pantry.clipboard.registry")
 
@@ -44,17 +45,8 @@ M.operator = function()
   return operator.start(operator_deps)
 end
 
-local installed = {}
+local keymaps = keys.new()
 local enabled = false
-
-local unmap = function()
-  for _, map in ipairs(installed) do
-    if vim.fn.maparg(map.lhs, map.mode, false, true).callback == map.callback then
-      vim.keymap.del(map.mode, map.lhs)
-    end
-  end
-  installed = {}
-end
 
 local validate = function(opts)
   vim.validate("pantry.clipboard", opts, "table")
@@ -81,24 +73,19 @@ M.setup = function(opts)
   validate(opts or {})
   local next_config = vim.tbl_extend("force", defaults, opts or {})
   local resolved = registry.resolve(next_config.keys)
-  unmap()
+  keymaps.unmap()
   config = next_config
   flash.define()
   for lhs, found in pairs(resolved) do
-    local callback = function()
+    keymaps.map(found.mode or "n", lhs, function()
       run(found)
-    end
-    local modes = found.mode or "n"
-    for _, mode in ipairs(type(modes) == "table" and modes or { modes }) do
-      vim.keymap.set(mode, lhs, callback, { desc = found.desc and "clipboard: " .. found.desc })
-      table.insert(installed, { mode = mode, lhs = lhs, callback = callback })
-    end
+    end, { desc = found.desc and "clipboard: " .. found.desc })
   end
   enabled = true
 end
 
 M.disable = function()
-  unmap()
+  keymaps.unmap()
   config = defaults
   enabled = false
 end

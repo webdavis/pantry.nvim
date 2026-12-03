@@ -10,6 +10,14 @@ local described = function(lhs, mode)
   end
 end
 
+local mapped = function(lhs)
+  return n.fn.maparg(lhs, "n") ~= ""
+end
+
+local disable = function()
+  n.exec_lua([[require("pantry.clipboard").disable()]])
+end
+
 local setup = function(opts_source)
   n.exec_lua(("require('pantry.clipboard').setup(%s)"):format(opts_source))
 end
@@ -66,7 +74,7 @@ t.describe("clipboard keymaps", function()
     eq(true, is_enabled())
     n.exec_lua([[vim.keymap.set("n", "gz", "<Nop>", { desc = "mine" })]])
 
-    n.exec_lua([[require("pantry.clipboard").disable()]])
+    disable()
 
     eq({ nil, "mine", false }, { described("gy", "n"), described("gz", "n"), is_enabled() })
   end)
@@ -87,5 +95,24 @@ t.describe("clipboard keymaps", function()
     refuses([[{ flash = { operator = "no" } }]], "pantry.clipboard.flash.operator")
     refuses([[{ keys = { gz = "line", gy = {} } }]], "pantry.clipboard.keys[gy].text")
     eq(nil, described("gz", "n"))
+  end)
+
+  t.it("disable removes its key under a buffer mapping of the same key", function()
+    setup([[{ keys = { gy = "line" } }]])
+    n.exec_lua([[vim.keymap.set("n", "gy", "<Nop>", { buffer = 0 })]])
+
+    disable()
+
+    n.exec_lua([[vim.keymap.del("n", "gy", { buffer = 0 })]])
+    eq(false, mapped("gy"))
+  end)
+
+  t.it("disable removes its key after the leader changes", function()
+    setup([[{ keys = { ["<leader>yl"] = "line" } }]])
+    n.api.nvim_set_var("mapleader", ",")
+
+    disable()
+
+    eq(false, mapped("<Bslash>yl"))
   end)
 end)
