@@ -13,23 +13,21 @@ require("pantry").setup({ jumps = {} })
 
 ## What it needs
 
-The jumps jar needs one plugin, and two more plugins add keys. Without a plugin, the keys that need
+The jumps jar needs one plugin, and one more plugin adds keys. Without a plugin, the keys that need
 it stay put.
 
 | Plugin                                                                                        | What it gives you                                                       |
 | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter)                         | Installs the parser for each language. Needed.                          |
-| [nvim-treesitter-context](https://github.com/nvim-treesitter/nvim-treesitter-context)         | `{` and `}` block kinds for more languages. `[[` needs it.              |
 | [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) | `]r` and `[r` returns for more languages. The text object keys need it. |
 
-With lazy.nvim, list all three as dependencies:
+With lazy.nvim, list both as dependencies:
 
 ```lua
 {
   "webdavis/pantry.nvim",
   dependencies = {
     "nvim-treesitter/nvim-treesitter",
-    "nvim-treesitter/nvim-treesitter-context",
     "nvim-treesitter/nvim-treesitter-textobjects",
   },
   opts = { jumps = {} },
@@ -45,7 +43,7 @@ Every key takes a count. A jump from normal mode goes into the jump list, so `<C
 | `{` and `}`   | Normal                           | One block level out or in                              |
 | `]j` and `[j` | Normal, visual, operator-pending | The next or previous node at the same level            |
 | `]r` and `[r` | Normal, visual, operator-pending | The next or previous return                            |
-| `[[`          | Normal                           | Up to the header that nvim-treesitter-context shows    |
+| `[[` and `]]` | Normal                           | The first or last line of the block around the cursor  |
 | `]c` and `[c` | Normal, visual, operator-pending | The next or previous class start, or diff change       |
 | `]C` and `[C` | Normal, visual, operator-pending | The next or previous class end                         |
 | `]m` and `[m` | Normal, visual, operator-pending | The next or previous function start                    |
@@ -142,10 +140,11 @@ keys that use `@assignment` work on them:
 - The name is `@assignment.lhs`.
 - The value is `@assignment.rhs`.
 
-## Move up to the context
+## Move to the ends of the block
 
-`[[` goes to the header line that nvim-treesitter-context shows above the cursor, and `2[[` goes up
-two headers. `]]` keeps Neovim's meaning.
+`[[` goes to the first line of the block around the cursor, and `2[[` goes to the block around
+that one. `]]` goes to the last line of the block, and `2]]` to the last line of the outer one.
+Outside every block the keys stay put.
 
 ## Move between diagnostics
 
@@ -181,9 +180,10 @@ These keys need a tree-sitter parser for the buffer's language: `{`, `}`, `]j`, 
 
 - In a buffer with no parser, `{` and `}` keep their paragraph motion, and the other keys that need
   a parser stay put.
-- `{` and `}` take the list of block kinds from nvim-treesitter-context when it is installed.
-- Without it, pantry uses its own list for Lua, Python, JavaScript, TypeScript, Go, Rust, Swift,
-  Bash, JSON, YAML, TOML, and markdown. In markdown a block is a heading's section.
+- `{`, `}`, `[[` and `]]` use pantry's own list of blocks for Lua, Python, Rust, Swift, Bash, JSON,
+  YAML, TOML and markdown. In markdown a block is a heading's section.
+- For another language they use its folding rules. Without folding rules, every node that spans
+  lines is a block.
 
 ## Keys that moved to the markdown jar
 

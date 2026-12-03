@@ -123,7 +123,6 @@ plugins below.
 | To get                                                          | What you need                                                                                                |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | jumps and focus in more languages                               | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter), to install a parser for each language |
-| `[[` to go up to the function or block you are in               | [nvim-treesitter-context](https://github.com/nvim-treesitter/nvim-treesitter-context)                        |
 | Jumps by function, class, loop, argument and other text objects | [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects)                |
 
 jumps and focus read your code through tree-sitter parsers. Neovim ships the parsers for Lua,

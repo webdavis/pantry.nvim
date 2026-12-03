@@ -35,17 +35,6 @@ t.describe("jumps context", function()
     eq(50, j.press("<C-o>"))
   end)
 
-  t.it("[[ works without nvim-treesitter-context", function()
-    n.exec_lua([[
-    package.loaded["treesitter-context"] = nil
-    package.preload["treesitter-context"] = function()
-      error("not installed")
-    end
-  ]])
-    nested()
-    eq(2, j.press("[["))
-  end)
-
   t.it("[[ stays put outside every block", function()
     j.open("lua", { "local a = 1", "local b = 2" })
     j.at(2)
