@@ -6,10 +6,10 @@ local word = { from = { 1, 5 }, to = { 1, 14 }, regtype = "v" }
 
 local shown = function(range, option)
   local calls = {}
-  local show = flash.new(1, function(buf, _, group, start, finish, opts)
+  local flasher = flash.new(1, function(buf, _, group, start, finish, opts)
     table.insert(calls, { buf = buf, group = group, start = start, finish = finish, opts = opts })
   end)
-  show(7, range, option)
+  flasher.show(7, range, option)
   return calls
 end
 

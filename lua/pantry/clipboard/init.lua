@@ -9,7 +9,7 @@ local M = {}
 
 local defaults = { keys = {}, flash = true }
 local config = defaults
-local show_flash = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), vim.hl.range)
+local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), vim.hl.range)
 
 local deps = {
   write = function(text, regtype)
@@ -20,7 +20,7 @@ local deps = {
     vim.notify(message, level)
   end,
   flash = function(buf, range)
-    show_flash(buf, range, config.flash)
+    flasher.show(buf, range, config.flash)
   end,
 }
 
@@ -38,7 +38,7 @@ end
 local operator_deps = {
   notify = deps.notify,
   flash = function(buf, range)
-    show_flash(buf, range, flash.for_operator(config.flash))
+    flasher.show(buf, range, flash.for_operator(config.flash))
   end,
 }
 
@@ -99,6 +99,7 @@ end
 M.disable = function()
   keymaps.unmap()
   operator.cancel()
+  flasher.clear()
   config = defaults
   enabled = false
 end

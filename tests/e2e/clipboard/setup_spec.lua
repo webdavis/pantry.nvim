@@ -1,4 +1,5 @@
 local t = require("test.testutil")
+local Screen = require("test.functional.ui.screen")
 local Helpers = require("tests.helpers")
 local n = Helpers.n
 local c = require("tests.helpers.clipboard").copying()
@@ -6,6 +7,20 @@ local eq = t.eq
 
 t.describe("clipboard setup", function()
   Helpers.new_child()
+
+  t.it("disable clears an active copy flash", function()
+    c.setup('{ flash = { timeout = 10000 }, keys = { Y = "word" } }')
+    c.open({ "one two" }, { 1, 4 })
+    local screen = Screen.new(24, 6)
+    screen:set_default_attr_ids({ [99] = { background = 0x123456 } })
+    n.api.nvim_set_hl(0, "PantryClipboardCopy", { bg = 0x123456 })
+    c.press("Y")
+    screen:expect({ any = "{99:" })
+
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    screen:expect({ none = "{99:", timeout = 100 })
+  end)
 
   t.it(
     "copy flashes a range, and from your own visual mapping reaches the clipboard and leaves the cursor where it was",

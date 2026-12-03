@@ -12,7 +12,10 @@ M.for_operator = function(option)
 end
 
 M.new = function(namespace, highlight)
-  return function(buf, range, option)
+  local active = {}
+  local flasher = {}
+
+  flasher.show = function(buf, range, option)
     if option == false or not range then
       return
     end
@@ -20,8 +23,28 @@ M.new = function(namespace, highlight)
     local finish = { range.to[1] - 1, range.to[2] }
     local timeout = type(option) == "table" and option.timeout or 200
     local opts = { regtype = range.regtype, inclusive = true, timeout = timeout }
-    return highlight(buf, namespace, "PantryClipboardCopy", start, finish, opts)
+    for timer in pairs(active) do
+      if timer:is_closing() then
+        active[timer] = nil
+      end
+    end
+    local timer, clear = highlight(buf, namespace, "PantryClipboardCopy", start, finish, opts)
+    if timer then
+      active[timer] = clear
+    end
   end
+
+  flasher.clear = function()
+    for timer, clear in pairs(active) do
+      if not timer:is_closing() then
+        timer:close()
+        clear()
+      end
+    end
+    active = {}
+  end
+
+  return flasher
 end
 
 return M
