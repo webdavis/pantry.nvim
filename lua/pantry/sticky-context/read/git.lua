@@ -2,6 +2,8 @@ local git_range = require("pantry.sticky-context.read.git_range")
 
 local M = {}
 
+local UTF8_BOM = "\239\187\191"
+
 local history_of = function(text)
   local author = text:match("^%d+%z([^\r\n]*)")
   if not author then
@@ -63,6 +65,9 @@ M.new = function(deps)
         local text = deps.text(request)
         if not text then
           return done(nil)
+        end
+        if committed:sub(1, #UTF8_BOM) == UTF8_BOM and text:sub(1, #UTF8_BOM) ~= UTF8_BOM then
+          committed = committed:sub(#UTF8_BOM + 1)
         end
         local first, last = request.first, request.last
         local values = {}

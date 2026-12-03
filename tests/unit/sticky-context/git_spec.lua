@@ -157,6 +157,22 @@ t.describe("sticky-context git facts", function()
     t.eq("5 commits/90d", wording.of(later[2]))
     t.eq(nil, later[2].trouble)
   end)
+
+  t.it("does not count a stripped UTF-8 BOM as a line edit", function()
+    local read = make_sut({
+      ["cat-file"] = function()
+        return { code = 0, stdout = "\239\187\191" .. TEXT }
+      end,
+      log = function()
+        return { code = 0, stdout = tostring(TODAY - 120 * DAY) .. "\0Stephen\n" }
+      end,
+    })
+
+    local shown = facts.choose(read() or {}, LIMITS, TODAY)
+
+    t.eq(1, #shown)
+    t.eq("4mo ago · Stephen", wording.of(shown[1]))
+  end)
 end)
 
 make_sut = function(replies, request, text)
