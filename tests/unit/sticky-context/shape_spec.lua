@@ -1,0 +1,47 @@
+local t = require("test.testutil")
+local shape = require("pantry.sticky-context.read.shape")
+
+local LUA = {
+  "local setup = function() end",
+  "",
+  "local run = function(items)",
+  "  -- TODO: batch these",
+  "  for _, item in ipairs(items) do",
+  "    if item.ready then",
+  "      if item.late then",
+  "        return 1",
+  "      elseif item.early then",
+  "        return 2",
+  "      end",
+  "    end",
+  "  end",
+  "  local inner = function()",
+  "    if true then return 3 end",
+  "  end",
+  "  return 0",
+  "end",
+  "",
+  "local teardown = function() end",
+}
+
+local shape_of_run = function()
+  local source = table.concat(LUA, "\n")
+  local root = vim.treesitter.get_string_parser(source, "lua"):parse()[1]:root()
+  local list = require("pantry.blocks.languages.lua")
+  local kind_of = function(node)
+    return list[node:type()]
+  end
+  local node = root:named_descendant_for_range(2, 14, 2, 14)
+  while node:type() ~= "function_definition" do
+    node = node:parent()
+  end
+  return shape.of(node, kind_of, source)
+end
+
+t.describe("sticky-context shape", function()
+  t.it("counts the lines of the function", function()
+    local found = shape_of_run()
+
+    t.eq(16, found.lines)
+  end)
+end)
