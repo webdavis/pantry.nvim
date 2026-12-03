@@ -36,10 +36,13 @@ vim.treesitter.language.register("powershell", "ps1")
 
 The jar reads the blocks around the cursor from the file's tree-sitter tree.
 
-- Bash, C, C#, C++, CMake, CSS, Dart, DTD, Elixir, fish, Go, GraphQL, HEEx, HTML, HTTP, Java,
-  JavaScript, JSON, just, Kotlin, LaTeX, Lua, Make, Markdown, Ninja, Nushell, Perl, PHP, PowerShell,
-  Protocol Buffers, Python, R, Ruby, Rust, Scala, SCSS, Svelte, Swift, TOML, TSX, TypeScript, Typst,
-  Vim script, Vue, XML, YAML, Zig and Zsh have their own lists of blocks.
+- Bash, C, C#, C++, Clojure, CMake, CSS, Dart, Diff, DTD, Elixir, fish, Git config, Go, GraphQL,
+  Haskell, HCL, HEEx, HTML, HTTP, INI, Java, JavaScript, JSON, just, Kotlin, LaTeX, Lua, Make,
+  Markdown, Ninja, Nix, Nushell, Perl, PHP, PowerShell, Protocol Buffers, Python, R, RON, Ruby,
+  Rust, Scala, SCSS, SQL, Svelte, Swift, Terraform, TOML, Tree-sitter query, TSX, TypeScript,
+  Typst, Vim script, Vue, XML, YAML, Zig and Zsh have their own lists of blocks.
+- File and hunk pins need a `diff` command line in the patch, as in Git patches. A plain
+  `diff -u` patch has no file or hunk pins.
 - Other languages use the folds that their parser gives. A language with no folds uses every node
   that spans more than one line.
 - A line that holds only brackets, such as `{` in JSON, is not pinned.
