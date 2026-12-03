@@ -130,6 +130,9 @@ local WORDS = {
   breakpoints = function(value)
     return counted(value, "breakpoint", "breakpoints")
   end,
+  search_matches = function(value)
+    return ("%d of %s"):format(value.inside, counted(value.total, "match", "matches"))
+  end,
   item = function(value)
     return ("item %d of %d"):format(value.index, value.count)
   end,

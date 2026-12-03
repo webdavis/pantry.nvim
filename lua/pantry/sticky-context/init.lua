@@ -9,7 +9,8 @@ local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
 local placing = require("pantry.sticky-context.present.placing")
 local Source = require("pantry.sticky-context.read.source")
-local Session = require("pantry.sticky-context.read.session")
+local Breakpoints = require("pantry.sticky-context.read.breakpoints")
+local SearchMatches = require("pantry.sticky-context.read.search_matches")
 local wording = require("pantry.sticky-context.present.wording")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
@@ -127,7 +128,34 @@ local values_of = Source.new({
   end,
 })
 
-local breakpoints_of = Session.new({ sign_getplaced = vim.fn.sign_getplaced })
+local last_pattern, last_case, last_magic, last_overlaps
+local search_dirty = false
+local observe_search_pattern = function()
+  local pattern, case, magic, overlaps
+  if vim.o.hlsearch and vim.v.hlsearch == 1 then
+    local current = vim.fn.getreg("/")
+    if current ~= "" then
+      pattern = current
+      case = vim.o.ignorecase and (vim.o.smartcase and "smart" or "ignore") or "exact"
+      magic = vim.o.magic
+      overlaps = not vim.o.cpoptions:find("c", 1, true)
+    end
+  end
+  if pattern ~= last_pattern or case ~= last_case or magic ~= last_magic or overlaps ~= last_overlaps then
+    last_pattern, last_case, last_magic, last_overlaps = pattern, case, magic, overlaps
+    search_dirty = true
+  end
+  return pattern
+end
+
+local breakpoints_of = Breakpoints.new({ sign_getplaced = vim.fn.sign_getplaced })
+local search_matches_of = SearchMatches.new({
+  pattern = observe_search_pattern,
+  win_call = vim.api.nvim_win_call,
+  search = vim.fn.search,
+  line = vim.fn.line,
+  now = vim.uv.hrtime,
+})
 
 local file_of = function(buf)
   local name = vim.api.nvim_buf_get_name(buf)
@@ -211,6 +239,7 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   if facts.is_current_function(chain, subject) then
     values.coverage = coverage.get(win, buf, file, subject, cursor, columns)
     values.breakpoints = breakpoints_of(buf, subject)
+    values.search_matches = search_matches_of(win, subject)
   else
     coverage.forget(win)
   end
@@ -335,6 +364,7 @@ local refresh_visible = function()
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
     refresh(win)
   end
+  search_dirty = false
 end
 
 test_reports = TestReports.new({
@@ -440,6 +470,10 @@ M.enable = function()
     callback = function(event)
       if event.event == "CursorMoved" or event.event == "CursorMovedI" then
         dials.end_peek(file_of(event.buf))
+        observe_search_pattern()
+        if search_dirty then
+          return refresh_visible()
+        end
       end
       refresh(vim.api.nvim_get_current_win())
     end,
@@ -561,6 +595,8 @@ M.disable = function()
   keymaps.unmap()
   vim.api.nvim_del_augroup_by_id(augroup)
   augroup = nil
+  last_pattern, last_case, last_magic, last_overlaps = nil, nil, nil, nil
+  search_dirty = false
   git.clear()
   test_reports.clear()
   related.clear()
