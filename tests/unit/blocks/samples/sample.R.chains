@@ -1,0 +1,23 @@
+1: 1 function
+2: 1 function > 2 function
+3: 1 function > 2 function > 3 loop
+4: 1 function > 2 function > 3 loop > 4 loop
+5: 1 function > 2 function > 3 loop > 4 loop > 5 loop
+6: 1 function > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+7: 1 function > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+8: 1 function > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+9: 1 function > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+10: 1 function > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+11: 1 function > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+12: 1 function > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+13: 1 function > 2 function > 3 loop > 4 loop > 5 loop
+14: 1 function > 2 function > 3 loop > 4 loop > 5 loop
+15: 1 function > 2 function > 3 loop > 4 loop
+16: 1 function > 2 function > 3 loop > 4 loop
+17: 1 function > 2 function > 3 loop
+18: 1 function > 2 function
+19: 1 function
+20: 1 function > 20 function
+21: 1 function > 20 function
+22: 1 function
+23: 1 function

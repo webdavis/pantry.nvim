@@ -78,6 +78,7 @@ local LANGUAGES = {
   { name = "perl", file = "sample.pl" },
   { name = "powershell", file = "sample.ps1" },
   { name = "python", file = "sample.py" },
+  { name = "r", file = "sample.R" },
   { name = "ruby", file = "sample.rb" },
   { name = "rust", file = "sample.rs" },
   { name = "scss", file = "sample.scss" },
@@ -183,5 +184,13 @@ t.describe("blocks names", function()
     local names = names_at("python", "sample.py", 8)
 
     t.eq({ "A", "run", "-", "-", "-", "-" }, names)
+  end)
+
+  t.it("leaves R function blocks unnamed rather than using the function keyword", function()
+    local assigned = names_at("r", "sample.R", 8)
+    local callback = names_at("r", "sample.R", 21)
+
+    t.eq({ "-", "-", "-", "-", "-", "-" }, assigned)
+    t.eq({ "-", "-" }, callback)
   end)
 end)
