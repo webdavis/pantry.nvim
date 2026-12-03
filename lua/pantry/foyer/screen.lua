@@ -44,7 +44,7 @@ local paint = function(buf, drawn)
   end
 end
 
-local map_rows = function(buf, mappings, built, rows, open)
+local map_rows = function(buf, mappings, drawn, open)
   mappings.unmap()
   local occupied = {}
   for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
@@ -60,13 +60,13 @@ local map_rows = function(buf, mappings, built, rows, open)
       open(row)
     end)
   end
-  for _, action in ipairs(built.actions) do
+  for _, action in ipairs(drawn.actions) do
     bind(action.key, action.run)
   end
-  for _, placed in ipairs(rows) do
+  for _, placed in ipairs(drawn.rows) do
     bind_file(placed.row)
   end
-  for _, pin in ipairs(built.pins) do
+  for _, pin in ipairs(drawn.pins) do
     bind_file(pin)
   end
 end
@@ -124,7 +124,7 @@ M.show = function(config, tools)
     else
       vim.api.nvim_win_set_cursor(win, drawn.cursor)
     end
-    map_rows(buf, mappings, built, drawn.rows, open)
+    map_rows(buf, mappings, drawn, open)
   end
 
   local jobs = {}

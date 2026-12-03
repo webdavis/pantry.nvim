@@ -8,13 +8,12 @@ local work = require("pantry.foyer.cards.work")
 
 local M = {}
 
-local hint = function(model)
-  local count = #model.changed + #model.tasks + #model.recent
+local hint = function(count, has_pins)
   local parts = {}
   if count > 0 then
     table.insert(parts, count == 1 and "↵ / 1 open" or ("↵ / 1–%d open"):format(count))
   end
-  if #model.pins > 0 then
+  if has_pins then
     table.insert(parts, "letters open project files")
   end
   table.insert(parts, "q close")
@@ -29,31 +28,37 @@ local block = function(model, options, width)
     end
   end
   add(header.lines(model.header, width))
-  for _, kind in ipairs({ work, tasks, recent }) do
-    local drawn = kind.card(model, options, width)
-    if drawn then
-      add({ {} })
-      vim.list_extend(lines, card.draw(drawn, width))
+  local count = 0
+  if width >= card.minimum_width then
+    for _, kind in ipairs({ work, tasks, recent }) do
+      local drawn = kind.card(model, options, width)
+      if drawn then
+        add({ {} })
+        vim.list_extend(lines, card.draw(drawn, width))
+      end
     end
+    count = #model.changed + #model.tasks + #model.recent
   end
-  for _, row in ipairs({ keyrow.pins(model.pins, model.header.path, width), keyrow.actions(model.actions, width) }) do
+  local pins = width >= 5 and model.pins or {}
+  local actions = width >= 5 and model.actions or {}
+  for _, row in ipairs({ keyrow.pins(pins, model.header.path, width), keyrow.actions(actions, width) }) do
     if #row > 0 then
       add({ {} })
       add(row)
     end
   end
   if options.hint then
-    add({ {}, { { "  " }, { hint(model), "PantryFoyerHint" } } })
+    add({ {}, { { "  " }, { hint(count, #pins > 0), "PantryFoyerHint" } } })
   end
-  return lines
+  return lines, pins, actions
 end
 
 M.draw = function(model, options, window)
   local width = math.min(options.width, window.width)
   local left = string.rep(" ", math.floor((window.width - width) / 2))
-  local lines = block(model, options, width)
+  local lines, pins, actions = block(model, options, width)
   local top = math.max(0, math.floor((window.height - #lines) / 2))
-  local drawn = { lines = {}, highlights = {}, rows = {} }
+  local drawn = { lines = {}, highlights = {}, rows = {}, pins = pins, actions = actions }
   for _ = 1, top do
     table.insert(drawn.lines, "")
   end

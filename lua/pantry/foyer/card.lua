@@ -2,6 +2,8 @@ local fit = require("pantry.foyer.fit")
 
 local M = {}
 
+M.minimum_width = 8
+
 local cells = vim.fn.strdisplaywidth
 
 M.width = function(segments)
@@ -34,7 +36,7 @@ end
 
 M.room = function(width, right)
   local gap = #right > 0 and 1 or 0
-  return width - 2 - 5 - M.width(right) - gap - 1
+  return width - M.minimum_width - M.width(right) - gap
 end
 
 local top = function(card, width)
@@ -70,7 +72,7 @@ local row = function(entry, width)
   if entry.label then
     segments = { { "│", "PantryFoyerBorder" }, { " ", mark = "bar" }, M.keycap(entry.label), { " " } }
   end
-  local avail = width - 8
+  local avail = width - M.minimum_width
   local right = entry.right or {}
   if M.width(entry.left) + M.width(right) + (#right > 0 and 1 or 0) > avail then
     right = {}

@@ -64,6 +64,17 @@ t.describe("foyer layout", function()
     eq(30, vim.fn.strdisplaywidth(lines[3]))
   end)
 
+  t.it("a display width of one hides cards and their row targets", function()
+    local options = { width = 1, hint = true }
+
+    local drawn = draw({ recent = { recent_row } }, options)
+
+    eq({}, drawn.rows)
+    for _, line in ipairs(drawn.lines) do
+      eq(true, vim.fn.strdisplaywidth(vim.trim(line)) <= 1)
+    end
+  end)
+
   t.it("each row is listed with its line, keycap, bar and inside, and the cursor starts on the first row", function()
     local drawn = draw({ recent = { recent_row, vim.tbl_extend("force", recent_row, { key = "2", label = "2" }) } })
     local first = drawn.rows[1]
