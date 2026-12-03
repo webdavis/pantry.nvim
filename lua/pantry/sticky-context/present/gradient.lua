@@ -15,7 +15,7 @@ end
 M.across = function(stops, count)
   local colours = {}
   for index = 1, count do
-    local place = (index - 1) / (count - 1) * (#stops - 1)
+    local place = (index - 1) / math.max(count - 1, 1) * (#stops - 1)
     local stop = math.min(math.floor(place) + 1, #stops - 1)
     colours[index] = blend(stops[stop], stops[stop + 1], place - (stop - 1))
   end

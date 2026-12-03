@@ -21,4 +21,8 @@ t.describe("sticky-context gradient", function()
 
     t.eq({ BLUE, 0x4000c0, MAUVE, 0xc04040, PEACH }, colours)
   end)
+
+  t.it("gives a single step the first colour", function()
+    t.eq({ BLUE }, gradient.across({ BLUE, PEACH }, 1))
+  end)
 end)
