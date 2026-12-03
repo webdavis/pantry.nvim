@@ -27,7 +27,7 @@ end
 local off_screen = function(chain, top_line)
   local scopes = {}
   for _, scope in ipairs(chain) do
-    if scope.line < top_line then
+    if scope.line < top_line + #scopes then
       scopes[#scopes + 1] = scope
     end
   end

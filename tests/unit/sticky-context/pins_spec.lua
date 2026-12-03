@@ -85,4 +85,12 @@ t.describe("sticky-context pins", function()
 
     t.eq({ 1, 4 }, lines_of(chosen))
   end)
+
+  t.it("pins a scope that the header itself covers", function()
+    local chain = { scope(1), scope(5), scope(6), scope(9) }
+
+    local chosen = pins.choose(chain, { height = 4, room = 10, top_line = 5 })
+
+    t.eq({ 1, 5, 6 }, lines_of(chosen))
+  end)
 end)
