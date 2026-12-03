@@ -23,10 +23,19 @@ local draw = function(buf, row, found, view)
   end
 end
 
+local settings_of = function(win, buf, opts)
+  return {
+    colorcolumn = window.colorcolumn(win),
+    textwidth = vim.bo[buf].textwidth,
+    editorconfig_max = (vim.b[buf].editorconfig or {}).max_line_length,
+    filetype_limit = opts.filetypes[vim.bo[buf].filetype],
+  }
+end
+
 M.attach = function(opts)
   vim.api.nvim_set_decoration_provider(ns, {
     on_win = function(_, win, buf)
-      local max = window.managed(win, opts) and limit(win, buf, opts)
+      local max = window.managed(win, opts) and limit(settings_of(win, buf, opts))
       views[win] = max and { limit = max, leftcol = vim.fn.getwininfo(win)[1].leftcol, tabstop = vim.bo[buf].tabstop }
         or nil
       return views[win] ~= nil

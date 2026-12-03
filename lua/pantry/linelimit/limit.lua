@@ -1,37 +1,32 @@
-local window = require("pantry.linelimit.window")
-
-local from_colorcolumn = function(win, buf)
-  local first = vim.split(window.colorcolumn(win), ",")[1]
+local from_colorcolumn = function(settings)
+  local first = vim.split(settings.colorcolumn, ",")[1]
   local column = tonumber(first)
   if not column then
     return nil
   end
   if first:match("^[+-]") then
-    local textwidth = vim.bo[buf].textwidth
-    return textwidth > 0 and textwidth + column - 1 or nil
+    return settings.textwidth > 0 and settings.textwidth + column - 1 or nil
   end
   return column - 1
 end
 
-local from_textwidth = function(_, buf)
-  local textwidth = vim.bo[buf].textwidth
-  return textwidth > 0 and textwidth or nil
+local from_textwidth = function(settings)
+  return settings.textwidth > 0 and settings.textwidth or nil
 end
 
-local from_editorconfig = function(_, buf)
-  local editorconfig = vim.b[buf].editorconfig
-  return editorconfig and tonumber(editorconfig.max_line_length)
+local from_editorconfig = function(settings)
+  return tonumber(settings.editorconfig_max)
 end
 
-local from_filetypes = function(_, buf, opts)
-  return opts.filetypes[vim.bo[buf].filetype]
+local from_filetype = function(settings)
+  return settings.filetype_limit
 end
 
-local resolvers = { from_colorcolumn, from_textwidth, from_editorconfig, from_filetypes }
+local sources = { from_colorcolumn, from_textwidth, from_editorconfig, from_filetype }
 
-return function(win, buf, opts)
-  for _, resolve in ipairs(resolvers) do
-    local found = resolve(win, buf, opts)
+return function(settings)
+  for _, source in ipairs(sources) do
+    local found = source(settings)
     if found then
       return found
     end
