@@ -10,7 +10,7 @@ local M = {}
 
 local group = "pantry.markdown"
 local keymaps = keys.new()
-local on = false
+local filetype_autocmd
 
 local jump = function(read_rows, direction)
   local target = function(buf, position, dir, count)
@@ -30,13 +30,15 @@ local map = function(buf, off, mappings)
 end
 
 M.is_enabled = function()
-  return on
+  return filetype_autocmd ~= nil
 end
 
 M.disable = function()
-  vim.api.nvim_create_augroup(group, {})
+  if filetype_autocmd then
+    pcall(vim.api.nvim_del_autocmd, filetype_autocmd)
+    filetype_autocmd = nil
+  end
   keymaps.unmap()
-  on = false
 end
 
 M.setup = function(opts)
@@ -53,8 +55,8 @@ M.setup = function(opts)
     previous_fence = jump(read_tree.fences, -1),
     toggle_task = toggle.new(vim.api),
   })
-  vim.api.nvim_create_autocmd("FileType", {
-    group = vim.api.nvim_create_augroup(group, {}),
+  filetype_autocmd = vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup(group, { clear = false }),
     pattern = "markdown",
     callback = function(event)
       map(event.buf, off, mappings)
@@ -65,7 +67,6 @@ M.setup = function(opts)
       map(buf, off, mappings)
     end
   end
-  on = true
 end
 
 return M
