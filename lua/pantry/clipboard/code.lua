@@ -7,7 +7,12 @@ local fenced = function(ctx)
   if not text then
     return nil, detail
   end
-  local block = ("```%s\n%s\n```"):format(vim.bo[ctx.buf].filetype, text)
+  local width = 3
+  for first, after in text:gmatch("()`+()") do
+    width = math.max(width, after - first + 1)
+  end
+  local fence = ("`"):rep(width)
+  local block = ("%s%s\n%s\n%s"):format(fence, vim.bo[ctx.buf].filetype, text, fence)
   local path, reason = location.path(ctx)
   if reason then
     return nil, reason

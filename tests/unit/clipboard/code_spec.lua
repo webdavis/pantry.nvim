@@ -65,6 +65,16 @@ t.describe("clipboard code", function()
     eq({ nil, "no text is selected" }, { text, reason })
   end)
 
+  t.it("code_block encloses Markdown that already contains a fence", function()
+    local ctx = selected("")
+    vim.bo[ctx.buf].filetype = "markdown"
+    ctx.selection = "Example:\n````lua\nreturn 1\n````"
+
+    local text = copies.code_block.text(ctx)
+
+    eq("`````markdown\nExample:\n````lua\nreturn 1\n````\n`````", text)
+  end)
+
   t.it("symbol says where the name it copied sits", function()
     local ctx = in_code("lua", { "local function outer()", "  return 1", "end" }, { 2, 2 })
 
