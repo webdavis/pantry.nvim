@@ -17,6 +17,7 @@ rest never load.
 | [messages](docs/jars/messages.md)   | See every message again on a key you choose, with its time and level. It also turns on Neovim's experimental message window                   |
 | [autosave](docs/jars/autosave.md)   | Save a file for you when you stop working on it, and never over a change that someone else made on disk                                       |
 | [savetools](docs/jars/savetools.md) | Make the missing folder, make a new script executable, catch a slip such as `:w]`, and save through sudo                                      |
+| [parsers](docs/jars/parsers.md)     | Turn tree-sitter on for each file you open, and install the parser when it is missing                                                         |
 
 Each jar's page lists its keys and options.
 
@@ -45,6 +46,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
     messages = {},
     autosave = {},
     savetools = {},
+    parsers = {},
   },
 }
 ```
@@ -66,6 +68,7 @@ require("pantry").setup({
   messages = {},
   autosave = {},
   savetools = {},
+  parsers = {},
 })
 ```
 
@@ -109,7 +112,8 @@ Every jar loads without these plugins. Each one adds something:
 | Jumps by function, class, loop, argument and other text objects | [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects)                |
 
 jumps and focus read your code through tree-sitter parsers. Neovim ships the parsers for Lua,
-Markdown, C and Vim script. Install any other language with nvim-treesitter:
+Markdown, C and Vim script. The [parsers](docs/jars/parsers.md) jar installs the parser for any
+other language when you open a file in it. Without that jar, install one by hand:
 
 ```vim
 :TSInstall python
