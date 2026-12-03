@@ -103,4 +103,14 @@ t.describe("sticky-context dials", function()
 
     eq({ 4, 2 }, { peeked, #header_lines() })
   end)
+
+  t.it("<M-0> shows every level even with no room above the cursor", function()
+    open_source()
+    scroll_to(6, 7)
+    local without_room = #header_lines()
+
+    Helpers.type_keys("<M-0>")
+
+    eq({ 0, 4 }, { without_room, #header_lines() })
+  end)
 end)

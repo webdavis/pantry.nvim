@@ -16,6 +16,10 @@ M.new = function(heights)
     return peeked[file] and math.huge or chosen(file, filetype)
   end
 
+  dials.is_peeked = function(file)
+    return peeked[file] == true
+  end
+
   dials.peek = function(file)
     peeked[file] = true
   end

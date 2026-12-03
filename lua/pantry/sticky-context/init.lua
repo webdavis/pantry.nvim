@@ -55,7 +55,7 @@ local refresh = function(win)
   local info = vim.fn.getwininfo(win)[1]
   local chosen = pins.choose(views.show(chain_at_cursor(buf, cursor), dials.view(buf)), {
     height = dials.height(buf, vim.bo[buf].filetype),
-    room = cursor[1] - info.topline - TEETH_ROWS,
+    room = dials.is_peeked(buf) and info.height - TEETH_ROWS or cursor[1] - info.topline - TEETH_ROWS,
     top_line = info.topline,
   })
   local labels = numbers.of_pinned(chosen.pinned, cursor[1])

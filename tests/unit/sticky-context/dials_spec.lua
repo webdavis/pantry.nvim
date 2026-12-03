@@ -81,4 +81,12 @@ t.describe("sticky-context dials", function()
 
     t.eq("definitions", sut.view("a.lua"))
   end)
+
+  t.it("says which file is peeked at", function()
+    local sut = make_sut()
+
+    sut.peek("a.lua")
+
+    t.eq({ true, false }, { sut.is_peeked("a.lua"), sut.is_peeked("b.lua") })
+  end)
 end)
