@@ -1585,6 +1585,20 @@ Coverage needs a language whose functions the jar recognizes, such as
 Lua, Python, Rust, Swift, Bash or Go. JavaScript, TypeScript, Ruby and
 Elixir do not show function coverage yet.
 
+The jar reads CTRF JSON and JUnit XML in the project's `.pwe/` folder. pwe
+writes CTRF there. Configure your runner to write JUnit XML to that folder.
+The jar recognizes pytest, Bashunit, Busted, nextest, Swift Testing, XCTest,
+Vitest and Jest tests. It matches a test by name and file or suite, not by
+line number. Include the source file path if your runner can add it.
+For `jest-junit`, set `outputDirectory: ".pwe"` and `addFileAttribute: "true"`
+in its reporter options so the jar can tell tests with the same title apart.
+Fileless nextest results need Cargo to identify the test binary.
+
+After the cursor rests, the header can show `test passed` or `test failed`.
+It refreshes when a report changes. Skipped tests and tests without a result
+show nothing. A failure turns yellow and says `test failed (stale)` if you
+have unsaved edits or the source file is newer than the result.
+
 Facts that do not fit are left out. At a height of 1 they go to a row under
 the line when there is room above the cursor.
 
@@ -1639,8 +1653,10 @@ PantryStickyContextLit             The number of focus's lit block. Links to
                                    `DiagnosticWarn`.
 PantryStickyContextFact            A calm fact. Links to |hl-Comment|.
 PantryStickyContextFactWarn        A fact past its limit, such as frequent
-                                   changes. Links to `DiagnosticWarn`.
-PantryStickyContextFactError       Errors. Links to `DiagnosticError`.
+                                   changes, or a stale test failure. Links
+                                   to `DiagnosticWarn`.
+PantryStickyContextFactError       Errors and current test failures. Links
+                                   to `DiagnosticError`.
 PantryStickyContextTeethStart      The first tooth. Links to `Function`.
 PantryStickyContextTeethMiddle     The middle tooth. Links to `Keyword`.
 PantryStickyContextTeethEnd        The last tooth. Links to `Constant`.

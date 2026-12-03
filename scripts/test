@@ -57,7 +57,7 @@ fi
 if [ "$kind" = unit ]; then
   for path in "${paths[@]}"; do
     case "$path" in
-      tests/unit|tests/unit/blocks|tests/unit/blocks/languages_spec.lua)
+      tests/unit|tests/unit/blocks|tests/unit/blocks/languages_spec.lua|tests/unit/sticky-context|tests/unit/sticky-context/*)
         just _parsers
         break
         ;;

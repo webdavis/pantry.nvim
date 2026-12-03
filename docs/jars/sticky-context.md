@@ -52,6 +52,7 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 | Fact            | Example                    | When                                          |
 | --------------- | -------------------------- | --------------------------------------------- |
 | Problems        | `2 errors · 1 warning`     | The function has errors or warnings.          |
+| Test result     | `test failed`              | A report has a result for the test.            |
 | Nesting         | `nesting 6`                | The branches nest 5 deep or deeper.           |
 | Complexity      | `complexity 13`            | The function has more than 12 paths.          |
 | Exit points     | `7 exit points`            | The function returns from more than 6 places. |
@@ -72,8 +73,8 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 
 Problems come from enabled Neovim diagnostic namespaces. When you turn diagnostics off, the count
 updates at the next header refresh. Git facts show when Git answers after the cursor rests. They do
-not show outside a repository or when Git is not installed. Coverage comes from test reports.
-The other facts come from the file's tree-sitter tree. Markdown counts include subsections.
+not show outside a repository or when Git is not installed. Coverage and test results come from
+reports. Syntax facts come from the file's tree-sitter tree. Markdown counts include subsections.
 
 The uncommitted count compares the current buffer, including unsaved edits, with `HEAD`. It counts
 only lines in the function. It does not count staged changes separately. For a newly staged file,
@@ -98,6 +99,22 @@ If the function has changed since the report, or the tested source is not availa
 
 Facts that do not fit beside the line are left out. At a height of 1, they go to a row under the
 line when there is room above the cursor.
+
+### Test reports
+
+The jar reads CTRF JSON and JUnit XML files in the project's `.pwe/` folder. pwe writes CTRF there.
+For JUnit, configure your test runner to write its report to that folder.
+The jar recognizes pytest, Bashunit, Busted, nextest, Swift Testing, XCTest, Vitest and Jest tests.
+It matches the test's name and its file or suite, not its line number.
+Include the source file path in the report if your runner can add it.
+For `jest-junit`, set `outputDirectory: ".pwe"` and `addFileAttribute: "true"` in the reporter
+options. The jar needs the file path to tell tests with the same title apart.
+Fileless nextest results need Cargo to identify the test binary.
+
+The header shows `test passed` or `test failed` after the cursor rests. It refreshes when a report
+changes. Skipped tests and tests without a result show nothing.
+A failure turns yellow and says `test failed (stale)` if you have unsaved edits or the source file
+is newer than the result.
 
 ## Keys
 
@@ -150,8 +167,8 @@ The colour moves when focus shows more or less.
 | `PantryStickyContextNumber`        | The numbers                               | `CursorLineNr`    |
 | `PantryStickyContextLit`           | The number of focus's lit block           | `DiagnosticWarn`  |
 | `PantryStickyContextFact`          | A calm fact                               | `Comment`         |
-| `PantryStickyContextFactWarn`      | A fact past its limit, such as frequent changes | `DiagnosticWarn` |
-| `PantryStickyContextFactError`     | Errors                                    | `DiagnosticError` |
+| `PantryStickyContextFactWarn`      | A fact past its limit or a stale test failure | `DiagnosticWarn`  |
+| `PantryStickyContextFactError`     | Errors and current test failures          | `DiagnosticError` |
 | `PantryStickyContextTeethStart`    | The first tooth                           | `Function`        |
 | `PantryStickyContextTeethMiddle`   | The middle tooth                          | `Keyword`         |
 | `PantryStickyContextTeethEnd`      | The last tooth                            | `Constant`        |

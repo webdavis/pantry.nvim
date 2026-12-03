@@ -1,0 +1,178 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+
+local SOURCE = {
+  "def test_totals():",
+  "    subtotal = 10",
+  "    tax = 2",
+  "    total = subtotal + tax",
+  "    assert total == 12",
+  "    assert subtotal < total",
+  "    assert tax < total",
+  "    assert subtotal > tax",
+  "    assert subtotal > 0",
+  "    assert tax > 0",
+  "",
+}
+
+local JAVASCRIPT = {
+  "describe('prices', () => {",
+  "  test('adds tax', () => {",
+  "    const net = 10",
+  "    const tax = 2",
+  "    if (tax > 0) {",
+  "      const total = net + tax",
+  "      expect(total).toBe(12)",
+  "      expect(net).toBeLessThan(total)",
+  "      expect(tax).toBeLessThan(total)",
+  "    }",
+  "  })",
+  "})",
+}
+
+local function write_result(report, status)
+  n.exec_lua(
+    [[
+    local path, status = ...
+    local payload = { results = { tests = { { name = 'test_totals', filePath = 'test_totals.py', status = status } } } }
+    vim.fn.writefile({ vim.json.encode(payload) }, path .. '.new')
+    assert(vim.uv.fs_rename(path .. '.new', path))
+  ]],
+    report,
+    status
+  )
+end
+
+local function header_shows(label, opening, count)
+  return n.exec_lua(
+    [[
+    local label, opening, count = ...
+    return vim.wait(1500, function()
+      local matches = 0
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        local config = vim.api.nvim_win_get_config(win)
+        if config.relative == 'win' and not config.focusable then
+          for _, line in ipairs(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)) do
+            if (line:sub(-#label) == label or line:find(label .. '  ', 1, true))
+              and (not opening or line:find(opening, 1, true))
+            then
+              matches = matches + 1
+            end
+          end
+        end
+      end
+      return matches == count
+    end, 10)
+  ]],
+    label,
+    opening or false,
+    count or 1
+  )
+end
+
+t.describe("sticky-context test reports", function()
+  Helpers.new_child([[require('pantry.sticky-context').setup()]])
+
+  t.it("refreshes a test result when the report changes without moving the cursor", function()
+    local report = n.exec_lua(
+      [[
+      local project = vim.fn.tempname()
+      vim.fn.mkdir(project .. '/.pwe', 'p')
+      local file = project .. '/test_totals.py'
+      assert(vim.fn.writefile(..., file) == 0)
+      vim.cmd.edit(file)
+      vim.wo.scrolloff = 0
+      return project .. '/.pwe/ctrf-report.json'
+    ]],
+      SOURCE
+    )
+    write_result(report, "failed")
+    n.fn.winrestview({ topline = 5, lnum = 10 })
+    n.exec_lua([[vim.api.nvim_exec_autocmds('WinScrolled', {})]])
+    t.eq(true, header_shows("test failed"))
+
+    write_result(report, "passed")
+
+    t.eq(true, header_shows("test passed"))
+  end)
+
+  t.it("finds the first report when its folder is created after setup", function()
+    local project = n.exec_lua(
+      [[
+      local project = vim.fn.tempname()
+      vim.fn.mkdir(project, 'p')
+      local file = project .. '/test_totals.py'
+      assert(vim.fn.writefile(..., file) == 0)
+      vim.cmd.edit(file)
+      vim.wo.scrolloff = 0
+      vim.fn.winrestview({ topline = 5, lnum = 10 })
+      vim.api.nvim_exec_autocmds('WinScrolled', {})
+      vim.wait(200, function() return false end, 10)
+      return project
+    ]],
+      SOURCE
+    )
+
+    n.fn.mkdir(project .. "/.pwe")
+    write_result(project .. "/.pwe/ctrf-report.json", "passed")
+
+    t.eq(true, header_shows("test passed", "test_totals"))
+  end)
+
+  t.it("marks a failure stale in every stationary split of the edited buffer", function()
+    local report = n.exec_lua(
+      [[
+      local project = vim.fn.tempname()
+      vim.fn.mkdir(project .. '/.pwe', 'p')
+      local file = project .. '/test_totals.py'
+      assert(vim.fn.writefile(..., file) == 0)
+      vim.cmd.edit(file)
+      vim.cmd.split()
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.api.nvim_win_get_config(win).relative == '' then
+          vim.api.nvim_win_call(win, function()
+            vim.wo.scrolloff = 0
+            vim.fn.winrestview({ topline = 5, lnum = 10 })
+          end)
+        end
+      end
+      vim.api.nvim_exec_autocmds('WinEnter', {})
+      return project .. '/.pwe/ctrf-report.json'
+    ]],
+      SOURCE
+    )
+    write_result(report, "failed")
+    t.eq(true, header_shows("test failed", "test_totals", 2))
+
+    n.exec_lua([[
+      vim.api.nvim_buf_set_lines(0, 1, 2, false, { '    subtotal = 11' })
+      vim.api.nvim_exec_autocmds('TextChanged', { buffer = 0 })
+    ]])
+
+    t.eq(true, header_shows("test failed (stale)", "test_totals", 2))
+  end)
+
+  t.it("shows a JUnit result on the pinned test block in JavaScript", function()
+    n.exec_lua(
+      [[
+      local project = vim.fn.tempname()
+      vim.fn.mkdir(project .. '/.pwe', 'p')
+      local file = project .. '/prices.test.js'
+      assert(vim.fn.writefile(..., file) == 0)
+      assert(vim.fn.writefile({
+        '<testsuites><testsuite><testcase classname="prices.test.js" name="prices &gt; adds tax"/>',
+        '</testsuite></testsuites>',
+      }, project .. '/.pwe/junit.xml') == 0)
+      vim.cmd.edit(file)
+      vim.wo.scrolloff = 0
+    ]],
+      JAVASCRIPT
+    )
+
+    n.fn.winrestview({ topline = 6, lnum = 9 })
+    n.exec_lua([[vim.api.nvim_exec_autocmds('WinScrolled', {})]])
+
+    t.eq(true, header_shows("test passed", "test('adds tax'"))
+  end)
+end)

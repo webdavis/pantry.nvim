@@ -34,12 +34,17 @@ local age_of = function(seconds)
   return "<1m"
 end
 
+local TEST_LABELS = { failed = "test failed", passed = "test passed", stale = "test failed (stale)" }
+
 local WORDS = {
   problems = function(value)
     return joined(
       value.errors > 0 and counted(value.errors, "error", "errors") or nil,
       value.warnings > 0 and counted(value.warnings, "warning", "warnings") or nil
     )
+  end,
+  test_result = function(value)
+    return TEST_LABELS[value]
   end,
   notes = function(value)
     return joined(

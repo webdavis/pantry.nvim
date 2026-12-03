@@ -13,6 +13,20 @@ local problems = function(values)
   end
 end
 
+local test_failure = function(values)
+  local result = values.test_result
+  if result and result.status == "failed" then
+    local stale = values.test_code_changed or (values.test_code_time and values.test_code_time > result.time)
+    return { name = "test_result", value = stale and "stale" or "failed", trouble = stale and "warn" or "error" }
+  end
+end
+
+local test_success = function(values)
+  if values.test_result and values.test_result.status == "passed" then
+    return { name = "test_result", value = "passed" }
+  end
+end
+
 local nesting = function(values, limits)
   if values.depth and values.depth >= limits.nesting then
     return { name = "nesting", value = values.depth, trouble = "warn" }
@@ -139,6 +153,7 @@ end
 
 local READERS = {
   problems,
+  test_failure,
   nesting,
   complexity,
   exits,
@@ -150,6 +165,7 @@ local READERS = {
   notes,
   last_change,
   frequency(false),
+  test_success,
   doc,
   return_type,
   size,
