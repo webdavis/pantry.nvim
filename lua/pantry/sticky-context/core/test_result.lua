@@ -33,7 +33,8 @@ end
 
 local function javascript_identity(record, block)
   local file = record.file or record.class
-  if file and same_file(file, block) and named(record.name, block) then
+  local padded = #block.groups == 0 and record.name == " " .. block.name
+  if file and same_file(file, block) and (padded or named(record.name, block)) then
     return ""
   end
 end

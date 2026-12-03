@@ -25,6 +25,26 @@ t.describe("sticky-context test results", function()
 
     t.eq({ status = "failed", time = 200 }, result)
   end)
+
+  t.it("matches Jest's top-level title padding only in the test's own file", function()
+    local find = make_sut()
+    local block = {
+      name = "adds tax",
+      groups = {},
+      language = "javascript",
+      file = "/project/tests/prices.test.js",
+      relative = "tests/prices.test.js",
+    }
+    local records = {
+      { file = "tests/prices.test.js", name = " adds tax", status = "passed", time = 200 },
+      { file = "other/prices.test.js", name = " adds tax", status = "failed", time = 300 },
+      { class = "adds tax", name = " adds tax", status = "failed", time = 400 },
+    }
+
+    local result = find(records, block)
+
+    t.eq({ status = "passed", time = 200 }, result)
+  end)
 end)
 
 t.describe("sticky-context test labels", function()
