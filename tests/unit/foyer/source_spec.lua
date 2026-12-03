@@ -217,4 +217,12 @@ t.describe("foyer source", function()
       answer(printed('[{"text": "Fix\\nthe exit", "due": "to\\nday"}]')).items
     )
   end)
+
+  t.it("a multiline priority is shown on one line", function()
+    local result = printed('[{"text": "Fix the exit", "priority": "very\\r\\n  high"}]')
+
+    local task = answer(result).items[1]
+
+    eq("very high", task.priority)
+  end)
 end)

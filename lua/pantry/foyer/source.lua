@@ -38,6 +38,9 @@ local checked = function(name, items, from)
     end
     item.text = one_line(item.text)
     item.due = item.due and one_line(item.due)
+    if type(item.priority) == "string" then
+      item.priority = one_line(item.priority)
+    end
   end
   return { name = name, items = items }
 end
