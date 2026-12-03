@@ -28,7 +28,7 @@ local defaults = {
 }
 local config = defaults
 local on = false
-local dials = Dials.new({ default = defaults.height })
+local dials
 local keymaps = keys.new()
 local Draw = require("pantry.sticky-context.draw")
 local draw = Draw.new()
@@ -156,6 +156,13 @@ M.is_enabled = function()
 end
 
 M.enable = function()
+  if on then
+    return
+  end
+  dials = Dials.new(
+    vim.tbl_extend("force", config.heights, { default = config.height }),
+    config.remember and memory.load() or {}
+  )
   on = true
   local id = vim.api.nvim_create_augroup(group, {})
   Draw.define_highlights()
@@ -207,6 +214,7 @@ M.disable = function()
   keymaps.unmap()
   vim.api.nvim_create_augroup(group, {})
   draw.hide_all()
+  dials = nil
 end
 
 local rows = function(value)
@@ -235,12 +243,8 @@ end
 
 M.setup = function(opts)
   validate(opts)
-  config = vim.tbl_deep_extend("force", defaults, opts or {})
   M.disable()
-  dials = Dials.new(
-    vim.tbl_extend("force", config.heights, { default = config.height }),
-    config.remember and memory.load() or {}
-  )
+  config = vim.tbl_deep_extend("force", defaults, opts or {})
   if config.enabled ~= false then
     M.enable()
   end

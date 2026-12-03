@@ -109,6 +109,21 @@ t.describe("sticky-context dials", function()
     eq("<Cmd>let g:more = 1<CR>", n.fn.maparg("<M-=>", "n"))
   end)
 
+  t.it("disabling forgets the file's in-memory height", function()
+    open_source()
+    scroll_to(6, 10)
+    Helpers.type_keys("<M-->")
+    Helpers.type_keys("<M-->")
+
+    n.exec_lua([[
+      local jar = require("pantry.sticky-context")
+      jar.disable()
+      jar.enable()
+    ]])
+
+    eq(4, #header_lines())
+  end)
+
   t.it("<M-+> shows only the definitions and <M-_> shows everything again", function()
     open_source()
     scroll_to(6, 10)
