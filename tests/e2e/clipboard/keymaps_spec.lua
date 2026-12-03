@@ -164,6 +164,7 @@ t.describe("clipboard keymaps", function()
     refuses([["q"]])
     refuses([[{ "n", "nx" }]])
     refuses([[{ "n", 1 }]])
+    refuses([[{}]])
   end)
 
   t.it("setup refuses a name that no copy has by the full name of its key, and says the name", function()
