@@ -44,11 +44,11 @@ M.toggle = function(piece)
 end
 
 M.status = function()
-  return status.text(view.of(vim.api.nvim_get_current_win(), config))
+  return on and status.text(view.of(vim.api.nvim_get_current_win(), config)) or ""
 end
 
 local scope_is_on = function(name)
-  return config.scope ~= false and (config.scope or {})[name] ~= false
+  return on and config.scope ~= false and config.scope[name] ~= false
 end
 
 ---@param kind? "all"|"code"|"comments"|"strings"
