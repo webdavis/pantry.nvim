@@ -1,3 +1,4 @@
+local cursor = require("pantry.cursor")
 local keys = require("pantry.keys")
 
 local M = {}
@@ -7,16 +8,13 @@ local owned = {}
 local on = false
 
 local map = function(kind, way)
-  keys.map(owned, kind.modes, kind.keys[way], function()
+  local jump = function()
     if kind.move then
       return kind.move(directions[way], vim.v.count1)
     end
-    local buf = vim.api.nvim_get_current_buf()
-    local row = kind.find(buf, vim.api.nvim_win_get_cursor(0), directions[way], vim.v.count1)
-    if row then
-      require("pantry.cursor").jump_to_row(row)
-    end
-  end, { desc = "jumps: " .. kind.desc[way] })
+    cursor.jump(kind.find, directions[way], vim.v.count1)
+  end
+  keys.map(owned, kind.modes, kind.keys[way], jump, { desc = "jumps: " .. kind.desc[way] })
 end
 
 local map_both_ways = function(kind, off)

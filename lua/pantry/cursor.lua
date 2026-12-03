@@ -8,4 +8,11 @@ M.jump_to_row = function(row)
   vim.api.nvim_win_set_cursor(0, { row, first_nonblank - 1 })
 end
 
+M.jump = function(find, direction, count)
+  local row = find(vim.api.nvim_get_current_buf(), vim.api.nvim_win_get_cursor(0), direction, count)
+  if row then
+    M.jump_to_row(row)
+  end
+end
+
 return M
