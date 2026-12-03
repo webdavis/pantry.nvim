@@ -132,9 +132,7 @@ local values_of = function(buf, subject, cursor)
   if subject.kind == "function" then
     local node = function_node(root, kind_of, subject.line - 1)
     local values = node and shape.of(node, kind_of, buf) or {}
-    if vim.diagnostic.is_enabled({ bufnr = buf }) then
-      values.problems = problems.count(vim.diagnostic.get(buf), subject)
-    end
+    values.problems = problems.count(vim.diagnostic.get(buf, { enabled = true }), subject)
     return values
   end
   if subject.kind == "section" then
