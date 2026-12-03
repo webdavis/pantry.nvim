@@ -1,0 +1,77 @@
+1:
+2: 2 class
+3: 2 class > 3 class
+4: 2 class > 3 class > 4 function
+5: 2 class > 3 class > 4 function > 5 loop
+6: 2 class > 3 class > 4 function > 5 loop > 6 loop
+7: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop
+8: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop
+9: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition
+10: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition
+11: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 11 condition
+12: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 11 condition > 12 condition
+13: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 11 condition > 12 condition > 13 condition
+14: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 11 condition > 12 condition > 13 condition
+15: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 11 condition > 12 condition > 15 condition
+16: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 11 condition > 12 condition > 15 condition
+17: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 11 condition > 12 condition
+18: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 18 condition
+19: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 18 condition
+20: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop > 9 condition > 18 condition
+21: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop > 8 loop
+22: 2 class > 3 class > 4 function > 5 loop > 6 loop > 7 loop
+23: 2 class > 3 class > 4 function > 5 loop > 6 loop
+24: 2 class > 3 class > 4 function > 5 loop
+25: 2 class > 3 class > 4 function > 25 data
+26: 2 class > 3 class > 4 function > 25 data
+27: 2 class > 3 class > 4 function > 25 data
+28: 2 class > 3 class > 4 function
+29: 2 class > 3 class > 4 function > 29 function
+30: 2 class > 3 class > 4 function > 29 function
+31: 2 class > 3 class > 4 function
+32: 2 class > 3 class > 4 function > 32 function
+33: 2 class > 3 class > 4 function
+34: 2 class > 3 class > 4 function > 34 class
+35: 2 class > 3 class > 4 function > 34 class
+36: 2 class > 3 class > 4 function
+37: 2 class > 3 class > 4 function > 37 condition
+38: 2 class > 3 class > 4 function > 37 condition > 38 condition
+39: 2 class > 3 class > 4 function > 37 condition > 38 condition > 39 condition
+40: 2 class > 3 class > 4 function > 37 condition > 38 condition
+41: 2 class > 3 class > 4 function > 37 condition > 38 condition > 41 condition
+42: 2 class > 3 class > 4 function > 37 condition > 38 condition
+43: 2 class > 3 class > 4 function > 37 condition
+44: 2 class > 3 class > 4 function > 37 condition > 44 condition
+45: 2 class > 3 class > 4 function > 37 condition > 44 condition
+46: 2 class > 3 class > 4 function > 37 condition > 46 condition
+47: 2 class > 3 class > 4 function > 37 condition > 46 condition
+48: 2 class > 3 class > 4 function > 37 condition > 46 condition
+49: 2 class > 3 class > 4 function
+50: 2 class > 3 class
+51: 2 class > 3 class
+52: 2 class > 3 class > 52 function
+53: 2 class > 3 class > 52 function
+54: 2 class > 3 class > 52 function
+55: 2 class > 3 class
+56: 2 class > 3 class
+57: 2 class
+58: 2 class > 58 class
+59: 2 class > 58 class > 59 function
+60: 2 class > 58 class
+61: 2 class
+62: 2 class > 62 class
+63: 2 class > 62 class
+64: 2 class > 62 class
+65: 2 class
+66: 2 class > 66 class
+67: 2 class > 66 class
+68: 2 class > 66 class
+69: 2 class > 66 class
+70: 2 class
+71: 2 class > 71 function
+72: 2 class > 71 function > 72 block
+73: 2 class > 71 function > 72 block
+74: 2 class > 71 function
+75: 2 class > 71 function
+76: 2 class > 71 function
+77: 2 class
