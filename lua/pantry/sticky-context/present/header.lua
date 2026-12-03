@@ -13,6 +13,14 @@ local moved = function(colours, cut, gutter)
   return kept
 end
 
+local GAP = "  "
+
+local beside = function(row_of_line, facts)
+  for _, fact in ipairs(facts) do
+    row_of_line.text = row_of_line.text .. GAP .. fact.text
+  end
+end
+
 local row = function(label, gutter, text, colours, cut, padding)
   cut = cut or 0
   padding = padding or 0
@@ -37,6 +45,9 @@ M.rows = function(lines, layout)
     rows[index] = row(tostring(line.number), layout.gutter, line.text, line.colours, line.cut, line.padding)
     rows[index].line = line.line
     rows[index].lit = line.line == layout.lit
+  end
+  if layout.facts then
+    beside(rows[layout.facts.row], layout.facts.beside)
   end
   local hidden = layout.hidden > 0 and "+" .. layout.hidden or ""
   local teeth = row(hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
