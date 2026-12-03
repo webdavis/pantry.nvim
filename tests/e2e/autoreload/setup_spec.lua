@@ -130,4 +130,38 @@ t.describe("autoreload setup", function()
 
     eq({ 1, 0 }, { before, highlights() })
   end)
+
+  t.it("disable closes pending highlight timers", function()
+    local timeout = 30000
+    r.setup({ highlight = { timeout = timeout }, notify = false })
+    n.exec_lua(
+      [[
+      local timeout = ...
+      local defer = vim.defer_fn
+      _G.highlight_timers = {}
+      vim.defer_fn = function(callback, ms)
+        local timer = defer(callback, ms)
+        if ms == timeout then
+          table.insert(_G.highlight_timers, timer)
+        end
+        return timer
+      end
+    ]],
+      timeout
+    )
+    reloaded_file()
+    reloaded_file()
+    local has_pending_highlights = function()
+      return n.exec_lua([[
+        return vim.iter(_G.highlight_timers):any(function(timer)
+          return not timer:is_closing()
+        end)
+      ]])
+    end
+    local before = has_pending_highlights()
+
+    r.call("disable")
+
+    eq({ true, false }, { before, has_pending_highlights() })
+  end)
 end)
