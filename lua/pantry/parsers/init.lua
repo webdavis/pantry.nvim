@@ -115,6 +115,20 @@ M.setup = function(opts)
       end
     end,
   })
+  local tab_source
+  vim.api.nvim_create_autocmd({ "TabLeave", "TabNew", "TabEnter" }, {
+    group = group,
+    callback = function(event)
+      local win = vim.api.nvim_get_current_win()
+      if event.event == "TabLeave" then
+        tab_source = win
+      elseif event.event == "TabEnter" then
+        tab_source = nil
+      elseif tab_source and vim.api.nvim_win_get_buf(tab_source) == event.buf then
+        editor.inherit(event.buf, tab_source, win)
+      end
+    end,
+  })
   stop_previous = function()
     vim.api.nvim_del_augroup_by_id(group)
     stop_batch()

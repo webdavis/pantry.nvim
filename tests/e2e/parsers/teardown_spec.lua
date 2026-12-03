@@ -33,6 +33,18 @@ t.describe("parsers teardown", function()
     eq("1", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
   end)
 
+  t.it("disable restores folds that a tab split inherited", function()
+    p.setup()
+    n.command("setlocal foldmethod=marker foldexpr=1")
+    n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
+    n.command("tab split")
+
+    n.exec_lua("require('pantry.parsers').disable()")
+
+    eq("marker", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
+    eq("1", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
+  end)
+
   t.it("disable preserves highlighting that a user started", function()
     p.setup()
     local buf = n.api.nvim_get_current_buf()
