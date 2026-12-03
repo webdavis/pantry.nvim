@@ -65,10 +65,10 @@ return {
     move = require("pantry.jumps.files").move,
   },
   {
-    keys = { prev = "[[" },
-    desc = { prev = "Up to the context header" },
+    keys = { next = "]]", prev = "[[" },
+    desc = { next = "Last line of the block", prev = "First line of the block" },
     modes = { "n" },
-    move = require("pantry.jumps.context").move,
+    find = require("pantry.jumps.context").find,
   },
   textobject("]c", "[c", "class start or diff change", textobjects.class_starts_or_changes),
   textobject("]C", "[C", "class end", mover("_end", class)),

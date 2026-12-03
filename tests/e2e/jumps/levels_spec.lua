@@ -24,6 +24,15 @@ t.describe("jumps levels", function()
     eq(1, j.press("{"))
   end)
 
+  t.it("{ goes to the enclosing Lua do block", function()
+    j.open("lua", { "local function f()", "  do", "    print(1)", "  end", "end" })
+    j.at(3)
+
+    local row = j.press("{")
+
+    eq(2, row)
+  end)
+
   t.it("a count goes out several levels", function()
     j.open("lua", lua)
     j.at(4)
@@ -86,19 +95,6 @@ t.describe("jumps levels", function()
     j.at(3)
     eq(2, j.press("{"))
     eq(1, j.press("{"))
-  end)
-
-  t.it("{ uses the built-in blocks when nvim-treesitter-context is missing", function()
-    n.exec_lua([[
-    for _, dir in ipairs(vim.api.nvim_list_runtime_paths()) do
-      if dir:find("nvim%-treesitter%-context") then
-        vim.opt.runtimepath:remove(dir)
-      end
-    end
-  ]])
-    j.open("lua", lua)
-    j.at(4)
-    eq(3, j.press("{"))
   end)
 
   t.it("{ keeps the paragraph motion in a buffer without a parser", function()

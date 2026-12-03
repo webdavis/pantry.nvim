@@ -27,16 +27,18 @@ M.refresh = function(win)
   local range = find(win)
   local old = lit[win]
   lit[win] = range
-  if not old or old.buf ~= range.buf or old.first ~= range.first or old.last ~= range.last then
+  local changed = not old or old.buf ~= range.buf or old.first ~= range.first or old.last ~= range.last
+  if changed then
     vim.api.nvim__redraw({ win = win, valid = false })
   end
+  return changed
 end
 
 M.step = function(win, delta)
   local buf = vim.api.nvim_win_get_buf(win)
   local _, chain = find(win)
   levels[buf] = math.max(1, math.min(levels[buf] + delta, #chain))
-  M.refresh(win)
+  return M.refresh(win)
 end
 
 return M

@@ -39,7 +39,7 @@ The first run sets up `deps/`:
 
 - It downloads the harness files from Neovim at the commit pinned in the `justfile`. Move that pin
   by hand.
-- It clones nvim-treesitter, nvim-treesitter-context and nvim-treesitter-textobjects.
+- It clones nvim-treesitter and nvim-treesitter-textobjects.
 - It builds the tree-sitter parsers the tests use. This is what needs the tree-sitter CLI and the C
   compiler.
 

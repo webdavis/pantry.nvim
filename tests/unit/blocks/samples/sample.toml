@@ -1,0 +1,8 @@
+[server]
+name = "a"
+
+[[hosts]]
+ports = [
+  1,
+  2,
+]

@@ -12,12 +12,18 @@ local define_highlights = function()
   vim.api.nvim_set_hl(0, "PantryFocusDim", { link = "Comment", default = true })
 end
 
+local announce = function()
+  vim.api.nvim_exec_autocmds("User", { pattern = "PantryFocus", modeline = false })
+end
+
 local follow = function()
   local id = vim.api.nvim_create_augroup(group, {})
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufWinEnter" }, {
     group = id,
     callback = function()
-      view.refresh(vim.api.nvim_get_current_win())
+      if view.refresh(vim.api.nvim_get_current_win()) then
+        announce()
+      end
     end,
   })
   vim.api.nvim_create_autocmd("BufEnter", {
@@ -45,6 +51,7 @@ M.enable = function()
   follow()
   keys.map(vim.api.nvim_get_current_buf(), off)
   vim.api.nvim__redraw({ valid = false })
+  announce()
 end
 
 M.disable = function()
@@ -57,6 +64,7 @@ M.disable = function()
   keys.unmap_all()
   view.reset()
   vim.api.nvim__redraw({ valid = false })
+  announce()
 end
 
 M.toggle = function()
@@ -68,15 +76,24 @@ M.toggle = function()
 end
 
 M.widen = function()
-  if on then
-    view.step(vim.api.nvim_get_current_win(), 1)
+  if on and view.step(vim.api.nvim_get_current_win(), 1) then
+    announce()
   end
 end
 
 M.narrow = function()
-  if on then
-    view.step(vim.api.nvim_get_current_win(), -1)
+  if on and view.step(vim.api.nvim_get_current_win(), -1) then
+    announce()
   end
+end
+
+M.lit = function(win)
+  if not on then
+    return nil
+  end
+  win = win == 0 and vim.api.nvim_get_current_win() or win
+  local range = view.range(win, vim.api.nvim_win_get_buf(win))
+  return { first = range.first + 1, last = range.last + 1 }
 end
 
 M.setup = function(opts)

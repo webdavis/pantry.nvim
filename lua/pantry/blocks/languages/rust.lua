@@ -1,0 +1,15 @@
+return {
+  impl_item = "class",
+  struct_item = "class",
+  enum_item = "class",
+  trait_item = "class",
+  mod_item = "class",
+  function_item = "function",
+  for_expression = "loop",
+  while_expression = "loop",
+  loop_expression = "loop",
+  if_expression = "condition",
+  else_clause = "condition",
+  match_expression = "condition",
+  match_arm = "condition",
+}
