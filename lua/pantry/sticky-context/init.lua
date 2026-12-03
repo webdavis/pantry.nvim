@@ -188,7 +188,15 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
     coverage.forget(win)
   end
   local test = values.test_block
+  local test_row
   if test then
+    for index, scope in ipairs(pinned) do
+      if scope.line == test.line then
+        test_row = index
+      end
+    end
+  end
+  if test_row then
     local modified = vim.bo[buf].modified
     local revision = table.concat({ buf, vim.api.nvim_buf_get_changedtick(buf), modified and 1 or 0 }, ":")
     local found = test_reports.get(win, test, revision, cursor[1] .. ":" .. cursor[2])
@@ -201,13 +209,22 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
     test_reports.forget(win)
   end
   local chosen = facts.choose(values, config.limits, values.history and os.time())
-  for _, fact in ipairs(chosen) do
+  local separate
+  for index, fact in ipairs(chosen) do
     fact.text = wording.of(fact)
     fact.columns = vim.fn.strdisplaywidth(fact.text)
+    if fact.name == "test_result" and test_row ~= row then
+      separate = index
+    end
+  end
+  local report
+  if separate then
+    report = placing.place({ table.remove(chosen, separate) }, room(pinned[test_row]))
+    report.row = test_row
   end
   local placed = placing.place(chosen, room(pinned[row]))
   placed.row = row
-  return placed
+  return placed, report
 end
 
 refresh = function(win)
@@ -231,7 +248,7 @@ refresh = function(win)
   })
   local lit = focus.lit(win)
   local text_columns = info.width - info.textoff
-  local found = facts_of(win, buf, file, cursor, chain, steps, chosen.pinned, function(scope)
+  local found, report = facts_of(win, buf, file, cursor, chain, steps, chosen.pinned, function(scope)
     return {
       beside = text_columns - math.max(0, vim.fn.strdisplaywidth(scope.text) - info.leftcol),
       below = text_columns,
@@ -260,6 +277,7 @@ refresh = function(win)
       active = win == vim.api.nvim_get_current_win(),
       lit = lit and pins.opening(chosen.pinned, lit),
       facts = found,
+      test_facts = report,
     })
   )
 end

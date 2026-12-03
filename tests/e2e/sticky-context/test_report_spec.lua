@@ -21,11 +21,12 @@ local JAVASCRIPT = {
   "  test('adds tax', () => {",
   "    const net = 10",
   "    const tax = 2",
-  "    const total = net + tax",
-  "    expect(total).toBe(12)",
-  "    expect(net).toBeLessThan(total)",
-  "    expect(tax).toBeLessThan(total)",
-  "    expect(net).toBeGreaterThan(tax)",
+  "    if (tax > 0) {",
+  "      const total = net + tax",
+  "      expect(total).toBe(12)",
+  "      expect(net).toBeLessThan(total)",
+  "      expect(tax).toBeLessThan(total)",
+  "    }",
   "  })",
   "})",
 }
@@ -113,9 +114,9 @@ t.describe("sticky-context test reports", function()
       JAVASCRIPT
     )
 
-    n.fn.winrestview({ topline = 4, lnum = 9 })
+    n.fn.winrestview({ topline = 6, lnum = 9 })
     n.exec_lua([[vim.api.nvim_exec_autocmds('WinScrolled', {})]])
 
-    t.eq(true, header_shows("test passed"))
+    t.eq(true, header_shows("test passed", "test('adds tax'"))
   end)
 end)

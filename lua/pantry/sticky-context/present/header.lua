@@ -50,6 +50,9 @@ M.rows = function(lines, layout)
     rows[index].line = line.line
     rows[index].lit = line.line == layout.lit
   end
+  if layout.test_facts then
+    append(rows[layout.test_facts.row], layout.test_facts.beside, "beside")
+  end
   if layout.facts then
     append(rows[layout.facts.row], layout.facts.beside, "beside")
     if #layout.facts.below > 0 then
