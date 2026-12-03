@@ -157,6 +157,49 @@ local function read_callees(deps, client, doc, fn, done)
   finish()
 end
 
+local function match_location(deps, doc, encoding, result, match, done)
+  local list = {}
+  for uri, places in pairs(locations(result)) do
+    if uri:sub(1, 7) == "file://" then
+      for _, place in pairs(places) do
+        list[#list + 1] = { file = deps.path_of(uri), line = place.line, character = place.character }
+      end
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.file ~= b.file then
+      return a.file < b.file
+    end
+    if a.line ~= b.line then
+      return a.line < b.line
+    end
+    return a.character < b.character
+  end)
+  local index = 0
+  local function next_place(found)
+    index = index + 1
+    local place = list[index]
+    if found or not place then
+      return done(found)
+    end
+    local function inspect(origin)
+      if not origin then
+        return next_place()
+      end
+      local row = place.line
+      local col = deps.byte_index(origin.line(row), encoding, place.character, false)
+      local node = origin.root:named_descendant_for_range(row, col, row, col + 1)
+      match(origin, node, next_place)
+    end
+    if place.file == doc.file then
+      inspect(doc)
+    else
+      deps.document(place.file, inspect)
+    end
+  end
+  next_place()
+end
+
 M.new = function(deps)
   return function(doc, fn, done)
     local clients = deps.clients(doc.buf)
@@ -205,6 +248,17 @@ M.new = function(deps)
       end
 
       values.family = family.declared(doc, fn, deps.text_of)
+      if not values.family and name and definition then
+        pending = pending + 1
+        local resolve = function(origin, node, match, reply)
+          request(deps, definition, "textDocument/definition", origin, node, nil, function(result)
+            match_location(deps, origin, definition.offset_encoding, result, match, reply)
+          end)
+        end
+        family.inherited(doc, fn, name, deps.text_of, resolve, function(found)
+          finish({ family = found })
+        end)
+      end
 
       local hover_target = hover.target(fn, doc.language, name)
       local hover_method = "textDocument/hover"

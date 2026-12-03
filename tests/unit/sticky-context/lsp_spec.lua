@@ -111,6 +111,28 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "implements Display" }, shown)
   end)
+
+  t.it("follows a base class through an alias and a parent that does not define the method", function()
+    local read = make_sut({
+      "class Checkout(ParentAlias):",
+      "    def pay(self):",
+      "        return 1",
+      "class Parent(Base):",
+      "    pass",
+      "class Base:",
+      "    def pay(self):",
+      "        return 0",
+    }, {
+      ["textDocument/definition"] = function(params)
+        local row = params.position.line == 0 and 3 or 5
+        return { uri = "file:///project/checkout.py", range = { start = { line = row, character = 6 } } }
+      end,
+    }, nil, { language = "python", file = "/project/checkout.py", row = 1, col = 8 })
+
+    local shown = read()
+
+    t.eq({ "overrides Base.pay" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)
