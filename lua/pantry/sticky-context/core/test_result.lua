@@ -93,7 +93,29 @@ local function rust_identity(record, block)
   end
 end
 
-local IDENTITIES = { bash = bash_identity, lua = lua_identity, python = python_identity, rust = rust_identity }
+local function swift_identity(record, block)
+  local name = record.name:gsub("%([^()]*%)$", "")
+  if record.file and not same_file(record.file, block) then
+    return nil
+  end
+  if record.file and named(name, block) then
+    return ""
+  end
+  local module = block.relative:match("^Tests/([^/]+)/") or block.relative:match("([^/]+)%.swift$")
+  local group = table.concat(block.groups, ".")
+  local class = #group > 0 and module .. "." .. group or module
+  if name == block.name and (record.class == class or (#group > 0 and record.class == group)) then
+    return ""
+  end
+end
+
+local IDENTITIES = {
+  bash = bash_identity,
+  lua = lua_identity,
+  python = python_identity,
+  rust = rust_identity,
+  swift = swift_identity,
+}
 local PRIORITY = { failed = 2, passed = 1 }
 
 local function newer(result, previous)

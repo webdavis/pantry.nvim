@@ -29,6 +29,34 @@ local function string_literal(node, text)
   return text(node):match("^[\"'](.*)[\"']$")
 end
 
+local function swift_test(node, text, name)
+  local modifiers = node:named_child(0)
+  if modifiers and modifiers:type() == "modifiers" then
+    for child in modifiers:iter_children() do
+      local attribute = child:type() == "attribute" and child:named_child(0)
+      if attribute and (text(attribute) == "Test" or text(attribute) == "Testing.Test") then
+        return name
+      end
+    end
+  end
+  if name:match("^test") then
+    local enclosing = node:parent()
+    while enclosing and enclosing:type() ~= "class_declaration" do
+      enclosing = enclosing:parent()
+    end
+    if enclosing then
+      for child in enclosing:iter_children() do
+        if child:type() == "inheritance_specifier" then
+          local base = field(child, "inherits_from")
+          if base and text(base):match("XCTestCase$") then
+            return name
+          end
+        end
+      end
+    end
+  end
+end
+
 local RULES = {
   bash = function(node, text, file)
     if node:type() == "function_definition" then
@@ -77,6 +105,14 @@ local RULES = {
       sibling = sibling:prev_named_sibling()
     end
     return "function"
+  end,
+  swift = function(node, text)
+    if node:type() == "class_declaration" then
+      return "group", name_of(node, text)
+    end
+    if node:type() == "function_declaration" then
+      return "function", swift_test(node, text, name_of(node, text))
+    end
   end,
 }
 

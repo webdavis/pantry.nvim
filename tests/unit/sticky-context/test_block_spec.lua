@@ -33,6 +33,14 @@ mod arithmetic {
 }
 ]]
 
+local SWIFT = [[
+@Suite struct Prices {
+  @Test("calculates tax") func addsTax() {
+    #expect(1 == 1)
+  }
+}
+]]
+
 local make_sut
 
 t.describe("sticky-context test blocks", function()
@@ -81,6 +89,19 @@ t.describe("sticky-context test blocks", function()
     local found = result.latest(records, block)
 
     t.eq({ status = "passed", time = 400 }, found)
+  end)
+
+  t.it("matches Swift Testing's function name rather than its display name", function()
+    local read = make_sut(SWIFT, "swift", "Tests/BillingTests/Prices.swift")
+    local result = require("tests.helpers.sticky_layers")("core.test_result")
+    local records = { { class = "BillingTests.Prices", name = "addsTax()", status = "passed", time = 500 } }
+
+    local block = read({ 3, 9 })
+    block.language = "swift"
+    block.file, block.relative = "/root/Tests/BillingTests/Prices.swift", "Tests/BillingTests/Prices.swift"
+    local found = result.latest(records, block)
+
+    t.eq({ status = "passed", time = 500 }, found)
   end)
 end)
 
