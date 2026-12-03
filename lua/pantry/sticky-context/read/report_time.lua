@@ -7,7 +7,7 @@ local function leap_days(year)
 end
 
 M.iso = function(text)
-  if not text then
+  if type(text) ~= "string" then
     return nil
   end
   local date, clock, fraction, zone = text:match("^(%d%d%d%d%-%d%d%-%d%d)T(%d%d:%d%d:%d%d)(%.?%d*)(.*)$")

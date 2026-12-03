@@ -1,3 +1,5 @@
+local report_time = require("pantry.sticky-context.read.report_time")
+
 local M = {}
 
 local function time(value)
@@ -12,7 +14,7 @@ M.new = function(deps)
       return {}
     end
     local summary = results.summary
-    local stopped = type(summary) == "table" and time(summary.stop) or modified
+    local stopped = type(summary) == "table" and time(summary.stop) or report_time.iso(report.timestamp) or modified
     local records = {}
     for _, test in ipairs(results.tests) do
       if type(test) == "table" and type(test.name) == "string" and type(test.status) == "string" then

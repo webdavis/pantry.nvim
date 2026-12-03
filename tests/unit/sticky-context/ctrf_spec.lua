@@ -22,6 +22,16 @@ local REPORT = [[
 }
 ]]
 
+local ARCHIVED = [[
+{
+  "reportFormat": "CTRF",
+  "timestamp": "1970-01-02T00:00:00.250Z",
+  "results": {
+    "tests": [{ "filePath": "test_path.py", "name": "test_keeps_entries", "status": "failed" }]
+  }
+}
+]]
+
 local make_sut
 
 t.describe("sticky-context CTRF reports", function()
@@ -42,6 +52,14 @@ t.describe("sticky-context CTRF reports", function()
       },
       { file = "test_path.py", name = "test_puts_mason_first", status = "passed", time = 1796277801958 },
     }, records)
+  end)
+
+  t.it("uses the run timestamp instead of the archive's newer file time", function()
+    local read = make_sut()
+
+    local records = read(ARCHIVED, 1796277900000)
+
+    t.eq({ { file = "test_path.py", name = "test_keeps_entries", status = "failed", time = 86400250 } }, records)
   end)
 end)
 
