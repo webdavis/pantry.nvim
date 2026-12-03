@@ -130,7 +130,7 @@ t.describe("search list window", function()
     searched({ "foo", "x", "  foo" }, "foo")
     list()
     eq("pantry-search", n.api.nvim_get_option_value("filetype", { buf = 0 }))
-    eq(vim.NIL, n.exec_lua([[return require("pantry.search.view").of(vim.api.nvim_get_current_win(), {})]]))
+    eq("", n.exec_lua([[return require("pantry.search").status()]]))
   end)
 
   t.it("list = false turns list() and quickfix() off", function()

@@ -4,7 +4,7 @@ local n = Helpers.n
 local eq = t.eq
 
 t.describe("search wrap notice", function()
-  Helpers.new_child()
+  Helpers.new_child([[_G.wrap = require("pantry.search.wrap").new({})]])
 
   local announce = function(direction)
     n.exec_lua(
@@ -13,7 +13,7 @@ t.describe("search wrap notice", function()
     vim.notify = function(message, level)
       table.insert(_G.notices, { message, level })
     end
-    require("pantry.search.wrap").announce(0, { row = 0, col = 4, end_col = 7 }, ...)
+    _G.wrap.announce(0, { row = 0, col = 4, end_col = 7 }, ...)
   ]],
       direction
     )
@@ -62,7 +62,7 @@ t.describe("search wrap notice", function()
       table.insert(_G.notices, message)
     end
     local view = { matches = { { row = 0, col = 0, end_col = 3 }, { row = 2, col = 0, end_col = 3 } } }
-    local wrap = require("pantry.search.wrap")
+    local wrap = _G.wrap
     vim.api.nvim_win_set_cursor(0, { 3, 0 })
     wrap.follow(0, view, "down")
     wrap.follow(0, view, "down")

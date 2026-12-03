@@ -1,66 +1,83 @@
 local t = require("test.testutil")
 local matches = require("pantry.search.matches")
-local Helpers = require("tests.helpers.search")
-local buffer = Helpers.buffer
+local probe = require("pantry.search.probe")
+local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
+local make_sut = function(read)
+  return matches.new({}, read, function(_, found)
+    return found
+  end)
+end
+
+local case_probe = function(values)
+  return {
+    case = function()
+      return true, true
+    end,
+    tick = function()
+      return 1
+    end,
+    find = function(_, pattern)
+      return values[pattern] or {}
+    end,
+    native_total = function()
+      return values.native_total
+    end,
+  }
+end
+
 t.describe("search matches", function()
-  t.it("scan() finds every match with its row and columns", function()
+  t.it("finds matches with their row and byte columns", function()
     local buf = buffer({ "foo bar foo", "bar", "  foo" })
+    local find = make_sut(probe)
+
+    local found = find(buf, "foo")
+
     eq({
       { row = 0, col = 0, end_col = 3 },
       { row = 0, col = 8, end_col = 11 },
       { row = 2, col = 2, end_col = 5 },
-    }, matches.scan(buf, "foo"))
+    }, found)
   end)
 
-  t.it("scan() finds nothing for a pattern that does not compile", function()
-    eq({}, matches.scan(buffer({ "foo" }), "\\(foo"))
-  end)
-
-  local use_smartcase = function()
-    local ignorecase, smartcase = vim.o.ignorecase, vim.o.smartcase
-    t.finally(function()
-      vim.o.ignorecase, vim.o.smartcase = ignorecase, smartcase
-    end)
-    vim.o.ignorecase, vim.o.smartcase = true, true
-  end
-
-  t.it("scan() matches case the way 'smartcase' searches do", function()
-    use_smartcase()
-    local buf = buffer({ "foo Foo" })
-    eq(2, #matches.scan(buf, "foo"))
-    eq({ { row = 0, col = 4, end_col = 7 } }, matches.scan(buf, "Foo"))
-  end)
-
-  local starred = function(lines, keys)
-    use_smartcase()
-    Helpers.keep_search()
-    local buf = buffer(lines)
-    return vim.api.nvim_buf_call(buf, function()
-      vim.cmd("silent normal! " .. keys)
-      local pattern = vim.fn.getreg("/")
-      return { vim.fn.searchcount().total, #matches.scan(buf, pattern) }
-    end)
-  end
-
-  t.it("scan() ignores 'smartcase' after *, #, g* and g# as Neovim's own count does", function()
-    for _, key in ipairs({ "*", "#", "g*", "g#" }) do
-      eq({ 3, 3 }, starred({ "Foo foo", "x", "FOO" }, key))
-    end
-  end)
-
-  t.it("get() scans a buffer once for a pattern", function()
+  t.it("finds nothing for a pattern that does not compile", function()
     local buf = buffer({ "foo" })
-    local first = matches.get(buf, "foo")
-    eq({ { row = 0, col = 0, end_col = 3 } }, first)
-    eq(true, rawequal(first, matches.get(buf, "foo")))
+    local find = make_sut(probe)
+
+    local found = find(buf, "\\(foo")
+
+    eq({}, found)
   end)
 
-  t.it("get() scans again after the buffer changes", function()
+  t.it("smartcase keeps case for uppercase text without a conflicting native count", function()
+    local upper = { row = 0, col = 4, end_col = 7 }
+    local lower = { row = 0, col = 0, end_col = 3 }
+    local find = make_sut(case_probe({ ["\\CFoo"] = { upper }, ["\\cFoo"] = { lower, upper } }))
+
+    local found = find(1, "Foo")
+
+    eq({ upper }, found)
+  end)
+
+  t.it("smartcase folds case when native search finds more matches", function()
+    local upper = { row = 0, col = 4, end_col = 7 }
+    local lower = { row = 0, col = 0, end_col = 3 }
+    local find = make_sut(case_probe({ ["\\CFoo"] = { upper }, ["\\cFoo"] = { lower, upper }, native_total = 2 }))
+
+    local found = find(1, "Foo")
+
+    eq({ lower, upper }, found)
+  end)
+
+  t.it("scans again after the buffer changes", function()
     local buf = buffer({ "foo" })
-    matches.get(buf, "foo")
+    local find = make_sut(probe)
+    find(buf, "foo")
     vim.api.nvim_buf_set_lines(buf, 0, 0, false, { "a foo" })
-    eq({ { row = 0, col = 2, end_col = 5 }, { row = 1, col = 0, end_col = 3 } }, matches.get(buf, "foo"))
+
+    local found = find(buf, "foo")
+
+    eq({ { row = 0, col = 2, end_col = 5 }, { row = 1, col = 0, end_col = 3 } }, found)
   end)
 end)

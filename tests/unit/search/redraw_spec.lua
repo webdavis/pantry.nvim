@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 local redraw = require("pantry.search.redraw")
-local Helpers = require("tests.helpers.search")
+local buffer = require("tests.helpers.search").buffer
+local locate = require("pantry.search.locate")
 local eq = t.eq
 
 t.describe("search redraw", function()
@@ -48,29 +49,23 @@ t.describe("search redraw", function()
   end)
 
   t.it("check() asks for no redraw inside one match and for one scoped redraw on the way to the next", function()
-    local buf = Helpers.buffer({ "x", "foo bar", "x", "foo", "x", "x" })
-    local before, view = vim.api.nvim_get_current_buf(), vim.fn.winsaveview()
-    t.finally(function()
-      vim.api.nvim_set_current_buf(before)
-      vim.fn.winrestview(view)
+    local buf = buffer({ "x", "foo bar", "x", "foo", "x", "x" })
+    local matches = { { row = 1, col = 0, end_col = 3 }, { row = 3, col = 0, end_col = 3 } }
+    local requests = {}
+    local check = redraw.new({}, function(request)
+      table.insert(requests, request)
     end)
-    vim.api.nvim_set_current_buf(buf)
-    Helpers.keep_search()
-    vim.fn.setreg("/", "foo")
-    vim.v.hlsearch = 1
-    local win, requests = vim.api.nvim_get_current_win(), {}
-    local moved = function(row, col)
-      vim.api.nvim_win_set_cursor(win, { row, col })
-      redraw.check(win, require("pantry.search.view").of(win, plain), plain, function(request)
-        table.insert(requests, request)
-      end)
-    end
-    moved(2, 0)
-    requests = {}
-    moved(2, 1)
-    moved(2, 2)
-    eq({}, requests)
-    moved(4, 0)
+
+    local win = vim.api.nvim_buf_call(buf, function()
+      local win = vim.api.nvim_get_current_win()
+      check(win, { matches = matches, place = locate(matches, { row = 1, col = 0 }) }, plain)
+      requests = {}
+      for _, cursor in ipairs({ { row = 1, col = 1 }, { row = 3, col = 0 } }) do
+        check(win, { matches = matches, place = locate(matches, cursor) }, plain)
+      end
+      return win
+    end)
+
     eq({ { win = win, range = { 1, 4 } } }, requests)
   end)
 end)

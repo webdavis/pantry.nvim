@@ -9,21 +9,16 @@ t.describe("search status", function()
     eq("", status.text(nil))
   end)
 
-  t.it("publish() fires User PantrySearch only when the status changes", function()
+  t.it("publishes only when the status text changes", function()
     local fired = 0
-    local id = vim.api.nvim_create_autocmd("User", {
-      pattern = "PantrySearch",
-      callback = function()
-        fired = fired + 1
-      end,
-    })
-    t.finally(function()
-      vim.api.nvim_del_autocmd(id)
+    local publish = status.new(function()
+      fired = fired + 1
     end)
-    status.publish("2/3")
-    status.publish("2/3")
-    eq(1, fired)
-    status.publish("")
+
+    publish("2/3")
+    publish("2/3")
+    publish("")
+
     eq(2, fired)
   end)
 end)

@@ -1,31 +1,29 @@
-local limit = require("pantry.search.limit")
-local map = require("pantry.search.map")
 local status = require("pantry.search.status")
 local strip = require("pantry.search.strip")
-local view = require("pantry.search.view")
-local wrap = require("pantry.search.wrap")
 
-local draw_map = function(win, opts)
-  local height = vim.api.nvim_win_get_height(win)
-  local text_width = vim.api.nvim_win_get_width(win) - vim.fn.getwininfo(win)[1].textoff
-  local seen = strip.visible(text_width, height, opts.map) and view.of(win, opts)
-  if not seen then
-    return map.hide(win)
-  end
-  local lines = vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(win))
-  local top, bottom = vim.fn.line("w0", win) - 1, vim.fn.line("w$", win) - 1
-  map.show(win, strip.cells(lines, top, bottom, seen.matches, seen.matches[seen.place.current], height))
-end
-
-return function(opts)
-  local current = vim.api.nvim_get_current_win()
-  local seen = view.of(current, opts)
-  wrap.follow(current, nil)
-  limit.raise(seen and #seen.matches or 0)
-  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).relative == "" then
-      draw_map(win, opts)
+return function(view_of, map, limit, wrap, publish)
+  local draw_map = function(win, opts)
+    local height = vim.api.nvim_win_get_height(win)
+    local text_width = vim.api.nvim_win_get_width(win) - vim.fn.getwininfo(win)[1].textoff
+    local seen = strip.visible(text_width, height, opts.map) and view_of(win, opts)
+    if not seen then
+      return map.hide(win)
     end
+    local lines = vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(win))
+    local top, bottom = vim.fn.line("w0", win) - 1, vim.fn.line("w$", win) - 1
+    map.show(win, strip.cells(lines, top, bottom, seen.matches, seen.matches[seen.place.current], height))
   end
-  status.publish(status.text(seen))
+
+  return function(opts)
+    local current = vim.api.nvim_get_current_win()
+    local seen = view_of(current, opts)
+    wrap.follow(current, nil)
+    limit.raise(seen and #seen.matches or 0)
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).relative == "" then
+        draw_map(win, opts)
+      end
+    end
+    publish(status.text(seen))
+  end
 end

@@ -1,5 +1,3 @@
-local cache = require("pantry.search.cache")
-
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("pantry.search.map")
@@ -15,8 +13,6 @@ local close = function(strip)
     vim.api.nvim_win_close(strip.win, true)
   end
 end
-
-local strips = cache.win(close)
 
 local paint = function(buf, cells)
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
@@ -41,43 +37,44 @@ local at_the_right_edge = function(win, height)
   }
 end
 
-local strip_of = function(win, height)
-  local strip = strips[win]
-  if strip and vim.api.nvim_win_is_valid(strip.win) then
-    vim.api.nvim_win_set_config(strip.win, at_the_right_edge(win, height))
-    return strip
-  end
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
-  local float = vim.api.nvim_open_win(buf, false, at_the_right_edge(win, height))
-  vim.wo[float].winhighlight = "NormalFloat:Normal"
-  strips[win] = { win = float, buf = buf }
-  return strips[win]
-end
+M.new = function(window_cache)
+  local strips = window_cache(close)
+  local map = {}
 
-M.show = function(win, cells)
-  local drawn = vim.api.nvim_win_get_width(win) .. " " .. table.concat(vim.tbl_map(tostring, cells), " ")
-  local old = strips[win]
-  if old and old.drawn == drawn and vim.api.nvim_win_is_valid(old.win) then
-    return
+  local strip_of = function(win, height)
+    local strip = strips[win]
+    if strip and vim.api.nvim_win_is_valid(strip.win) then
+      vim.api.nvim_win_set_config(strip.win, at_the_right_edge(win, height))
+      return strip
+    end
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.bo[buf].bufhidden = "wipe"
+    local float = vim.api.nvim_open_win(buf, false, at_the_right_edge(win, height))
+    vim.wo[float].winhighlight = "NormalFloat:Normal"
+    strips[win] = { win = float, buf = buf }
+    return strips[win]
   end
-  local strip = strip_of(win, #cells)
-  strip.drawn = drawn
-  paint(strip.buf, cells)
-end
 
-M.hide = function(win)
-  local strip = strips[win]
-  strips[win] = nil
-  if strip then
-    close(strip)
+  map.show = function(win, cells)
+    local drawn = vim.api.nvim_win_get_width(win) .. " " .. table.concat(vim.tbl_map(tostring, cells), " ")
+    local old = strips[win]
+    if old and old.drawn == drawn and vim.api.nvim_win_is_valid(old.win) then
+      return
+    end
+    local strip = strip_of(win, #cells)
+    strip.drawn = drawn
+    paint(strip.buf, cells)
   end
-end
 
-M.hide_all = function()
-  for win in pairs(strips) do
-    M.hide(win)
+  map.hide = function(win)
+    local strip = strips[win]
+    strips[win] = nil
+    if strip then
+      close(strip)
+    end
   end
+
+  return map
 end
 
 return M

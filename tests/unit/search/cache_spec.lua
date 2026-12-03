@@ -3,13 +3,17 @@ local cache = require("pantry.search.cache")
 local eq = t.eq
 
 t.describe("search cache", function()
-  t.before_each(cache.attach)
-  t.after_each(function()
-    vim.api.nvim_del_augroup_by_name("pantry.search.cache")
-  end)
+  local make_sut = function()
+    local registry = cache.new()
+    registry.attach()
+    t.finally(function()
+      vim.api.nvim_del_augroup_by_name("pantry.search.cache")
+    end)
+    return registry
+  end
 
   t.it("what is kept for a window goes when the window closes", function()
-    local kept = cache.win()
+    local kept = make_sut().win()
     vim.cmd("split")
     local win = vim.api.nvim_get_current_win()
     kept[win] = "seen"
@@ -19,7 +23,7 @@ t.describe("search cache", function()
   end)
 
   t.it("what is kept for a buffer goes when the buffer is wiped", function()
-    local kept = cache.buf()
+    local kept = make_sut().buf()
     local buf = vim.api.nvim_create_buf(false, true)
     kept[buf] = "scanned"
     vim.api.nvim_buf_delete(buf, { force = true })
@@ -27,6 +31,7 @@ t.describe("search cache", function()
   end)
 
   t.it("clear() drops everything that is kept and says what it dropped", function()
+    local cache = cache.new()
     local dropped = {}
     local wins = cache.win(function(entry)
       table.insert(dropped, entry)

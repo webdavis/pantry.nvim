@@ -4,12 +4,13 @@ M.text = function(view)
   return view and ("%d/%d"):format(view.place.current, #view.matches) or ""
 end
 
-local published = ""
-
-M.publish = function(text)
-  if text ~= published then
-    published = text
-    vim.api.nvim_exec_autocmds("User", { pattern = "PantrySearch", modeline = false })
+M.new = function(notify)
+  local published = ""
+  return function(text)
+    if text ~= published then
+      published = text
+      notify()
+    end
   end
 end
 

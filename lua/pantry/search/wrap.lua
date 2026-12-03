@@ -1,4 +1,3 @@
-local cache = require("pantry.search.cache")
 local cursor_of = require("pantry.search.cursor")
 local order = require("pantry.search.order")
 
@@ -41,42 +40,52 @@ local notices = {
 }
 
 local ns = vim.api.nvim_create_namespace("pantry.search.wrap")
-local flashes = {}
 
-M.clear = function()
-  for timer, clear in pairs(flashes) do
-    if not timer:is_closing() then
-      timer:close()
-    end
-    clear()
-    flashes[timer] = nil
-  end
-end
+M.new = function(cursors)
+  local flashes = {}
+  local wrap = {}
 
-M.announce = function(buf, match, direction)
-  for timer in pairs(flashes) do
-    if timer:is_closing() then
+  wrap.clear = function()
+    for timer, clear in pairs(flashes) do
+      if not timer:is_closing() then
+        timer:close()
+      end
+      clear()
       flashes[timer] = nil
     end
   end
-  local timer, clear =
-    vim.hl.range(buf, ns, "PantrySearchWrap", { match.row, match.col }, { match.row, match.end_col }, { timeout = 300 })
-  if timer then
-    flashes[timer] = clear
-  end
-  vim.notify(notices[direction], vim.log.levels.WARN)
-end
 
-local cursors = cache.win()
-
-M.follow = function(win, view, travel)
-  local from, to = cursors[win], cursor_of(win)
-  cursors[win] = to
-  local direction = view and from and M.direction(view.matches, from, to, travel)
-  if direction then
-    local landed = view.matches[direction == "top" and 1 or #view.matches]
-    M.announce(vim.api.nvim_win_get_buf(win), landed, direction)
+  wrap.announce = function(buf, match, direction)
+    for timer in pairs(flashes) do
+      if timer:is_closing() then
+        flashes[timer] = nil
+      end
+    end
+    local timer, clear = vim.hl.range(
+      buf,
+      ns,
+      "PantrySearchWrap",
+      { match.row, match.col },
+      { match.row, match.end_col },
+      { timeout = 300 }
+    )
+    if timer then
+      flashes[timer] = clear
+    end
+    vim.notify(notices[direction], vim.log.levels.WARN)
   end
+
+  wrap.follow = function(win, view, travel)
+    local from, to = cursors[win], cursor_of(win)
+    cursors[win] = to
+    local direction = view and from and M.direction(view.matches, from, to, travel)
+    if direction then
+      local landed = view.matches[direction == "top" and 1 or #view.matches]
+      wrap.announce(vim.api.nvim_win_get_buf(win), landed, direction)
+    end
+  end
+
+  return wrap
 end
 
 return M

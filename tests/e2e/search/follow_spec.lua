@@ -4,7 +4,13 @@ local n = Helpers.n
 local eq = t.eq
 
 t.describe("search follow", function()
-  Helpers.new_child([[require("pantry.search").setup({ map = false })]])
+  Helpers.new_child([[
+    _G.requests = {}
+    vim.api.nvim__redraw = function(request)
+      table.insert(_G.requests, request)
+    end
+    require("pantry.search").setup({ map = false })
+  ]])
 
   local requests = function()
     return n.exec_lua("return _G.requests")
@@ -16,12 +22,7 @@ t.describe("search follow", function()
     n.command("let v:hlsearch = 1")
     n.api.nvim_win_set_cursor(0, { 2, 0 })
     Helpers.type_keys("l")
-    n.exec_lua([[
-    _G.requests = {}
-    vim.api.nvim__redraw = function(request)
-      table.insert(_G.requests, request)
-    end
-  ]])
+    n.exec_lua("_G.requests = {}")
     Helpers.type_keys("l", "j", "k")
     eq({}, requests())
     Helpers.type_keys("n")

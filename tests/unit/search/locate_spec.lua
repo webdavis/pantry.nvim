@@ -27,7 +27,7 @@ t.describe("search locate", function()
     Helpers.keep_search()
     vim.api.nvim_buf_call(buf, function()
       vim.fn.setreg("/", "foo")
-      local scanned = require("pantry.search.matches").scan(buf, "foo")
+      local scanned = require("pantry.search.probe").find(buf, "foo")
       for row, line in ipairs(lines) do
         for col = 0, #line - 1 do
           vim.api.nvim_win_set_cursor(0, { row, col })

@@ -1,12 +1,12 @@
 local t = require("test.testutil")
-local scope = require("pantry.search.scope")
+local make_scope = require("pantry.search.scope").new
 local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
 t.describe("search scope", function()
-  t.after_each(function()
-    scope.syntax("all")
-  end)
+  local make_sut = function()
+    return make_scope({}, {})
+  end
 
   local lua_buffer = function(lines)
     local buf = buffer(lines)
@@ -19,6 +19,7 @@ t.describe("search scope", function()
   end
 
   t.it("syntax() limits the matches to one kind, and cycles without a kind", function()
+    local scope = make_sut()
     local buf = lua_buffer({ "local foo = 'foo' -- foo" })
     local found = { at(0, 6), at(0, 13), at(0, 21) }
     eq(true, rawequal(scope.apply(buf, found), found))
@@ -29,6 +30,7 @@ t.describe("search scope", function()
   end)
 
   t.it("here() limits the matches to the block around the cursor until it is called again", function()
+    local scope = make_sut()
     local buf = lua_buffer({ "local foo = 1", "local function f()", "  return foo + foo", "end", "print(foo)" })
     local found = { at(0, 6), at(2, 9), at(2, 15), at(4, 6) }
     eq({ 1, 0, 3, 3 }, scope.here(buf, { row = 2, col = 4 }))
@@ -38,6 +40,7 @@ t.describe("search scope", function()
   end)
 
   t.it("the block scope moves with the text when lines are added above it", function()
+    local scope = make_sut()
     local buf = lua_buffer({ "local function f()", "  return foo", "end", "print(foo)" })
     scope.here(buf, { row = 1, col = 2 })
     vim.api.nvim_buf_set_lines(buf, 0, 0, false, { "-- foo", "-- foo" })
@@ -46,6 +49,7 @@ t.describe("search scope", function()
   end)
 
   t.it("apply() filters a scan once while the scope stays the same", function()
+    local scope = make_sut()
     local buf = lua_buffer({ "local foo = 'foo' -- foo" })
     local found = { at(0, 6), at(0, 13), at(0, 21) }
     scope.syntax("code")

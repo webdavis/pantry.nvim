@@ -44,12 +44,6 @@ t.describe("search setup", function()
     eq(0, n.fn.exists("#pantry.search.complete#CmdlineChanged"))
   end)
 
-  t.it("setup() clears what it keeps for closed windows and wiped buffers", function()
-    n.exec_lua([[require("pantry.search").setup({})]])
-    eq(1, n.fn.exists("#pantry.search.cache#WinClosed"))
-    eq(1, n.fn.exists("#pantry.search.cache#BufWipeout"))
-  end)
-
   local installed = function()
     local count = function(group)
       return #n.api.nvim_get_autocmds({ group = group })
@@ -136,17 +130,26 @@ t.describe("search setup", function()
     eq("2/2", n.exec_lua([[return require("pantry.search").status()]]))
   end)
 
-  t.it("disable() forgets the matches it found", function()
-    n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
-    n.exec_lua([[require("pantry.search").setup({ map = false })]])
-    local kept = n.exec_lua([[
-      local matches = require("pantry.search.matches")
-      local buf = vim.api.nvim_get_current_buf()
-      local found = matches.get(buf, "foo")
-      require("pantry.search").disable()
-      return rawequal(found, matches.get(buf, "foo"))
+  t.it("disable() forgets the active search scope", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "local foo = 1", "-- foo" })
+    n.exec_lua([[
+      vim.treesitter.start(0, "lua")
+      vim.notify = function() end
+      local search = require("pantry.search")
+      search.setup({ map = false })
+      search.syntax("comments")
     ]])
-    eq(false, kept)
+    Helpers.type_keys("/foo<CR>")
+    n.api.nvim_win_set_cursor(0, { 2, 3 })
+    eq("1/1", n.exec_lua([[return require("pantry.search").status()]]))
+
+    n.exec_lua([[
+      local search = require("pantry.search")
+      search.disable()
+      search.setup({ map = false })
+    ]])
+
+    eq("2/2", n.exec_lua([[return require("pantry.search").status()]]))
   end)
 
   t.it("disable() puts 'maxsearchcount' back after a search raised it", function()

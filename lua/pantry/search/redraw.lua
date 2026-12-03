@@ -1,5 +1,3 @@
-local cache = require("pantry.search.cache")
-
 local M = {}
 
 local cover = function(rows, top, bottom)
@@ -33,8 +31,6 @@ M.rows = function(old, new, opts)
   return cover(rows, new.top, new.bottom)
 end
 
-local shown = cache.win()
-
 local snapshot = function(win, seen)
   if not seen then
     return nil
@@ -50,12 +46,14 @@ local snapshot = function(win, seen)
   }
 end
 
-M.check = function(win, seen, opts, request)
-  local now = snapshot(win, seen)
-  local range = M.rows(shown[win], now, opts)
-  shown[win] = now
-  if range then
-    request({ win = win, range = range })
+M.new = function(shown, request)
+  return function(win, seen, opts)
+    local now = snapshot(win, seen)
+    local range = M.rows(shown[win], now, opts)
+    shown[win] = now
+    if range then
+      request({ win = win, range = range })
+    end
   end
 end
 

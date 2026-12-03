@@ -64,6 +64,16 @@ t.describe("search wiring", function()
     eq({ "e", 0, "longest:full" }, typed(":e"))
   end)
 
+  t.it("a native word search keeps its case-insensitive match count with 'smartcase' on", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "Foo foo", "x", "FOO" })
+    n.command("set ignorecase smartcase")
+    n.exec_lua([[require("pantry.search").setup({ map = false })]])
+
+    Helpers.type_keys("*")
+
+    eq("2/3", n.exec_lua([[return require("pantry.search").status()]]))
+  end)
+
   t.it("a typed search numbers the matches and draws the scrollbar, and go() moves both", function()
     n.exec_lua([[require("pantry").setup({ search = { numbers = true, map = { min_width = 0, min_height = 0 } } })]])
     n.api.nvim_set_option_value("lines", 11, {})

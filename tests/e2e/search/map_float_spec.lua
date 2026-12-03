@@ -4,10 +4,14 @@ local n = Helpers.n
 local eq = t.eq
 
 t.describe("search map float", function()
-  Helpers.new_child()
+  Helpers.new_child([[
+    local cache = require("pantry.search.cache").new()
+    cache.attach()
+    _G.search_map = require("pantry.search.map").new(cache.win)
+  ]])
 
   local show = function(cells)
-    n.exec_lua([[require("pantry.search.map").show(vim.api.nvim_get_current_win(), ...)]], cells)
+    n.exec_lua([[_G.search_map.show(vim.api.nvim_get_current_win(), ...)]], cells)
   end
 
   local floats = function()
@@ -59,14 +63,13 @@ t.describe("search map float", function()
   t.it("hide() closes the float", function()
     show({ "track", "match" })
     local buf = n.api.nvim_win_get_buf(floats()[1])
-    n.exec_lua([[require("pantry.search.map").hide(vim.api.nvim_get_current_win())]])
+    n.exec_lua([[_G.search_map.hide(vim.api.nvim_get_current_win())]])
     eq(0, #floats())
     eq(false, n.api.nvim_buf_is_valid(buf))
-    n.exec_lua([[require("pantry.search.map").hide(vim.api.nvim_get_current_win())]])
+    n.exec_lua([[_G.search_map.hide(vim.api.nvim_get_current_win())]])
   end)
 
   t.it("the float closes with the window it belongs to", function()
-    n.exec_lua([[require("pantry.search.cache").attach()]])
     n.command("split")
     show({ "track", "match" })
     eq(1, #floats())

@@ -1,15 +1,18 @@
 local cache = require("pantry.search.cache")
-local complete = require("pantry.search.complete").new()
+local complete = require("pantry.search.complete")
 local cursor_of = require("pantry.search.cursor")
 local follow = require("pantry.search.follow")
 local highlights = require("pantry.search.highlights")
 local limit = require("pantry.search.limit")
 local list = require("pantry.search.list")
 local map = require("pantry.search.map")
+local matches = require("pantry.search.matches")
 local nav = require("pantry.search.nav")
 local options = require("pantry.search.options")
+local probe = require("pantry.search.probe")
 local provider = require("pantry.search.provider")
 local refresh = require("pantry.search.refresh")
+local redraw = require("pantry.search.redraw")
 local scope = require("pantry.search.scope")
 local status = require("pantry.search.status")
 local view = require("pantry.search.view")
@@ -17,23 +20,65 @@ local wrap = require("pantry.search.wrap")
 
 local M = {}
 
-local config = {}
-local kept = {}
-local on = false
-local refresh_queued = false
+local publish = status.new(function()
+  vim.api.nvim_exec_autocmds("User", { pattern = "PantrySearch", modeline = false })
+end)
 
-local refresh_soon = function()
-  if refresh_queued then
-    return
-  end
-  refresh_queued = true
-  vim.schedule(function()
-    refresh_queued = false
-    if on then
-      refresh(config)
+local new_session = function()
+  local registry = cache.new()
+  local scoped = scope.new(registry.buf(), registry.buf())
+  local find = matches.new(registry.buf(), probe, scoped.apply)
+  local view_of = view.new(find)
+  local wrapping = wrap.new(registry.win())
+  local check = redraw.new(registry.win(), vim.api.nvim__redraw)
+  local following = follow.new(view_of, check, wrapping)
+  local attach_provider = provider.new(view_of, registry.win(), registry.win(), registry.win())
+  local completion = complete.new()
+  local search_limit = limit.new(vim.o)
+  local update = refresh(view_of, map.new(registry.win), search_limit, wrapping, publish)
+  local instance = { view_of = view_of, scope = scoped, nav = nav.new(find, wrapping), list = list.new(find) }
+  local running, queued = false, false
+
+  local refresh_soon = function()
+    if queued then
+      return
     end
-  end)
+    queued = true
+    vim.schedule(function()
+      queued = false
+      if running then
+        update(instance.config)
+      end
+    end)
+  end
+
+  instance.attach = function(config)
+    instance.config, running = config, true
+    highlights.attach()
+    registry.attach()
+    attach_provider(config, refresh_soon)
+    following.attach(config)
+    completion.attach(config)
+  end
+
+  instance.detach = function()
+    running = false
+    provider.detach()
+    following.detach()
+    registry.detach()
+    completion.detach()
+    highlights.detach()
+    wrapping.clear()
+    scoped.clear()
+    registry.clear()
+    search_limit.restore()
+  end
+
+  return instance
 end
+
+local config, kept, on = {}, {}, false
+local session = new_session()
 
 local pieces = { position = true, badge = true, hints = true, numbers = true, folds = true, map = true }
 
@@ -47,7 +92,7 @@ M.toggle = function(piece)
 end
 
 M.status = function()
-  return on and status.text(view.of(vim.api.nvim_get_current_win(), config)) or ""
+  return on and status.text(session.view_of(vim.api.nvim_get_current_win(), config)) or ""
 end
 
 local scope_is_on = function(name)
@@ -59,7 +104,7 @@ M.syntax = function(kind)
   if not scope_is_on("syntax") then
     return
   end
-  vim.notify("Search scope: " .. scope.syntax(kind))
+  vim.notify("Search scope: " .. session.scope.syntax(kind))
   vim.api.nvim__redraw({ valid = false })
 end
 
@@ -67,33 +112,33 @@ M.here = function()
   if not scope_is_on("here") then
     return
   end
-  local block = scope.here(vim.api.nvim_get_current_buf(), cursor_of(0))
+  local block = session.scope.here(vim.api.nvim_get_current_buf(), cursor_of(0))
   local where = block and ("lines %d to %d"):format(block[1] + 1, block[3] + 1) or "the whole buffer"
   vim.notify("Search scope: " .. where)
   vim.api.nvim__redraw({ valid = false })
 end
 
 M.next = function()
-  nav.step(vim.v.count1, config)
+  session.nav.step(vim.v.count1, config)
 end
 
 M.prev = function()
-  nav.step(-vim.v.count1, config)
+  session.nav.step(-vim.v.count1, config)
 end
 
 M.go = function(n)
-  nav.jump(n or 1)
+  session.nav.jump(n or 1)
 end
 
 M.list = function(opts)
   if config.list ~= false then
-    list.open(opts or {})
+    session.list.open(opts or {})
   end
 end
 
 M.quickfix = function(opts)
   if config.list ~= false then
-    list.quickfix(opts or {})
+    session.list.quickfix(opts or {})
   end
 end
 
@@ -101,35 +146,21 @@ M.is_enabled = function()
   return on
 end
 
-local uninstall = function()
-  on = false
-  provider.detach()
-  follow.detach()
-  cache.detach()
-  complete.detach()
-  highlights.detach()
-  wrap.clear()
-  map.hide_all()
-  limit.restore()
-  scope.reset({})
-  cache.clear()
-end
-
 M.disable = function()
-  uninstall()
-  status.publish("")
+  on = false
+  session.detach()
+  session = new_session()
+  publish("")
   vim.api.nvim__redraw({ valid = false })
 end
 
 M.setup = function(opts)
   local resolved = options.resolve(opts == nil and {} or opts)
-  uninstall()
+  on = false
+  session.detach()
   config, kept, on = resolved, {}, true
-  highlights.attach()
-  cache.attach()
-  provider.attach(config, refresh_soon)
-  follow.attach(config)
-  complete.attach(config)
+  session = new_session()
+  session.attach(config)
 end
 
 return M

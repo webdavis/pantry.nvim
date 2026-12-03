@@ -1,28 +1,25 @@
-local cache = require("pantry.search.cache")
 local here = require("pantry.search.scope.here")
 local syntax = require("pantry.search.scope.syntax")
 
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("pantry.search.scope")
-local kind = "all"
-local marks = cache.buf()
-local applied = cache.buf()
 
----@param setting? "all"|"code"|"comments"|"strings"
-M.syntax = function(setting)
-  vim.validate("kind", setting, function(value)
-    return syntax.after(value) ~= nil
-  end, true, "one of all, code, comments, strings")
-  kind = setting or syntax.after(kind)
-  return kind
-end
+M.new = function(marks, applied)
+  local scope = {}
+  local kind = "all"
 
-M.reset = function(on)
-  if not on.syntax then
-    kind = "all"
+  ---@param setting? "all"|"code"|"comments"|"strings"
+  scope.syntax = function(setting)
+    vim.validate("kind", setting, function(value)
+      return syntax.after(value) ~= nil
+    end, true, "one of all, code, comments, strings")
+    kind = setting or syntax.after(kind)
+    return kind
   end
-  if not on.here then
+
+  scope.clear = function()
+    kind = "all"
     for buf, mark in pairs(marks) do
       if vim.api.nvim_buf_is_valid(buf) then
         vim.api.nvim_buf_del_extmark(buf, ns, mark)
@@ -30,39 +27,41 @@ M.reset = function(on)
       marks[buf] = nil
     end
   end
-end
 
-M.here = function(buf, cursor)
-  if marks[buf] then
-    vim.api.nvim_buf_del_extmark(buf, ns, marks[buf])
+  scope.here = function(buf, cursor)
+    if marks[buf] then
+      vim.api.nvim_buf_del_extmark(buf, ns, marks[buf])
+      marks[buf] = nil
+      return nil
+    end
+    local block = here.around(buf, cursor)
+    if block then
+      marks[buf] = vim.api.nvim_buf_set_extmark(buf, ns, block[1], block[2], { end_row = block[3], end_col = block[4] })
+    end
+    return block
+  end
+
+  local block_of = function(buf)
+    local mark = marks[buf] and vim.api.nvim_buf_get_extmark_by_id(buf, ns, marks[buf], { details = true })
+    if mark and mark[1] then
+      return { mark[1], mark[2], mark[3].end_row, mark[3].end_col }
+    end
     marks[buf] = nil
-    return nil
   end
-  local block = here.around(buf, cursor)
-  if block then
-    marks[buf] = vim.api.nvim_buf_set_extmark(buf, ns, block[1], block[2], { end_row = block[3], end_col = block[4] })
-  end
-  return block
-end
 
-local block_of = function(buf)
-  local mark = marks[buf] and vim.api.nvim_buf_get_extmark_by_id(buf, ns, marks[buf], { details = true })
-  if mark and mark[1] then
-    return { mark[1], mark[2], mark[3].end_row, mark[3].end_col }
+  scope.apply = function(buf, matches)
+    local block = block_of(buf)
+    local key = kind .. " " .. table.concat(block or {}, " ")
+    local cached = applied[buf]
+    if not cached or cached.matches ~= matches or cached.key ~= key then
+      local kept = syntax.keep(buf, block and here.inside(matches, block) or matches, kind)
+      cached = { matches = matches, key = key, kept = kept }
+      applied[buf] = cached
+    end
+    return cached.kept
   end
-  marks[buf] = nil
-end
 
-M.apply = function(buf, matches)
-  local block = block_of(buf)
-  local key = kind .. " " .. table.concat(block or {}, " ")
-  local cached = applied[buf]
-  if not cached or cached.matches ~= matches or cached.key ~= key then
-    local kept = syntax.keep(buf, block and here.inside(matches, block) or matches, kind)
-    cached = { matches = matches, key = key, kept = kept }
-    applied[buf] = cached
-  end
-  return cached.kept
+  return scope
 end
 
 return M

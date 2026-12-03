@@ -1,24 +1,29 @@
 local M = {}
 
-local users, ours
+M.new = function(options)
+  local users, ours
+  local limit = {}
 
--- Past its limit Neovim counts again on every jump, so a higher 'maxsearchcount' would only slow those searches down.
-M.raise = function(total)
-  local current = vim.o.maxsearchcount
-  if total > current and total <= 9999 then
-    if current ~= ours then
-      users = current
+  -- Past its limit Neovim counts again on every jump, so a higher 'maxsearchcount' would only slow those searches down.
+  limit.raise = function(total)
+    local current = options.maxsearchcount
+    if total > current and total <= 9999 then
+      if current ~= ours then
+        users = current
+      end
+      ours = total
+      options.maxsearchcount = total
     end
-    ours = total
-    vim.o.maxsearchcount = total
   end
-end
 
-M.restore = function()
-  if users and vim.o.maxsearchcount == ours then
-    vim.o.maxsearchcount = users
+  limit.restore = function()
+    if users and options.maxsearchcount == ours then
+      options.maxsearchcount = users
+    end
+    users, ours = nil, nil
   end
-  users, ours = nil, nil
+
+  return limit
 end
 
 return M

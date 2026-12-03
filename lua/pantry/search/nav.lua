@@ -1,7 +1,5 @@
 local cursor_of = require("pantry.search.cursor")
 local order = require("pantry.search.order")
-local view = require("pantry.search.view")
-local wrap = require("pantry.search.wrap")
 
 local M = {}
 
@@ -45,33 +43,39 @@ M.go = function(win, matches, steps)
   return match, wrapped
 end
 
-M.step = function(steps, opts)
-  local win, pattern = vim.api.nvim_get_current_win(), vim.fn.getreg("/")
-  if pattern == "" then
-    return
-  end
-  vim.v.hlsearch = 1
-  local buf = vim.api.nvim_win_get_buf(win)
-  local landed, wrapped = M.go(win, view.found(buf, pattern), steps * (vim.v.searchforward == 1 and 1 or -1))
-  wrap.follow(win, nil)
-  if wrapped and opts.wrap ~= false then
-    wrap.announce(buf, landed, wrapped)
-  end
-end
+M.new = function(find, wrap)
+  local nav = {}
 
-M.jump = function(n)
-  local win, pattern = vim.api.nvim_get_current_win(), vim.fn.getreg("/")
-  if pattern == "" then
-    return vim.notify("No search pattern yet")
+  nav.step = function(steps, opts)
+    local win, pattern = vim.api.nvim_get_current_win(), vim.fn.getreg("/")
+    if pattern == "" then
+      return
+    end
+    vim.v.hlsearch = 1
+    local buf = vim.api.nvim_win_get_buf(win)
+    local landed, wrapped = M.go(win, find(buf, pattern), steps * (vim.v.searchforward == 1 and 1 or -1))
+    wrap.follow(win, nil)
+    if wrapped and opts.wrap ~= false then
+      wrap.announce(buf, landed, wrapped)
+    end
   end
-  local matches = view.found(vim.api.nvim_win_get_buf(win), pattern)
-  local match = matches[M.pick(matches, n)]
-  if not match then
-    return vim.notify(('No matches for "%s"'):format(pattern))
+
+  nav.jump = function(n)
+    local win, pattern = vim.api.nvim_get_current_win(), vim.fn.getreg("/")
+    if pattern == "" then
+      return vim.notify("No search pattern yet")
+    end
+    local matches = find(vim.api.nvim_win_get_buf(win), pattern)
+    local match = matches[M.pick(matches, n)]
+    if not match then
+      return vim.notify(('No matches for "%s"'):format(pattern))
+    end
+    vim.v.hlsearch = 1
+    land(win, match)
+    wrap.follow(win, nil)
   end
-  vim.v.hlsearch = 1
-  land(win, match)
-  wrap.follow(win, nil)
+
+  return nav
 end
 
 return M
