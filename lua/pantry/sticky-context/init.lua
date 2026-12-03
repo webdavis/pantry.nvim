@@ -19,6 +19,8 @@ local Coverage = require("pantry.sticky-context.read.coverage_editor")
 local ReportFiles = require("pantry.sticky-context.read.report_files")
 local TestReports = require("pantry.sticky-context.read.test_reports")
 local Nextest = require("pantry.sticky-context.read.nextest")
+local Ctrf = require("pantry.sticky-context.read.ctrf")
+local Junit = require("pantry.sticky-context.read.junit")
 local defer = require("pantry.defer")(vim.defer_fn)
 
 local M = {}
@@ -295,8 +297,10 @@ test_reports = TestReports.new({
   files = ReportFiles.new({
     fs = vim.uv,
     schedule = vim.schedule,
-    decode = vim.json.decode,
-    char = vim.fn.nr2char,
+    readers = {
+      json = Ctrf.new({ decode = vim.json.decode }),
+      xml = Junit.new({ char = vim.fn.nr2char }),
+    },
   }),
   nextest = Nextest.new({
     decode = vim.json.decode,

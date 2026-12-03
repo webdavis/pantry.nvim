@@ -1,6 +1,3 @@
-local Ctrf = require("pantry.sticky-context.read.ctrf")
-local Junit = require("pantry.sticky-context.read.junit")
-
 local M = {}
 local MAX_BYTES = 4 * 1024 * 1024
 
@@ -10,13 +7,9 @@ end
 
 M.new = function(deps)
   local fs = deps.fs
-  local readers = {
-    json = Ctrf.new({ decode = deps.decode }),
-    xml = Junit.new({ char = deps.char }),
-  }
 
   local function reader(name)
-    return readers[name:match("%.(%w+)$")]
+    return deps.readers[name:match("%.(%w+)$")]
   end
 
   local function read(file, done)
