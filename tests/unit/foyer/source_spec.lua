@@ -219,15 +219,32 @@ t.describe("foyer source", function()
     }, load({ source = "TASKS.md", map = map }, { read = function() end }))
   end)
 
-  t.it("a task field of the wrong kind says which, and a line break in a task does not break its row", function()
-    eq("task 1 from chores has a bad due", answer(printed('[{"text": "Fix", "due": 3}]')).problem)
-    eq("task 1 from chores has a bad priority", answer(printed('[{"text": "Fix", "priority": true}]')).problem)
-    eq("task 1 from chores has a bad path", answer(printed('[{"text": "Fix", "path": 7}]')).problem)
-    eq("task 1 from chores has a bad line", answer(printed('[{"text": "Fix", "line": 0}]')).problem)
-    eq(
-      { { text = "Fix the exit", due = "to day" } },
-      answer(printed('[{"text": "Fix\\nthe exit", "due": "to\\nday"}]')).items
-    )
+  t.it("a task field of the wrong kind is named in the error", function()
+    local outputs = {
+      '[{"text": "Fix", "due": 3}]',
+      '[{"text": "Fix", "priority": true}]',
+      '[{"text": "Fix", "path": 7}]',
+      '[{"text": "Fix", "line": 0}]',
+    }
+
+    local problems = vim.tbl_map(function(output)
+      return answer(printed(output)).problem
+    end, outputs)
+
+    eq({
+      "task 1 from chores has a bad due",
+      "task 1 from chores has a bad priority",
+      "task 1 from chores has a bad path",
+      "task 1 from chores has a bad line",
+    }, problems)
+  end)
+
+  t.it("multiline text and due dates are shown on one line", function()
+    local result = printed('[{"text": "Fix\\nthe exit", "due": "to\\nday"}]')
+
+    local items = answer(result).items
+
+    eq({ { text = "Fix the exit", due = "to day" } }, items)
   end)
 
   t.it("a multiline priority is shown on one line", function()
