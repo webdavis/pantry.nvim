@@ -1,5 +1,16 @@
 local location = require("pantry.clipboard.location")
 
+local github_repository = function(remote)
+  local authority, path = remote:match("^%a[%w+.-]*://([^/]+)/(.+)$")
+  if not authority then
+    authority, path = remote:match("^([^/:]+):(.+)$")
+  end
+  local host = authority and authority:match("[^@]+$")
+  if host and host:lower():gsub(":%d+$", "") == "github.com" then
+    return path:match("^([%w_.-]+/[%w_.-]+)/?$")
+  end
+end
+
 local permalink = function(ctx)
   local commit, reason = ctx.git({ "rev-parse", "HEAD" })
   if not commit then
@@ -12,7 +23,7 @@ local permalink = function(ctx)
     return nil, file_reason or "the file is not in this commit"
   end
   local remote, remote_reason = ctx.git({ "config", "--get", "remote.origin.url" })
-  local repository = remote and remote:match("github%.com[:/](.+)$")
+  local repository = remote and github_repository(remote)
   if not repository then
     return nil, remote_reason or "the origin remote is not on GitHub"
   end

@@ -56,7 +56,7 @@ t.describe("clipboard git", function()
   end)
 
   t.it("a remote that is missing or not on GitHub is a miss", function()
-    for _, remote in ipairs({ "git@example.com:owner/repo.git", false }) do
+    for _, remote in ipairs({ "git@example.com:owner/repo.git", "git@notgithub.com:owner/repo.git", false }) do
       local ctx = in_repo(github(remote or nil))
 
       eq({ nil, "the origin remote is not on GitHub" }, { copies.github_link.text(ctx) })
