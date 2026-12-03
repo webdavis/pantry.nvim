@@ -31,7 +31,52 @@ fn render(colors: []const Color) Color {
     return while (i > 0) : (i -= 1) {
         if (colors[i - 1] == last) break last;
     } else switch (first) {
-        .blue => .red,
+        .blue => blk: {
+            if (colors.len == 0) {
+                paint(.blue);
+            } else {
+                paint(.red);
+            }
+            break :blk .red;
+        },
         .red => .blue,
+    };
+}
+
+const Value = union {
+    color: Color,
+    count: usize,
+};
+
+const PaintError = error{
+    MissingColor,
+    InvalidColor,
+};
+
+const Canvas = opaque {
+    pub fn clear() void {
+        paint(.blue);
+    }
+};
+
+test "paint" {
+    defer {
+        clear();
+    }
+    errdefer {
+        reset();
+    }
+    const swatch = try sample() catch blk: {
+        break :blk Swatch{
+            .color = .blue,
+        };
+    };
+    const fallback = .{
+        .color = .red,
+    };
+    return if (ready)
+        swatch
+    else blk: {
+        break :blk fallback;
     };
 }

@@ -30,8 +30,12 @@ end
 M.all = function(root, kind_of)
   local found = {}
   local function visit(node)
-    if kind_of(node) then
+    local kind, _, alternative = kind_of(node, true)
+    if kind then
       found[#found + 1] = { first = node:start() + 1, last = last_line_of(node) }
+    end
+    if alternative then
+      found[#found + 1] = { first = alternative:start() + 1, last = last_line_of(node) }
     end
     for child in node:iter_children() do
       visit(child)
@@ -80,12 +84,22 @@ local index_of = function(node, parent)
   end
 end
 
-M.chain = function(node, kind_of, source, with_path)
+M.chain = function(node, kind_of, source, with_path, row, column)
   local chain, path = {}, with_path and {} or nil
+  if node and row == nil then
+    row, column = node:start()
+  end
   while node do
-    local kind, parent = kind_of(node), node:parent()
+    local kind, _, alternative = kind_of(node, true)
+    local parent = node:parent()
     local index = (kind or path) and index_of(node, parent)
     local name = kind and source and name_of(node, kind, source)
+    if alternative then
+      local first, start_column = alternative:start()
+      if row > first or row == first and column >= start_column then
+        table.insert(chain, 1, { line = first + 1, last = last_line_of(node), kind = "condition" })
+      end
+    end
     if kind then
       table.insert(chain, 1, {
         line = node:start() + 1,

@@ -17,7 +17,7 @@ local chain_at = function(language, file, line)
   local column = #lines[line] - 1
   local node = root:named_descendant_for_range(row, column, row, column)
   local chain = {}
-  for _, scope in ipairs(scopes.chain(node, kind_of)) do
+  for _, scope in ipairs(scopes.chain(node, kind_of, nil, nil, row, column)) do
     chain[#chain + 1] = ("%d %s"):format(scope.line, scope.kind)
   end
   return chain
@@ -178,6 +178,13 @@ t.describe("blocks language constructs", function()
   t.it("keeps TypeScript type declarations inside their namespace", function()
     t.eq({ "80 class", "81 data" }, chain_at("typescript", "sample.ts", 82))
     t.eq({ "80 class", "86 data" }, chain_at("typescript", "sample.ts", 87))
+  end)
+
+  t.it("keeps Zig switch cases and their nested else branches", function()
+    t.eq(
+      { "16 function", "31 loop", "33 condition", "33 condition", "34 condition", "35 condition", "37 condition" },
+      chain_at("zig", "sample.zig", 38)
+    )
   end)
 end)
 
