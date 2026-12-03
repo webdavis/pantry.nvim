@@ -1,6 +1,6 @@
 local M = {}
 
-local groups = { "text", "paths", "git", "code", "diagnostics", "state" }
+local groups = { "text", "paths", "git", "code", "diagnostics", "state", "url" }
 
 local named = function()
   local copies = {}

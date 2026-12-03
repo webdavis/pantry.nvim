@@ -36,10 +36,15 @@ local read_buffer = function(buf)
   return vim.api.nvim_buf_get_lines(buf, 0, -1, false), options.fileformat, options.endofline
 end
 
+local read_line = function(buf, row)
+  return vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1]
+end
+
 local run = function(found)
   local ctx = context.read()
   ctx.read_buffer = read_buffer
   ctx.read_diagnostics = vim.diagnostic.get
+  ctx.read_line = read_line
   copy.run(found, ctx, deps)
   if vim.fn.mode() ~= "n" then
     vim.cmd("normal! \27")
