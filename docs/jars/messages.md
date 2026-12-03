@@ -32,7 +32,7 @@ require("pantry").setup({
 | `history`        | Show the message history, newest first, in the view that `view` names. |
 | `history_buffer` | Show the message history in the buffer view.                           |
 
-Or map `history()` yourself:
+Map `history()` yourself:
 
 ```lua
 vim.keymap.set("n", "<leader>nh", function()
@@ -89,9 +89,13 @@ The buffer view opens a read-only buffer in a split:
 - The buffer has the filetype `pantry-messages`, so a `FileType` autocmd can set its options or
   replace `q`.
 
-A function in `view` gets the entries, newest first. Each entry is a table with `added`, the time
-it arrived in seconds, or `nil` when it came from `:messages`; `kind`; `msg`; and `level`, one of
-`"error"`, `"warn"` and `"info"`.
+A function in `view` gets the entries, newest first. Each entry is a table with these fields:
+
+- `added` is the time the message arrived, in seconds. It is `nil` when the message came from
+  `:messages`.
+- `kind` is the kind of the message.
+- `msg` is the text of the message.
+- `level` is `"error"`, `"warn"` or `"info"`.
 
 ## Options
 
@@ -106,8 +110,8 @@ These options set ui2, the view and the keys.
 `ui2 = false` does not change ui2. When ui2 is not active, the history comes from `:messages`. A ui2
 that is already active is still recorded.
 
-A bad option stops setup before it changes anything, with an error that names the option, like
-`pantry.messages.view`.
+A bad option stops setup with an error that names the option, such as `pantry.messages.view`. Setup
+changes nothing in that case.
 
 Each setup starts again from the defaults. A key that an earlier setup mapped and this one leaves
 out stops working.
