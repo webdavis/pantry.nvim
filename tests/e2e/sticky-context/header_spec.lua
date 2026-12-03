@@ -182,4 +182,29 @@ t.describe("sticky-context header", function()
       "10       item:close()",
     }, { screen.line(1), screen.line(2), screen.line(3), screen.line(4), screen.line(5) })
   end)
+
+  t.it("keeps the top-level key of a JSON file when levels are left out", function()
+    n.exec_lua([[require("pantry.sticky-context").setup({ height = 2 })]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, {
+      "{",
+      '  "servers": {',
+      '    "main": {',
+      '      "tls": {',
+      '        "on": true,',
+      '        "port": 443,',
+      '        "name": "a",',
+      '        "kind": "b"',
+      "      }",
+      "    }",
+      "  }",
+      "}",
+    })
+    n.api.nvim_set_option_value("filetype", "json", { buf = 0 })
+    n.api.nvim_set_option_value("number", true, { win = 0 })
+    n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
+
+    scroll_to(5, 8)
+
+    eq({ '  6   "servers": {', '  4       "tls": {', " +1 " .. ("▼"):rep(76) }, header_lines())
+  end)
 end)
