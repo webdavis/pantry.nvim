@@ -119,6 +119,14 @@ t.describe("sticky-context fact sources", function()
     t.eq("returns bool", wording.of(shown[1]))
   end)
 
+  t.it("does not repeat the return type written on the pinned line", function()
+    local read = make_sut({ "fn ready() -> bool {", "    true", "}" }, "rust")
+
+    local found = read({ line = 1, last = 3, kind = "function" }, { 2, 5 })
+
+    t.eq(nil, found.return_type)
+  end)
+
   t.it("shows the Swift result type without its constraints", function()
     local read = make_sut({
       "func ready<T>(",
