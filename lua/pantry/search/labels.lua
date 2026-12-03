@@ -1,6 +1,6 @@
 local hints = require("pantry.search.hints")
 local position = require("pantry.search.position")
-local row_of = require("pantry.search.row")
+local row_of = require("pantry.search.order").row
 
 local M = {}
 

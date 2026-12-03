@@ -1,5 +1,5 @@
 local cursor_of = require("pantry.search.cursor")
-local order = require("pantry.search.order")
+local order = require("pantry.search.order").position
 
 local M = {}
 

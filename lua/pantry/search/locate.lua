@@ -1,4 +1,4 @@
-local order = require("pantry.search.order")
+local order = require("pantry.search.order").position
 
 local reaches = function(match, cursor)
   return match and match.row == cursor.row and cursor.col <= match.end_col

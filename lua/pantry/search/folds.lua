@@ -1,4 +1,4 @@
-local row_of = require("pantry.search.row")
+local row_of = require("pantry.search.order").row
 
 local M = {}
 
