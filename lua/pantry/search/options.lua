@@ -29,6 +29,7 @@ local known = function(path, value, defaults_of)
 end
 
 local validate = function(opts)
+  vim.validate("pantry.search", opts, "table")
   known("pantry.search", opts, vim.tbl_extend("force", defaults, { enabled = true }))
   for name, value in pairs(opts) do
     local path = "pantry.search." .. name

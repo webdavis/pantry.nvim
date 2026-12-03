@@ -74,4 +74,8 @@ t.describe("search options", function()
     fails({ enabled = "yes" }, "pantry.search.enabled")
     eq(false, options.resolve({ enabled = true, map = true, scope = false }).scope)
   end)
+
+  t.it("options that are not a table fail, naming the jar", function()
+    t.matches("pantry%.search: expected table, got string", t.pcall_err(options.resolve, "hints"))
+  end)
 end)
