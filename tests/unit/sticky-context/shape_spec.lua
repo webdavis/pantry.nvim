@@ -35,7 +35,9 @@ local shape_of_run = function()
   while node:type() ~= "function_definition" do
     node = node:parent()
   end
-  return shape.of(node, kind_of, source)
+  return shape.of(node, kind_of, function(child)
+    return vim.treesitter.get_node_text(child, source)
+  end)
 end
 
 t.describe("sticky-context shape", function()

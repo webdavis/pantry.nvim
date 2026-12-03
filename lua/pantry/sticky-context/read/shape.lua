@@ -10,12 +10,12 @@ local last_line_of = function(node)
   return last_column == 0 and last or last + 1
 end
 
-local is_return = function(node, source)
+local is_return = function(node, text_of)
   local first = node:child(0)
   if first and not first:named() and first:type() == "return" then
     return true
   end
-  return node:type() == "command" and vim.treesitter.get_node_text(node, source):match("^return%f[%W]") ~= nil
+  return node:type() == "command" and text_of(node):match("^return%f[%W]") ~= nil
 end
 
 local function function_in(node, kind_of)
@@ -33,21 +33,21 @@ local function function_in(node, kind_of)
   end
 end
 
-local name_of = function(node, source)
+local name_of = function(node, text_of)
   local named = node:field("name")[1]
   if named then
-    return vim.treesitter.get_node_text(named, source)
+    return text_of(named)
   end
-  local line = vim.treesitter.get_node_text(declaration.statement_of(node), source):match("[^\n]*")
+  local line = text_of(declaration.statement_of(node)):match("[^\n]*")
   return line:match("([%w_.:]+)%s*=")
 end
 
-local neighbour = function(statement, step, kind_of, source)
+local neighbour = function(statement, step, kind_of, text_of)
   local at = statement[step](statement)
   while at do
     local found = function_in(at, kind_of)
     if found then
-      return name_of(found, source)
+      return name_of(found, text_of)
     end
     at = at[step](at)
   end
@@ -62,18 +62,18 @@ local is_clause = function(node)
     or name:find("case_item$")
 end
 
-M.of = function(node, kind_of, source)
+M.of = function(node, kind_of, text_of)
   local found =
     { lines = last_line_of(node) - node:start(), branches = 0, depth = 0, returns = 0, notes = { todo = 0, fixme = 0 } }
   local function walk(at, depth)
     for child in at:iter_children() do
       if child:type():find("comment") then
-        local said = vim.treesitter.get_node_text(child, source)
+        local said = text_of(child)
         found.notes.todo = found.notes.todo + select(2, said:gsub("%f[%w]TODO%f[%W]", ""))
         found.notes.fixme = found.notes.fixme + select(2, said:gsub("%f[%w]FIXME%f[%W]", ""))
       elseif not OWN_SCOPE_ENDS[kind_of(child)] then
         local kind = kind_of(child)
-        if child:named() and is_return(child, source) then
+        if child:named() and is_return(child, text_of) then
           found.returns = found.returns + 1
         end
         local child_depth = depth
@@ -91,8 +91,8 @@ M.of = function(node, kind_of, source)
   walk(node, 0)
   local statement = declaration.statement_of(node)
   found.neighbours = {
-    above = neighbour(statement, "prev_named_sibling", kind_of, source),
-    below = neighbour(statement, "next_named_sibling", kind_of, source),
+    above = neighbour(statement, "prev_named_sibling", kind_of, text_of),
+    below = neighbour(statement, "next_named_sibling", kind_of, text_of),
   }
   return found
 end

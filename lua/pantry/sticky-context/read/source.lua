@@ -29,11 +29,12 @@ M.new = function(deps)
     local at = root:named_descendant_for_range(row, cursor[2], row, cursor[2])
     if subject.kind == "function" then
       local node = function_node(at, kind_of, subject.line - 1)
-      local values = node and shape.of(node, kind_of, buf) or {}
+      local values = {}
       if node then
         local text_of = function(child)
           return deps.text_of(child, buf)
         end
+        values = shape.of(node, kind_of, text_of)
         values.doc = declaration.doc_of(node, text_of)
         values.return_type = return_type.of(node, language, text_of)
         if language == "bash" then
