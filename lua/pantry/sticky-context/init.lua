@@ -67,7 +67,7 @@ local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "st
 local run_process = function(command, options, done)
   local ok, process = pcall(vim.system, command, options, vim.schedule_wrap(done))
   if not ok then
-    return done({ code = 1 })
+    return done({ code = -1 })
   end
   return function()
     if not process:is_closing() then
@@ -180,7 +180,13 @@ end
 
 local related = Idle.new({
   defer = defer,
-  read = LspEditor.new(blocks),
+  read = LspEditor.new({
+    blocks = blocks,
+    run = run_process,
+    project_root = function(file)
+      return vim.fs.root(file, ".git")
+    end,
+  }),
   changed = function(win)
     refresh(win)
   end,

@@ -93,31 +93,48 @@ local function read_implementations(deps, doc, fn, encoding, result, done)
   end)
 end
 
-local function read_callees(deps, client, doc, fn, done)
+local function read_callees(deps, client, doc, fn, root, done)
   local nodes = calls.in_body(doc, fn)
-  local pending, resolved = #nodes + 1, {}
+  local pending, resolved, paths = #nodes + 1, {}, {}
+  local prefix = root:gsub("/+$", "") .. "/"
   local function finish()
     pending = pending - 1
-    if pending == 0 then
+    if pending ~= 0 then
+      return
+    end
+    if not next(paths) then
+      return done({})
+    end
+    deps.run(function(reply)
+      return deps.project_files(root, paths, reply)
+    end, function(tracked)
       local found, seen = {}, {}
       for index, node in ipairs(nodes) do
-        local key = resolved[index]
+        local key
+        for _, definition in ipairs(resolved[index] or {}) do
+          if tracked[definition.path] and (not key or definition.key < key) then
+            key = definition.key
+          end
+        end
         if key and not seen[key] then
           seen[key] = true
           found[#found + 1] = deps.text_of(node, doc.source)
         end
       end
       done({ callees = found })
-    end
+    end)
   end
-  local prefix = client.root_dir:gsub("/+$", "") .. "/"
   for index, node in ipairs(nodes) do
     request(deps, client, "textDocument/definition", doc, node, nil, function(result)
       for uri, places in pairs(locations(result)) do
-        if uri:sub(1, 7) == "file://" and deps.path_of(uri):sub(1, #prefix) == prefix then
-          local key = next(places)
-          if not resolved[index] or uri .. key < resolved[index] then
-            resolved[index] = uri .. key
+        local path = uri:sub(1, 7) == "file://" and deps.path_of(uri)
+        if path and path:sub(1, #prefix) == prefix then
+          path = path:sub(#prefix + 1)
+          paths[path] = true
+          local definitions = resolved[index] or {}
+          resolved[index] = definitions
+          for key in pairs(places) do
+            definitions[#definitions + 1] = { path = path, key = uri .. ":" .. key }
           end
         end
       end
@@ -182,9 +199,10 @@ M.new = function(adapters)
       end
 
       local definition = supporting("textDocument/definition")
-      if definition and definition.root_dir then
+      local root = definition and deps.project_root(doc.file)
+      if root then
         pending = pending + 1
-        read_callees(deps, definition, doc, fn, finish)
+        read_callees(deps, definition, doc, fn, root, finish)
       end
 
       local impl_method = "textDocument/implementation"

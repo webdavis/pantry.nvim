@@ -55,24 +55,36 @@ local function read_file(file, done)
   end
 end
 
-local function search(doc, word, done)
-  local root = vim.fs.root(doc.file, ".git")
-  if not root or vim.fn.executable("rg") == 0 then
-    return done(nil)
+M.new = function(deps)
+  local blocks = deps.blocks
+  local function search(doc, word, done)
+    local root = deps.project_root(doc.file)
+    if not root then
+      return done(nil)
+    end
+    return deps.run(
+      { "rg", "--files-with-matches", "--null", "--fixed-strings", "--word-regexp", "--", word, root },
+      { timeout = 2000 },
+      function(result)
+        done((result.code == 0 or result.code == 1) and vim.split(result.stdout, "\0", { trimempty = true }) or nil)
+      end
+    )
   end
-  local process = vim.system(
-    { "rg", "--files-with-matches", "--null", "--fixed-strings", "--word-regexp", "--", word, root },
-    { timeout = 2000 },
-    vim.schedule_wrap(function(result)
-      done((result.code == 0 or result.code == 1) and vim.split(result.stdout, "\0", { trimempty = true }) or nil)
+  local function project_files(root, paths, done)
+    local command = { "git", "--literal-pathspecs", "-C", root, "ls-files", "-z", "--cached", "--" }
+    for path in pairs(paths) do
+      command[#command + 1] = path
+    end
+    return deps.run(command, { timeout = 2000 }, function(result)
+      local tracked = {}
+      if result.code == 0 then
+        for path in vim.gsplit(result.stdout, "\0", { trimempty = true }) do
+          tracked[path] = true
+        end
+      end
+      done(tracked)
     end)
-  )
-  return function()
-    process:kill(15)
   end
-end
-
-M.new = function(blocks)
   local opened = setmetatable({}, { __mode = "k" })
   local function attach_file(client, doc, uri)
     if doc.buf and client.attached_buffers[doc.buf] then
@@ -147,6 +159,8 @@ M.new = function(blocks)
     attach_file = attach_file,
     document = document,
     search = search,
+    project_root = deps.project_root,
+    project_files = project_files,
     byte_index = vim.str_byteindex,
     utf_index = vim.str_utfindex,
   })

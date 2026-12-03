@@ -54,7 +54,7 @@ t.describe("sticky-context language server facts", function()
           or row == 2 and (col == 2 and "parse.lua" or "render.lua")
           or row == 3 and (col == 2 and "parse.lua" or col == 20 and "save.lua")
         return {
-          uri = file and "file:///project/" .. file or "file:///runtime/print.lua",
+          uri = file and "file:///project/" .. file or "file:///project/node_modules/builtin.lua",
           range = { start = { line = 0, character = 0 } },
         }
       end,
@@ -320,6 +320,16 @@ make_sut = function(lines, answers, files, subject)
       text_of = vim.treesitter.get_node_text,
       uri_of = vim.uri_from_fname,
       attach_file = subject.attach_file,
+      project_root = function()
+        return "/project"
+      end,
+      project_files = function(_, names, reply)
+        local tracked = {}
+        for name in pairs(names) do
+          tracked[name] = not name:match("^node_modules/")
+        end
+        reply(tracked)
+      end,
       search = function(_, _, reply)
         reply({ "/project/other.lua" })
       end,
