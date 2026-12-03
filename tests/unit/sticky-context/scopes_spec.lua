@@ -65,4 +65,15 @@ end]]
 
     t.eq({ { line = 1, kind = "function" } }, chain)
   end)
+
+  t.it("lists one block for a line that starts two", function()
+    local source = [[
+local handlers = { function()
+  |print("first")
+end }]]
+
+    local chain = chain_at_cursor(source, "lua", lua_kinds)
+
+    t.eq({ { line = 1, kind = "data" } }, chain)
+  end)
 end)
