@@ -15,4 +15,10 @@ t.describe("sticky-context gradient", function()
 
     t.eq({ 0x000000, 0x102030, 0x204060 }, colours)
   end)
+
+  t.it("passes through each colour between the first and the last", function()
+    local colours = gradient.across({ BLUE, MAUVE, PEACH }, 5)
+
+    t.eq({ BLUE, 0x4000c0, MAUVE, 0xc04040, PEACH }, colours)
+  end)
 end)
