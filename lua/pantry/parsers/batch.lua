@@ -3,10 +3,6 @@ local interval = 500
 return function(languages, deps)
   local total = #languages
   local finished, succeeded = false, false
-  local stopped = false
-  local stop = function()
-    stopped = true
-  end
 
   local count = function()
     local installed = deps.installed()
@@ -20,21 +16,25 @@ return function(languages, deps)
     finished, succeeded = true, not err and success == true
   end)
   if not missing then
-    return stop
+    return function() end
   end
   local message = deps.progress()
   local shown
+  local ended = false
 
   local function report()
-    if stopped then
+    if ended then
       return
     end
     local done = count()
     local percent = math.floor(done * 100 / total)
-    if finished and succeeded and done == total then
-      message(("%d parsers installed"):format(total), "success", 100)
-    elseif finished then
-      message(("%d of %d parsers installed"):format(done, total), "failed", percent)
+    if finished then
+      ended = true
+      if succeeded and done == total then
+        message(("%d parsers installed"):format(total), "success", 100)
+      else
+        message(("%d of %d parsers installed"):format(done, total), "failed", percent)
+      end
     else
       if done ~= shown then
         shown = done
@@ -45,5 +45,10 @@ return function(languages, deps)
   end
 
   report()
-  return stop
+  return function()
+    if not ended then
+      ended = true
+      message("no longer waiting for parsers", "cancel")
+    end
+  end
 end

@@ -127,6 +127,26 @@ t.describe("parsers queue", function()
     sut.built = true
     sut.tick()
 
-    eq({ {}, 1, 0 }, { sut.started, #sut.messages[1], #sut.timers })
+    eq({ {}, 2, 0 }, { sut.started, #sut.messages[1], #sut.timers })
+  end)
+
+  t.it("a closed queue ends the message of each install as cancelled", function()
+    local sut = make_sut()
+    sut.queue.add(1, "python")
+
+    sut.queue.close()
+
+    eq({ text = "no longer waiting for python", status = "cancel" }, sut.messages[1][2])
+  end)
+
+  t.it("an install that has ended is not cancelled when the queue closes", function()
+    local sut = make_sut()
+    sut.queue.add(1, "python")
+    sut.built = true
+    sut.tick()
+
+    sut.queue.close()
+
+    eq("success", sut.messages[1][#sut.messages[1]].status)
   end)
 end)

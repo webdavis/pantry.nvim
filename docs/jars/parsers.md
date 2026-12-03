@@ -104,7 +104,9 @@ require("pantry").setup({
 `:checkhealth pantry` does not list it.
 
 Setting the jar up again replaces the earlier setup. An install that the earlier setup was waiting
-for no longer turns tree-sitter on or shows progress.
+for no longer turns tree-sitter on. Its progress message ends as cancelled, with the text
+`no longer waiting for python` or `no longer waiting for parsers`. nvim-treesitter finishes the
+install. `disable()` does the same.
 
 An option of the wrong type stops setup with an error that names it, such as
 `pantry.parsers.ignore`.

@@ -7,22 +7,23 @@ M.new = function(deps)
   local waiting = {}
   local closed = false
 
-  local function check_later(language, message, checks)
+  local function check_later(language, checks)
     deps.defer(function()
       if closed then
         return
       end
+      local install = waiting[language]
       if deps.is_built(language) then
-        for buf in pairs(waiting[language]) do
+        waiting[language] = nil
+        for buf in pairs(install.bufs) do
           deps.start(buf, language)
         end
-        waiting[language] = nil
-        message(language .. " installed", "success", 100)
+        install.message(language .. " installed", "success", 100)
       elseif checks < max_checks then
-        check_later(language, message, checks + 1)
+        check_later(language, checks + 1)
       else
         waiting[language] = nil
-        message(language .. " did not install", "failed")
+        install.message(language .. " did not install", "failed")
       end
     end, interval)
   end
@@ -31,24 +32,27 @@ M.new = function(deps)
 
   queue.add = function(buf, language)
     if waiting[language] then
-      waiting[language][buf] = true
+      waiting[language].bufs[buf] = true
       return
     end
-    waiting[language] = { [buf] = true }
-    deps.install(language)
     local message = deps.progress()
+    waiting[language] = { bufs = { [buf] = true }, message = message }
+    deps.install(language)
     message("installing " .. language .. "…", "running")
-    check_later(language, message, 1)
+    check_later(language, 1)
   end
 
   queue.forget = function(buf)
-    for _, bufs in pairs(waiting) do
-      bufs[buf] = nil
+    for _, install in pairs(waiting) do
+      install.bufs[buf] = nil
     end
   end
 
   queue.close = function()
     closed = true
+    for language, install in pairs(waiting) do
+      install.message("no longer waiting for " .. language, "cancel")
+    end
     waiting = {}
   end
 

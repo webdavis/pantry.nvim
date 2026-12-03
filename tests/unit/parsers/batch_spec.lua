@@ -125,6 +125,26 @@ t.describe("parsers batch", function()
     sut.installed = { "python", "lua" }
     sut.tick()
 
-    eq({ 1, 0 }, { #sut.messages[1], #sut.timers })
+    eq({ 2, 0 }, { #sut.messages[1], #sut.timers })
+  end)
+
+  t.it("a stopped batch ends its message as cancelled", function()
+    local sut = make_sut()
+    local stop = batch({ "lua", "python" }, sut.deps)
+
+    stop()
+
+    eq({ text = "no longer waiting for parsers", status = "cancel" }, sut.messages[1][2])
+  end)
+
+  t.it("a batch that has ended is not cancelled when it is stopped", function()
+    local sut = make_sut()
+    local stop = batch({ "lua", "python" }, sut.deps)
+    sut.finish()
+    sut.tick()
+
+    stop()
+
+    eq("failed", sut.messages[1][#sut.messages[1]].status)
   end)
 end)
