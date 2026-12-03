@@ -360,4 +360,12 @@ t.describe("sticky-context header", function()
 
     eq(12, n.api.nvim_win_get_cursor(0)[1])
   end)
+
+  t.it("setup() names a limit of the wrong type", function()
+    n.exec_lua([[require("pantry.sticky-context").disable()]])
+
+    local message = t.pcall_err(n.exec_lua, [[require("pantry.sticky-context").setup({ limits = { nesting = "deep" } })]])
+
+    t.matches("pantry.sticky%-context.limits.nesting", message)
+  end)
 end)

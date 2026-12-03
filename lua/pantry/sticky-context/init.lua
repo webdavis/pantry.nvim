@@ -361,6 +361,11 @@ local validate = function(opts)
       return value == false or type(value) == "string" and value ~= ""
     end, "a nonempty mapping or false")
   end
+  vim.validate("pantry.sticky-context.limits", opts.limits, "table", true)
+  for name in pairs(defaults.limits) do
+    local limit = (opts.limits or {})[name]
+    vim.validate("pantry.sticky-context.limits." .. name, limit, rows, true, "a whole number, 0 or more")
+  end
   vim.validate("pantry.sticky-context.remember", opts.remember, "boolean", true)
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)
 end
