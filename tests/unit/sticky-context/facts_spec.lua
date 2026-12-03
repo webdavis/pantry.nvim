@@ -54,4 +54,12 @@ t.describe("sticky-context facts", function()
 
     t.eq({ "size", "neighbours" }, names_of(chosen))
   end)
+
+  t.it("gives the place of a list item and the count of its keys in data", function()
+    local values = { item = { index = 3, count = 12 }, keys = 7 }
+
+    local chosen = facts.choose(values, LIMITS)
+
+    t.eq({ "item", "keys" }, names_of(chosen))
+  end)
 end)

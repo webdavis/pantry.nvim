@@ -50,7 +50,19 @@ local neighbours = function(values)
   end
 end
 
-local READERS = { problems, nesting, complexity, exits, notes, size, neighbours }
+local item = function(values)
+  if values.item then
+    return { name = "item", value = values.item }
+  end
+end
+
+local keys = function(values)
+  if said(values.keys) then
+    return { name = "keys", value = values.keys }
+  end
+end
+
+local READERS = { problems, nesting, complexity, exits, notes, size, neighbours, item, keys }
 
 M.choose = function(values, limits)
   local chosen = {}
