@@ -1,5 +1,6 @@
 local cursor = require("pantry.cursor")
 local keys = require("pantry.keys")
+local levels = require("pantry.jumps.levels")
 
 local M = {}
 
@@ -33,6 +34,7 @@ end
 M.disable = function()
   keys.unmap(owned)
   owned = {}
+  levels.forget()
   on = false
 end
 

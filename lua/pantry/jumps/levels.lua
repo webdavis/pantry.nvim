@@ -65,6 +65,10 @@ local find = function(buf, cursor, direction, count)
   return row ~= cursor[1] and row or nil
 end
 
+M.forget = function()
+  history = {}
+end
+
 M.move = function(direction, count)
   local buf = vim.api.nvim_get_current_buf()
   if not treesitter.root(buf) then
