@@ -1,25 +1,8 @@
-local buffers = require("pantry.autoreload.buffers")
-local native = require("pantry.autoreload.native")
 local rules = require("pantry.autoreload.rules")
 
 local M = {}
 
 M.new = function(disk, loop)
-  loop = vim.tbl_extend("keep", loop or {}, {
-    new_watcher = vim.uv.new_fs_event,
-    schedule = vim.schedule,
-    native = native.watches,
-    autoread = native.autoread,
-    path = buffers.file_path,
-    loaded = vim.api.nvim_buf_is_loaded,
-    modified = function(buf)
-      return vim.bo[buf].modified
-    end,
-    edit = function(buf)
-      vim.api.nvim_buf_call(buf, vim.cmd.edit)
-    end,
-    checktime = vim.cmd.checktime,
-  })
   disk.watch("autoreload")
   local handles = {}
   local folders = {}

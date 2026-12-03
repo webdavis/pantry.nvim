@@ -85,6 +85,16 @@ return function()
           new_watcher = loop.new_watcher,
           schedule = loop.schedule,
           native = loop.native,
+          autoread = require("pantry.autoreload.native").autoread,
+          path = require("pantry.autoreload.buffers").file_path,
+          loaded = vim.api.nvim_buf_is_loaded,
+          modified = function(buf)
+            return vim.bo[buf].modified
+          end,
+          edit = function(buf)
+            vim.api.nvim_buf_call(buf, vim.cmd.edit)
+          end,
+          checktime = vim.cmd.checktime,
         })
       _G.following.watch(vim.api.nvim_get_current_buf())
     ]])

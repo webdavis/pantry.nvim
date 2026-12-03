@@ -2,6 +2,7 @@ local buffers = require("pantry.autoreload.buffers")
 local disk = require("pantry.disk")
 local feedback = require("pantry.autoreload.feedback")
 local highlight = require("pantry.autoreload.highlight")
+local native = require("pantry.autoreload.native")
 local report = require("pantry.autoreload.report")
 local watcher = require("pantry.autoreload.watcher")
 
@@ -43,7 +44,21 @@ M.setup = function(opts)
   opts = opts or {}
   validate(opts)
   M.disable()
-  following = watcher.new(disk)
+  following = watcher.new(disk, {
+    new_watcher = vim.uv.new_fs_event,
+    schedule = vim.schedule,
+    native = native.watches,
+    autoread = native.autoread,
+    path = buffers.file_path,
+    loaded = vim.api.nvim_buf_is_loaded,
+    modified = function(buf)
+      return vim.bo[buf].modified
+    end,
+    edit = function(buf)
+      vim.api.nvim_buf_call(buf, vim.cmd.edit)
+    end,
+    checktime = vim.cmd.checktime,
+  })
   buffers.attach(following)
   highlights = highlight.new(vim.hl.range)
   local on_reload = feedback.new(opts, {
