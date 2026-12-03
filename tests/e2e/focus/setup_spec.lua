@@ -82,6 +82,18 @@ t.describe("focus setup", function()
     eq("<Cmd>echo 'mine'<CR>", n.fn.maparg("<M-i>", "n"))
   end)
 
+  t.it("leaves an occupied buffer-local key alone while focus is on", function()
+    n.command("nnoremap <buffer> <M-i> <Cmd>echo 'mine'<CR>")
+    n.exec_lua([[require("pantry.focus").setup()]])
+
+    f.call("enable")
+    local enabled = n.fn.maparg("<M-i>", "n")
+    f.call("disable")
+    local disabled = n.fn.maparg("<M-i>", "n")
+
+    eq({ "<Cmd>echo 'mine'<CR>", "<Cmd>echo 'mine'<CR>" }, { enabled, disabled })
+  end)
+
   t.it("each setup starts from the defaults and applies its keys while focus is on", function()
     n.exec_lua([[require("pantry.focus").setup({ enabled = true })]])
     n.exec_lua([[require("pantry.focus").setup({ enabled = true, keys = { ["<M-o>"] = false } })]])
