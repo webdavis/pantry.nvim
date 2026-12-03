@@ -10,22 +10,30 @@
 
 ## Run the tests
 
-Run every test with [Neovim's own test harness](https://neovim.io/doc/user/dev_test.html):
+The tests run under [Neovim's own test harness](https://neovim.io/doc/user/dev_test.html). There
+are two kinds.
+
+| Kind       | Folder              | Command      | Use it                                   |
+| ---------- | ------------------- | ------------ | ---------------------------------------- |
+| Isolated   | `tests/unit/<jar>/` | `just test`  | While you write code. It takes a moment. |
+| End-to-end | `tests/e2e/<jar>/`  | `just e2e`   | While you write an end-to-end test.      |
+| Both       |                     | `just check` | Before you open a pull request.          |
+
+`just t` is short for `just test`.
+
+Name one or more jars to run only their tests. Name a file to run only that file:
 
 ```bash
-just test
+just t focus
+just t focus jumps
+just e2e tests/e2e/rsi/insert_spec.lua
 ```
 
-Each file in `tests/` that ends in `_spec.lua` runs in its own harness, all at once. Each test
-gets a fresh child Neovim. A failing file prints its failures and makes `just test` fail. Run one
-file on its own:
+An isolated test calls the code directly. All isolated tests run in one Neovim process.
 
-```bash
-just test-file tests/rsi_insert_spec.lua
-```
-
-Shared test helpers live in `tests/helpers.lua`; require it as `tests.helpers`. Each run keeps its
-output, Neovim log and data directory in `deps/runs/<file>/`.
+An end-to-end test gets a fresh child Neovim. Each end-to-end file runs in its own process, all at
+once. Shared helpers for them are in `tests/helpers.lua`; require it as `tests.helpers`. Each run
+keeps its output, Neovim log and data directory in `deps/runs/e2e/<jar>/<file>/`.
 
 The first run sets up `deps/`:
 
@@ -44,7 +52,7 @@ The `justfile` pins each test plugin to one commit, so a plugin update cannot br
 surprise. Run the tests against the newest commit of each plugin:
 
 ```bash
-LATEST_PLUGINS=1 just test
+LATEST_PLUGINS=1 just e2e
 ```
 
 GitHub runs this once a week, with the newest tree-sitter CLI. When it fails, fix pantry, then move
