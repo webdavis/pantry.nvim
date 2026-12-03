@@ -1,10 +1,10 @@
 local M = {}
 
-M.new = function(path)
+M.new = function(path, fs)
   local memory = {}
 
   memory.load = function()
-    local file = io.open(path, "r")
+    local file = fs.open(path, "r")
     if not file then
       return {}
     end
@@ -14,8 +14,8 @@ M.new = function(path)
   end
 
   memory.save = function(heights)
-    vim.fn.mkdir(vim.fs.dirname(path), "p")
-    local file = assert(io.open(path, "w"))
+    fs.mkdir(vim.fs.dirname(path))
+    local file = assert(fs.open(path, "w"))
     file:write(vim.json.encode(heights))
     file:close()
   end

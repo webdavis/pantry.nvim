@@ -34,7 +34,12 @@ local draw = Draw.new()
 
 local TEETH_ROWS = 1
 
-local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "sticky-context.json"))
+local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "sticky-context.json"), {
+  open = io.open,
+  mkdir = function(dir)
+    vim.fn.mkdir(dir, "p")
+  end,
+})
 
 local file_of = function(buf)
   local name = vim.api.nvim_buf_get_name(buf)
