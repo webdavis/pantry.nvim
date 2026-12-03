@@ -55,6 +55,29 @@ local RULES = {
       return "group", name_of(node, text):match("^Test.*$")
     end
   end,
+  rust = function(node, text)
+    if node:type() == "mod_item" then
+      return "group", name_of(node, text)
+    end
+    if node:type() ~= "function_item" then
+      return nil
+    end
+    local sibling = node:prev_named_sibling()
+    while sibling do
+      local kind = sibling:type()
+      if kind == "attribute_item" then
+        local attribute = text(sibling):match("^#%s*%[%s*([%w_:]+)")
+        local name = attribute and attribute:match("([%w_]+)$")
+        if name == "test" or name == "rstest" or name == "test_case" then
+          return "function", name_of(node, text)
+        end
+      elseif kind ~= "line_comment" and kind ~= "block_comment" then
+        break
+      end
+      sibling = sibling:prev_named_sibling()
+    end
+    return "function"
+  end,
 }
 
 M.at = function(root, language, cursor, file, text)

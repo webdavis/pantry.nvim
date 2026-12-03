@@ -23,6 +23,16 @@ test_saves_bytes() {
 }
 ]]
 
+local RUST = [[
+#[cfg(test)]
+mod arithmetic {
+    #[tokio::test]
+    async fn adds() {
+        assert_eq!(2, 1 + 1);
+    }
+}
+]]
+
 local make_sut
 
 t.describe("sticky-context test blocks", function()
@@ -59,6 +69,18 @@ t.describe("sticky-context test blocks", function()
     local found = result.latest(records, block)
 
     t.eq({ status = "passed", time = 300 }, found)
+  end)
+
+  t.it("matches nextest's module-qualified name when its XML has no file attribute", function()
+    local read = make_sut(RUST, "rust", "src/lib.rs")
+    local result = require("tests.helpers.sticky_layers")("core.test_result")
+    local records = { { class = "calc", name = "arithmetic::adds", status = "passed", time = 400 } }
+
+    local block = read({ 5, 10 })
+    block.language, block.file, block.relative = "rust", "/root/src/lib.rs", "src/lib.rs"
+    local found = result.latest(records, block)
+
+    t.eq({ status = "passed", time = 400 }, found)
   end)
 end)
 
