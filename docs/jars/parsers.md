@@ -115,7 +115,9 @@ An option of the wrong type stops setup with an error that names it, such as
 
 | Function       | What it does                                                                 |
 | -------------- | ---------------------------------------------------------------------------- |
-| `disable()`    | Stops turning tree-sitter on and drops the buffers that wait for an install. |
+| `disable()`    | Stops the jar and undoes its editor changes.                                 |
 | `is_enabled()` | Says whether the jar is set up and not disabled.                             |
 
-`disable()` leaves tree-sitter on in the buffers where the jar already started it.
+`disable()` stops only the highlighting that the jar started. It restores the options that the jar
+changed, unless you changed them later. If Neovim does not report which window an API-created split
+came from, the jar leaves that split's fold options alone.
