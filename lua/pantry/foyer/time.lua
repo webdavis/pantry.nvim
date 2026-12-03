@@ -1,5 +1,9 @@
 local M = {}
 
+M.age = function(time, now)
+  return time and time <= now and now - time or nil
+end
+
 local MINUTE, HOUR, DAY = 60, 3600, 86400
 
 local SHORT = {

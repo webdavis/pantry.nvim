@@ -25,6 +25,9 @@ t.describe("foyer screen", function()
       root = function()
         return "/work/pantry"
       end,
+      display_path = function(path)
+        return path
+      end,
       recent = function()
         return {}
       end,

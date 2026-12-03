@@ -1,4 +1,7 @@
 local t = require("test.testutil")
+local changed = require("pantry.foyer.changed")
+local model = require("pantry.foyer.model")
+local project_files = require("pantry.foyer.project")
 local eq = t.eq
 
 t.describe("foyer model", function()
@@ -14,16 +17,31 @@ t.describe("foyer model", function()
     facts = vim.tbl_extend("force", {
       root = "/work/pantry",
       recent = {},
-      exists = function()
-        return true
-      end,
-      realpath = function(path)
-        return path
-      end,
-      mtime = function() end,
+      path = "/work/pantry",
+      mtimes = {},
       now = 0,
     }, facts)
-    return require("pantry.foyer.model").build(config, facts)
+    local project = project_files.new(facts.root, {
+      display_path = function()
+        return facts.path
+      end,
+      exists = facts.exists or function()
+        return true
+      end,
+      realpath = facts.realpath or function(path)
+        return path
+      end,
+      mtime = function(path)
+        return facts.mtimes[path]
+      end,
+    })
+    facts.project = project.root
+    facts.changed = project.changed(changed.files(facts.status, facts.root))
+    facts.recent = project.recent(facts.recent)
+    facts.pins = project.pins(config.pins)
+    local built = model.build(config, facts)
+    project.date(built, facts.now)
+    return built
   end
 
   t.it("the header names the project folder, its path, the branch, the remote and the last commit", function()
@@ -45,8 +63,8 @@ t.describe("foyer model", function()
     eq({ folder = "pantry", path = "/work/pantry" }, build({}, { status = nil }).header)
   end)
 
-  t.it("the path of the project is shortened with a tilde", function()
-    eq("~/work/pantry", build({}, { root = vim.env.HOME .. "/work/pantry" }).header.path)
+  t.it("the header uses the supplied display path", function()
+    eq("~/work/pantry", build({}, { path = "~/work/pantry" }).header.path)
   end)
 
   local keys_and_paths = function(section)
@@ -100,9 +118,7 @@ t.describe("foyer model", function()
       status = "## main\0 M one.lua\0",
       commit = "3000\0From the future\n",
       now = 2000,
-      mtime = function()
-        return 2500
-      end,
+      mtimes = { ["/work/pantry/one.lua"] = 2500 },
     })
     eq({ nil, { subject = "From the future" } }, { model.changed[1].age, model.header.commit })
   end)
@@ -113,9 +129,7 @@ t.describe("foyer model", function()
       status = "## main\0 M one.lua\0 D gone.lua\0",
       recent = { "/work/pantry/two.lua" },
       now = 1600,
-      mtime = function(path)
-        return mtimes[path]
-      end,
+      mtimes = mtimes,
     })
     eq(
       { 600, false, 1200 },

@@ -3,8 +3,9 @@ local M = {}
 M.rank = function(changed, recent, limit)
   local ranked, seen = {}, {}
   local add = function(row)
-    if not seen[row.path] and #ranked < limit then
-      seen[row.path] = true
+    local path = row.canonical or row.path
+    if not seen[path] and #ranked < limit then
+      seen[path] = true
       table.insert(ranked, row)
     end
   end
@@ -13,16 +14,6 @@ M.rank = function(changed, recent, limit)
     add({ path = path })
   end
   return ranked
-end
-
-M.inside = function(paths, root, realpath)
-  local real = function(path)
-    return realpath(vim.fs.normalize(path))
-  end
-  local folder = real(root) .. "/"
-  return vim.tbl_filter(function(path)
-    return vim.startswith(path, folder)
-  end, vim.tbl_map(real, paths))
 end
 
 M.display = function(path, root)

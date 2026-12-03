@@ -1,8 +1,9 @@
+local changed = require("pantry.foyer.changed")
 local current = require("pantry.foyer.current")
 local git = require("pantry.foyer.git")
 local layout = require("pantry.foyer.layout")
 local model = require("pantry.foyer.model")
-local rows = require("pantry.foyer.rows")
+local project_files = require("pantry.foyer.project")
 local source = require("pantry.foyer.source")
 
 local M = {}
@@ -72,12 +73,14 @@ M.show = function(config, tools)
   end
   local before = vim.api.nvim_get_current_buf()
   local buf = open_buffer()
+  local root = tools.root()
+  local project = project_files.new(root, tools)
+  local recent = tools.recent()
   local facts = {
-    root = tools.root(),
-    recent = tools.recent(),
-    exists = tools.exists,
-    realpath = tools.realpath,
-    mtime = tools.mtime,
+    root = root,
+    path = project.path,
+    project = project.root,
+    changed = {},
     now = tools.now(),
   }
   local open_task = config.tasks and config.tasks.open or function(item, root)
@@ -93,7 +96,10 @@ M.show = function(config, tools)
   local state = { rows = {}, index = 1 }
 
   local draw = function()
+    facts.recent = project.recent(recent)
+    facts.pins = project.pins(config.pins)
     local built = model.build(config, facts)
+    project.date(built, facts.now)
     local win = vim.fn.win_findbuf(buf)[1]
     local window = { width = vim.api.nvim_win_get_width(win), height = vim.api.nvim_win_get_height(win) }
     local drawn = layout.draw(built, config, window)
@@ -125,6 +131,9 @@ M.show = function(config, tools)
     return function(answer)
       if not closed then
         facts[field] = answer
+        if field == "status" then
+          facts.changed = project.changed(changed.files(answer, root))
+        end
         draw()
       end
     end
@@ -164,7 +173,7 @@ M.show = function(config, tools)
   end
   if config.ignored == false and not closed then
     local learn_ignored = learn("ignored")
-    track(tools.ignored(facts.root, rows.inside(facts.recent, facts.root, tools.realpath), function(ignored)
+    track(tools.ignored(root, facts.recent, function(ignored)
       learn_ignored(ignored or {})
     end))
   end

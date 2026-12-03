@@ -3,31 +3,30 @@ local git = require("pantry.foyer.git")
 local numstat = require("pantry.foyer.numstat")
 local pins = require("pantry.foyer.pins")
 local rows = require("pantry.foyer.rows")
+local time = require("pantry.foyer.time")
 
 local M = {}
 
 local KEYED_ROWS = 9
 
-local age = function(time, now)
-  return time and time <= now and now - time or nil
-end
-
 local header = function(facts)
   local commit = git.commit(facts.commit)
   return {
     folder = vim.fs.basename(facts.root),
-    path = vim.fn.fnamemodify(facts.root, ":~"),
+    path = facts.path,
     branch = changed.branch(facts.status),
     tracking = changed.tracking(facts.status),
-    commit = commit and { age = age(commit.time, facts.now), subject = commit.subject },
+    commit = commit and { age = time.age(commit.time, facts.now), subject = commit.subject },
   }
 end
 
-local file_row = function(key, file, root, facts)
-  local row = vim.tbl_extend("force", key, file)
-  row.name, row.directory = rows.display(file.path, root)
-  local mtime = facts.mtime(file.path)
-  row.age = age(mtime, facts.now)
+local file_row = function(row, file, root, count)
+  row.path = file.canonical or file.path
+  row.name, row.directory = rows.display(row.path, root)
+  row.status, row.word = file.status, file.word
+  if count then
+    row.added, row.removed = count.added, count.removed
+  end
   return row
 end
 
@@ -41,7 +40,7 @@ end
 
 M.build = function(config, facts)
   local model = { header = header(facts), changed = {}, tasks = {}, recent = {} }
-  model.pins = pins.present(config.pins, facts.root, facts.exists)
+  model.pins = pins.present(config.pins, facts.root, facts.pins)
   model.actions = actions(config)
   local index = 0
   local next_key = function()
@@ -53,24 +52,18 @@ M.build = function(config, facts)
   local items = answer and answer.items or {}
   local open = vim.list_slice(items, 1, math.min(config.tasks and config.tasks.count or 0, KEYED_ROWS))
   model.source = answer and { title = config.tasks.title, name = answer.name, open = #items, problem = answer.problem }
-  local real = function(path)
-    return facts.realpath(vim.fs.normalize(path))
-  end
-  local root = real(facts.root)
-  local uncommitted = changed.ordered(changed.files(facts.status, facts.root), config.untracked)
+  local uncommitted = changed.ordered(facts.changed, config.untracked)
   local is_measured = facts.unstaged ~= nil and facts.staged ~= nil
   local counts = is_measured and numstat.counts({ facts.unstaged, facts.staged }, facts.root) or {}
   model.work = { files = #uncommitted }
   for _, file in ipairs(uncommitted) do
     local count = counts[file.path]
     if count then
-      file.added, file.removed = count.added, count.removed
       model.work.added = (model.work.added or 0) + count.added
       model.work.removed = (model.work.removed or 0) + count.removed
     end
-    file.path = real(file.path)
   end
-  local recent = rows.inside(vim.tbl_filter(facts.exists, facts.recent), facts.root, facts.realpath)
+  local recent = facts.recent
   if config.ignored == false then
     local is_kept = function(path)
       return not facts.ignored[path]
@@ -84,7 +77,7 @@ M.build = function(config, facts)
   end
 
   for _, file in ipairs(vim.tbl_filter(is_changed, files)) do
-    table.insert(model.changed, file_row(next_key(), file, root, facts))
+    table.insert(model.changed, file_row(next_key(), file, facts.project, counts[file.path]))
   end
   for _, item in ipairs(open) do
     local task = { item = item, text = item.text, due = item.due, priority = item.priority }
@@ -92,7 +85,7 @@ M.build = function(config, facts)
   end
   for _, file in ipairs(files) do
     if not is_changed(file) then
-      table.insert(model.recent, file_row(next_key(), file, root, facts))
+      table.insert(model.recent, file_row(next_key(), file, facts.project))
     end
   end
   return model

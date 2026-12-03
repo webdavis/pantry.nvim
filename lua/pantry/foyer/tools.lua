@@ -21,6 +21,9 @@ return {
   root = function()
     return vim.fs.root(vim.fn.getcwd(), ".git") or vim.fn.getcwd()
   end,
+  display_path = function(path)
+    return vim.fn.fnamemodify(path, ":~")
+  end,
   git = function(root, question, done)
     return run(git.argv(root, question), {}, function(result)
       done(result.code == 0 and result.stdout or nil)
