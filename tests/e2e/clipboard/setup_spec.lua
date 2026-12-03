@@ -22,6 +22,19 @@ t.describe("clipboard setup", function()
     screen:expect({ none = "{99:", timeout = 100 })
   end)
 
+  t.it("exclusive selection flashes only the copied characters", function()
+    c.setup('{ flash = { timeout = 10000 }, keys = { gy = "selection" } }')
+    n.api.nvim_set_option_value("selection", "exclusive", {})
+    c.open({ "abc" })
+    local screen = Screen.new(24, 6)
+    screen:set_default_attr_ids({ [99] = { background = 0x123456 } })
+    n.api.nvim_set_hl(0, "PantryClipboardCopy", { bg = 0x123456 })
+
+    c.press("vll", "gy")
+
+    screen:expect({ any = "{99:ab}", timeout = 100 })
+  end)
+
   t.it(
     "copy flashes a range, and from your own visual mapping reaches the clipboard and leaves the cursor where it was",
     function()

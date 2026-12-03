@@ -22,7 +22,7 @@ M.new = function(namespace, highlight)
     local start = { range.from[1] - 1, range.from[2] }
     local finish = { range.to[1] - 1, range.to[2] }
     local timeout = type(option) == "table" and option.timeout or 200
-    local opts = { regtype = range.regtype, inclusive = true, timeout = timeout }
+    local opts = { regtype = range.regtype, inclusive = not range.exclusive, timeout = timeout }
     for timer in pairs(active) do
       if timer:is_closing() then
         active[timer] = nil

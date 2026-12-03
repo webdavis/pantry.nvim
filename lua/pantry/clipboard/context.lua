@@ -67,6 +67,7 @@ M.read = function(host)
     ctx.selection = table.concat(vim.fn.getregion(from, to, { type = kind }), "\n")
     ctx.regtype = regtypes[mode]
     ctx.range = between(from, to, kind)
+    ctx.range.exclusive = vim.o.selection == "exclusive" or nil
   end
   return ctx
 end
