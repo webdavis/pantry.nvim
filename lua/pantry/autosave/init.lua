@@ -107,11 +107,13 @@ M.enable = function()
     return
   end
   mode = config.mode == "off" and "on" or config.mode
+  disk.watch("autosave")
   watch()
 end
 
 M.disable = function()
   mode = "off"
+  disk.unwatch("autosave")
   vim.api.nvim_create_augroup(group, {})
   for buf in pairs(pending) do
     drop_pending(buf)
@@ -154,7 +156,6 @@ M.setup = function(opts)
   validate(opts)
   config = vim.tbl_deep_extend("force", defaults, opts or {})
   M.disable()
-  disk.watch()
   if config.mode ~= "off" then
     M.enable()
   end

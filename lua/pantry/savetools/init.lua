@@ -110,6 +110,7 @@ end
 M.disable = function()
   vim.api.nvim_create_augroup(group, {})
   in_progress = {}
+  disk.unwatch("savetools")
   on = false
 end
 
@@ -134,7 +135,7 @@ M.setup = function(opts)
   validate(opts)
   config = vim.tbl_deep_extend("force", defaults, opts or {})
   M.disable()
-  disk.watch()
+  disk.watch("savetools")
   watch()
   on = true
 end
