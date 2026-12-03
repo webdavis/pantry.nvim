@@ -97,6 +97,29 @@ t.describe("sticky-context test reports", function()
     t.eq(true, header_shows("test passed"))
   end)
 
+  t.it("finds the first report when its folder is created after setup", function()
+    local project = n.exec_lua(
+      [[
+      local project = vim.fn.tempname()
+      vim.fn.mkdir(project, 'p')
+      local file = project .. '/test_totals.py'
+      assert(vim.fn.writefile(..., file) == 0)
+      vim.cmd.edit(file)
+      vim.wo.scrolloff = 0
+      vim.fn.winrestview({ topline = 5, lnum = 10 })
+      vim.api.nvim_exec_autocmds('WinScrolled', {})
+      vim.wait(200, function() return false end, 10)
+      return project
+    ]],
+      SOURCE
+    )
+
+    n.fn.mkdir(project .. "/.pwe")
+    write_result(project .. "/.pwe/ctrf-report.json", "passed")
+
+    t.eq(true, header_shows("test passed", "test_totals"))
+  end)
+
   t.it("marks a failure stale in every stationary split of the edited buffer", function()
     local report = n.exec_lua(
       [[
