@@ -324,7 +324,10 @@ t.describe("sticky-context header", function()
     n.fn.winrestview({ leftcol = 4, col = 8 })
     n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
 
-    eq({ "  7 n = function(items)  11 lines", "  6 r _, item in ipairs(items) do" }, { header_lines()[1], header_lines()[2] })
+    eq(
+      { "  7 n = function(items)  11 lines", "  6 r _, item in ipairs(items) do" },
+      { header_lines()[1], header_lines()[2] }
+    )
   end)
 
   t.it("uses the source window's display columns when scrolling through a tab", function()
@@ -364,7 +367,8 @@ t.describe("sticky-context header", function()
   t.it("setup() names a limit of the wrong type", function()
     n.exec_lua([[require("pantry.sticky-context").disable()]])
 
-    local message = t.pcall_err(n.exec_lua, [[require("pantry.sticky-context").setup({ limits = { nesting = "deep" } })]])
+    local message =
+      t.pcall_err(n.exec_lua, [[require("pantry.sticky-context").setup({ limits = { nesting = "deep" } })]])
 
     t.matches("pantry.sticky%-context.limits.nesting", message)
   end)
