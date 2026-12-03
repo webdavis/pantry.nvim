@@ -16,7 +16,13 @@ t.describe("sticky-context test results", function()
     local records = {
       { file = "tests/test_billing.py", name = "TestBilling::test_total[5]", status = "failed", line = 6, time = 200 },
       { file = "tests/test_billing.py", name = "TestBilling::test_total[5]", status = "passed", line = 28, time = 100 },
-      { file = "tests/test_billing.py", name = "TestBilling::test_total[10]", status = "passed", line = 27, time = 300 },
+      {
+        file = "tests/test_billing.py",
+        name = "TestBilling::test_total[10]",
+        status = "passed",
+        line = 27,
+        time = 300,
+      },
       { file = "tests/test_billing.py", name = "TestRefunds::test_total[5]", status = "passed", line = 28, time = 400 },
       { file = "other/test_billing.py", name = "TestBilling::test_total[5]", status = "passed", line = 28, time = 500 },
     }

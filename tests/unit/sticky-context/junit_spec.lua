@@ -22,7 +22,10 @@ t.describe("sticky-context JUnit reports", function()
 
     local record = read(LOCATION, 100)[1]
 
-    t.eq({ "spec/calc.lua", "spec.calc", "adds > subtracts", 14 }, { record.file, record.class, record.name, record.line })
+    t.eq(
+      { "spec/calc.lua", "spec.calc", "adds > subtracts", 14 },
+      { record.file, record.class, record.name, record.line }
+    )
   end)
 
   t.it("keeps the outcome even when another child element comes before it", function()
