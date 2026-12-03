@@ -30,7 +30,13 @@ M.rows = function(lines, layout)
   for index, line in ipairs(lines) do
     rows[index] = row(line.number, layout.gutter, line.text, line.colours)
   end
-  rows[#rows + 1] = row(layout.hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
+  local teeth = row(layout.hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
+  teeth.teeth = {}
+  for tooth = 1, layout.width - layout.gutter do
+    local from = layout.gutter + (tooth - 1) * #TOOTH
+    teeth.teeth[tooth] = { from = from, to = from + #TOOTH }
+  end
+  rows[#rows + 1] = teeth
   return rows
 end
 

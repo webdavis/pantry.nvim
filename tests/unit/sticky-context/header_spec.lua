@@ -62,4 +62,12 @@ t.describe("sticky-context header", function()
 
     t.eq({}, rows[2].colours)
   end)
+
+  t.it("marks where each tooth sits in the last row", function()
+    local lines = { { number = "3", text = "function M.run()" } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = "" })
+
+    t.eq({ { from = 4, to = 7 }, { from = 7, to = 10 } }, rows[2].teeth)
+  end)
 end)
