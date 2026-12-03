@@ -19,11 +19,12 @@ M.turned_off = function(opts, name)
   return off
 end
 
-local mapped_lhs = function(key, mode)
+local unmap_mode = function(key, mode)
   local maps = key.buffer and vim.api.nvim_buf_get_keymap(key.buffer, mode) or vim.api.nvim_get_keymap(mode)
   for _, found in ipairs(maps) do
     if found.callback == key.rhs and vim.keycode(found.lhs) == key.lhs then
-      return found.lhs
+      local modes = #found.mode > 1 and vim.split(found.mode, "") or vim.trim(found.mode)
+      vim.keymap.del(modes, found.lhs, { buffer = key.buffer })
     end
   end
 end
@@ -33,10 +34,7 @@ local unmap = function(key)
     return
   end
   for _, mode in ipairs(key.modes) do
-    local lhs = mapped_lhs(key, mode)
-    if lhs then
-      vim.keymap.del(mode, lhs, { buffer = key.buffer })
-    end
+    unmap_mode(key, mode)
   end
 end
 

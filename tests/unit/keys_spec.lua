@@ -1,0 +1,29 @@
+local t = require("test.testutil")
+local keys = require("pantry.keys")
+local eq = t.eq
+
+local make_sut = function(buf)
+  local maps = keys.new()
+  maps.map("v", "gy", function() end, { buffer = buf })
+  return maps
+end
+
+t.describe("owned keymaps", function()
+  local buf
+  t.before_each(function()
+    buf = vim.api.nvim_create_buf(false, true)
+  end)
+  t.after_each(function()
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  t.it("unmapping a visual and select mapping leaves the user's visual replacement", function()
+    local maps = make_sut(buf)
+    vim.keymap.set("x", "gy", "p", { buffer = buf })
+
+    maps.unmap()
+
+    eq("p", vim.api.nvim_buf_get_keymap(buf, "x")[1].rhs)
+    eq({}, vim.api.nvim_buf_get_keymap(buf, "s"))
+  end)
+end)
