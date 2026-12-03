@@ -1,0 +1,27 @@
+local t = require("test.testutil")
+local scopes = require("pantry.sticky-context.read.scopes")
+local lua_kinds = require("pantry.sticky-context.languages.lua")
+
+local chain_at_cursor = function(marked, language, kinds)
+  local before = marked:match("^(.-)|")
+  local source = marked:gsub("|", "", 1)
+  local row = select(2, before:gsub("\n", ""))
+  local column = #before:match("[^\n]*$")
+  local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+  local node = root:named_descendant_for_range(row, column, row, column)
+  return scopes.chain(node, row + 1, kinds)
+end
+
+t.describe("sticky-context scopes", function()
+  t.it("names the function the cursor is in", function()
+    local source = [[
+local function greet(name)
+  print(name)
+  |print("done")
+end]]
+
+    local chain = chain_at_cursor(source, "lua", lua_kinds)
+
+    t.eq({ { line = 1, kind = "function" } }, chain)
+  end)
+end)
