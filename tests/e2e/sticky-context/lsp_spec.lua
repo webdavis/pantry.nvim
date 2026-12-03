@@ -1,5 +1,6 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
+local Screen = require("test.functional.ui.screen")
 local n = Helpers.n
 
 t.describe("sticky-context language server header", function()
@@ -39,22 +40,11 @@ t.describe("sticky-context language server header", function()
         end,
       })
     ]])
+    local screen = Screen.new(80, 24, nil, n.get_session())
 
     n.fn.winrestview({ topline = 2, lnum = 5 })
-    local shown = n.exec_lua([[
-      vim.api.nvim_exec_autocmds("WinScrolled", {})
-      return vim.wait(700, function()
-        for _, win in ipairs(vim.api.nvim_list_wins()) do
-          if vim.w[win].pantry_sticky_context then
-            local text = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, 1, false)[1]
-            if text and text:find("1 caller in 1 file", 1, true) then
-              return true
-            end
-          end
-        end
-      end, 10)
-    ]])
+    n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
 
-    t.eq(true, shown)
+    screen:expect({ any = "1 caller in 1 file" })
   end)
 end)
