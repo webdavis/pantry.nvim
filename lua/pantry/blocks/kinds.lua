@@ -15,6 +15,7 @@ local JS_FUNCTIONS = {
 local FUNCTIONS = {
   go = { function_declaration = true, method_declaration = true, method_elem = true, func_literal = true },
   javascript = JS_FUNCTIONS,
+  ruby = { method = true, singleton_method = true },
   tsx = JS_FUNCTIONS,
   typescript = JS_FUNCTIONS,
   zig = { function_declaration = true },

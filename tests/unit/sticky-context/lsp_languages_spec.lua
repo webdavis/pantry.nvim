@@ -23,6 +23,14 @@ t.describe("sticky-context LSP subjects", function()
 
     t.eq("implements Display", values and values.family and wording.of({ name = "family", value = values.family }))
   end)
+
+  t.it("treats a Ruby method as a function so it can get a family fact", function()
+    local pinned = make_sut("ruby", "method")
+
+    local chain = pinned()
+
+    t.eq("function", chain[1].kind)
+  end)
 end)
 
 make_sut = function(language, node_type)
