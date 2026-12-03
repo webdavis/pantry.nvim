@@ -1,0 +1,59 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local j = Helpers.jumping()
+local eq = t.eq
+
+local nested = function()
+  local lines = { "local function outer()", "  for i = 1, 3 do" }
+  for row = 3, 60 do
+    lines[row] = "    print(i)"
+  end
+  vim.list_extend(lines, { "  end", "end" })
+  j.open("lua", lines)
+  j.at(45)
+  n.command("normal! zt")
+  j.at(50)
+end
+
+t.describe("jumps context", function()
+  Helpers.jumps_child()
+
+  t.it("[[ goes up to the context header", function()
+    nested()
+    eq(2, j.press("[["))
+  end)
+
+  t.it("a count goes up more headers", function()
+    nested()
+    eq(1, j.press("2[["))
+  end)
+
+  t.it("<C-o> returns to where [[ started", function()
+    nested()
+    j.press("[[")
+    eq(50, j.press("<C-o>"))
+  end)
+
+  t.it("without nvim-treesitter-context [[ stays put", function()
+    n.exec_lua([[
+    package.loaded["treesitter-context"] = nil
+    package.preload["treesitter-context"] = function()
+      error("not installed")
+    end
+  ]])
+    nested()
+    eq(50, j.press("[["))
+  end)
+
+  t.it("a buffer-local [[ from another plugin still wins", function()
+    nested()
+    n.exec_lua([[vim.keymap.set("n", "[[", "<Cmd>let g:other = 1<CR>", { buffer = true })]])
+    eq(50, j.press("[["))
+    eq(1, n.api.nvim_get_var("other"))
+  end)
+
+  t.it("]] keeps Neovim's meaning", function()
+    eq("", n.fn.maparg("]]", "n"))
+  end)
+end)

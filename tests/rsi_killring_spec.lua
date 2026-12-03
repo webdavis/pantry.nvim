@@ -1,0 +1,58 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local e = Helpers.editing()
+local eq = t.eq
+
+t.describe("rsi killring", function()
+  Helpers.rsi_child()
+
+  t.it("<C-y> pastes the latest kill", function()
+    Helpers.type_keys(":abc", "<C-u>", "x", "<C-y>")
+    eq({ "xabc", 5 }, e.cmdline())
+  end)
+
+  t.it("<C-y> with nothing killed leaves the line alone", function()
+    Helpers.type_keys(":abc", "<C-y>")
+    eq({ "abc", 4 }, e.cmdline())
+  end)
+
+  t.it("<M-y> right after <C-y> cycles through older kills", function()
+    Helpers.type_keys(":aaa", "<C-u>", "bbb", "<C-u>", "x", "<C-y>")
+    eq({ "xbbb", 5 }, e.cmdline())
+    Helpers.type_keys("<M-y>")
+    eq({ "xaaa", 5 }, e.cmdline())
+    Helpers.type_keys("<M-y>")
+    eq({ "xbbb", 5 }, e.cmdline())
+  end)
+
+  t.it("<M-y> does nothing when the last key was not a paste", function()
+    Helpers.type_keys(":aaa", "<C-u>", "bbb", "<C-u>", "<C-y>", "z", "<M-y>")
+    eq({ "bbbz", 5 }, e.cmdline())
+  end)
+
+  t.it("<M-d> and <C-k> on the command line push to the ring", function()
+    Helpers.type_keys(":foo bar baz", "<C-a>", "<M-d>", "<C-k>", "<C-y>")
+    eq({ " bar baz", 9 }, e.cmdline())
+    Helpers.type_keys("<M-y>")
+    eq({ "foo", 4 }, e.cmdline())
+  end)
+
+  t.it("insert-mode kills reach the command-line ring", function()
+    e.lines({ "foo bar baz" })
+    Helpers.type_keys("A", "<C-w>", "<C-a>", "<M-d>", "<C-k>", "<Esc>")
+    eq("", e.line())
+    Helpers.type_keys(":", "<C-y>")
+    eq({ " bar ", 6 }, e.cmdline())
+    Helpers.type_keys("<M-y>")
+    eq({ "foo", 4 }, e.cmdline())
+    Helpers.type_keys("<M-y>")
+    eq({ "baz", 4 }, e.cmdline())
+  end)
+
+  t.it("insert-mode <C-u> pushes to the ring", function()
+    e.lines({ "  foo bar" })
+    Helpers.type_keys("A", "<C-u>", "<Esc>", ":", "<C-y>")
+    eq({ "foo bar", 8 }, e.cmdline())
+  end)
+end)
