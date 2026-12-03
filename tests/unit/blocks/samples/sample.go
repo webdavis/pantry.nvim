@@ -39,3 +39,15 @@ func render(value any, colors <-chan string) {
     }
   }
 }
+
+func palette(ready bool) [][]int {
+  if ready {
+    return nil
+  } else {
+    return [][]int{
+      {
+        1,
+      },
+    }
+  }
+}

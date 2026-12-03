@@ -132,12 +132,19 @@ t.describe("blocks languages", function()
   end
 end)
 
-t.describe("blocks in Elixir", function()
+t.describe("blocks language constructs", function()
   t.it("keeps the anonymous function and nested data inside a try block", function()
     t.eq(
       { "7 class", "21 function", "22 block", "23 function", "24 data", "25 data", "26 data" },
       chain_at("elixir", "sample.ex", 27)
     )
+  end)
+
+  t.it("keeps each switch and select branch as a Go block", function()
+    t.eq({ "19 function", "25 loop", "26 condition", "27 condition" }, chain_at("go", "sample.go", 28))
+    t.eq({ "19 function", "25 loop", "30 condition", "31 condition" }, chain_at("go", "sample.go", 32))
+    t.eq({ "19 function", "25 loop", "34 condition", "35 condition" }, chain_at("go", "sample.go", 36))
+    t.eq({ "19 function", "25 loop", "34 condition", "37 condition" }, chain_at("go", "sample.go", 38))
   end)
 end)
 
