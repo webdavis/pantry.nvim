@@ -154,14 +154,19 @@ t.describe("focus setup", function()
     eq("String", dim.link)
   end)
 
-  t.it("setup() names an option of the wrong type", function()
-    t.matches(
-      'pantry%.focus%.keys%["<M%-o>"%]: expected boolean, got string',
-      t.pcall_err(n.exec_lua, [[require("pantry.focus").setup({ keys = { ["<M-o>"] = "off" } })]])
-    )
-    t.matches(
-      "pantry%.focus%.enabled: expected boolean, got number",
-      t.pcall_err(n.exec_lua, [[require("pantry.focus").setup({ enabled = 1 })]])
-    )
+  t.it("names the key when its option is not a boolean", function()
+    local setup = [[require("pantry.focus").setup({ keys = { ["<M-o>"] = "off" } })]]
+
+    local err = t.pcall_err(n.exec_lua, setup)
+
+    t.matches('pantry%.focus%.keys%["<M%-o>"%]: expected boolean, got string', err)
+  end)
+
+  t.it("names enabled when its option is not a boolean", function()
+    local setup = [[require("pantry.focus").setup({ enabled = 1 })]]
+
+    local err = t.pcall_err(n.exec_lua, setup)
+
+    t.matches("pantry%.focus%.enabled: expected boolean, got number", err)
   end)
 end)
