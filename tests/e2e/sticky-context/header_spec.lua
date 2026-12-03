@@ -270,9 +270,18 @@ t.describe("sticky-context header", function()
     open_source()
     n.command("7,9fold")
 
+    scroll_to(5, 10)
+
+    eq("  3     if item.ready then", header_lines()[2])
+  end)
+
+  t.it("leaves the cursor row visible below the header when a fold is closed", function()
+    open_source()
+    n.command("7,9fold")
+
     scroll_to(6, 10)
 
-    eq("  3     if item.ready then", header_lines()[3])
+    eq("10       item:close()", screen.line(3))
   end)
 
   t.it("follows the text when the window scrolls sideways", function()

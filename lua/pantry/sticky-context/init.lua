@@ -86,7 +86,8 @@ local refresh = function(win)
   local info = vim.fn.getwininfo(win)[1]
   local chosen = pins.choose(views.show(chain_at_cursor(buf, cursor), dials.view(file_of(buf))), {
     height = dials.height(file_of(buf), vim.bo[buf].filetype),
-    room = dials.is_peeked(file_of(buf)) and info.height - TEETH_ROWS or cursor[1] - info.topline - TEETH_ROWS,
+    room = dials.is_peeked(file_of(buf)) and info.height - TEETH_ROWS
+      or rows_between(win, info.topline, cursor[1]) - TEETH_ROWS,
     top_line = info.topline,
   })
   for _, scope in ipairs(chosen.pinned) do
