@@ -74,6 +74,17 @@ t.describe("clipboard code", function()
     eq("outer", (copies.symbol.text(ctx)))
   end)
 
+  t.it("symbol copies the name from the parsed region under the cursor", function()
+    local ctx = in_code("lua", { "local function first() end", "", "local function second() end" }, { 3, 7 })
+    local parser = vim.treesitter.get_parser(ctx.buf)
+    parser:set_included_regions({ { { 0, 0, 1, 0 } }, { { 2, 0, 3, 0 } } })
+    parser:parse(true)
+
+    local name = copies.symbol.text(ctx)
+
+    eq("second", name)
+  end)
+
   t.it("symbol says when there is no parser, or no function or class around the cursor", function()
     local copy = copies.symbol
 
