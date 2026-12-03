@@ -1,0 +1,97 @@
+local Attach = require("pantry.parsers.attach")
+local Progress = require("pantry.parsers.progress")
+local Queue = require("pantry.parsers.queue")
+local batch = require("pantry.parsers.batch")
+local start = require("pantry.parsers.start")
+
+local M = {}
+
+local stop_previous
+
+local is_built = function(language)
+  local ok, loaded = pcall(vim.treesitter.language.add, language)
+  return ok and loaded
+end
+
+local validate = function(opts)
+  vim.validate("pantry.parsers", opts, "table")
+  vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, function(languages)
+    return vim.islist(languages)
+      and vim.iter(languages):all(function(language)
+        return type(language) == "string"
+      end)
+  end, true, "a list of language names")
+  vim.validate("pantry.parsers.ignore", opts.ignore, function(ignore)
+    return type(ignore) == "table"
+      and vim.iter(pairs(ignore)):all(function(filetype, skip)
+        return type(filetype) == "string" and type(skip) == "boolean"
+      end)
+  end, true, "a set of filetypes like { checkhealth = true }")
+  vim.validate("pantry.parsers.progress", opts.progress, "boolean", true)
+end
+
+M.setup = function(opts)
+  opts = opts or {}
+  validate(opts)
+  M.disable()
+  local treesitter = require("nvim-treesitter")
+  local progress = Progress.new({ echo = vim.api.nvim_echo, enabled = opts.progress })
+  local stop_batch = function() end
+  if opts.ensure_installed then
+    stop_batch = batch(opts.ensure_installed, {
+      install = function(languages, on_done)
+        treesitter.install(languages):await(on_done)
+      end,
+      installed = require("nvim-treesitter.config").get_installed,
+      defer = vim.defer_fn,
+      progress = progress,
+    })
+  end
+  local queue = Queue.new({
+    install = function(language)
+      treesitter.install({ language })
+    end,
+    is_built = is_built,
+    start = start,
+    defer = vim.defer_fn,
+    progress = progress,
+  })
+  local attach = Attach.new({
+    ignore = opts.ignore,
+    start = start,
+    available = require("nvim-treesitter.config").get_available,
+    queue = queue,
+  })
+  local group = vim.api.nvim_create_augroup("pantry.parsers", {})
+  vim.api.nvim_create_autocmd("FileType", {
+    group = group,
+    callback = function(event)
+      queue.forget(event.buf)
+      attach(event.buf, event.match)
+    end,
+  })
+  vim.api.nvim_create_autocmd("BufUnload", {
+    group = group,
+    callback = function(event)
+      queue.forget(event.buf)
+    end,
+  })
+  stop_previous = function()
+    stop_batch()
+    queue.close()
+    vim.api.nvim_del_augroup_by_id(group)
+  end
+end
+
+M.disable = function()
+  if stop_previous then
+    stop_previous()
+    stop_previous = nil
+  end
+end
+
+M.is_enabled = function()
+  return stop_previous ~= nil
+end
+
+return M
