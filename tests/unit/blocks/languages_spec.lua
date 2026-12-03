@@ -74,6 +74,7 @@ local LANGUAGES = {
   { name = "javascript", file = "sample.js" },
   { name = "json", file = "sample.json" },
   { name = "just", file = "sample.just" },
+  { name = "kotlin", file = "sample.kt" },
   { name = "latex", file = "sample.tex" },
   { name = "lua", file = "sample.lua" },
   { name = "make", file = "sample.mk" },
