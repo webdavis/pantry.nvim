@@ -26,7 +26,7 @@ t.describe("sticky-context git facts", function()
       end,
     })
 
-    local shown = facts.choose(read() or {}, LIMITS)
+    local shown = facts.choose(read() or {}, LIMITS, TODAY)
 
     t.eq("4mo ago · Stephen", shown[1] and wording.of(shown[1]))
   end)
@@ -43,8 +43,8 @@ t.describe("sticky-context git facts", function()
     })
 
     local found = read()
-    local warnings = facts.choose(found or {}, LIMITS)
-    local calm = facts.choose(found or {}, { commits = 6 })
+    local warnings = facts.choose(found or {}, LIMITS, TODAY)
+    local calm = facts.choose(found or {}, { commits = 6 }, TODAY)
 
     t.eq("7 commits/90d", warnings[1] and wording.of(warnings[1]))
     t.eq("warn", warnings[1].trouble)
@@ -82,7 +82,7 @@ t.describe("sticky-context git facts", function()
       end,
     }, { name = "sort.lua", dir = "/project/src", first = 2, last = 7 }, edited)
 
-    local shown = facts.choose(read() or {}, LIMITS)
+    local shown = facts.choose(read() or {}, LIMITS, TODAY)
 
     t.eq("+02 −01 uncommitted", shown[1] and wording.of(shown[1]))
     t.eq("3d ago · Stephen", shown[2] and wording.of(shown[2]))
@@ -131,10 +131,31 @@ t.describe("sticky-context git facts", function()
       end,
     }, REQUEST, edited)
 
-    local shown = facts.choose(read() or {}, LIMITS)
+    local shown = facts.choose(read() or {}, LIMITS, TODAY)
 
     t.eq("3d ago · Stephen", shown[1] and wording.of(shown[1]))
     t.eq("commits", shown[2].name)
+  end)
+
+  t.it("ages the same cached history and expires changes as the clock advances", function()
+    local history = {}
+    for _, age in ipairs({ 3, 7, 14, 21, 30, 90 }) do
+      history[#history + 1] = tostring(TODAY - age * DAY) .. "\0Stephen\n"
+    end
+    local read = make_sut({
+      log = function()
+        return { code = 0, stdout = table.concat(history) }
+      end,
+    })
+    local cached = read()
+
+    local earlier = facts.choose(cached, LIMITS, TODAY)
+    local later = facts.choose(cached, LIMITS, TODAY + DAY)
+
+    t.eq("warn", earlier[1].trouble)
+    t.eq("4d ago · Stephen", wording.of(later[1]))
+    t.eq("5 commits/90d", wording.of(later[2]))
+    t.eq(nil, later[2].trouble)
   end)
 end)
 
@@ -158,9 +179,6 @@ make_sut = function(replies, request, text)
       end,
       find_function = function(source, _, ...)
         return require("pantry.blocks").find_function(source, "lua", ...)
-      end,
-      clock = function()
-        return TODAY
       end,
       text = function()
         return text or TEXT

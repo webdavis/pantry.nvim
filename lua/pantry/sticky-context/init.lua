@@ -57,7 +57,6 @@ local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "st
 local refresh
 local git = Idle.new({
   read = Git.new({
-    clock = os.time,
     run = function(command, options, done)
       local ok, process = pcall(vim.system, command, options, vim.schedule_wrap(done))
       if not ok then
@@ -182,7 +181,7 @@ local facts_of = function(win, buf, cursor, steps, pinned, room)
   end
   local row = facts.row(pinned)
   local values = values_of(buf, pinned[row], cursor, steps, win)
-  local chosen = facts.choose(values, config.limits)
+  local chosen = facts.choose(values, config.limits, values.history and os.time())
   for _, fact in ipairs(chosen) do
     fact.text = wording.of(fact)
     fact.columns = vim.fn.strdisplaywidth(fact.text)

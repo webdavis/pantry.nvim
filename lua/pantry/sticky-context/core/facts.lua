@@ -1,3 +1,5 @@
+local history = require("pantry.sticky-context.core.history")
+
 local M = {}
 
 local said = function(count)
@@ -50,17 +52,16 @@ local uncommitted = function(values)
   end
 end
 
-local last_change = function(values)
-  if values.last_change then
-    return { name = "last_change", value = values.last_change }
+local last_change = function(_, _, changed)
+  if changed then
+    return { name = "last_change", value = changed.last_change }
   end
 end
 
 local frequency = function(warn)
-  return function(values, limits)
-    local commits = values.commits
-    if commits and (commits.recent >= limits.commits) == warn then
-      return { name = "commits", value = commits.quarter, trouble = warn and "warn" or nil }
+  return function(_, limits, changed)
+    if changed and changed.quarter > 0 and (changed.recent >= limits.commits) == warn then
+      return { name = "commits", value = changed.quarter, trouble = warn and "warn" or nil }
     end
   end
 end
@@ -142,10 +143,11 @@ local READERS = {
   tasks,
 }
 
-M.choose = function(values, limits)
+M.choose = function(values, limits, now)
   local chosen = {}
+  local changed = values.history and history.at(values.history, now) or nil
   for _, read in ipairs(READERS) do
-    chosen[#chosen + 1] = read(values, limits)
+    chosen[#chosen + 1] = read(values, limits, changed)
   end
   return chosen
 end

@@ -2,23 +2,16 @@ local git_range = require("pantry.sticky-context.read.git_range")
 
 local M = {}
 
-local DAY = 86400
-
-local add_history = function(values, history, now)
-  local recent, quarter = 0, 0
-  for time, author in history:gmatch("(%d+)%z([^\r\n]*)") do
-    local age = now - tonumber(time)
-    values.last_change = values.last_change or { age = age, author = author }
-    if age <= 30 * DAY then
-      recent = recent + 1
-    end
-    if age <= 90 * DAY then
-      quarter = quarter + 1
-    end
+local history_of = function(text)
+  local author = text:match("^%d+%z([^\r\n]*)")
+  if not author then
+    return nil
   end
-  if quarter > 0 then
-    values.commits = { recent = recent, quarter = quarter }
+  local times = {}
+  for time in text:gmatch("(%d+)%z") do
+    times[#times + 1] = tonumber(time)
   end
+  return { author = author, times = times }
 end
 
 M.new = function(deps)
@@ -100,9 +93,7 @@ M.new = function(deps)
           revision,
           "--",
         }, function(history)
-          if history then
-            add_history(values, history, deps.clock())
-          end
+          values.history = history and history_of(history) or nil
           done(next(values) and values or nil)
         end)
       end)
