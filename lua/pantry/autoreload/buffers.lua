@@ -20,7 +20,7 @@ M.attach = function(following)
     callback = function(event)
       if vim.v.fcs_reason == "deleted" then
         following.gone(event.buf)
-      else
+      elseif vim.v.fcs_choice == "" then
         vim.v.fcs_choice = "ask"
       end
     end,
