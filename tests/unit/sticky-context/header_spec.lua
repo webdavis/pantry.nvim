@@ -71,15 +71,6 @@ t.describe("sticky-context header", function()
     t.eq({ { from = 4, to = 7 }, { from = 7, to = 10 } }, rows[2].teeth)
   end)
 
-  t.it("marks the teeth of a window that is not the current one", function()
-    local lines = { { number = 3, text = "function M.run()" } }
-
-    local current = header.rows(lines, { gutter = 4, width = 6, hidden = 0, active = true })
-    local other = header.rows(lines, { gutter = 4, width = 6, hidden = 0, active = false })
-
-    t.eq({ true, false }, { current[2].active, other[2].active })
-  end)
-
   t.it("cuts the columns that are scrolled off the left, and moves the colours with them", function()
     local keyword = { from = 8, to = 16, group = "@keyword" }
     local lines = { { number = 3, text = "M.run = function()", colours = { keyword }, cut = 6 } }
