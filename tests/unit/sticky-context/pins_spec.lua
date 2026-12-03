@@ -43,4 +43,12 @@ t.describe("sticky-context pins", function()
 
     t.eq({ 4, 9 }, lines_of(chosen))
   end)
+
+  t.it("keeps the outermost function when it would be left out", function()
+    local chain = { scope(1, "data"), scope(3, "function"), scope(5), scope(8, "function"), scope(9), scope(12) }
+
+    local chosen = pins.choose(chain, { height = 3, room = 10 })
+
+    t.eq({ 3, 9, 12 }, lines_of(chosen))
+  end)
 end)
