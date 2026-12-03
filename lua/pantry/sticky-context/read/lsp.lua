@@ -33,15 +33,15 @@ local function locations(result)
   return by_uri, count
 end
 
-local function read_references(deps, doc, fn, encoding, result, done)
+local function count_owners(deps, doc, fn, encoding, result, select_node, done)
   local grouped, references = locations(result)
   local pending = 1
-  local callers, files = 0, 0
+  local count, files = 0, 0
   local own = position(fn)
   local function finish()
     pending = pending - 1
     if pending == 0 then
-      done({ references = references, callers = { count = callers, files = files } })
+      done(count, files, references)
     end
   end
   for uri, places in pairs(grouped) do
@@ -54,12 +54,12 @@ local function read_references(deps, doc, fn, encoding, result, done)
           for _, place in pairs(places) do
             local row = place.line
             local col = deps.byte_index(origin.line(row), encoding, place.character, false)
-            local call = calls.at(origin, row, col)
-            if call then
-              local key = position(calls.enclosing(origin, call))
+            local node = select_node(origin, row, col)
+            if node then
+              local key = position(calls.enclosing(origin, node))
               if not seen[key] and (file ~= doc.file or key ~= own) then
                 seen[key] = true
-                callers = callers + 1
+                count = count + 1
               end
             end
           end
@@ -77,6 +77,33 @@ local function read_references(deps, doc, fn, encoding, result, done)
     end
   end
   finish()
+end
+
+local function read_references(deps, doc, fn, encoding, result, done)
+  count_owners(deps, doc, fn, encoding, result, calls.at, function(count, files, references)
+    done({ references = references, callers = { count = count, files = files } })
+  end)
+end
+
+local IMPLEMENTATIONS = {
+  elixir = true,
+  go = true,
+  javascript = true,
+  python = true,
+  rust = true,
+  swift = true,
+  tsx = true,
+  typescript = true,
+}
+
+local function read_implementations(deps, doc, fn, encoding, result, done)
+  local method_at = function(origin, row, col)
+    local node = origin.root:named_descendant_for_range(row, col, row, col + 1)
+    return calls.enclosing(origin, node)
+  end
+  count_owners(deps, doc, fn, encoding, result, method_at, function(count)
+    done({ implementations = count })
+  end)
 end
 
 local function request(deps, client, method, doc, node, context, done)
@@ -164,6 +191,15 @@ M.new = function(deps)
       if definition and definition.root_dir then
         pending = pending + 1
         read_callees(deps, definition, doc, fn, finish)
+      end
+
+      local impl_method = "textDocument/implementation"
+      local impl = name and IMPLEMENTATIONS[doc.language] and supporting(impl_method)
+      if impl then
+        pending = pending + 1
+        request(deps, impl, impl_method, doc, name, nil, function(result)
+          read_implementations(deps, doc, fn, impl.offset_encoding, result, finish)
+        end)
       end
     end
     finish({})

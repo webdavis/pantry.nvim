@@ -64,19 +64,37 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "calls parse, render +1" }, shown)
   end)
+
+  t.it("counts each implementing method once without counting the requested method or a class", function()
+    local read = make_sut({ "class Face:", "    def draw(self):", "        pass" }, {
+      ["textDocument/implementation"] = {
+        { uri = "file:///project/main.py", range = { start = { line = 1, character = 8 } } },
+        { targetUri = "file:///project/other.py", targetSelectionRange = { start = { line = 1, character = 8 } } },
+        { uri = "file:///project/other.py", range = { start = { line = 1, character = 4 } } },
+        { uri = "file:///project/other.py", range = { start = { line = 0, character = 6 } } },
+      },
+    }, {
+      ["/project/other.py"] = { "class Window:", "    def draw(self):", "        return 1" },
+    }, { language = "python", file = "/project/main.py", row = 1, col = 8 })
+
+    local shown = read()
+
+    t.eq({ "1 implementation" }, shown)
+  end)
 end)
 
-make_sut = function(lines, answers, files)
+make_sut = function(lines, answers, files, subject)
+  subject = subject or { language = "lua", file = CURRENT, row = 0, col = 6 }
   local client = fake.client(answers)
-  local kinds = require("pantry.blocks.languages.lua")
+  local kinds = require("pantry.blocks.languages." .. subject.language)
   local document = function(path, contents)
     local source = table.concat(contents, "\n")
-    local tree = vim.treesitter.get_string_parser(source, "lua"):parse()[1]
+    local tree = vim.treesitter.get_string_parser(source, subject.language):parse()[1]
     return {
       file = path,
       source = source,
       root = tree:root(),
-      language = "lua",
+      language = subject.language,
       kind_of = function(node)
         return kinds[node:type()]
       end,
@@ -85,7 +103,11 @@ make_sut = function(lines, answers, files)
       end,
     }
   end
-  local doc = document(CURRENT, files and files[CURRENT] or lines)
+  local doc = document(subject.file, files and files[subject.file] or lines)
+  local fn = doc.root:named_descendant_for_range(subject.row, subject.col, subject.row, subject.col + 1)
+  while fn and doc.kind_of(fn) ~= "function" do
+    fn = fn:parent()
+  end
   local reader = leaks.track(
     require("pantry.sticky-context.read.lsp").new({
       clients = function()
@@ -104,7 +126,7 @@ make_sut = function(lines, answers, files)
   )
   return function()
     local shown
-    reader(doc, doc.root:named_child(0), function(values)
+    reader(doc, fn, function(values)
       shown = {}
       for index, fact in ipairs(facts.choose(values, LIMITS)) do
         shown[index] = wording.of(fact)

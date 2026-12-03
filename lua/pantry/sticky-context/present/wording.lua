@@ -107,6 +107,9 @@ local WORDS = {
     local names = table.concat(value, ", ", 1, math.min(2, #value))
     return "calls " .. names .. (#value > 2 and (" +%d"):format(#value - 2) or "")
   end,
+  implementations = function(value)
+    return counted(value, "implementation", "implementations")
+  end,
   size = function(value)
     return counted(value, "line", "lines")
   end,

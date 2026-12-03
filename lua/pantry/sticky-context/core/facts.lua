@@ -169,6 +169,12 @@ local callees = function(values)
   end
 end
 
+local implementations = function(values)
+  if said(values.implementations) then
+    return { name = "implementations", value = values.implementations }
+  end
+end
+
 local READERS = {
   problems,
   test_failure,
@@ -189,6 +195,7 @@ local READERS = {
   callers,
   references,
   callees,
+  implementations,
   size,
   neighbours,
   item,
