@@ -1,5 +1,5 @@
 local disk = require("pantry.disk")
-local rules = require("pantry.autosave.rules")
+local rules = require("pantry.autosave.rules").new(require("pantry.autosave.probe"))
 local writer = require("pantry.autosave.writer")
 local strings = require("pantry.validate").strings
 
