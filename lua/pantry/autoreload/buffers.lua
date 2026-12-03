@@ -1,0 +1,37 @@
+local M = {}
+
+M.attach = function(following)
+  local group = vim.api.nvim_create_augroup("pantry.autoreload", {})
+  vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePost", "BufFilePost" }, {
+    group = group,
+    callback = function(event)
+      following.watch(event.buf)
+    end,
+  })
+  vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
+    group = group,
+    callback = function(event)
+      following.unwatch(event.buf)
+    end,
+  })
+  -- Neovim raises its error for a deleted file only when nothing handles this event.
+  vim.api.nvim_create_autocmd("FileChangedShell", {
+    group = group,
+    callback = function(event)
+      if vim.v.fcs_reason == "deleted" then
+        following.gone(event.buf)
+      else
+        vim.v.fcs_choice = "ask"
+      end
+    end,
+  })
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    following.watch(buf)
+  end
+end
+
+M.detach = function()
+  pcall(vim.api.nvim_del_augroup_by_name, "pantry.autoreload")
+end
+
+return M

@@ -1,0 +1,56 @@
+local buffers = require("pantry.autoreload.buffers")
+local feedback = require("pantry.autoreload.feedback")
+local highlight = require("pantry.autoreload.highlight")
+local report = require("pantry.autoreload.report")
+local watcher = require("pantry.autoreload.watcher")
+
+local M = {}
+
+local following
+
+M.disable = function()
+  if not following then
+    return
+  end
+  following.close()
+  following = nil
+  buffers.detach()
+  report.detach()
+  highlight.clear()
+end
+
+M.is_enabled = function()
+  return following ~= nil
+end
+
+local validate = function(opts)
+  vim.validate("pantry.autoreload", opts, "table")
+  vim.validate("pantry.autoreload.highlight", opts.highlight, function(value)
+    return value == false or type(value) == "table"
+  end, true, "false or a table")
+  if type(opts.highlight) == "table" then
+    vim.validate("pantry.autoreload.highlight.timeout", opts.highlight.timeout, function(timeout)
+      return type(timeout) == "number" and timeout >= 0 and timeout % 1 == 0
+    end, true, "a whole number of milliseconds")
+  end
+  vim.validate("pantry.autoreload.notify", opts.notify, "boolean", true)
+end
+
+M.setup = function(opts)
+  validate(opts or {})
+  M.disable()
+  following = watcher.new()
+  buffers.attach(following)
+  local on_reload = feedback.new(opts or {}, {
+    highlight = highlight.show,
+    notify = function(message)
+      vim.notify(message)
+    end,
+  })
+  if on_reload then
+    highlight.define()
+    report.attach(on_reload)
+  end
+end
+
+return M

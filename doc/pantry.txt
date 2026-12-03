@@ -11,8 +11,9 @@ CONTENTS                                                     *pantry-contents*
   6. markdown .......................................... |pantry-markdown|
   7. messages .......................................... |pantry-messages|
   8. autosave .......................................... |pantry-autosave|
-  9. savetools ........................................ |pantry-savetools|
- 10. parsers ............................................ |pantry-parsers|
+  9. autoreload ...................................... |pantry-autoreload|
+ 10. savetools ........................................ |pantry-savetools|
+ 11. parsers ............................................ |pantry-parsers|
 
 ==============================================================================
 INTRODUCTION                                                          *pantry*
@@ -611,6 +612,76 @@ buffer, `paths.off`, `paths.on`. Otherwise the jar saves.
       autosave = {
         mode = "auto",
         paths = { off = { "~/work/**" } },
+      },
+    })
+<
+
+==============================================================================
+AUTORELOAD                                                 *pantry-autoreload*
+
+pantry.autoreload reloads a buffer when another program changes its file.
+It works while Neovim sits idle. It follows every file buffer, and the ones
+that are already open at setup.
+
+The jar reloads a buffer after a program writes to the file, replaces it
+with a new file of the same name, or deletes it and creates it again. It
+also loads a file that did not exist when you opened the buffer.
+
+The jar never replaces unsaved changes. For a buffer that has them, Neovim
+asks what to do, as it does after |:checktime|. A reload without a question
+needs 'autoread', which is on by default.
+
+The jar leaves alone a buffer with no name and a buffer that has a
+'buftype'. A buffer stops being followed when you delete or wipe it, and is
+followed at its new path when you rename it or use |:saveas|. A buffer
+whose file is deleted keeps its text, and |E211| does not show. A file that
+appears under unsaved changes gets Neovim's warning that it was created
+after editing started.
+
+After a reload, the lines that are new or changed are highlighted for a
+moment with `PantryAutoreloadChange`, which links to |hl-DiffChange|. One
+notice says how many lines changed, for example
+`reloaded: 3 lines changed on disk`. Removed lines are counted. A reload
+that changed no line shows nothing. This happens for every reload: the
+jar's own, Neovim's, and one you ask for with |:checktime| or |:edit|. To
+compare, the jar keeps a copy of the lines of each file buffer, unless
+`highlight` and `notify` are both off.
+
+Newer versions of Neovim watch each file themselves and reload it when
+'autoread' is on. The jar sees this by Neovim's `nvim.autoread` autocmd
+group, and leaves a write to the file, and a file replaced by a new one, to
+Neovim. It still reloads a file that is deleted and created again, loads a
+file that appears after its buffer opened, keeps |E211| away, and shows the
+highlight and the notice. For a buffer with 'autoread' off, the jar does
+all of the work itself.
+
+With |pantry-autosave|, a buffer saves as usual again once autoreload has
+loaded the change that someone else made on disk.
+
+Setting the jar up again replaces the earlier setup. An option of the wrong
+type stops setup with an error that names it, such as
+`pantry.autoreload.highlight`.
+
+                                             *pantry.autoreload.disable()*
+                                          *pantry.autoreload.is_enabled()*
+pantry.autoreload.disable()
+    Stops following files and stops the highlight and the notice.
+pantry.autoreload.is_enabled()
+    Returns whether the jar is set up and not disabled.
+
+                                                *pantry-autoreload-options*
+highlight
+    A table with `timeout`, the milliseconds that changed lines stay
+    highlighted. Set to `false` to turn the highlight off.
+    Default: `{ timeout = 1500 }`.
+
+notify
+    Set to `false` to turn the notice off. Default: `true`.
+>lua
+    require("pantry").setup({
+      autoreload = {
+        highlight = { timeout = 500 },
+        notify = false,
       },
     })
 <

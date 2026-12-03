@@ -1,0 +1,106 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local r = require("tests.helpers.autoreload")()
+local eq = t.eq
+
+local is_enabled = function()
+  return n.exec_lua("return require('pantry.autoreload').is_enabled()")
+end
+
+local reloaded_file = function()
+  local path = r.file(r.folder(), "note.txt")
+  r.open(path)
+  r.file(vim.fs.dirname(path), "note.txt", { "two two" })
+  n.command("checktime")
+end
+
+local highlights = function()
+  local namespace = n.api.nvim_get_namespaces()["pantry.autoreload"]
+  return #n.api.nvim_buf_get_extmarks(0, namespace, 0, -1, {})
+end
+
+t.describe("autoreload setup", function()
+  Helpers.new_child()
+
+  t.it("autosave still saves after autoreload loaded someone else's change", function()
+    n.exec_lua([[
+      _G.notices = {}
+      vim.notify = function(message)
+        table.insert(_G.notices, message)
+      end
+      require("pantry").setup({ autoreload = {}, autosave = {} })
+    ]])
+    local path = r.file(r.folder(), "note.txt")
+    r.open(path)
+    n.exec_lua("vim.wait(200)")
+    r.file(vim.fs.dirname(path), "note.txt", { "two two" })
+    n.exec_lua([[vim.wait(2000, function() return vim.api.nvim_get_current_line() == "two two" end)]])
+    r.change({ "mine" })
+    r.leave()
+    eq({ { "mine" }, { "reloaded: 1 line changed on disk" } }, { r.on_disk(path), r.notices() })
+  end)
+
+  t.it("setting up again with every kind of feedback off reports nothing", function()
+    r.setup({})
+    r.setup({ highlight = false, notify = false })
+    local path = r.file(r.folder(), "note.txt")
+    r.open(path)
+    r.file(vim.fs.dirname(path), "note.txt", { "two two" })
+    n.command("checktime")
+    eq({ { "two two" }, {} }, { r.buffer(), r.notices() })
+  end)
+
+  t.it("disable stops reporting reloads and is_enabled reports it", function()
+    r.setup({})
+    local path = r.file(r.folder(), "note.txt")
+    r.open(path)
+    local before = is_enabled()
+    r.call("disable")
+    r.file(vim.fs.dirname(path), "note.txt", { "two two" })
+    n.command("checktime")
+    eq({ true, false, {} }, { before, is_enabled(), r.notices() })
+  end)
+
+  t.it("setup names the option it rejects and starts nothing", function()
+    local rejected = function(opts)
+      return n.exec_lua(
+        [==[
+          local ok, err = pcall(require("pantry.autoreload").setup, ...)
+          return not ok and err:match("pantry%.autoreload[%w_.]*") or nil
+        ]==],
+        opts
+      )
+    end
+    eq({
+      "pantry.autoreload.highlight",
+      "pantry.autoreload.highlight.timeout",
+      "pantry.autoreload.highlight.timeout",
+      "pantry.autoreload.notify",
+    }, {
+      rejected({ highlight = true }),
+      rejected({ highlight = { timeout = "fast" } }),
+      rejected({ highlight = { timeout = -1 } }),
+      rejected({ notify = "yes" }),
+    })
+    eq(false, is_enabled())
+  end)
+
+  t.it("disable stops the disk watcher", function()
+    r.setup({})
+
+    r.call("disable")
+
+    eq({}, n.api.nvim_get_autocmds({ group = "pantry.disk" }))
+  end)
+
+  t.it("disable removes the highlight of a reload", function()
+    r.setup({})
+    reloaded_file()
+    local before = highlights()
+
+    r.call("disable")
+
+    eq({ 1, 0 }, { before, highlights() })
+  end)
+end)
