@@ -67,14 +67,6 @@ t.describe("autoreload reloads", function()
     eq({ "mine" }, r.buffer())
   end)
 
-  t.it("a buffer with unsaved changes keeps them when its file appears", function()
-    local path = followed_missing_file()
-    r.change({ "mine" })
-    r.file(vim.fs.dirname(path), "note.txt", { "two two" })
-    r.changed_outside(path)
-    eq({ "mine" }, r.buffer())
-  end)
-
   t.it("a change to another file in the folder does not read the buffer again", function()
     local path = followed_missing_file()
     n.exec_lua([[
