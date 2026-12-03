@@ -1,0 +1,25 @@
+1: 1 data
+2: 1 data > 2 function
+3: 1 data > 2 function > 3 loop
+4: 1 data > 2 function > 3 loop > 4 loop
+5: 1 data > 2 function > 3 loop > 4 loop > 5 loop
+6: 1 data > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+7: 1 data > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+8: 1 data > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition
+9: 1 data > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 8 condition
+10: 1 data > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 10 condition
+11: 1 data > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 10 condition
+12: 1 data > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+13: 1 data > 2 function > 3 loop > 4 loop > 5 loop
+14: 1 data > 2 function > 3 loop > 4 loop
+15: 1 data > 2 function > 3 loop
+16: 1 data
+17: 1 data
+18:
+19: 19 function
+20: 19 function > 20 block
+21: 19 function > 20 block
+22: 19 function > 20 block
+23: 19 function
+24:
+25:

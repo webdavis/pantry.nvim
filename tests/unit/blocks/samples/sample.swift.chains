@@ -1,0 +1,36 @@
+1: 1 class
+2: 1 class > 2 function
+3: 1 class > 2 function > 3 loop
+4: 1 class > 2 function > 3 loop > 4 loop
+5: 1 class > 2 function > 3 loop > 4 loop > 5 condition
+6: 1 class > 2 function > 3 loop > 4 loop > 5 condition > 6 condition
+7: 1 class > 2 function > 3 loop > 4 loop > 5 condition > 6 condition > 7 condition
+8: 1 class > 2 function > 3 loop > 4 loop > 5 condition > 6 condition > 7 condition
+9: 1 class > 2 function > 3 loop > 4 loop > 5 condition > 6 condition > 7 condition
+10: 1 class > 2 function > 3 loop > 4 loop > 5 condition > 10 condition
+11: 1 class > 2 function > 3 loop > 4 loop > 5 condition > 10 condition
+12: 1 class > 2 function > 3 loop > 4 loop > 5 condition
+13: 1 class > 2 function > 3 loop > 4 loop > 13 condition
+14: 1 class > 2 function > 3 loop > 4 loop > 13 condition
+15: 1 class > 2 function > 3 loop > 4 loop > 13 condition
+16: 1 class > 2 function > 3 loop > 4 loop > 16 loop
+17: 1 class > 2 function > 3 loop > 4 loop > 16 loop
+18: 1 class > 2 function > 3 loop > 4 loop > 16 loop
+19: 1 class > 2 function > 3 loop > 4 loop
+20: 1 class > 2 function > 3 loop
+21: 1 class > 2 function
+22: 1 class
+23: 1 class > 23 function
+24: 1 class > 23 function
+25: 1 class > 23 function
+26: 1 class
+27: 1 class > 27 function
+28: 1 class > 27 function
+29: 1 class > 27 function
+30: 1 class
+31:
+32: 32 class
+33: 32 class > 33 function
+34: 32 class > 33 function
+35: 32 class > 33 function
+36: 32 class

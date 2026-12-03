@@ -1,0 +1,71 @@
+1: 1 class
+2: 1 class > 2 function
+3: 1 class > 2 function > 3 condition
+4: 1 class > 2 function > 3 condition
+5: 1 class > 2 function > 3 condition
+6: 1 class > 2 function
+7: 1 class
+8:
+9: 9 class
+10: 9 class > 10 function
+11: 9 class > 10 function > 11 data
+12: 9 class > 10 function > 11 data
+13: 9 class > 10 function
+14: 9 class > 10 function
+15:
+16:
+17: 17 function
+18: 17 function > 18 data
+19: 17 function > 18 data
+20: 17 function
+21: 17 function > 21 function
+22: 17 function > 21 function
+23: 17 function
+24: 17 function > 24 block
+25: 17 function > 24 block
+26: 17 function
+27: 17 function
+28:
+29: 29 function
+30: 29 function > 30 function
+31: 29 function > 30 function
+32: 29 function
+33: 29 function > 33 loop
+34: 29 function > 33 loop > 34 block
+35: 29 function > 33 loop > 34 block > 35 condition
+36: 29 function > 33 loop > 34 block > 35 condition > 36 condition
+37: 29 function > 33 loop > 34 block > 35 condition > 36 condition
+38: 29 function > 33 loop > 34 block > 35 condition > 38 condition
+39: 29 function > 33 loop > 34 block > 35 condition > 38 condition > 39 condition
+40: 29 function > 33 loop > 34 block > 35 condition > 38 condition > 39 condition
+41: 29 function > 33 loop > 34 block > 35 condition > 38 condition > 39 condition > 41 condition
+42: 29 function > 33 loop > 34 block > 35 condition > 38 condition > 39 condition > 41 condition
+43: 29 function > 33 loop > 34 block > 35 condition > 38 condition > 39 condition > 41 condition
+44: 29 function > 33 loop > 34 block > 35 condition
+45: 29 function > 33 loop > 34 block > 45 block
+46: 29 function > 33 loop > 34 block > 45 block
+47: 29 function > 33 loop > 34 block > 47 block
+48: 29 function > 33 loop > 34 block > 47 block
+49: 29 function > 33 loop > 34 block > 47 block
+50: 29 function > 33 loop
+51: 29 function
+52:
+53: 53 loop
+54: 53 loop > 54 loop
+55: 53 loop > 54 loop > 55 loop
+56: 53 loop > 54 loop > 55 loop
+57: 53 loop > 54 loop > 55 loop
+58: 53 loop > 54 loop
+59: 53 loop
+60:
+61: 61 class
+62: 61 class > 62 block
+63: 61 class > 62 block
+64: 61 class > 62 block > 64 block
+65: 61 class > 62 block > 64 block > 65 block
+66: 61 class > 62 block > 64 block > 65 block
+67: 61 class > 62 block > 64 block > 65 block
+68: 61 class > 62 block > 64 block
+69: 61 class > 62 block
+70: 61 class > 62 block
+71: 61 class
