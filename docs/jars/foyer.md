@@ -303,7 +303,7 @@ A function that returns no glyph leaves that file without an icon.
 ## Colors
 
 Each part has its own highlight group. Each group links to a standard group, and a colorscheme can
-set its own color for it.
+set its own color for it. The jar never changes a color that you or a colorscheme set.
 
 | Group                   | Links to         | Colors                                               |
 | ----------------------- | ---------------- | ---------------------------------------------------- |
@@ -384,8 +384,8 @@ letter that a pin uses.
 ### Setting it up again
 
 Each setup starts again from the defaults. It replaces the setup before it, rather than adding to
-it, and first removes what that setup put in place: the start autocommands, `:Foyer` and the
-highlight groups.
+it, and first removes what that setup put in place: the start autocommands, `:Foyer` and the links
+of the highlight groups. It also closes the screen when the screen is open.
 
 Setup checks every option before it puts anything in place. A bad value stops setup with an error
 that names the option, such as `pantry.foyer.tasks.count: expected an integer of at least 0`, and the
@@ -403,7 +403,7 @@ Call this from a mapping or from the command line.
 | Function       | What it does                                                        |
 | -------------- | ------------------------------------------------------------------- |
 | `open()`       | Shows the screen in the current window, unless it already shows it. |
-| `disable()`    | Undoes everything setup put in place.                               |
+| `disable()`    | Undoes everything setup put in place, and closes the screen.        |
 | `is_enabled()` | Says whether the jar is set up and not disabled.                    |
 
 `:Foyer` calls `open()`.

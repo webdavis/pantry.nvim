@@ -931,14 +931,15 @@ pantry.foyer.open()
                                                     *pantry.foyer.disable()*
 pantry.foyer.disable()
     Undo everything setup put in place: the start autocommands, |:Foyer|
-    and the highlight groups.
+    and the links of the highlight groups. Close the screen when it is
+    open. A color that you or a colorscheme set stays.
 
                                                  *pantry.foyer.is_enabled()*
 pantry.foyer.is_enabled()
     Return `true` when the jar is set up and not disabled.
 
 Each setup starts again from the defaults and replaces the setup before
-it, after removing what that setup put in place. Setup checks every option
+it, after doing what |pantry.foyer.disable()| does. Setup checks every option
 first. A bad value stops it with an error that names the option, such as
 `pantry.foyer.tasks.count`, and the setup before it stays. A later setup
 with `enabled = false`, through either setup function, undoes an earlier
