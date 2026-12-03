@@ -90,6 +90,29 @@ t.describe("focus setup", function()
     eq({ false, false }, { n.exec_lua([[return require("pantry.focus").is_enabled()]]), mapped("<M-i>") })
   end)
 
+  t.it("leaves a user's autocmd in a pre-existing focus group", function()
+    n.exec_lua([[
+      local group = vim.api.nvim_create_augroup("pantry.focus", {})
+      vim.api.nvim_create_autocmd("User", {
+        group = group,
+        pattern = "MyEvent",
+        callback = function()
+          vim.g.focus_test_event = true
+        end,
+      })
+    ]])
+
+    local called = n.exec_lua([[
+      local focus = require("pantry.focus")
+      focus.setup({ enabled = true })
+      focus.disable()
+      vim.api.nvim_exec_autocmds("User", { pattern = "MyEvent" })
+      return vim.g.focus_test_event
+    ]])
+
+    eq(true, called)
+  end)
+
   t.it("setup() names an option of the wrong type", function()
     t.matches(
       'pantry%.focus%.keys%["<M%-o>"%]: expected boolean, got string',

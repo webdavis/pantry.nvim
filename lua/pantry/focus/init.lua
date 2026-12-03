@@ -12,7 +12,7 @@ local provider = Provider.new(view.range)
 
 local off = {}
 local on = false
-local group = "pantry.focus"
+local autocmds = {}
 
 local define_highlights = function()
   vim.api.nvim_set_hl(0, "PantryFocusDim", { link = "Comment", default = true })
@@ -30,23 +30,21 @@ local refresh = function(win)
 end
 
 local follow = function()
-  local id = vim.api.nvim_create_augroup(group, {})
-  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufWinEnter" }, {
-    group = id,
-    callback = function()
-      refresh(vim.api.nvim_get_current_win())
-    end,
-  })
-  vim.api.nvim_create_autocmd("BufEnter", {
-    group = id,
-    callback = function(event)
-      keys.map(event.buf, off)
-    end,
-  })
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    group = id,
-    callback = define_highlights,
-  })
+  autocmds = {
+    vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI", "BufWinEnter" }, {
+      callback = function()
+        refresh(vim.api.nvim_get_current_win())
+      end,
+    }),
+    vim.api.nvim_create_autocmd("BufEnter", {
+      callback = function(event)
+        keys.map(event.buf, off)
+      end,
+    }),
+    vim.api.nvim_create_autocmd("ColorScheme", {
+      callback = define_highlights,
+    }),
+  }
 end
 
 M.is_enabled = function()
@@ -71,7 +69,10 @@ M.disable = function()
   end
   on = false
   provider.detach()
-  vim.api.nvim_create_augroup(group, {})
+  for _, id in ipairs(autocmds) do
+    pcall(vim.api.nvim_del_autocmd, id)
+  end
+  autocmds = {}
   keys.unmap_all()
   view.reset()
   vim.api.nvim__redraw({ valid = false })
