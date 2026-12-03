@@ -94,6 +94,16 @@ t.describe("search setup", function()
     eq("full", n.api.nvim_get_option_value("wildmode", {}))
   end)
 
+  t.it("disable() restores 'wildmode' while search completion is open", function()
+    n.exec_lua([[vim.o.wildmode = "longest:full"; require("pantry.search").setup({})]])
+    Helpers.type_keys("/")
+    eq("noselect,full", n.api.nvim_get_option_value("wildmode", {}))
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq("longest:full", n.api.nvim_get_option_value("wildmode", {}))
+  end)
+
   t.it("disable() forgets the matches it found", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
     n.exec_lua([[require("pantry.search").setup({ map = false })]])

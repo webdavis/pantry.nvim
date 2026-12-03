@@ -1,5 +1,5 @@
 local cache = require("pantry.search.cache")
-local complete = require("pantry.search.complete")
+local complete = require("pantry.search.complete").new()
 local cursor_of = require("pantry.search.cursor")
 local follow = require("pantry.search.follow")
 local highlights = require("pantry.search.highlights")

@@ -42,42 +42,59 @@ end
 
 local group = "pantry.search.complete"
 
-M.detach = function()
-  vim.api.nvim_create_augroup(group, {})
-end
-
-M.attach = function(opts)
-  M.detach()
-  if opts.complete == false then
-    return
-  end
+M.new = function()
   local saved
-  vim.api.nvim_create_autocmd("CmdlineEnter", {
-    group = group,
-    callback = function(event)
-      if M.wanted(event.file) then
-        saved = M.save({ wildmode = vim.o.wildmode, pattern = vim.fn.getreg("/"), hlsearch = vim.v.hlsearch })
-        set(saved.set)
+  local completion = {}
+
+  local restore = function(aborted)
+    if saved then
+      local undo = M.undo(saved, aborted)
+      if vim.o.wildmode ~= saved.set.wildmode then
+        undo.options = {}
       end
-    end,
-  })
-  vim.api.nvim_create_autocmd("CmdlineChanged", {
-    group = group,
-    callback = function(event)
-      if M.wanted(event.file) then
-        vim.fn.wildtrigger()
-      end
-    end,
-  })
-  vim.api.nvim_create_autocmd("CmdlineLeave", {
-    group = group,
-    callback = function(event)
-      if saved and M.wanted(event.file) then
-        put_back(M.undo(saved, vim.v.event.abort))
-        saved = nil
-      end
-    end,
-  })
+      saved = nil
+      put_back(undo)
+    end
+  end
+
+  completion.detach = function()
+    vim.api.nvim_create_augroup(group, {})
+    restore(false)
+  end
+
+  completion.attach = function(opts)
+    completion.detach()
+    if opts.complete == false then
+      return
+    end
+    vim.api.nvim_create_autocmd("CmdlineEnter", {
+      group = group,
+      callback = function(event)
+        if M.wanted(event.file) then
+          saved = M.save({ wildmode = vim.o.wildmode, pattern = vim.fn.getreg("/"), hlsearch = vim.v.hlsearch })
+          set(saved.set)
+        end
+      end,
+    })
+    vim.api.nvim_create_autocmd("CmdlineChanged", {
+      group = group,
+      callback = function(event)
+        if M.wanted(event.file) then
+          vim.fn.wildtrigger()
+        end
+      end,
+    })
+    vim.api.nvim_create_autocmd("CmdlineLeave", {
+      group = group,
+      callback = function(event)
+        if M.wanted(event.file) then
+          restore(vim.v.event.abort)
+        end
+      end,
+    })
+  end
+
+  return completion
 end
 
 return M
