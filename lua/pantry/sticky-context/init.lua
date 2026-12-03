@@ -15,12 +15,13 @@ local views = require("pantry.sticky-context.core.views")
 local Memory = require("pantry.sticky-context.read.memory")
 local Git = require("pantry.sticky-context.read.git")
 local Idle = require("pantry.sticky-context.read.idle")
+local Coverage = require("pantry.sticky-context.read.coverage_editor")
 
 local M = {}
 
 local defaults = {
   height = 4,
-  limits = { nesting = 5, complexity = 12, exits = 6, arguments = 5, commits = 5 },
+  limits = { nesting = 5, complexity = 12, exits = 6, arguments = 5, commits = 5, coverage = 80 },
   remember = false,
   heights = {},
   keys = {
@@ -36,6 +37,7 @@ local defaults = {
 local config = defaults
 local augroup
 local dials
+local coverage
 local keymaps = keys.new()
 local Draw = require("pantry.sticky-context.draw")
 local draw = Draw.new()
@@ -166,15 +168,28 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
-local facts_of = function(win, buf, cursor, steps, pinned, room)
+local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   if #pinned == 0 then
     git.forget(win)
+    coverage.forget(win)
     return nil
   end
   local row = facts.row(pinned)
   local subject = pinned[row]
   local history = history_of(win, buf, subject, cursor)
   local values = values_of(buf, subject, cursor, steps, history)
+  local current
+  for index = #chain, 1, -1 do
+    if chain[index].kind == "function" then
+      current = chain[index]
+      break
+    end
+  end
+  if current == subject then
+    values.coverage = coverage.get(win, buf, file, subject, cursor)
+  else
+    coverage.forget(win)
+  end
   local chosen = facts.choose(values, config.limits, values.history and os.time())
   for _, fact in ipairs(chosen) do
     fact.text = wording.of(fact)
@@ -206,7 +221,7 @@ refresh = function(win)
   })
   local lit = focus.lit(win)
   local text_columns = info.width - info.textoff
-  local found = facts_of(win, buf, cursor, steps, chosen.pinned, function(scope)
+  local found = facts_of(win, buf, file, cursor, chain, steps, chosen.pinned, function(scope)
     return {
       beside = text_columns - math.max(0, vim.fn.strdisplaywidth(scope.text) - info.leftcol),
       below = text_columns,
@@ -298,6 +313,7 @@ M.enable = function()
   )
   local id = vim.api.nvim_create_augroup("pantry.sticky-context", {})
   augroup = id
+  coverage = Coverage.new({ editor = vim, refresh = refresh, refresh_visible = refresh_visible })
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
   vim.api.nvim_create_autocmd({
@@ -371,6 +387,7 @@ M.enable = function()
     callback = function(event)
       local win = tonumber(event.match)
       git.forget(win)
+      coverage.forget(win)
       draw.hide(win)
     end,
   })
@@ -401,6 +418,8 @@ M.disable = function()
   draw.hide_all()
   draw.clear_highlights()
   dials = nil
+  coverage.close()
+  coverage = nil
 end
 
 local rows = function(value)
@@ -429,7 +448,13 @@ local validate = function(opts)
     vim.validate(option, name, function(key)
       return defaults.limits[key] ~= nil
     end, "the name of a limit")
-    vim.validate(option, limit, rows, "a whole number, 0 or more")
+    if name == "coverage" then
+      vim.validate(option, limit, function(value)
+        return rows(value) and value <= 100
+      end, "a whole percentage from 0 to 100")
+    else
+      vim.validate(option, limit, rows, "a whole number, 0 or more")
+    end
   end
   vim.validate("pantry.sticky-context.remember", opts.remember, "boolean", true)
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)
