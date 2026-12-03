@@ -92,10 +92,12 @@ local refresh = function(win)
   local buf = vim.api.nvim_win_get_buf(win)
   local cursor = vim.api.nvim_win_get_cursor(win)
   local info = vim.fn.getwininfo(win)[1]
-  local chosen = pins.choose(views.show(chain_at_cursor(buf, cursor), dials.view(file_of(buf))), {
-    height = dials.height(file_of(buf), vim.bo[buf].filetype),
-    room = dials.is_peeked(file_of(buf)) and info.height - TEETH_ROWS
-      or rows_between(win, info.topline, cursor[1]) - TEETH_ROWS,
+  local file = file_of(buf)
+  local peeked = dials.is_peeked(file)
+  local chain = chain_at_cursor(buf, cursor)
+  local chosen = pins.choose(peeked and chain or views.show(chain, dials.view(file)), {
+    height = dials.height(file, vim.bo[buf].filetype),
+    room = peeked and info.height - TEETH_ROWS or rows_between(win, info.topline, cursor[1]) - TEETH_ROWS,
     top_line = info.topline,
   })
   local lines = {}

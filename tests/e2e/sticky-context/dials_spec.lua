@@ -147,6 +147,18 @@ t.describe("sticky-context dials", function()
     eq({ 4, 2 }, { peeked, #header_lines() })
   end)
 
+  t.it("peeks through the definitions filter without changing the selected view", function()
+    open_source()
+    scroll_to(6, 10)
+    Helpers.type_keys("<M-+>")
+
+    Helpers.type_keys("<M-0>")
+    local peeked = #header_lines()
+    Helpers.type_keys("j")
+
+    eq({ 4, 2 }, { peeked, #header_lines() })
+  end)
+
   t.it("<M-0> shows every level even with no room above the cursor", function()
     open_source()
     scroll_to(6, 7)
