@@ -27,4 +27,12 @@ t.describe("sticky-context pins", function()
 
     t.eq({ 9, 12 }, lines_of(chosen))
   end)
+
+  t.it("counts the scopes it left out", function()
+    local chain = { scope(1), scope(4), scope(9), scope(12) }
+
+    local chosen = pins.choose(chain, { height = 3, room = 10 })
+
+    t.eq(1, chosen.hidden)
+  end)
 end)
