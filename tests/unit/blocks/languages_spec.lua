@@ -146,6 +146,19 @@ t.describe("blocks language constructs", function()
     t.eq({ "19 function", "25 loop", "34 condition", "35 condition" }, chain_at("go", "sample.go", 36))
     t.eq({ "19 function", "25 loop", "34 condition", "37 condition" }, chain_at("go", "sample.go", 38))
   end)
+
+  t.it("keeps JavaScript branches separate from their enclosing statements", function()
+    t.eq(
+      { "29 function", "33 loop", "34 block", "35 condition", "36 condition" },
+      chain_at("javascript", "sample.js", 37)
+    )
+    t.eq(
+      { "29 function", "33 loop", "34 block", "35 condition", "38 condition", "39 condition", "41 condition" },
+      chain_at("javascript", "sample.js", 42)
+    )
+    t.eq({ "29 function", "33 loop", "34 block", "45 block" }, chain_at("javascript", "sample.js", 46))
+    t.eq({ "29 function", "33 loop", "34 block", "47 block" }, chain_at("javascript", "sample.js", 48))
+  end)
 end)
 
 t.describe("blocks names", function()

@@ -35,9 +35,17 @@ function* frames(colors) {
       switch (color) {
         case "blue":
           yield* next(color);
+        default:
+          if (color) {
+            yield color;
+          } else {
+            continue;
+          }
       }
     } catch (error) {
       yield error;
+    } finally {
+      close();
     }
   }
 }
