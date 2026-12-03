@@ -59,6 +59,17 @@ t.describe("autoreload reloads", function()
     eq({ "two two" }, r.buffer())
   end)
 
+  t.it("a local noautoread asks before loading a file that appears", function()
+    local path = followed_missing_file()
+    n.api.nvim_set_option_value("autoread", true, { scope = "global" })
+    n.api.nvim_set_option_value("autoread", false, { buf = 0 })
+
+    r.file(vim.fs.dirname(path), "note.txt", { "two two" })
+    r.changed_outside(path)
+
+    eq({ { "" }, "W13" }, { r.buffer(), n.api.nvim_get_vvar("warningmsg"):match("^W13") })
+  end)
+
   t.it("a buffer with unsaved changes keeps them when its file changes", function()
     local path = followed_file()
     r.change({ "mine" })
