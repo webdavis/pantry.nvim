@@ -101,6 +101,7 @@ local refresh = function(win)
     win,
     header.rows(lines, {
       gutter = info.textoff,
+      leftcol = info.leftcol,
       width = info.width,
       hidden = numbers.of_hidden(chosen.hidden),
       active = win == vim.api.nvim_get_current_win(),

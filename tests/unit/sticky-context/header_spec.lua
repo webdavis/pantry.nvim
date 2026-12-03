@@ -79,4 +79,30 @@ t.describe("sticky-context header", function()
 
     t.eq({ true, false }, { current[2].active, other[2].active })
   end)
+
+  t.it("cuts the columns that are scrolled off the left, and moves the colours with them", function()
+    local keyword = { from = 8, to = 16, group = "@keyword" }
+    local lines = { { number = "3", text = "M.run = function()", colours = { keyword } } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = "", leftcol = 6 })
+
+    t.eq({ "  3 = function()", { from = 6, to = 14, group = "@keyword" } }, { rows[1].text, rows[1].colours[1] })
+  end)
+
+  t.it("drops a colour that is scrolled off the left", function()
+    local name = { from = 0, to = 5, group = "@variable" }
+    local lines = { { number = "3", text = "M.run = function()", colours = { name } } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = "", leftcol = 6 })
+
+    t.eq({}, rows[1].colours)
+  end)
+
+  t.it("counts a multibyte character as one column when it cuts", function()
+    local lines = { { number = "3", text = "één = twee" } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = "", leftcol = 4 })
+
+    t.eq("  3 = twee", rows[1].text)
+  end)
 end)

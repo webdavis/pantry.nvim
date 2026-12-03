@@ -275,4 +275,14 @@ t.describe("sticky-context header", function()
     eq("  3     if item.ready then", header_lines()[3])
   end)
 
+  t.it("follows the text when the window scrolls sideways", function()
+    open_source()
+    n.api.nvim_set_option_value("wrap", false, { win = 0 })
+    scroll_to(6, 10)
+
+    n.fn.winrestview({ leftcol = 4, col = 8 })
+    n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
+
+    eq({ "  7 n = function(items)", "  6 r _, item in ipairs(items) do" }, { header_lines()[1], header_lines()[2] })
+  end)
 end)
