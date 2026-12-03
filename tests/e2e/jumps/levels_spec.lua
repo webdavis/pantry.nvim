@@ -24,6 +24,15 @@ t.describe("jumps levels", function()
     eq(1, j.press("{"))
   end)
 
+  t.it("{ goes to the enclosing Lua do block", function()
+    j.open("lua", { "local function f()", "  do", "    print(1)", "  end", "end" })
+    j.at(3)
+
+    local row = j.press("{")
+
+    eq(2, row)
+  end)
+
   t.it("a count goes out several levels", function()
     j.open("lua", lua)
     j.at(4)

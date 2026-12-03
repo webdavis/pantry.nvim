@@ -1,5 +1,5 @@
 local cursor = require("pantry.cursor")
-local blocks = require("pantry.jumps.blocks")
+local blocks = require("pantry.blocks")
 local paragraphs = require("pantry.jumps.paragraphs")
 local treesitter = require("pantry.treesitter")
 

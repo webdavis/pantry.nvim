@@ -17,7 +17,9 @@ local M = {
 }
 
 local function helper()
-  return 1
+  do
+    return 1
+  end
 end
 
 return M

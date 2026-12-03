@@ -7,5 +7,6 @@ return {
   if_statement = "condition",
   elseif_statement = "condition",
   else_statement = "condition",
+  do_statement = "block",
   table_constructor = "data",
 }
