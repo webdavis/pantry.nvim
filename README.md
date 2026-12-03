@@ -106,7 +106,8 @@ in its table.
 
 ### Plugins and parsers that add more
 
-Every jar loads without these plugins. Each one adds something:
+The [parsers](docs/jars/parsers.md) jar needs nvim-treesitter. The other jars load without the
+plugins below.
 
 | To get                                                          | What you need                                                                                                |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -115,8 +116,8 @@ Every jar loads without these plugins. Each one adds something:
 | Jumps by function, class, loop, argument and other text objects | [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects)                |
 
 jumps and focus read your code through tree-sitter parsers. Neovim ships the parsers for Lua,
-Markdown, C and Vim script. The [parsers](docs/jars/parsers.md) jar installs the parser for any
-other language when you open a file in it. Without that jar, install one by hand:
+Markdown, C and Vim script. When you open a file, the parsers jar installs its missing parser if
+nvim-treesitter can build it. Without that jar, install a parser by hand:
 
 ```vim
 :TSInstall python
