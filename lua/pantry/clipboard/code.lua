@@ -1,11 +1,13 @@
 local location = require("pantry.clipboard.location")
 local treesitter = require("pantry.treesitter")
+local selection = require("pantry.clipboard.selection")
 
 local fenced = function(ctx)
-  if not ctx.selection or ctx.selection == "" then
-    return nil, "no text is selected"
+  local text, detail = selection(ctx)
+  if not text then
+    return nil, detail
   end
-  local block = ("```%s\n%s\n```"):format(vim.bo[ctx.buf].filetype, ctx.selection)
+  local block = ("```%s\n%s\n```"):format(vim.bo[ctx.buf].filetype, text)
   local path, reason = location.path(ctx)
   if reason then
     return nil, reason

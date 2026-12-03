@@ -1,4 +1,5 @@
 local or_miss = require("pantry.clipboard.or_miss")
+local selection = require("pantry.clipboard.selection")
 
 local lines = function(ctx, first, last)
   return table.concat(vim.api.nvim_buf_get_lines(ctx.buf, first - 1, last, false), "\n")
@@ -50,15 +51,15 @@ local under_cursor = function(ctx, patterns, reason)
   return nil, reason
 end
 
-local no_selection = "no text is selected"
+local dedent = function(text)
+  return vim.text.indent(0, text)
+end
 
 local copies = {
   selection = {
     desc = "Copy the selection exactly as selected",
     mode = "x",
-    text = function(ctx)
-      return or_miss(ctx.selection, no_selection, ctx.regtype, ctx.range)
-    end,
+    text = selection,
   },
   selected_lines = {
     desc = "Copy the whole lines the selection sits in",
@@ -105,8 +106,7 @@ local copies = {
     desc = "Copy the selection without the indent its lines share",
     mode = "x",
     text = function(ctx)
-      local dedented = ctx.selection and vim.text.indent(0, ctx.selection)
-      return or_miss(dedented, no_selection, ctx.regtype, ctx.range)
+      return selection(ctx, dedent)
     end,
   },
 }
