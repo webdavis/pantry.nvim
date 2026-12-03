@@ -390,8 +390,7 @@ M.enable = function()
   coverage = Coverage.new({ editor = vim, refresh = refresh, refresh_visible = refresh_visible })
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
-  local moves = { "CursorMoved", "CursorMovedI", "BufWinEnter", "BufFilePost", "TextChanged", "TextChangedI", "BufWritePost" }
-  vim.api.nvim_create_autocmd(moves, {
+  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufWinEnter", "BufFilePost" }, {
     group = id,
     callback = function(event)
       if event.event == "CursorMoved" or event.event == "CursorMovedI" then
@@ -400,7 +399,8 @@ M.enable = function()
       refresh(vim.api.nvim_get_current_win())
     end,
   })
-  vim.api.nvim_create_autocmd("DiagnosticChanged", {
+  local buffer_changes = { "DiagnosticChanged", "TextChanged", "TextChangedI", "TextChangedP", "BufWritePost" }
+  vim.api.nvim_create_autocmd(buffer_changes, {
     group = id,
     callback = function(event)
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do

@@ -97,6 +97,39 @@ t.describe("sticky-context test reports", function()
     t.eq(true, header_shows("test passed"))
   end)
 
+  t.it("marks a failure stale in every stationary split of the edited buffer", function()
+    local report = n.exec_lua(
+      [[
+      local project = vim.fn.tempname()
+      vim.fn.mkdir(project .. '/.pwe', 'p')
+      local file = project .. '/test_totals.py'
+      assert(vim.fn.writefile(..., file) == 0)
+      vim.cmd.edit(file)
+      vim.cmd.split()
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.api.nvim_win_get_config(win).relative == '' then
+          vim.api.nvim_win_call(win, function()
+            vim.wo.scrolloff = 0
+            vim.fn.winrestview({ topline = 5, lnum = 10 })
+          end)
+        end
+      end
+      vim.api.nvim_exec_autocmds('WinEnter', {})
+      return project .. '/.pwe/ctrf-report.json'
+    ]],
+      SOURCE
+    )
+    write_result(report, "failed")
+    t.eq(true, header_shows("test failed", "test_totals", 2))
+
+    n.exec_lua([[
+      vim.api.nvim_buf_set_lines(0, 1, 2, false, { '    subtotal = 11' })
+      vim.api.nvim_exec_autocmds('TextChanged', { buffer = 0 })
+    ]])
+
+    t.eq(true, header_shows("test failed (stale)", "test_totals", 2))
+  end)
+
   t.it("shows a JUnit result on the pinned test block in JavaScript", function()
     n.exec_lua(
       [[
