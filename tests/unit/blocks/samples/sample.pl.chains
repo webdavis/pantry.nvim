@@ -1,0 +1,59 @@
+1:
+2:
+3:
+4:
+5: 5 class
+6: 5 class > 6 function
+7: 5 class > 6 function > 7 loop
+8: 5 class > 6 function > 7 loop > 8 loop
+9: 5 class > 6 function > 7 loop > 8 loop > 9 loop
+10: 5 class > 6 function > 7 loop > 8 loop > 9 loop > 10 condition
+11: 5 class > 6 function > 7 loop > 8 loop > 9 loop > 10 condition
+12: 5 class > 6 function > 7 loop > 8 loop > 9 loop > 10 condition > 12 condition
+13: 5 class > 6 function > 7 loop > 8 loop > 9 loop > 10 condition > 12 condition
+14: 5 class > 6 function > 7 loop > 8 loop > 9 loop > 10 condition > 12 condition > 14 condition
+15: 5 class > 6 function > 7 loop > 8 loop > 9 loop > 10 condition > 12 condition > 14 condition
+16: 5 class > 6 function > 7 loop > 8 loop > 9 loop > 10 condition > 12 condition > 14 condition
+17: 5 class > 6 function > 7 loop > 8 loop > 9 loop
+18: 5 class > 6 function > 7 loop > 8 loop > 9 loop
+19: 5 class > 6 function > 7 loop > 8 loop
+20: 5 class > 6 function > 7 loop
+21: 5 class > 6 function
+22: 5 class > 22 block
+23: 5 class > 22 block
+24: 5 class > 22 block
+25: 5 class
+26:
+27: 27 class
+28: 27 class > 28 function
+29: 27 class > 28 function > 29 function
+30: 27 class > 28 function > 29 function > 30 block
+31: 27 class > 28 function > 29 function > 30 block > 31 data
+32: 27 class > 28 function > 29 function > 30 block > 31 data > 32 data
+33: 27 class > 28 function > 29 function > 30 block > 31 data > 32 data
+34: 27 class > 28 function > 29 function > 30 block > 31 data > 32 data
+35: 27 class > 28 function > 29 function > 30 block > 31 data
+36: 27 class > 28 function > 29 function > 30 block
+37: 27 class > 28 function > 29 function > 30 block
+38: 27 class > 28 function > 29 function > 30 block
+39: 27 class > 28 function > 29 function > 30 block
+40: 27 class > 28 function
+41: 27 class > 28 function
+42: 27 class
+43:
+44: 44 block
+45: 44 block
+46: 44 block
+47: 44 block
+48:
+49: 49 block
+50: 49 block > 50 block
+51: 49 block > 50 block > 51 loop
+52: 49 block > 50 block > 51 loop > 52 block
+53: 49 block > 50 block > 51 loop > 52 block
+54: 49 block > 50 block > 51 loop > 52 block
+55: 49 block > 50 block > 51 loop > 52 block
+56: 49 block > 50 block > 51 loop > 52 block
+57: 49 block > 50 block
+58: 49 block
+59: 49 block
