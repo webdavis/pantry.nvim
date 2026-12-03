@@ -1,4 +1,5 @@
 local t = require("test.testutil")
+local measure = require("tests.helpers.sticky_layers")("core.coverage")
 
 local make_sut
 
@@ -12,8 +13,9 @@ example.org/project/src/main:6.3,6.12 1 0
 example.org/project/src/main:6.15,6.25 2 1]]
 
     local files = read(report)
+    local result = measure(files["example.org/project/src/main"], { line = 2, last = 6 }, {}, nil, "statements")
 
-    t.eq({ [2] = { covered = 3, total = 3 }, [6] = { covered = 2, total = 3 } }, files["example.org/project/src/main"])
+    t.eq({ covered = 5, total = 6 }, result)
   end)
 end)
 

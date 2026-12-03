@@ -58,7 +58,7 @@ M.new = function(deps)
   idle = Idle.new({ defer = defer, read = reader.read, changed = deps.refresh })
 
   return {
-    get = function(win, buf, file, subject, cursor)
+    get = function(win, buf, file, subject, cursor, columns)
       if subject.kind ~= "function" or type(file) ~= "string" or editor.bo[buf].buftype ~= "" then
         idle.forget(win)
         return nil
@@ -71,6 +71,7 @@ M.new = function(deps)
         line = subject.line,
         last = subject.last,
         language = editor.bo[buf].filetype,
+        columns = columns,
         tick = tick,
       }, cursor[1] .. ":" .. cursor[2])
     end,

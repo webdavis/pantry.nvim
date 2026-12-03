@@ -99,7 +99,7 @@ M.new = function(deps)
             if request.language == "lua" and base.unmeasured == nil then
               base.unmeasured = deps.lua_unmeasured(base.text, match.lines)
             end
-            local result = measure(match.lines, request, base.hunks, base.unmeasured)
+            local result = measure(match.lines, request, base.hunks, base.unmeasured, match.unit)
             if result and result.total > 0 then
               result.partial = match.partial
               result.retained = match.retained

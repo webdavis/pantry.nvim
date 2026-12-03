@@ -177,9 +177,9 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   local row = facts.row(pinned)
   local subject = pinned[row]
   local history = history_of(win, buf, subject, cursor)
-  local values = values_of(buf, subject, cursor, steps, history)
+  local values, columns = values_of(buf, subject, cursor, steps, history)
   if facts.is_current_function(chain, subject) then
-    values.coverage = coverage.get(win, buf, file, subject, cursor)
+    values.coverage = coverage.get(win, buf, file, subject, cursor, columns)
   else
     coverage.forget(win)
   end

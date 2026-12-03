@@ -97,6 +97,36 @@ t.describe("sticky-context coverage reader", function()
     t.eq({ covered = 1, total = 1, unit = "statements" }, result)
   end)
 
+  t.it("counts only Go blocks overlapping the selected function after remapping", function()
+    local profile = "/project/cover.out"
+    local read, files = make_sut(profile, "go")
+    local file = "/project/main.go"
+    local text = "package pkg\nfunc before(){ miss() }; func run() {\n  handle()\n}; func after(){ miss() }\n"
+    local start = text:match("^[^\n]+\n()")
+    local column = text:find("func run()", start, true) - start + 1
+    files.write(file, text, 10)
+    local report = ([[
+mode: set
+main.go:2.14,2.24 1 0
+main.go:2.%d,4.2 2 1
+main.go:4.17,4.26 1 0]]):format(column + 11)
+    files.write(profile, report, 20)
+
+    local result
+    read({
+      file = file,
+      line = 3,
+      last = 5,
+      columns = { start = column, finish = 2 },
+      text = "// note\n" .. text,
+      tick = 2,
+    }, function(value)
+      result = value
+    end)
+
+    t.eq({ covered = 2, total = 2, unit = "statements" }, result)
+  end)
+
   t.it("reuses an unchanged report when looking up another source file", function()
     local read, files = make_sut()
     local other = "/project/src/other.js"
