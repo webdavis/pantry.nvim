@@ -70,6 +70,9 @@ M.new = function()
         end_col = row.number.to,
         hl_group = "PantryStickyContextNumber",
       })
+      for _, span in ipairs(row.colours) do
+        vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, span.from, { end_col = span.to, hl_group = span.group })
+      end
     end
   end
 

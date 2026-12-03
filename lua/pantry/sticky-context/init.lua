@@ -1,6 +1,7 @@
 local header = require("pantry.sticky-context.present.header")
 local numbers = require("pantry.sticky-context.present.numbers")
 local pins = require("pantry.sticky-context.core.pins")
+local colours = require("pantry.sticky-context.read.colours")
 local scopes = require("pantry.sticky-context.read.scopes")
 
 local M = {}
@@ -46,8 +47,11 @@ local refresh = function(win)
   local labels = numbers.of_pinned(chosen.pinned, cursor[1])
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
-    lines[index] =
-      { number = labels[index], text = vim.api.nvim_buf_get_lines(buf, scope.line - 1, scope.line, false)[1] }
+    lines[index] = {
+      number = labels[index],
+      text = vim.api.nvim_buf_get_lines(buf, scope.line - 1, scope.line, false)[1],
+      colours = colours.of_line(buf, scope.line),
+    }
   end
   draw.show(
     win,

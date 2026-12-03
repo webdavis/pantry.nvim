@@ -45,4 +45,21 @@ t.describe("sticky-context header", function()
 
     t.eq({ "   function M.run()", "   ▼▼" }, texts_of(rows))
   end)
+
+  t.it("moves each colour of a line past the gutter", function()
+    local keyword = { from = 0, to = 8, group = "@keyword" }
+    local lines = { { number = "3", text = "function M.run()", colours = { keyword } } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = "" })
+
+    t.eq({ { from = 4, to = 12, group = "@keyword" } }, rows[1].colours)
+  end)
+
+  t.it("gives the teeth row no line colours", function()
+    local lines = { { number = "3", text = "function M.run()" } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = "" })
+
+    t.eq({}, rows[2].colours)
+  end)
 end)

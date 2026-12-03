@@ -133,4 +133,14 @@ t.describe("sticky-context header", function()
 
     eq(true, has(header_colours(), "1 PantryStickyContextNumber 7"))
   end)
+
+  t.it("colours each pinned line as the file colours it", function()
+    open_source()
+
+    scroll_to(6, 10)
+
+    local colours = header_colours()
+    eq(true, has(colours, "1 @keyword.function.lua function"))
+    eq(true, has(colours, "2 @keyword.repeat.lua for"))
+  end)
 end)

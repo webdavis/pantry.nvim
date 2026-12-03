@@ -2,7 +2,15 @@ local M = {}
 
 local TOOTH = "▼"
 
-local row = function(label, gutter, text)
+local past_gutter = function(colours, gutter)
+  local moved = {}
+  for index, span in ipairs(colours or {}) do
+    moved[index] = { from = span.from + gutter, to = span.to + gutter, group = span.group }
+  end
+  return moved
+end
+
+local row = function(label, gutter, text, colours)
   if #label >= gutter then
     label = ""
   end
@@ -10,6 +18,7 @@ local row = function(label, gutter, text)
   return {
     text = (" "):rep(pad) .. label .. (" "):rep(gutter - pad - #label) .. text,
     number = { from = pad, to = pad + #label },
+    colours = past_gutter(colours, gutter),
   }
 end
 
@@ -19,7 +28,7 @@ M.rows = function(lines, layout)
     return rows
   end
   for index, line in ipairs(lines) do
-    rows[index] = row(line.number, layout.gutter, line.text)
+    rows[index] = row(line.number, layout.gutter, line.text, line.colours)
   end
   rows[#rows + 1] = row(layout.hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
   return rows
