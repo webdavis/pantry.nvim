@@ -41,6 +41,15 @@ t.describe("sticky-context coverage discovery", function()
 
     t.eq({ "changed", "changed", "changed" }, changes)
   end)
+
+  t.it("releases its directory watches when closed", function()
+    local fs, disk = make_sut({ ["/project/.git"] = "directory", ["/project/coverage"] = "directory" })
+    fs.find("/project/src/main.py", function() end)
+
+    fs.close()
+
+    t.eq(false, disk.watching())
+  end)
 end)
 
 make_sut = function(paths)

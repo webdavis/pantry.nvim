@@ -9,6 +9,9 @@ M.new = function(paths)
     end
   end
   return {
+    watching = function()
+      return next(callbacks) ~= nil
+    end,
     write = function(path)
       paths[path] = "file"
       notify(path, { change = true })
