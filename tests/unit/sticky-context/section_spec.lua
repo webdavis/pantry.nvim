@@ -13,7 +13,7 @@ t.describe("sticky-context section facts", function()
       "  - [X] read the docs",
     }
 
-    local found = section.of(lines)
+    local found = section.of(table.concat(lines, "\n"))
 
     t.eq({ words = 14, tasks = { done = 2, total = 3 } }, found)
   end)

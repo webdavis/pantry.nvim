@@ -1,8 +1,8 @@
 local M = {}
 
-M.of = function(lines)
+M.of = function(text)
   local found = { words = 0, tasks = { done = 0, total = 0 } }
-  for _, line in ipairs(lines) do
+  for line in text:gmatch("[^\n]+") do
     local box = line:match("^%s*[-*+] %[([ xX])%]")
     for word in line:gsub("^%s*[-*+] %[[ xX]%]", ""):gmatch("%S+") do
       found.words = found.words + (word:find("%w") and 1 or 0)

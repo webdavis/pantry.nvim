@@ -30,8 +30,12 @@ M.new = function(deps)
       values.problems = problems.count(deps.diagnostics(buf), subject)
       return values
     end
-    if subject.kind == "section" then
-      return section.of(deps.lines(buf, subject.line - 1, subject.last))
+    local enclosing = at
+    while enclosing and kind_of(enclosing) ~= "section" do
+      enclosing = enclosing:parent()
+    end
+    if enclosing then
+      return section.of(deps.text_of(enclosing, buf))
     end
     return data.of(at)
   end

@@ -1,0 +1,34 @@
+local t = require("test.testutil")
+local Source = require("pantry.sticky-context.read.source")
+
+local MARKDOWN = { "# Plan", "", "- [x] Ship", "", "```", "make", "test", "```" }
+
+local make_sut = function(lines, language)
+  local source = table.concat(lines, "\n")
+  local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+  local kinds = require("pantry.blocks.languages." .. language)
+  return Source.new({
+    tree = function()
+      return root, function(node)
+        return kinds[node:type()]
+      end
+    end,
+    text_of = function(node)
+      return vim.treesitter.get_node_text(node, source)
+    end,
+    diagnostics = function()
+      return {}
+    end,
+  })
+end
+
+t.describe("sticky-context fact sources", function()
+  t.it("reads the Markdown section even when the facts ride on a fenced block", function()
+    local read = make_sut(MARKDOWN, "markdown")
+    local pinned = { line = 5, last = 8, kind = "data" }
+
+    local found = read(nil, pinned, { 7, 1 })
+
+    t.eq({ done = 1, total = 1 }, found.tasks)
+  end)
+end)

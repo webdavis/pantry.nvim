@@ -54,9 +54,7 @@ local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "st
 
 local values_of = Source.new({
   tree = blocks.tree,
-  lines = function(buf, first, last)
-    return vim.api.nvim_buf_get_lines(buf, first, last, false)
-  end,
+  text_of = vim.treesitter.get_node_text,
   diagnostics = function(buf)
     return vim.diagnostic.get(buf, { enabled = true })
   end,
