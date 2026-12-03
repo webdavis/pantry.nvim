@@ -1,12 +1,9 @@
 local t = require("test.testutil")
 local locate = require("pantry.search.locate")
+local Helpers = require("tests.helpers.search")
 local eq = t.eq
 
 t.describe("search locate", function()
-  t.after_each(function()
-    vim.cmd("silent! %bwipeout!")
-  end)
-
   local at = function(row, col)
     return { row = row, col = col, end_col = col + 3 }
   end
@@ -26,23 +23,19 @@ t.describe("search locate", function()
 
   t.it("off a match, the current index is the one Neovim's own count gives", function()
     local lines = { "x", "foo", "x x", "foo foo x", "x" }
-    local buf = vim.api.nvim_create_buf(false, true)
-    local before = vim.api.nvim_get_current_buf()
-    vim.api.nvim_set_current_buf(buf)
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    vim.fn.setreg("/", "foo")
-    t.finally(function()
-      vim.api.nvim_set_current_buf(before)
-      vim.fn.setreg("/", "")
-    end)
-    local scanned = require("pantry.search.matches").scan(buf, "foo")
-    for row, line in ipairs(lines) do
-      for col = 0, #line - 1 do
-        vim.api.nvim_win_set_cursor(0, { row, col })
-        local ours = locate(scanned, { row = row - 1, col = col }).current
-        eq({ row, col, vim.fn.searchcount().current }, { row, col, ours })
+    local buf = Helpers.buffer(lines)
+    Helpers.keep_search()
+    vim.api.nvim_buf_call(buf, function()
+      vim.fn.setreg("/", "foo")
+      local scanned = require("pantry.search.matches").scan(buf, "foo")
+      for row, line in ipairs(lines) do
+        for col = 0, #line - 1 do
+          vim.api.nvim_win_set_cursor(0, { row, col })
+          local ours = locate(scanned, { row = row - 1, col = col }).current
+          eq({ row, col, vim.fn.searchcount().current }, { row, col, ours })
+        end
       end
-    end
+    end)
   end)
 
   t.it("a buffer with no match has no current match", function()

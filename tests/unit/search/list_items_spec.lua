@@ -1,21 +1,11 @@
 local t = require("test.testutil")
 local items = require("pantry.search.list.items")
+local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
 t.describe("search list items", function()
-  t.after_each(function()
-    vim.cmd("silent! %bwipeout!")
-  end)
-
-  local file = function(name, lines)
-    local buf = vim.api.nvim_create_buf(true, false)
-    vim.api.nvim_buf_set_name(buf, vim.fn.getcwd() .. "/" .. name)
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    return buf
-  end
-
   t.it("one buffer gives one group with its matches and lines", function()
-    local buf = file("lib/a.lua", { "x", "foo foo" })
+    local buf = buffer({ "x", "foo foo" }, "lib/a.lua")
     eq({
       {
         buf = buf,
@@ -27,11 +17,17 @@ t.describe("search list items", function()
   end)
 
   t.it("every listed buffer that has a match gives a group", function()
-    local a = file("a.lua", { "foo" })
-    file("b.lua", { "bar" })
-    local c = file("c.lua", { "x", "foo" })
-    vim.api.nvim_create_buf(false, true)
-    local groups = items.groups("foo", items.listed())
+    local a = buffer({ "foo" }, "a.lua")
+    local b = buffer({ "bar" }, "b.lua")
+    local c = buffer({ "x", "foo" }, "c.lua")
+    local scratch = buffer({ "foo" })
+    local candidates = { [a] = true, [b] = true, [c] = true, [scratch] = true }
+    local listed = vim.tbl_filter(function(buf)
+      return candidates[buf]
+    end, items.listed())
+
+    local groups = items.groups("foo", listed)
+
     eq(
       { { a, "a.lua" }, { c, "c.lua" } },
       vim.tbl_map(function(group)

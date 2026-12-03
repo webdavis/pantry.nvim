@@ -1,18 +1,10 @@
 local t = require("test.testutil")
 local matches = require("pantry.search.matches")
+local Helpers = require("tests.helpers.search")
+local buffer = Helpers.buffer
 local eq = t.eq
 
 t.describe("search matches", function()
-  t.after_each(function()
-    vim.cmd("silent! %bwipeout!")
-  end)
-
-  local buffer = function(lines)
-    local buf = vim.api.nvim_create_buf(false, true)
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    return buf
-  end
-
   t.it("scan() finds every match with its row and columns", function()
     local buf = buffer({ "foo bar foo", "bar", "  foo" })
     eq({
@@ -26,35 +18,35 @@ t.describe("search matches", function()
     eq({}, matches.scan(buffer({ "foo" }), "\\(foo"))
   end)
 
-  t.it("scan() matches case the way 'smartcase' searches do", function()
-    vim.o.ignorecase, vim.o.smartcase = true, true
+  local use_smartcase = function()
+    local ignorecase, smartcase = vim.o.ignorecase, vim.o.smartcase
     t.finally(function()
-      vim.o.ignorecase, vim.o.smartcase = false, false
+      vim.o.ignorecase, vim.o.smartcase = ignorecase, smartcase
     end)
+    vim.o.ignorecase, vim.o.smartcase = true, true
+  end
+
+  t.it("scan() matches case the way 'smartcase' searches do", function()
+    use_smartcase()
     local buf = buffer({ "foo Foo" })
     eq(2, #matches.scan(buf, "foo"))
     eq({ { row = 0, col = 4, end_col = 7 } }, matches.scan(buf, "Foo"))
   end)
 
   local starred = function(lines, keys)
-    vim.o.ignorecase, vim.o.smartcase = true, true
+    use_smartcase()
+    Helpers.keep_search()
     local buf = buffer(lines)
-    local before = vim.api.nvim_get_current_buf()
-    vim.api.nvim_set_current_buf(buf)
-    t.finally(function()
-      vim.o.ignorecase, vim.o.smartcase = false, false
-      vim.api.nvim_set_current_buf(before)
-      vim.fn.setreg("/", "")
+    return vim.api.nvim_buf_call(buf, function()
+      vim.cmd("silent normal! " .. keys)
+      local pattern = vim.fn.getreg("/")
+      return { vim.fn.searchcount().total, #matches.scan(buf, pattern) }
     end)
-    vim.cmd("silent normal! " .. keys)
-    return buf
   end
 
   t.it("scan() ignores 'smartcase' after *, #, g* and g# as Neovim's own count does", function()
     for _, key in ipairs({ "*", "#", "g*", "g#" }) do
-      local buf = starred({ "Foo foo", "x", "FOO" }, key)
-      eq({ key, 3 }, { key, vim.fn.searchcount().total })
-      eq({ key, 3 }, { key, #matches.scan(buf, vim.fn.getreg("/")) })
+      eq({ 3, 3 }, starred({ "Foo foo", "x", "FOO" }, key))
     end
   end)
 

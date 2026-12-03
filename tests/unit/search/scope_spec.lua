@@ -1,16 +1,15 @@
 local t = require("test.testutil")
 local scope = require("pantry.search.scope")
+local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
 t.describe("search scope", function()
   t.after_each(function()
     scope.syntax("all")
-    vim.cmd("silent! %bwipeout!")
   end)
 
   local lua_buffer = function(lines)
-    local buf = vim.api.nvim_create_buf(false, true)
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    local buf = buffer(lines)
     vim.treesitter.start(buf, "lua")
     return buf
   end

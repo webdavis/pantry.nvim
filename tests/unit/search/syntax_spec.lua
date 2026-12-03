@@ -1,12 +1,9 @@
 local t = require("test.testutil")
 local syntax = require("pantry.search.scope.syntax")
+local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
 t.describe("search syntax", function()
-  t.after_each(function()
-    vim.cmd("silent! %bwipeout!")
-  end)
-
   t.it("a match is in a comment, in a string or in code by its captures", function()
     eq("comments", syntax.kind({ "comment", "spell" }))
     eq("comments", syntax.kind({ "comment.documentation" }))
@@ -24,8 +21,7 @@ t.describe("search syntax", function()
   end)
 
   t.it("keep() leaves only the matches of the chosen kind", function()
-    local buf = vim.api.nvim_create_buf(false, true)
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "local foo = 'foo' -- foo" })
+    local buf = buffer({ "local foo = 'foo' -- foo" })
     vim.treesitter.start(buf, "lua")
     local found = {
       { row = 0, col = 6, end_col = 9 },

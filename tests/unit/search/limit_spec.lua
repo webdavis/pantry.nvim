@@ -3,13 +3,15 @@ local limit = require("pantry.search.limit")
 local eq = t.eq
 
 t.describe("search limit", function()
+  local original
   t.before_each(function()
+    original = vim.o.maxsearchcount
     vim.o.maxsearchcount = 999
   end)
 
   t.after_each(function()
     limit.restore()
-    vim.o.maxsearchcount = 999
+    vim.o.maxsearchcount = original
   end)
 
   t.it("raise() lifts 'maxsearchcount' to a total that is past it", function()

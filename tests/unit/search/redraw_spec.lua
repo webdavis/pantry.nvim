@@ -1,12 +1,9 @@
 local t = require("test.testutil")
 local redraw = require("pantry.search.redraw")
+local Helpers = require("tests.helpers.search")
 local eq = t.eq
 
 t.describe("search redraw", function()
-  t.after_each(function()
-    vim.cmd("silent! %bwipeout!")
-  end)
-
   local found =
     { { row = 2, col = 0, end_col = 3 }, { row = 30, col = 0, end_col = 3 }, { row = 34, col = 0, end_col = 3 } }
   local plain = { hints = false, badge = false }
@@ -51,15 +48,16 @@ t.describe("search redraw", function()
   end)
 
   t.it("check() asks for no redraw inside one match and for one scoped redraw on the way to the next", function()
-    local buf, before = vim.api.nvim_create_buf(false, true), vim.api.nvim_get_current_buf()
-    vim.api.nvim_set_current_buf(buf)
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "x", "foo bar", "x", "foo", "x", "x" })
-    vim.fn.setreg("/", "foo")
-    vim.v.hlsearch = 1
+    local buf = Helpers.buffer({ "x", "foo bar", "x", "foo", "x", "x" })
+    local before, view = vim.api.nvim_get_current_buf(), vim.fn.winsaveview()
     t.finally(function()
       vim.api.nvim_set_current_buf(before)
-      vim.fn.setreg("/", "")
+      vim.fn.winrestview(view)
     end)
+    vim.api.nvim_set_current_buf(buf)
+    Helpers.keep_search()
+    vim.fn.setreg("/", "foo")
+    vim.v.hlsearch = 1
     local win, requests = vim.api.nvim_get_current_win(), {}
     local moved = function(row, col)
       vim.api.nvim_win_set_cursor(win, { row, col })

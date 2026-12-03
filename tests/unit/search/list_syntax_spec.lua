@@ -1,12 +1,9 @@
 local t = require("test.testutil")
 local syntax = require("pantry.search.list.syntax")
+local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
 t.describe("search list syntax", function()
-  t.after_each(function()
-    vim.cmd("silent! %bwipeout!")
-  end)
-
   t.it("captures of a source line move to the columns of its list row", function()
     local captures = {
       { 4, 2, 4, 7, "@keyword.lua" },
@@ -23,8 +20,7 @@ t.describe("search list syntax", function()
   end)
 
   t.it("captures() reads the highlights of one line of a highlighted buffer", function()
-    local buf = vim.api.nvim_create_buf(false, true)
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "x = 1", "local foo = 'a'" })
+    local buf = buffer({ "x = 1", "local foo = 'a'" })
     eq({}, syntax.captures(buf, 1))
     vim.treesitter.start(buf, "lua")
     local found = syntax.captures(buf, 1)
