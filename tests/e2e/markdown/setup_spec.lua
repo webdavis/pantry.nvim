@@ -38,6 +38,13 @@ t.describe("markdown setup", function()
     eq("", n.fn.maparg("]x", "n"))
   end)
 
+  t.it("a markdown buffer open before setup gets the keys", function()
+    j.open("markdown", tasks)
+    n.exec_lua([[require("pantry.markdown").setup()]])
+    j.at(1)
+    eq(3, j.press("]x"))
+  end)
+
   t.it("checkhealth pantry lists markdown", function()
     n.exec_lua([[require("pantry").setup({ markdown = {} })]])
     n.command("checkhealth pantry")
