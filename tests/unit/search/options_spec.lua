@@ -96,4 +96,22 @@ t.describe("search options", function()
 
     t.matches("pantry%.search%.map%.true: expected a known option", err)
   end)
+
+  for _, piece in ipairs({ "complete", "scope", "hint" }) do
+    t.it("toggle() rejects " .. piece .. " because it is not a display piece", function()
+      local search = require("pantry.search")
+
+      local err = t.pcall_err(search.toggle, piece)
+
+      t.matches("piece: expected one of position, badge, hints, numbers, folds, map", err)
+    end)
+  end
+
+  t.it("toggle() requires a display piece name", function()
+    local search = require("pantry.search")
+
+    local err = t.pcall_err(search.toggle)
+
+    t.matches("piece: expected one of position, badge, hints, numbers, folds, map", err)
+  end)
 end)

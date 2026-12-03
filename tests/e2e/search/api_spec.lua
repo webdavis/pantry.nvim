@@ -174,13 +174,4 @@ t.describe("search api", function()
     eq({ [[No matches for "nowhere"]], "No search pattern yet" }, notices())
     eq({ 1, 0 }, n.api.nvim_win_get_cursor(0))
   end)
-
-  t.it("toggle() accepts only the six display pieces", function()
-    for _, piece in ipairs({ "complete", "scope", "hint" }) do
-      local ok, err = pcall(n.exec_lua, ([[require("pantry.search").toggle(%q)]]):format(piece))
-      eq({ false, true }, { ok, err:find("position", 1, true) ~= nil })
-    end
-    eq(false, pcall(n.exec_lua, [[require("pantry.search").toggle()]]))
-    n.exec_lua([[require("pantry.search").toggle("hints")]])
-  end)
 end)
