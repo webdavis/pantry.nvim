@@ -452,4 +452,20 @@ t.describe("sticky-context header", function()
 
     eq("7 M.run = function(items)  1 warning  11 lines", screen.line(1))
   end)
+
+  t.it("shows facts for the pinned function when two functions open on one line", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, {
+      "local a = function() end; local b = function()",
+      "  local one = 1",
+      "  local two = 2",
+      "  return one + two",
+      "end",
+    })
+    n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })
+    n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
+
+    scroll_to(2, 4)
+
+    t.matches("  5 lines", screen.line(1))
+  end)
 end)

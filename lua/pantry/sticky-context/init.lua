@@ -110,18 +110,15 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
-local function function_node(node, kind_of, row)
-  if node:start() == row and kind_of(node) == "function" then
-    return node
-  end
-  for child in node:iter_children() do
-    if child:start() <= row and child:end_() >= row then
-      local found = function_node(child, kind_of, row)
-      if found then
-        return found
-      end
+local function_node = function(node, kind_of, row)
+  local found
+  while node and node:start() >= row do
+    if node:start() == row and kind_of(node) == "function" then
+      found = node
     end
+    node = node:parent()
   end
+  return found
 end
 
 local values_of = function(buf, subject, cursor)
@@ -129,8 +126,10 @@ local values_of = function(buf, subject, cursor)
   if not root then
     return {}
   end
+  local row = cursor[1] - 1
+  local at = root:named_descendant_for_range(row, cursor[2], row, cursor[2])
   if subject.kind == "function" then
-    local node = function_node(root, kind_of, subject.line - 1)
+    local node = function_node(at, kind_of, subject.line - 1)
     local values = node and shape.of(node, kind_of, buf) or {}
     values.problems = problems.count(vim.diagnostic.get(buf, { enabled = true }), subject)
     return values
@@ -138,8 +137,7 @@ local values_of = function(buf, subject, cursor)
   if subject.kind == "section" then
     return section.of(vim.api.nvim_buf_get_lines(buf, subject.line - 1, subject.last, false))
   end
-  local row = cursor[1] - 1
-  return data.of(root:named_descendant_for_range(row, cursor[2], row, cursor[2]))
+  return data.of(at)
 end
 
 local facts_of = function(buf, cursor, pinned, room)
