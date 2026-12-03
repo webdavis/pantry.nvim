@@ -12,7 +12,8 @@ M.attach = function(following)
   vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePost", "BufFilePost" }, {
     group = group,
     callback = function(event)
-      following.watch(event.buf)
+      local has_baseline = event.event == "BufReadPost" or event.event == "BufWritePost"
+      following.watch(event.buf, has_baseline)
     end,
   })
   vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {

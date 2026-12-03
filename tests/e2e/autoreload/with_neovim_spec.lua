@@ -42,6 +42,27 @@ t.describe("autoreload with neovim", function()
     eq({ "two two" }, r.buffer())
   end)
 
+  t.it("a file loaded from Neovim's choice is left to native watching afterward", function()
+    local path = followed_missing_file()
+    n.exec_lua([[
+      vim.bo.autoread = false
+      require("pantry.autoreload.buffers").attach(_G.following)
+    ]])
+    r.file(vim.fs.dirname(path), "note.txt", { "first load" })
+    r.report_change(path)
+
+    n.exec_lua([[
+      vim.api.nvim_input("l")
+      _G.loop.settle()
+    ]])
+    local first_load = r.buffer()
+    n.exec_lua("vim.bo.autoread = true")
+    r.file(vim.fs.dirname(path), "note.txt", { "second change" })
+    r.changed_outside(path)
+
+    eq({ { "first load" }, { "first load" } }, { first_load, r.buffer() })
+  end)
+
   t.it("Neovim warns about a file that appears under unsaved changes", function()
     local path = followed_missing_file()
     r.change({ "mine" })
