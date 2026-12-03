@@ -153,6 +153,7 @@ t.describe("parsers setup", function()
     local buf = p.open("c", "int main(void) {}")
 
     t.matches("pantry%.parsers: expected table", message)
+    eq(true, p.is_enabled())
     eq(false, p.highlighted(buf))
   end)
 
