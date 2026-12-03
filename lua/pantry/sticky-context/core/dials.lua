@@ -29,6 +29,10 @@ M.new = function(heights)
     peeked[file] = nil
   end
 
+  dials.view = function()
+    return "everything"
+  end
+
   return dials
 end
 

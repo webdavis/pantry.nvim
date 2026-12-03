@@ -59,4 +59,10 @@ t.describe("sticky-context dials", function()
 
     t.eq(4, sut.height("a.lua", "lua"))
   end)
+
+  t.it("starts a file in the view of everything", function()
+    t.eq("everything", make_sut().view("a.lua"))
+  end)
+
+
 end)
