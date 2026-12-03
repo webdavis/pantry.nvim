@@ -6,7 +6,7 @@ M.new = function(deps)
   local windows = {}
   local answers = {}
   local serial, count = 0, 0
-  local remember = function(key, value)
+  local remember = function(key, value, group, revision)
     if not answers[key] then
       if count == MAX_ANSWERS then
         local oldest, order = nil, serial + 1
@@ -21,7 +21,7 @@ M.new = function(deps)
       end
     end
     serial = serial + 1
-    answers[key] = { value = value, order = serial }
+    answers[key] = { value = value, order = serial, group = group, revision = revision }
   end
 
   local forget = function(window)
@@ -41,7 +41,7 @@ M.new = function(deps)
       answers = {}
       serial, count = 0, 0
     end,
-    get = function(window, key, request, motion)
+    get = function(window, key, request, motion, group, revision)
       local previous = windows[window]
       local answer = answers[key]
       if not answer and previous and previous.key == key and (previous.reading or previous.motion == motion) then
@@ -51,7 +51,20 @@ M.new = function(deps)
       if answer then
         return answer.value
       end
-      local entry = { key = key, motion = motion }
+      if group then
+        for other, cached in pairs(answers) do
+          if cached.group == group and cached.revision ~= revision then
+            answers[other] = nil
+            count = count - 1
+          end
+        end
+        for other, pending in pairs(windows) do
+          if pending.group == group and pending.revision ~= revision then
+            forget(other)
+          end
+        end
+      end
+      local entry = { key = key, motion = motion, group = group, revision = revision }
       windows[window] = entry
       entry.cancel = deps.defer(function()
         if windows[window] ~= entry then
@@ -63,7 +76,7 @@ M.new = function(deps)
             return
           end
           windows[window] = nil
-          remember(key, value)
+          remember(key, value, group, revision)
           deps.changed(window)
         end)
       end, 80)

@@ -108,7 +108,7 @@ local history_of = function(win, buf, scope, cursor)
     last = scope.last,
     dir = vim.fs.dirname(file),
     name = vim.fs.basename(file),
-  }, ("%d:%d"):format(cursor[1], cursor[2]))
+  }, ("%d:%d"):format(cursor[1], cursor[2]), buf, tick)
 end
 
 local values_of = Source.new({
