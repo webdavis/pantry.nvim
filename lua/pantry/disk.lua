@@ -11,8 +11,15 @@ local remember = function(buf)
   vim.b[buf].pantry_disk = stamp(vim.api.nvim_buf_get_name(buf))
 end
 
+local watchers = {}
+
 -- Neovim keeps the time it last read or wrote a file to itself, so pantry keeps its own.
-M.watch = function()
+M.watch = function(watcher)
+  local already_watching = next(watchers) ~= nil
+  watchers[watcher] = true
+  if already_watching then
+    return
+  end
   vim.api.nvim_create_autocmd({ "BufReadPost", "BufWritePost", "BufFilePost" }, {
     group = vim.api.nvim_create_augroup(group, {}),
     callback = function(event)
@@ -20,9 +27,16 @@ M.watch = function()
     end,
   })
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf) and vim.b[buf].pantry_disk == nil then
+    if vim.api.nvim_buf_is_loaded(buf) then
       remember(buf)
     end
+  end
+end
+
+M.unwatch = function(watcher)
+  watchers[watcher] = nil
+  if next(watchers) == nil then
+    vim.api.nvim_create_augroup(group, {})
   end
 end
 
