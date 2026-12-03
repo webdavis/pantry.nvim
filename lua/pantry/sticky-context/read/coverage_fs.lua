@@ -32,10 +32,6 @@ local revision_of = function(stat)
   }, ":")
 end
 
-local module_of = function(text)
-  return text and ("\n" .. text):match('\n%s*module%s+"?([^"%s]+)') or nil
-end
-
 M.new = function(deps)
   local uv, fs = deps.uv, deps.fs
   local watching = {}
@@ -149,13 +145,6 @@ M.new = function(deps)
             watch(fs.dirname(path), fs.basename(path))
             local found = { path = path, base = base, kind = kind, revision = revision_of(stat) }
             candidates[#candidates + 1] = found
-            if kind == "go" then
-              read(base .. "/go.mod", function(text)
-                found.module = module_of(text)
-                complete()
-              end)
-              return
-            end
           else
             observe(base, path)
             return

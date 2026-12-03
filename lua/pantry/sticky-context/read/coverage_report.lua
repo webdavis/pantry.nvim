@@ -8,13 +8,30 @@ local M = {}
 
 local READERS = { go = go, lcov = lcov, llvm = llvm, simplecov = simplecov }
 
-local matches = function(file, candidate, files, normalize)
+local go_source = function(file, deps, done)
+  local climb
+  climb = function(path)
+    local parent = deps.dirname(path)
+    if not parent or parent == path then
+      done()
+      return
+    end
+    deps.read(parent .. "/go.mod", function(text)
+      if text then
+        local name = ("\n" .. text):match('\n%s*module%s+"?([^"%s]+)')
+        done(name and name .. file:sub(#parent + 1))
+      else
+        climb(parent)
+      end
+    end)
+  end
+  climb(file)
+end
+
+local matches = function(file, candidate, files, normalize, import_path)
   local base = candidate.base .. "/"
   local relative = file:sub(1, #base) == base and file:sub(#base + 1) or nil
-  local exact = files[file] or relative and files[relative]
-  if not exact and relative and candidate.module then
-    exact = files[candidate.module .. "/" .. relative]
-  end
+  local exact = files[file] or files[import_path] or relative and files[relative]
   if exact then
     return next(exact) and exact or nil
   end
@@ -63,26 +80,33 @@ M.new = function(deps)
           entry.revision = revision
         end
       end
-      local get = function(report, partial, retained)
-        local lines = report and matches(file, candidate, report.files, deps.normalize)
-        if lines then
-          local baseline = report.bases[file] or {}
-          report.bases[file] = baseline
-          return {
-            lines = lines,
-            baseline = baseline,
-            stamp = report.stamp,
-            partial = partial,
-            unit = candidate.kind == "go" and "statements" or nil,
-            retained = retained,
-          }
-        end
-      end
       local held = entry.held
-      if held then
-        done(get(held.full, nil, held.partial and true), get(held.partial, true))
-      else
+      if not held then
         done()
+        return
+      end
+      local finish = function(import_path)
+        local get = function(report, partial, retained)
+          local lines = report and matches(file, candidate, report.files, deps.normalize, import_path)
+          if lines then
+            local baseline = report.bases[file] or {}
+            report.bases[file] = baseline
+            return {
+              lines = lines,
+              baseline = baseline,
+              stamp = report.stamp,
+              partial = partial,
+              unit = candidate.kind == "go" and "statements" or nil,
+              retained = retained,
+            }
+          end
+        end
+        done(get(held.full, nil, held.partial and true), get(held.partial, true))
+      end
+      if candidate.kind == "go" then
+        go_source(file, deps, finish)
+      else
+        finish()
       end
     end
     if candidate.revision and candidate.revision == entry.revision then

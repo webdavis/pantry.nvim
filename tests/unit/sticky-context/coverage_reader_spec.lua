@@ -80,6 +80,23 @@ t.describe("sticky-context coverage reader", function()
     t.eq("the last full test run did not reach it", wording.of({ name = "coverage", value = result }))
   end)
 
+  t.it("matches a Go profile at the repository root to the source's inner module", function()
+    local profile = "/project/coverage.out"
+    local read, files = make_sut(profile, "go")
+    local file = "/project/component/pkg/main.go"
+    local text = "package pkg\nfunc run() {\n  handle()\n}\n"
+    files.write(file, text, 10)
+    files.write("/project/component/go.mod", "module example.org/component\n", 1)
+    files.write(profile, "mode: set\nexample.org/component/pkg/main.go:2.12,4.2 1 1\n", 20)
+
+    local result
+    read({ file = file, line = 2, last = 4, text = text, tick = 1 }, function(value)
+      result = value
+    end)
+
+    t.eq({ covered = 1, total = 1, unit = "statements" }, result)
+  end)
+
   t.it("reuses an unchanged report when looking up another source file", function()
     local read, files = make_sut()
     local other = "/project/src/other.js"
@@ -98,14 +115,19 @@ t.describe("sticky-context coverage reader", function()
   end)
 end)
 
-make_sut = function()
+make_sut = function(path, kind)
+  path, kind = path or REPORT, kind or "lcov"
   local files = Files.new()
   local source = require("pantry.sticky-context.read.coverage").new({
     find = function(_, done)
-      done({ { path = REPORT, base = "/project", kind = "lcov", revision = files.revision(REPORT) } })
+      done({ { path = path, base = "/project", kind = kind, revision = files.revision(path) } })
     end,
     read = files.read,
-    lookup = require("pantry.sticky-context.read.coverage_report").new({ read = files.read, normalize = vim.fs.normalize }),
+    lookup = require("pantry.sticky-context.read.coverage_report").new({
+      read = files.read,
+      normalize = vim.fs.normalize,
+      dirname = vim.fs.dirname,
+    }),
     buffer = function(request)
       return request.text
     end,

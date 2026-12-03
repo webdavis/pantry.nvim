@@ -34,7 +34,12 @@ M.new = function(deps)
   reader = Coverage.new({
     find = files.find,
     read = files.read,
-    lookup = Report.new({ read = files.read, normalize = editor.fs.normalize, decode = editor.json.decode }),
+    lookup = Report.new({
+      read = files.read,
+      normalize = editor.fs.normalize,
+      dirname = editor.fs.dirname,
+      decode = editor.json.decode,
+    }),
     diff = function(base, current)
       return editor.text.diff(base, current, { result_type = "indices" })
     end,
