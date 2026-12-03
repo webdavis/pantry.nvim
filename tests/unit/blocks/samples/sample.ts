@@ -5,3 +5,66 @@ abstract class Worker {
     }
   }
 }
+
+interface Painter {
+  paint(
+    color: string,
+  ): void;
+}
+
+abstract class Renderer {
+  abstract paint(
+    color: string,
+  ): void;
+}
+
+const Painter = class {
+  colors = [
+    "blue",
+  ];
+};
+
+class ConsolePainter implements Painter {
+  paint(color: string): void {
+    console.log(color);
+  }
+}
+
+function render(
+  colors: string[],
+): void;
+function render(colors: string[]) {
+  const options = {
+    color: "blue",
+  };
+  const paint = function (color: string) {
+    return { ...options, color };
+  };
+  return colors.map((color) => {
+    return paint(color);
+  });
+}
+
+function* frames(colors: string[]) {
+  const next = function* (color: string) {
+    yield color;
+  };
+  for (const color of colors) {
+    try {
+      switch (color) {
+        case "blue":
+          yield* next(color);
+      }
+    } catch (error) {
+      yield error;
+    }
+  }
+}
+
+for (let i = 0; i < 3; i++) {
+  while (ready()) {
+    do {
+      paint(i);
+    } while (busy());
+  }
+}
