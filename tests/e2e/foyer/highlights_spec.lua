@@ -1,9 +1,15 @@
 local t = require("test.testutil")
+local Highlights = require("pantry.foyer.highlights")
 local eq = t.eq
 
 t.describe("foyer highlights", function()
+  local highlights
+  t.before_each(function()
+    highlights = Highlights.new()
+  end)
+
   t.after_each(function()
-    require("pantry.foyer.highlights").remove()
+    highlights.remove()
     vim.cmd("highlight clear")
   end)
 
@@ -13,7 +19,7 @@ t.describe("foyer highlights", function()
 
   t.it("each foyer highlight links to a standard group, and a colorscheme can set its own", function()
     vim.api.nvim_set_hl(0, "PantryFoyerKey", { fg = "#ff0000" })
-    require("pantry.foyer.highlights").install()
+    highlights.install()
     eq({
       "Title",
       "PmenuSel",
@@ -28,7 +34,7 @@ t.describe("foyer highlights", function()
   end)
 
   t.it("the links come back after a colorscheme clears them", function()
-    require("pantry.foyer.highlights").install()
+    highlights.install()
     vim.cmd("highlight clear")
     vim.api.nvim_exec_autocmds("ColorScheme", {})
     eq("Title", link("PantryFoyerTitle"))
@@ -36,7 +42,6 @@ t.describe("foyer highlights", function()
 
   t.it("removing foyer preserves an existing user link even when it matches the default", function()
     vim.api.nvim_set_hl(0, "PantryFoyerTitle", { link = "Title" })
-    local highlights = require("pantry.foyer.highlights")
     highlights.install()
 
     highlights.remove()

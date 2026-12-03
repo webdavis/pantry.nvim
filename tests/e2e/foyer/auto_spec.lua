@@ -1,5 +1,6 @@
 local t = require("test.testutil")
 local Jar = require("pantry.foyer.jar")
+local Highlights = require("pantry.foyer.highlights")
 local eq = t.eq
 
 t.describe("foyer auto", function()
@@ -10,7 +11,7 @@ t.describe("foyer auto", function()
     screen.show = function()
       screen.shown = screen.shown + 1
     end
-    sut = Jar.new(screen, {})
+    sut = Jar.new(screen, {}, Highlights.new())
     return sut, screen
   end
 

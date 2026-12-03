@@ -1,4 +1,5 @@
 local t = require("test.testutil")
+local Highlights = require("pantry.foyer.highlights")
 local eq = t.eq
 
 t.describe("foyer screen", function()
@@ -351,7 +352,7 @@ t.describe("foyer screen", function()
   end)
 
   t.it("disable closes the screen", function()
-    local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), tools())
+    local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), tools(), Highlights.new())
     jar.setup({ auto = false, ignored = true })
     jar.open()
     local screen = vim.api.nvim_get_current_buf()
@@ -363,7 +364,7 @@ t.describe("foyer screen", function()
 
   t.it("the default justfile pin uses J and leaves j unmapped", function()
     local fake = tools()
-    local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), fake)
+    local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), fake, Highlights.new())
     t.finally(jar.disable)
     jar.setup({ auto = false, ignored = true })
 

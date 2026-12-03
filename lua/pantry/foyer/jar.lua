@@ -1,10 +1,9 @@
-local highlights = require("pantry.foyer.highlights")
 local options = require("pantry.foyer.options")
 local start = require("pantry.foyer.start")
 
 local M = {}
 
-M.new = function(screen, tools)
+M.new = function(screen, tools, highlights)
   local jar = {}
   local config = options.resolve({})
   local enabled = false

@@ -1,5 +1,6 @@
 local t = require("test.testutil")
 local Jar = require("pantry.foyer.jar")
+local Highlights = require("pantry.foyer.highlights")
 local eq = t.eq
 
 t.describe("foyer lifecycle", function()
@@ -12,7 +13,7 @@ t.describe("foyer lifecycle", function()
         shown = config
       end,
       close = function() end,
-    }, {})
+    }, {}, Highlights.new())
   end)
   t.after_each(function()
     sut.disable()
