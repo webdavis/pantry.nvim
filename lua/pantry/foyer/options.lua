@@ -21,6 +21,14 @@ local check = function(name, value, validator, message)
   vim.validate("pantry.foyer." .. name, value, validator, false, message)
 end
 
+local check_fields = function(path, values, known, optional)
+  for key in pairs(values) do
+    vim.validate(path .. "." .. tostring(key), key, function(name)
+      return known[name] ~= nil or (optional and optional[name] == true) or false
+    end, false, "a known option")
+  end
+end
+
 local integer = function(least)
   return function(value)
     return type(value) == "number" and value == math.floor(value) and value >= least and value < math.huge
@@ -32,16 +40,14 @@ local function_or_off = function(value)
   return value == nil or value == false or type(value) == "function"
 end
 
-local check_tasks = function(tasks)
+local check_tasks = function(tasks, defaults)
   check("tasks", tasks, function(value)
     return value == false or type(value) == "table"
   end, "a table or false")
   if not tasks then
     return
   end
-  for _, removed in ipairs({ "file", "command" }) do
-    check("tasks." .. removed, tasks[removed], "nil", "nothing: use tasks.source")
-  end
+  check_fields("pantry.foyer.tasks", tasks, defaults, { map = true, open = true })
   check("tasks.source", tasks.source, function(value)
     return type(value) == "string" or type(value) == "function" or source.is_argv(value)
   end, "a file name, a list of words or a function")
@@ -56,23 +62,27 @@ local check_keys = function(pins, actions)
     return value == false or type(value) == "table"
   end, "a table or false")
   for key, name in pairs(pins or {}) do
-    check("pins." .. key, name, function(value)
+    check("pins." .. tostring(key), name, function(value)
       return is_letter(key) and (value == false or type(value) == "string")
     end, "a file name or false, on one letter other than q")
   end
   check("actions", actions, "table")
   for key, action in pairs(actions) do
-    check("actions." .. key, action, function(value)
+    local path = "actions." .. tostring(key)
+    check(path, action, function(value)
       return is_letter(key) and type(value) == "table" and not (pins and pins[key])
     end, "a table on one letter that is not q and that no pin uses")
-    check("actions." .. key .. ".label", action.label, "string")
-    check("actions." .. key .. ".run", action.run, "function")
+    check_fields("pantry.foyer." .. path, action, { label = true, run = true })
+    check(path .. ".label", action.label, "string")
+    check(path .. ".run", action.run, "function")
   end
 end
 
 M.resolve = function(opts)
   vim.validate("pantry.foyer", opts, "table")
-  local config = vim.tbl_deep_extend("force", defaults(), opts)
+  local base = defaults()
+  check_fields("pantry.foyer", opts, base, { enabled = true, icon = true })
+  local config = vim.tbl_deep_extend("force", base, opts)
   for _, name in ipairs({ "auto", "hint", "untracked", "ignored" }) do
     check(name, config[name], "boolean")
   end
@@ -82,7 +92,7 @@ M.resolve = function(opts)
   check("width", config.width, integer(1))
   check("limit", config.limit, integer(0))
   check("icon", config.icon, function_or_off, "a function")
-  check_tasks(config.tasks)
+  check_tasks(config.tasks, base.tasks)
   check_keys(config.pins, config.actions)
   return config
 end
