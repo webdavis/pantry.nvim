@@ -4,8 +4,7 @@ local smartcase_applies = function(pattern, ignorecase, smartcase)
   return ignorecase and smartcase and pattern:gsub("\\.", ""):find("%u") ~= nil
 end
 
-local scan = function(probe, buf, pattern)
-  local ignorecase, smartcase = probe.case()
+local scan = function(probe, buf, pattern, ignorecase, smartcase)
   if not smartcase_applies(pattern, ignorecase, smartcase) then
     return probe.find(buf, pattern)
   end
@@ -22,8 +21,21 @@ M.new = function(scans, probe, scope)
   return function(buf, pattern)
     local cached = scans[buf]
     local tick = probe.tick(buf)
-    if not cached or cached.pattern ~= pattern or cached.tick ~= tick then
-      cached = { pattern = pattern, tick = tick, found = scan(probe, buf, pattern) }
+    local ignorecase, smartcase = probe.case()
+    if
+      not cached
+      or cached.pattern ~= pattern
+      or cached.tick ~= tick
+      or cached.ignorecase ~= ignorecase
+      or cached.smartcase ~= smartcase
+    then
+      cached = {
+        pattern = pattern,
+        tick = tick,
+        ignorecase = ignorecase,
+        smartcase = smartcase,
+        found = scan(probe, buf, pattern, ignorecase, smartcase),
+      }
       scans[buf] = cached
     end
     return scope(buf, cached.found)

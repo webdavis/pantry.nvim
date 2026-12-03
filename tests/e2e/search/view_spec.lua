@@ -23,6 +23,17 @@ t.describe("search view", function()
     eq("", status(float))
   end)
 
+  t.it("changing 'ignorecase' refreshes the matches without a text edit", function()
+    n.command("set noignorecase")
+    searched({ "foo Foo" }, "foo")
+    local win = n.api.nvim_get_current_win()
+    eq("1/1", status(win))
+
+    n.command("set ignorecase nosmartcase")
+
+    eq("1/2", status(win))
+  end)
+
   t.it("a view holds only the matches inside the scope", function()
     searched({ "local foo = 'foo' -- foo" }, "foo")
     n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })
