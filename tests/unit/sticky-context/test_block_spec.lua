@@ -135,6 +135,7 @@ make_sut = function(source, language, file)
     return vim.treesitter.get_node_text(node, source)
   end
   return function(cursor)
-    return test_block.at(root, language, cursor, file, text)
+    local row, col = cursor[1] - 1, cursor[2]
+    return test_block.at(root:named_descendant_for_range(row, col, row, col), language, file, text)
   end
 end

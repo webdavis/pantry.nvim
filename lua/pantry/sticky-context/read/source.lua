@@ -31,7 +31,7 @@ M.new = function(deps)
     local text_of = function(child)
       return deps.text_of(child, buf)
     end
-    local test = type(file) == "string" and test_block.at(root, language, cursor, file, text_of) or nil
+    local test = type(file) == "string" and test_block.at(at, language, file, text_of) or nil
     if test then
       test.file, test.language = file, language
     end

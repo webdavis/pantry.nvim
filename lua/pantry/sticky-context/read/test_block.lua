@@ -150,16 +150,14 @@ local RULES = {
   tsx = javascript,
 }
 
-M.at = function(root, language, cursor, file, text)
+M.at = function(node, language, file, text)
   local rule = RULES[language]
   if not rule then
     return nil
   end
-  local row = cursor[1] - 1
-  local node = root:named_descendant_for_range(row, cursor[2], row, cursor[2])
   local block
   while node do
-    local kind, name = rule(node, text, file, root)
+    local kind, name = rule(node, text, file)
     if kind == "function" and not block then
       if not name or name == "" then
         return nil
