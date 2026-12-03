@@ -2,184 +2,99 @@ local t = require("test.testutil")
 local parsers = require("tests.helpers.grammars")
 local scopes = require("pantry.sticky-context.read.scopes")
 
-local chain_at_cursor = function(language, marked)
-  local before = marked:match("^(.-)|")
-  local source = marked:gsub("|", "", 1)
-  local row = select(2, before:gsub("\n", ""))
-  local column = #before:match("[^\n]*$")
-  local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+local SAMPLES = "tests/unit/sticky-context/samples/"
+
+local root_of = function(language, file)
+  local source = table.concat(vim.fn.readfile(SAMPLES .. file), "\n")
+  return vim.treesitter.get_string_parser(source, language):parse()[1]:root()
+end
+
+local chain_at = function(language, file, line)
+  local root = root_of(language, file)
+  local row = line - 1
+  local column = #vim.fn.readfile(SAMPLES .. file)[line] - 1
   local node = root:named_descendant_for_range(row, column, row, column)
-  local kinds = require("pantry.sticky-context.languages." .. language)
   local chain = {}
-  for _, scope in ipairs(scopes.chain(node, row + 1, kinds)) do
+  for _, scope in ipairs(scopes.chain(node, line, require("pantry.sticky-context.languages." .. language))) do
     chain[#chain + 1] = ("%d %s"):format(scope.line, scope.kind)
   end
   return chain
 end
 
+local blocks_in = function(language, file)
+  local found = {}
+  local function visit(node)
+    local first, _, last = node:range()
+    if last > first then
+      found[node:type()] = true
+    end
+    for child in node:iter_children() do
+      visit(child)
+    end
+  end
+  visit(root_of(language, file))
+  return found
+end
+
+local entries_missing_from_sample = function(language, file)
+  local found = blocks_in(language, file)
+  local missing = {}
+  for node_type in pairs(require("pantry.sticky-context.languages." .. language)) do
+    if not found[node_type] then
+      missing[#missing + 1] = node_type
+    end
+  end
+  table.sort(missing)
+  return missing
+end
+
+local LANGUAGES = {
+  {
+    name = "lua",
+    file = "sample.lua",
+    line = 9,
+    chain = { "1 data", "2 function", "3 loop", "4 loop", "5 loop", "6 condition", "8 condition" },
+  },
+  { name = "json", file = "sample.json", line = 5, chain = { "1 data", "2 key", "3 data", "4 key" } },
+  { name = "yaml", file = "sample.yaml", line = 6, chain = { "1 key", "2 data", "3 key", "5 key" } },
+  { name = "toml", file = "sample.toml", line = 7, chain = { "4 key", "5 key" } },
+  { name = "markdown", file = "sample.md", line = 9, chain = { "1 key", "5 key", "7 data", "8 data" } },
+  {
+    name = "python",
+    file = "sample.py",
+    line = 8,
+    chain = { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "7 condition" },
+  },
+  {
+    name = "rust",
+    file = "sample.rs",
+    line = 9,
+    chain = { "1 class", "2 function", "3 loop", "4 loop", "5 loop", "6 condition", "7 condition", "8 condition" },
+  },
+  {
+    name = "swift",
+    file = "sample.swift",
+    line = 8,
+    chain = { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "6 condition", "7 condition" },
+  },
+  {
+    name = "bash",
+    file = "sample.sh",
+    line = 9,
+    chain = { "1 function", "2 loop", "3 loop", "4 condition", "6 condition", "7 condition", "8 condition" },
+  },
+}
+
 t.describe("sticky-context languages", function()
   parsers.use()
 
-  t.it("lists the enclosing else branch in Lua", function()
-    local source = [[
-if ready then
-  start()
-elseif busy then
-  wait()
-else
-  |stop()
-end]]
+  for _, language in ipairs(LANGUAGES) do
+    t.it(("lists the enclosing blocks of the %s sample"):format(language.name), function()
+      t.eq(language.chain, chain_at(language.name, language.file, language.line))
+    end)
 
-    t.eq({ "1 condition", "5 condition" }, chain_at_cursor("lua", source))
-  end)
-
-  t.it("lists the enclosing blocks of JSON", function()
-    local source = [[
-{
-  "servers": [
-    {
-      "tls": {
-        "on": |true
-      }
-    }
-  ]
-}]]
-
-    t.eq({ "1 data", "2 key", "3 data", "4 key" }, chain_at_cursor("json", source))
-  end)
-
-  t.it("lists the enclosing blocks of YAML", function()
-    local source = [[
-servers:
-  - name: a
-    tls:
-      on: true
-      list:
-        - |x
-]]
-
-    t.eq({ "1 key", "2 data", "3 key", "5 key" }, chain_at_cursor("yaml", source))
-  end)
-
-  t.it("lists the enclosing blocks of TOML", function()
-    local source = [==[
-[server]
-name = "a"
-
-[[hosts]]
-ports = [
-  1,
-  |2,
-]
-]==]
-
-    t.eq({ "4 key", "5 key" }, chain_at_cursor("toml", source))
-  end)
-
-  t.it("lists the enclosing blocks of Markdown", function()
-    local source = [==[
-# Title
-
-text
-
-## Section
-
-- item
-  - nested
-    |more
-]==]
-
-    t.eq({ "1 key", "5 key", "7 data", "8 data" }, chain_at_cursor("markdown", source))
-  end)
-
-  t.it("lists the enclosing blocks of Python", function()
-    local source = [==[
-class A(B):
-    def run(self):
-        for x in y:
-            while x:
-                if x:
-                    pass
-                elif y:
-                    |pass
-]==]
-
-    t.eq(
-      { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "7 condition" },
-      chain_at_cursor("python", source)
-    )
-  end)
-
-  t.it("lists the enclosing blocks of Rust", function()
-    local source = [==[
-impl A for B {
-    fn run(&self) {
-        for x in y {
-            while x {
-                loop {
-                    if x {
-                        match y {
-                            Some(z) => {
-                                |go();
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}]==]
-
-    t.eq(
-      { "1 class", "2 function", "3 loop", "4 loop", "5 loop", "6 condition", "7 condition", "8 condition" },
-      chain_at_cursor("rust", source)
-    )
-  end)
-
-  t.it("lists the enclosing blocks of Swift", function()
-    local source = [==[
-class A: B {
-    func run() {
-        for x in y {
-            while x {
-                switch x {
-                case 1:
-                    if x {
-                        |go()
-                    }
-                }
-            }
-        }
-    }
-}]==]
-
-    t.eq(
-      { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "6 condition", "7 condition" },
-      chain_at_cursor("swift", source)
-    )
-  end)
-
-  t.it("lists the enclosing blocks of Bash", function()
-    local source = [==[
-run() {
-  for x in y; do
-    while true; do
-      if x; then
-        go
-      elif y; then
-        case $x in
-          a)
-            |go
-            ;;
-        esac
-      fi
-    done
-  done
-}]==]
-
-    t.eq(
-      { "1 function", "2 loop", "3 loop", "4 condition", "6 condition", "7 condition", "8 condition" },
-      chain_at_cursor("bash", source)
-    )
-  end)
+    t.it(("holds a block in the %s sample for every entry of its list"):format(language.name), function()
+      t.eq({}, entries_missing_from_sample(language.name, language.file))
+    end)
+  end
 end)
