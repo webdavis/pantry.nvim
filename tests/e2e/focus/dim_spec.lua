@@ -47,6 +47,17 @@ t.describe("focus dim", function()
     eq({ 3, 4, 5 }, lit)
   end)
 
+  t.it("widen lights the next enclosing Lua block", function()
+    f.open("lua", lua)
+    f.at(4)
+    f.call("enable")
+
+    f.call("widen")
+    local lit = f.lit()
+
+    eq({ 2, 3, 4, 5, 6 }, lit)
+  end)
+
   t.it("the lit range follows the cursor at the same level", function()
     f.open("json", json)
     f.at(4)
