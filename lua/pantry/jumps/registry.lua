@@ -65,8 +65,8 @@ return {
     move = require("pantry.jumps.files").move,
   },
   {
-    keys = { prev = "[[" },
-    desc = { prev = "First line of the block" },
+    keys = { next = "]]", prev = "[[" },
+    desc = { next = "Last line of the block", prev = "First line of the block" },
     modes = { "n" },
     find = require("pantry.jumps.context").find,
   },
