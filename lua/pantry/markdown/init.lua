@@ -1,12 +1,25 @@
+local cursor = require("pantry.cursor")
 local keys = require("pantry.keys")
 local registry = require("pantry.markdown.registry")
 local toggle = require("pantry.markdown.toggle")
+local tree = require("pantry.markdown.tree")
+local rows = require("pantry.rows")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 
 local group = "pantry.markdown"
 local keymaps = keys.new()
 local on = false
+
+local jump = function(read_rows, direction)
+  local target = function(buf, position, dir, count)
+    return rows.step(read_rows(buf), position[1], dir, count)
+  end
+  return function()
+    cursor.jump(target, direction, vim.v.count1)
+  end
+end
 
 local map = function(buf, off, mappings)
   for _, key in ipairs(mappings) do
@@ -29,7 +42,14 @@ end
 M.setup = function(opts)
   local off = keys.turned_off(opts, "pantry.markdown")
   M.disable()
-  local mappings = registry.new(toggle.new(vim.api))
+  local read_tree = tree.new(treesitter.captures, vim.treesitter.query.parse, treesitter.start_rows)
+  local mappings = registry.new({
+    next_checkbox = jump(read_tree.checkboxes, 1),
+    previous_checkbox = jump(read_tree.checkboxes, -1),
+    next_fence = jump(read_tree.fences, 1),
+    previous_fence = jump(read_tree.fences, -1),
+    toggle_task = toggle.new(vim.api),
+  })
   vim.api.nvim_create_autocmd("FileType", {
     group = vim.api.nvim_create_augroup(group, {}),
     pattern = "markdown",
