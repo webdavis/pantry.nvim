@@ -178,15 +178,16 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
+local connections = LspEditor.new({
+  blocks = blocks,
+  run = run_process,
+  project_root = function(file)
+    return vim.fs.root(file, ".git")
+  end,
+})
 local related = Idle.new({
   defer = defer,
-  read = LspEditor.new({
-    blocks = blocks,
-    run = run_process,
-    project_root = function(file)
-      return vim.fs.root(file, ".git")
-    end,
-  }),
+  read = connections.read,
   changed = function(win)
     refresh(win)
   end,
@@ -463,7 +464,11 @@ M.enable = function()
   }, {
     group = id,
     callback = function(event)
-      if vim.bo[event.buf].buftype ~= "" or vim.api.nvim_buf_get_name(event.buf) == "" then
+      if
+        connections.temporary(event.buf)
+        or vim.bo[event.buf].buftype ~= ""
+        or vim.api.nvim_buf_get_name(event.buf) == ""
+      then
         return
       end
       related.clear()

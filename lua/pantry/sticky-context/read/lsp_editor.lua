@@ -85,36 +85,46 @@ M.new = function(deps)
       done(tracked)
     end)
   end
-  local opened = setmetatable({}, { __mode = "k" })
-  local function attach_file(client, doc, uri)
-    if doc.buf and client.attached_buffers[doc.buf] then
-      return nil
+  local temporary = {}
+  local function attach_file(client, doc)
+    local existing = doc.buf or vim.fn.bufnr(doc.file)
+    if existing ~= -1 and client.attached_buffers[existing] and not temporary[existing] then
+      return nil, existing
     end
-    local files = opened[client] or {}
-    opened[client] = files
-    if not files[uri] then
-      local text = doc.buf and table.concat(vim.api.nvim_buf_get_lines(doc.buf, 0, -1, false), "\n") or doc.source
-      local language = client.config.get_language_id
-      local opened_ok = client:notify("textDocument/didOpen", {
-        textDocument = {
-          uri = uri,
-          languageId = language and language(doc.buf or 0, doc.filetype) or doc.filetype,
-          version = 0,
-          text = text,
-        },
-      })
-      if not opened_ok then
-        return nil
+    local buf = existing ~= -1 and existing or vim.fn.bufadd(doc.file)
+    local entry = temporary[buf] or { created = existing == -1, users = 0, clients = {} }
+    temporary[buf] = entry
+    if not vim.api.nvim_buf_is_loaded(buf) then
+      vim.fn.bufload(buf)
+    end
+    local held = entry.clients[client.id]
+    if not held then
+      held = { users = 0 }
+      entry.clients[client.id] = held
+      held.owned = not client.attached_buffers[buf] and vim.lsp.buf_attach_client(buf, client.id)
+    end
+    held.users = held.users + 1
+    entry.users = entry.users + 1
+    local function release()
+      held.users = held.users - 1
+      entry.users = entry.users - 1
+      local valid = vim.api.nvim_buf_is_valid(buf)
+      local used = valid
+        and (#vim.fn.win_findbuf(buf) > 0 or vim.bo[buf].modified or entry.created and vim.bo[buf].buflisted)
+      if held.users == 0 then
+        if held.owned and valid and not used and client.attached_buffers[buf] then
+          vim.lsp.buf_detach_client(buf, client.id)
+        end
+        entry.clients[client.id] = nil
+      end
+      if entry.users == 0 then
+        if entry.created and valid and not used then
+          vim.api.nvim_buf_delete(buf, {})
+        end
+        temporary[buf] = nil
       end
     end
-    files[uri] = (files[uri] or 0) + 1
-    return function()
-      local users = files[uri] - 1
-      files[uri] = users > 0 and users or nil
-      if users == 0 and not client.attached_buffers[vim.fn.bufnr(doc.file)] then
-        client:notify("textDocument/didClose", { textDocument = { uri = uri } })
-      end
-    end
+    return release, buf
   end
   local function document(file, done)
     local buf = vim.fn.bufnr(file)
@@ -164,7 +174,7 @@ M.new = function(deps)
     byte_index = vim.str_byteindex,
     utf_index = vim.str_utfindex,
   })
-  return function(request, done)
+  local function read_subject(request, done)
     local buf = request.buf
     if not vim.api.nvim_buf_is_loaded(buf) or vim.api.nvim_buf_get_changedtick(buf) ~= request.tick then
       return done(nil)
@@ -176,6 +186,12 @@ M.new = function(deps)
     local doc = buffer_document(buf, file, request.root, request.kind_of, request.language)
     return read(doc, request.node, done)
   end
+  return {
+    read = read_subject,
+    temporary = function(buf)
+      return temporary[buf] ~= nil
+    end,
+  }
 end
 
 return M

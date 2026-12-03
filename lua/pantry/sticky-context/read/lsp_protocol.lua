@@ -27,7 +27,10 @@ local function request(deps, client, method, doc, node, context, done)
   local row, col = node:start()
   local character = deps.utf_index(doc.line(row), client.offset_encoding, col, false)
   local uri = deps.uri_of(doc.file)
-  local detach = deps.attach_file and deps.attach_file(client, doc, uri)
+  local detach, buf
+  if deps.attach_file then
+    detach, buf = deps.attach_file(client, doc, uri)
+  end
   local function release()
     if detach then
       detach()
@@ -44,7 +47,7 @@ local function request(deps, client, method, doc, node, context, done)
     context = context,
   }, function(err, result)
     finish(not err and result or nil)
-  end, doc.buf)
+  end, buf or doc.buf)
   if not sent then
     finish(nil)
   else
