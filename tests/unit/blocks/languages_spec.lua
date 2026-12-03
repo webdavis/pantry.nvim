@@ -65,6 +65,7 @@ local LANGUAGES = {
   { name = "dtd", file = "sample.dtd" },
   { name = "elixir", file = "sample.ex" },
   { name = "fish", file = "sample.fish" },
+  { name = "git_config", file = "sample.gitconfig" },
   { name = "go", file = "sample.go" },
   { name = "graphql", file = "sample.graphql" },
   { name = "heex", file = "sample.heex" },

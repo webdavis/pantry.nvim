@@ -1,0 +1,6 @@
+[alias]
+    summary = "log --oneline \
+        --graph \
+        --all"
+[core]
+    editor = nvim
