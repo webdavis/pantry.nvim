@@ -80,6 +80,20 @@ t.describe("search setup", function()
     eq({ 0, 0, 0, 0, 0, false }, installed())
   end)
 
+  t.it("rejects false without replacing the live setup", function()
+    n.exec_lua([[require("pantry.search").setup({ complete = false }); vim.o.wildmode = "full"]])
+
+    local result = n.exec_lua([[
+      local ok, err = pcall(require("pantry.search").setup, false)
+      return { ok, err }
+    ]])
+    Helpers.type_keys("/")
+
+    eq(false, result[1])
+    t.matches("pantry%.search: expected table, got boolean", result[2])
+    eq("full", n.api.nvim_get_option_value("wildmode", {}))
+  end)
+
   t.it("disable() forgets the matches it found", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
     n.exec_lua([[require("pantry.search").setup({ map = false })]])

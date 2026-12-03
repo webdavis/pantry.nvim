@@ -120,7 +120,7 @@ M.disable = function()
 end
 
 M.setup = function(opts)
-  local resolved = options.resolve(opts or {})
+  local resolved = options.resolve(opts == nil and {} or opts)
   uninstall()
   config, kept, on = resolved, {}, true
   scope.reset({ syntax = scope_is_on("syntax"), here = scope_is_on("here") })
