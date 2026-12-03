@@ -29,7 +29,8 @@ require("pantry").setup({ ["sticky-context"] = {} })
 
 The jar reads the blocks around the cursor from the file's tree-sitter tree.
 
-- Lua, JSON, YAML, TOML, Markdown, Python, Rust, Swift and Bash have their own list of blocks.
+- Bash, Elixir, Go, JavaScript, JSON, Lua, Markdown, Python, Ruby, Rust, Swift, TOML, TSX, TypeScript,
+  YAML and Zig have their own lists of blocks.
 - Other languages use the folds that their parser gives. A language with no folds uses every node
   that spans more than one line.
 - A line that holds only brackets, such as `{` in JSON, is not pinned.
@@ -106,6 +107,8 @@ If the function has changed since the report, or the tested source is not availa
 The header groups calls by the function that contains them. In Bash it counts callers in the
 current script and does not ask the language server for references.
 Without a server, it can use `rg` in a Git project to look for callers by name.
+Project calls include only definitions in files tracked by Git. Caller estimates also consider
+unsaved edits in open project files.
 Lua, Python and TypeScript can get an inferred return type from hover. Rust, Go, Swift and Zig can
 get the type from the syntax tree when it is below the pinned line.
 The header asks for slow facts after the cursor rests and shows nothing while it waits.

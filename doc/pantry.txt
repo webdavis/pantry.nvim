@@ -1510,8 +1510,9 @@ the blocks around the cursor scroll off the top of the window, the jar shows
 them again in a header over the top rows. Each number says how many lines
 the pinned line is above the cursor. A row of teeth ends the header.
 
-The jar reads the blocks from the file's |treesitter| tree. Lua, JSON, YAML,
-TOML, Markdown, Python, Rust, Swift and Bash have their own list of blocks.
+The jar reads the blocks from the file's |treesitter| tree. Bash, Elixir, Go,
+JavaScript, JSON, Lua, Markdown, Python, Ruby, Rust, Swift, TOML, TSX,
+TypeScript, YAML and Zig have their own lists of blocks.
 Other languages use the folds of their parser, or else every node that spans
 more than one line. A line that holds only brackets is not pinned.
 
@@ -1606,9 +1607,11 @@ It shows references only when the count differs from the caller count.
 Bash callers come from the current script, not the server. With no server,
 `~3 callers` means an estimate by name. It shows only for calls in this file
 or a name defined once in the project. Project search uses `rg` in Git
-projects. Lua, Python and TypeScript can add an inferred return type when it
-is not on the pinned line. Slow facts wait for the cursor to rest. The
-header shows nothing for those facts until it has an answer.
+projects and includes unsaved edits in open project files. Project calls
+include only definitions in files tracked by Git. Lua, Python and TypeScript
+can add an inferred return type when it is not on the pinned line. Slow
+facts wait for the cursor to rest. The header hides them until they have an
+answer.
 
 Facts that do not fit are left out. At a height of 1 they go to a row under
 the line when there is room above the cursor.
