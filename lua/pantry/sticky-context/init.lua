@@ -200,18 +200,15 @@ M.enable = function()
   augroup = id
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
-  vim.api.nvim_create_autocmd(
-    { "CursorMoved", "CursorMovedI", "BufWinEnter", "TextChanged", "TextChangedI" },
-    {
-      group = id,
-      callback = function(event)
-        if event.event == "CursorMoved" or event.event == "CursorMovedI" then
-          dials.end_peek(file_of(event.buf))
-        end
-        refresh(vim.api.nvim_get_current_win())
-      end,
-    }
-  )
+  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufWinEnter", "TextChanged", "TextChangedI" }, {
+    group = id,
+    callback = function(event)
+      if event.event == "CursorMoved" or event.event == "CursorMovedI" then
+        dials.end_peek(file_of(event.buf))
+      end
+      refresh(vim.api.nvim_get_current_win())
+    end,
+  })
   vim.api.nvim_create_autocmd("WinScrolled", {
     group = id,
     callback = function()
