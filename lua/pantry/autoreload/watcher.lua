@@ -67,6 +67,7 @@ M.new = function(loop)
     for buf in pairs(handles) do
       unwatch(buf)
     end
+    disk.unwatch("autoreload")
   end
 
   return { watch = watch, unwatch = unwatch, gone = gone, close = close }

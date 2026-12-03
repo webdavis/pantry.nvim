@@ -73,4 +73,12 @@ t.describe("autoreload setup", function()
     })
     eq(false, is_enabled())
   end)
+
+  t.it("disable stops the disk watcher", function()
+    r.setup({})
+
+    r.call("disable")
+
+    eq({}, n.api.nvim_get_autocmds({ group = "pantry.disk" }))
+  end)
 end)
