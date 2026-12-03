@@ -4,7 +4,7 @@ export XDG_DATA_HOME := justfile_directory() / "deps/xdg"
 export XDG_CONFIG_HOME := justfile_directory() / "deps/xdg"
 export XDG_STATE_HOME := justfile_directory() / "deps/xdg"
 
-parsers := "bash c c_sharp cmake cpp css dart dtd elixir fish go graphql heex html http javascript json just latex lua make markdown markdown_inline ninja nu perl php powershell python r ruby rust scss svelte swift toml tsx typescript typst vim vue xml yaml zig zsh"
+parsers := "bash c c_sharp cmake cpp css dart dtd elixir fish go graphql heex html http java javascript json just latex lua make markdown markdown_inline ninja nu perl php powershell python r ruby rust scss svelte swift toml tsx typescript typst vim vue xml yaml zig zsh"
 treesitter_pin := "19bdfc04f40ed2ccb3340591d125f759b0406875"
 parser_stamp := treesitter_pin + " " + parsers
 pins := "nvim-treesitter/nvim-treesitter@" + treesitter_pin + " nvim-treesitter/nvim-treesitter-textobjects@5c7b0263797dfd1bd6202f2b219f3b53a80b2187"

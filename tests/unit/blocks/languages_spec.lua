@@ -70,6 +70,7 @@ local LANGUAGES = {
   { name = "heex", file = "sample.heex" },
   { name = "html", file = "sample.html" },
   { name = "http", file = "sample.http" },
+  { name = "java", file = "sample.java" },
   { name = "javascript", file = "sample.js" },
   { name = "json", file = "sample.json" },
   { name = "just", file = "sample.just" },
