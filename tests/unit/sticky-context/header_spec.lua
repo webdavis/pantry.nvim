@@ -13,8 +13,16 @@ t.describe("sticky-context header", function()
   t.it("puts each number in the gutter before its line", function()
     local lines = { { number = "12", text = "function M.run()" }, { number = "3", text = "  if ready then" } }
 
-    local rows = header.rows(lines, { gutter = 4, width = 30, hidden = "" })
+    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = "" })
 
-    t.eq({ " 12 function M.run()", "  3   if ready then" }, { rows[1].text, rows[2].text })
+    t.eq({ " 12 function M.run()", "  3   if ready then", "    ▼▼" }, texts_of(rows))
+  end)
+
+  t.it("ends with a row of teeth as wide as the window", function()
+    local lines = { { number = "3", text = "function M.run()" } }
+
+    local rows = header.rows(lines, { gutter = 4, width = 10, hidden = "+2" })
+
+    t.eq({ "  3 function M.run()", " +2 ▼▼▼▼▼▼" }, texts_of(rows))
   end)
 end)
