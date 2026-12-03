@@ -21,22 +21,16 @@ local FUNCTIONS = {
   zig = { function_declaration = true },
 }
 
-local ELIXIR_FUNCTIONS = { def = true, defp = true, defmacro = true, defmacrop = true }
-local ELIXIR_CALLBACKS = { callback = true, macrocallback = true }
-
-local function elixir_function(node, source, text_of)
-  local names = ELIXIR_FUNCTIONS
-  if node:type() == "unary_operator" then
-    names = ELIXIR_CALLBACKS
-    node = node:field("operand")[1]
+local from_list = function(list, source, get_text)
+  local text_of = function(node)
+    return get_text(node, source)
   end
-  local target = node and node:type() == "call" and node:field("target")[1]
-  return target and target:type() == "identifier" and names[text_of(target, source)]
-end
-
-local from_list = function(list)
   return function(node)
-    return list[node:type()]
+    local kind = list[node:type()]
+    if type(kind) == "function" then
+      return kind(node, text_of)
+    end
+    return kind
   end
 end
 
@@ -63,15 +57,10 @@ M.new = function(sources)
   kinds.at = function(language, root, source, row)
     local list = sources.list(language)
     if list then
-      return from_list(list)
+      return from_list(list, source, sources.text_of)
     end
     local folds = sources.folds(language)
     local fallback = folds and from_folds(folds, root, source, row) or spans_lines
-    if language == "elixir" then
-      return function(node)
-        return elixir_function(node, source, sources.text_of) and "function" or fallback(node)
-      end
-    end
     local functions = FUNCTIONS[language]
     if functions then
       return function(node)
