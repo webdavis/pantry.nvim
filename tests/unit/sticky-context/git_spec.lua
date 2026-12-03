@@ -102,26 +102,32 @@ t.describe("sticky-context git facts", function()
 end)
 
 make_sut = function(replies, request, text)
-  local process = leaks.track(Process.new(vim.tbl_extend("keep", replies, {
-    ["rev-parse"] = function()
-      return { code = 0, stdout = REVISION .. "\n" }
-    end,
-    ["cat-file"] = function()
-      return { code = 0, stdout = TEXT }
-    end,
-  })), "git process")
-  local read = leaks.track(Git.new({
-    run = process.run,
-    diff = function(committed, current)
-      return vim.text.diff(committed, current, { result_type = "indices" })
-    end,
-    clock = function()
-      return TODAY
-    end,
-    text = function()
-      return text or TEXT
-    end,
-  }), "git source")
+  local process = leaks.track(
+    Process.new(vim.tbl_extend("keep", replies, {
+      ["rev-parse"] = function()
+        return { code = 0, stdout = REVISION .. "\n" }
+      end,
+      ["cat-file"] = function()
+        return { code = 0, stdout = TEXT }
+      end,
+    })),
+    "git process"
+  )
+  local read = leaks.track(
+    Git.new({
+      run = process.run,
+      diff = function(committed, current)
+        return vim.text.diff(committed, current, { result_type = "indices" })
+      end,
+      clock = function()
+        return TODAY
+      end,
+      text = function()
+        return text or TEXT
+      end,
+    }),
+    "git source"
+  )
   return function()
     local found
     read(request or REQUEST, function(answer)

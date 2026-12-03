@@ -83,12 +83,15 @@ end)
 make_sut = function(read)
   local timer = leaks.track(Timer.new(), "timer")
   local refreshed = {}
-  local idle = leaks.track(Idle.new({
-    defer = timer.defer,
-    read = read,
-    changed = function(window)
-      refreshed[#refreshed + 1] = window
-    end,
-  }), "idle facts")
+  local idle = leaks.track(
+    Idle.new({
+      defer = timer.defer,
+      read = read,
+      changed = function(window)
+        refreshed[#refreshed + 1] = window
+      end,
+    }),
+    "idle facts"
+  )
   return idle, timer, refreshed
 end
