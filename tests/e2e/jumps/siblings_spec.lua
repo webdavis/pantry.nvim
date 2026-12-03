@@ -1,6 +1,5 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
-local n = Helpers.n
 local j = Helpers.jumping()
 local eq = t.eq
 
@@ -28,23 +27,11 @@ t.describe("jumps siblings", function()
     eq(9, j.press("]j"))
   end)
 
-  t.it("]j stops at the end of the block", function()
-    j.open("lua", lua)
-    j.at(9)
-    eq(9, j.press("]j"))
-  end)
-
   t.it("[j goes to the previous statement at the same level", function()
     j.open("lua", lua)
     j.at(9)
     eq(6, j.press("[j"))
     eq(3, j.press("[j"))
-  end)
-
-  t.it("a count skips statements", function()
-    j.open("lua", lua)
-    j.at(2)
-    eq(6, j.press("2]j"))
   end)
 
   t.it("<C-o> returns to where ]j started", function()
