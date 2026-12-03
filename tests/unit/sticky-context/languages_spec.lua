@@ -20,6 +20,19 @@ end
 t.describe("sticky-context languages", function()
   parsers.use()
 
+  t.it("lists the enclosing else branch in Lua", function()
+    local source = [[
+if ready then
+  start()
+elseif busy then
+  wait()
+else
+  |stop()
+end]]
+
+    t.eq({ "1 condition", "5 condition" }, chain_at_cursor("lua", source))
+  end)
+
   t.it("lists the enclosing blocks of JSON", function()
     local source = [[
 {

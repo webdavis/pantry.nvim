@@ -5,5 +5,7 @@ return {
   while_statement = "loop",
   repeat_statement = "loop",
   if_statement = "condition",
+  elseif_statement = "condition",
+  else_statement = "condition",
   table_constructor = "data",
 }
