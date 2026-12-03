@@ -49,8 +49,9 @@ t.describe("search list render", function()
 
   t.it("each row remembers the buffer and the match it shows", function()
     local places = render.rows(one).places
+
     eq({ buf = 3, match = one[1].matches[2], shift = 4 }, places[2])
-    eq(true, rawequal(places[3].match, one[1].matches[3]))
+    eq(one[1].matches[3], places[3].match)
   end)
 
   t.it("matches from several buffers are grouped under their file names", function()

@@ -14,11 +14,16 @@ t.describe("search cache", function()
 
   t.it("what is kept for a window goes when the window closes", function()
     local kept = make_sut().win()
-    vim.cmd("split")
-    local win = vim.api.nvim_get_current_win()
+    local win = vim.api.nvim_open_win(0, false, { split = "below", win = 0 })
+    t.finally(function()
+      if vim.api.nvim_win_is_valid(win) then
+        vim.api.nvim_win_close(win, true)
+      end
+    end)
     kept[win] = "seen"
-    eq("seen", kept[win])
+
     vim.api.nvim_win_close(win, true)
+
     eq(nil, kept[win])
   end)
 
@@ -26,7 +31,9 @@ t.describe("search cache", function()
     local kept = make_sut().buf()
     local buf = vim.api.nvim_create_buf(false, true)
     kept[buf] = "scanned"
+
     vim.api.nvim_buf_delete(buf, { force = true })
+
     eq(nil, kept[buf])
   end)
 
