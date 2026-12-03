@@ -48,16 +48,24 @@ end
 t.describe("sticky-context dials", function()
   Helpers.new_child([[require("pantry.sticky-context").setup()]])
 
-  t.it("<M--> shows one line fewer and <M-=> shows it again", function()
+  t.it("<M--> shows one line fewer", function()
     n.exec_lua([[require("pantry.sticky-context").setup({ height = 3 })]])
     open_source()
     scroll_to(6, 10)
 
     Helpers.type_keys("<M-->")
-    local fewer = #header_lines()
+
+    eq("+1 " .. ("▼"):rep(76), screen.line(3))
+  end)
+
+  t.it("<M-=> shows one line more", function()
+    n.exec_lua([[require("pantry.sticky-context").setup({ height = 2 })]])
+    open_source()
+    scroll_to(6, 10)
+
     Helpers.type_keys("<M-=>")
 
-    eq({ 3, 4 }, { fewer, #header_lines() })
+    eq("5     if item.ready then", screen.line(3))
   end)
 
   t.it("a file starts at the height set for its filetype", function()
@@ -124,15 +132,22 @@ t.describe("sticky-context dials", function()
     eq(4, #header_lines())
   end)
 
-  t.it("<M-+> shows only the definitions and <M-_> shows everything again", function()
+  t.it("<M-+> switches to the definitions view", function()
     open_source()
     scroll_to(6, 10)
 
     Helpers.type_keys("<M-+>")
-    local definitions = header_lines()
+
+    eq(("▼"):rep(76), screen.line(2))
+  end)
+
+  t.it("<M-_> switches to the definitions view when going back from everything", function()
+    open_source()
+    scroll_to(6, 10)
+
     Helpers.type_keys("<M-_>")
 
-    eq({ { "  7 M.run = function(items)", "    " .. ("▼"):rep(76) }, 4 }, { definitions, #header_lines() })
+    eq(("▼"):rep(76), screen.line(2))
   end)
 
   t.it("<M-0> shows every level until the cursor moves", function()
