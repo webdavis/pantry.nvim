@@ -70,6 +70,7 @@ local LANGUAGES = {
   { name = "just", file = "sample.just" },
   { name = "latex", file = "sample.tex" },
   { name = "lua", file = "sample.lua" },
+  { name = "make", file = "sample.mk" },
   { name = "markdown", file = "sample.md" },
   { name = "python", file = "sample.py" },
   { name = "ruby", file = "sample.rb" },
