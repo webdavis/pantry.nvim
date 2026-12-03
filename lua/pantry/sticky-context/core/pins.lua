@@ -1,17 +1,25 @@
 local M = {}
 
-local outermost = function(chain, kind)
+local outermost = function(chain, is_anchor)
   for index, scope in ipairs(chain) do
-    if scope.kind == kind then
+    if is_anchor(scope) then
       return index
     end
   end
 end
 
+local is_function = function(scope)
+  return scope.kind == "function"
+end
+
+local has_key = function(scope)
+  return scope.key ~= nil
+end
+
 M.choose = function(chain, limits)
   local rows = math.min(limits.height, limits.room)
   local first = #chain - rows + 1
-  local anchor = outermost(chain, "function")
+  local anchor = outermost(chain, is_function) or outermost(chain, has_key)
   local pinned = vim.list_slice(chain, first)
   if anchor and anchor < first then
     pinned = vim.list_extend({ chain[anchor] }, vim.list_slice(chain, first + 1))

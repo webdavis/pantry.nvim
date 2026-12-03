@@ -51,4 +51,14 @@ t.describe("sticky-context pins", function()
 
     t.eq({ 3, 9, 12 }, lines_of(chosen))
   end)
+
+  t.it("keeps the top-level key in a file with no functions", function()
+    local root = scope(1, "data")
+    local servers = { line = 2, kind = "data", key = "servers" }
+    local chain = { root, servers, scope(3, "data"), scope(4, "data"), scope(5, "data") }
+
+    local chosen = pins.choose(chain, { height = 3, room = 10 })
+
+    t.eq({ 2, 4, 5 }, lines_of(chosen))
+  end)
 end)
