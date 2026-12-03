@@ -14,12 +14,11 @@ local make_sut
 t.describe("sticky-context language server facts", function()
   leaks.fail_on_survivors()
 
-  t.it("groups call sites by their enclosing function and counts other references", function()
+  t.it("groups call sites by their enclosing function", function()
     local read = make_sut(TARGET, {
       ["textDocument/references"] = {
         { uri = "file:///project/main.lua", range = { start = { line = 4, character = 2 } } },
         { uri = "file:///project/main.lua", range = { start = { line = 5, character = 2 } } },
-        { uri = "file:///project/main.lua", range = { start = { line = 7, character = 9 } } },
         { uri = "file:///project/other.lua", range = { start = { line = 1, character = 6 } } },
       },
     }, {
@@ -31,14 +30,28 @@ t.describe("sticky-context language server facts", function()
         "  parse()",
         "  parse()",
         "end",
-        "local f = parse",
       },
       ["/project/other.lua"] = { "local function second()", "  mod.parse()", "end" },
     })
 
     local shown = read()
 
-    t.eq({ "2 callers in 2 files", "4 references" }, shown)
+    t.eq("2 callers in 2 files", shown[1])
+  end)
+
+  t.it("reports distinct reference locations when the count differs from callers", function()
+    local first = { uri = "file:///project/main.lua", range = { start = { line = 3, character = 10 } } }
+    local read = make_sut({ "local function parse() return 1 end", "", "", "local f = parse", "local g = parse" }, {
+      ["textDocument/references"] = {
+        first,
+        first,
+        { uri = "file:///project/main.lua", range = { start = { line = 4, character = 10 } } },
+      },
+    })
+
+    local shown = read()
+
+    t.eq({ "2 references" }, shown)
   end)
 
   t.it("names distinct project calls in body order without counting a nested function's calls", function()
