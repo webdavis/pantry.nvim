@@ -180,9 +180,9 @@ These keys need a tree-sitter parser for the buffer's language: `{`, `}`, `]j`, 
 
 - In a buffer with no parser, `{` and `}` keep their paragraph motion, and the other keys that need
   a parser stay put.
-- `{`, `}`, `[[` and `]]` use pantry's own list of blocks for Bash, Elixir, Go, JavaScript, JSON, Lua,
-  Markdown, Python, Ruby, Rust, Swift, TOML, TSX, TypeScript, YAML and Zig. In Markdown a block is a
-  heading's section.
+- `{`, `}`, `[[` and `]]` use pantry's own list of blocks for Bash, CSS, DTD, Elixir, Go, GraphQL,
+  HEEx, HTML, HTTP, JavaScript, JSON, LaTeX, Lua, Markdown, Python, Ruby, Rust, SCSS, Svelte, Swift,
+  TOML, TSX, TypeScript, Typst, Vue, XML, YAML and Zig. In Markdown a block is a heading's section.
 - For another language they use its folding rules. Without folding rules, every node that spans
   lines is a block.
 

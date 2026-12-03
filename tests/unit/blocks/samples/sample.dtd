@@ -1,0 +1,19 @@
+<![INCLUDE[
+  <![INCLUDE[
+    <!ELEMENT catalog (
+      item+
+    )>
+  ]]>
+  <!ATTLIST item
+    id ID #REQUIRED
+  >
+  <!ENTITY label
+    "Catalog"
+  >
+  <!ENTITY % shared
+    SYSTEM "shared.dtd"
+  >
+  <!NOTATION image
+    SYSTEM "image/png"
+  >
+]]>

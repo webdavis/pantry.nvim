@@ -1,0 +1,17 @@
+return {
+  part = "section",
+  chapter = "section",
+  section = "section",
+  subsection = "section",
+  subsubsection = "section",
+  paragraph = "section",
+  subparagraph = "section",
+  generic_environment = "data",
+  math_environment = "data",
+  displayed_equation = "data",
+  verbatim_environment = "data",
+  listing_environment = "data",
+  minted_environment = "data",
+  enum_item = "data",
+  new_command_definition = "function",
+}

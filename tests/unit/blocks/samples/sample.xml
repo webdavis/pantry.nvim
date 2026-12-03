@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!DOCTYPE catalog [
+  <!ELEMENT catalog (
+    item+
+  )>
+  <!ATTLIST item
+    id ID #REQUIRED
+  >
+  <!ENTITY label
+    "Catalog"
+  >
+  <!ENTITY % itemLabel
+    "Entry"
+  >
+  <!NOTATION image
+    SYSTEM "image/png"
+  >
+]>
+<catalog>
+  <item id="cover">
+    <![CDATA[
+      Cats & dogs
+    ]]>
+  </item>
+</catalog>

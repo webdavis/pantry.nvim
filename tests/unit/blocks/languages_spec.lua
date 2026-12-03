@@ -56,19 +56,31 @@ end
 
 local LANGUAGES = {
   { name = "bash", file = "sample.sh" },
+  { name = "css", file = "sample.css" },
+  { name = "dtd", file = "sample.dtd" },
   { name = "elixir", file = "sample.ex" },
   { name = "go", file = "sample.go" },
+  { name = "graphql", file = "sample.graphql" },
+  { name = "heex", file = "sample.heex" },
+  { name = "html", file = "sample.html" },
+  { name = "http", file = "sample.http" },
   { name = "javascript", file = "sample.js" },
   { name = "json", file = "sample.json" },
+  { name = "latex", file = "sample.tex" },
   { name = "lua", file = "sample.lua" },
   { name = "markdown", file = "sample.md" },
   { name = "python", file = "sample.py" },
   { name = "ruby", file = "sample.rb" },
   { name = "rust", file = "sample.rs" },
+  { name = "scss", file = "sample.scss" },
+  { name = "svelte", file = "sample.svelte" },
   { name = "swift", file = "sample.swift" },
   { name = "toml", file = "sample.toml" },
   { name = "tsx", file = "sample.tsx" },
   { name = "typescript", file = "sample.ts" },
+  { name = "typst", file = "sample.typ" },
+  { name = "vue", file = "sample.vue" },
+  { name = "xml", file = "sample.xml" },
   { name = "yaml", file = "sample.yaml" },
   { name = "zig", file = "sample.zig" },
 }
@@ -95,6 +107,35 @@ t.describe("blocks languages", function()
       t.eq({}, missing)
     end)
   end
+
+  t.it("only keeps SCSS includes with content inside conditional rules", function()
+    local source = table.concat(vim.fn.readfile(SAMPLES .. "sample.scss"), "\n")
+    local root, kind_of = require("pantry.blocks").parse(source, "scss")
+
+    local without_body = root:named_descendant_for_range(26, 8, 26, 8)
+    local with_body = root:named_descendant_for_range(28, 10, 28, 10)
+    local kinds_without = vim.tbl_map(function(scope)
+      return scope.kind
+    end, scopes.chain(without_body, kind_of))
+    local kinds_with = vim.tbl_map(function(scope)
+      return scope.kind
+    end, scopes.chain(with_body, kind_of))
+
+    t.eq({ "class", "condition", "condition", "class" }, kinds_without)
+    t.eq({ "class", "condition", "condition", "class", "block" }, kinds_with)
+  end)
+
+  t.it("keeps explicit Typst content inside named functions without adding section wrappers", function()
+    local source = table.concat(vim.fn.readfile(SAMPLES .. "sample.typ"), "\n")
+    local root, kind_of = require("pantry.blocks").parse(source, "typst")
+
+    local node = root:named_descendant_for_range(34, 10, 34, 10)
+    local kinds = vim.tbl_map(function(scope)
+      return scope.kind
+    end, scopes.chain(node, kind_of))
+
+    t.eq({ "section", "section", "section", "function", "data" }, kinds)
+  end)
 end)
 
 t.describe("blocks names", function()

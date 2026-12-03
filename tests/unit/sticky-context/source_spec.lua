@@ -8,10 +8,10 @@ local LIMITS = { nesting = 5, complexity = 12, exits = 6, arguments = 5 }
 
 local MARKDOWN = { "# Plan", "", "- [x] Ship", "", "```", "make", "test", "```" }
 
-local make_sut = function(lines, language)
+local make_sut = function(lines, language, kinds)
   local source = table.concat(lines, "\n")
   local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
-  local kinds = require("pantry.blocks.languages." .. language)
+  kinds = kinds or require("pantry.blocks.languages." .. language)
   local kind_of = function(node)
     return kinds[node:type()]
   end
@@ -42,6 +42,15 @@ t.describe("sticky-context fact sources", function()
     local found = read(pinned, { 7, 1 })
 
     t.eq({ done = 1, total = 1 }, found.tasks)
+  end)
+
+  t.it("does not count words in a non-Markdown section", function()
+    local read = make_sut({ "return {", '  title = "Field Guide",', "}" }, "lua", { table_constructor = "section" })
+    local pinned = { line = 1, last = 3, kind = "section" }
+
+    local found = read(pinned, { 2, 9 })
+
+    t.eq(nil, found.words)
   end)
 
   t.it("counts ordered tasks in subsections but ignores task examples in fences", function()

@@ -1,0 +1,17 @@
+<main>
+  <.catalog entries={@entries}>
+    <:item :let={entry}>
+      <article>
+        <h2>
+          {
+            if entry.featured do
+              "Featured " <> entry.name
+            else
+              entry.name
+            end
+          }
+        </h2>
+      </article>
+    </:item>
+  </.catalog>
+</main>

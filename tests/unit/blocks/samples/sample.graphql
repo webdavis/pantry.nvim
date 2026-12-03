@@ -1,0 +1,87 @@
+query Catalog {
+  catalog {
+    entries {
+      ... on Book {
+        related(
+          filter: {
+            published: true
+            tags: [
+              "reference"
+            ]
+          }
+        ) {
+          ...EntryTitle
+        }
+      }
+    }
+  }
+}
+
+fragment EntryTitle on Entry {
+  title
+}
+
+schema {
+  query: Query
+}
+
+type Query {
+  catalog(
+    filter: EntryFilter = {
+      tags: [
+        "reference"
+      ]
+    }
+  ): Catalog
+}
+
+interface Entry {
+  title: String
+}
+
+input EntryFilter {
+  published: Boolean
+}
+
+enum Status {
+  PUBLISHED
+  DRAFT
+}
+
+union CatalogEntry =
+  Book
+  | Recording
+
+extend type Query {
+  status: Status
+}
+
+extend interface Entry {
+  status: Status
+}
+
+extend input EntryFilter {
+  tags: [String]
+}
+
+extend enum Status {
+  ARCHIVED
+}
+
+extend union CatalogEntry =
+  Article
+  | Podcast
+
+extend schema {
+  mutation: Mutation
+}
+
+directive @hasRole(
+  role: String!
+) on FIELD_DEFINITION
+
+"Identifies an entry in the catalog."
+scalar EntryID
+
+extend scalar EntryID
+  @specifiedBy(url: "https://example.test/entry-id")
