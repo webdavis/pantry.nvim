@@ -1,0 +1,92 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local s = Helpers.saving()
+local eq = t.eq
+
+local health = function()
+  n.command("checkhealth pantry")
+  return table.concat(n.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+end
+
+local fails = function(code, arg, pattern)
+  t.matches(pattern, t.pcall_err(n.exec_lua, code, arg))
+end
+
+t.describe("autosave setup", function()
+  Helpers.new_child()
+
+  t.it("status says autosave is on and nothing is pending", function()
+    s.setup()
+    s.open(s.file(s.folder(), "note.txt"))
+    eq({ mode = "on", saves = true, reason = "autosave is on", pending = false }, s.status())
+  end)
+
+  t.it("status says a pause save is pending until it runs", function()
+    s.setup({ delay = 20 })
+    s.changed_file()
+    s.edit()
+    eq(true, s.status().pending)
+    s.wait()
+    eq(false, s.status().pending)
+  end)
+
+  t.it("status says autosave is off", function()
+    s.setup({ mode = "off" })
+    eq({ mode = "off", saves = false, reason = "autosave is off", pending = false }, s.status())
+  end)
+
+  t.it("toggle goes between off and the mode from setup", function()
+    s.setup({ mode = "auto" })
+    s.call("toggle")
+    eq("off", s.status().mode)
+    s.call("toggle")
+    eq("auto", s.status().mode)
+  end)
+
+  t.it("toggle turns a jar set up with mode = 'off' on", function()
+    s.setup({ mode = "off" })
+    s.call("toggle")
+    eq("on", s.status().mode)
+  end)
+
+  t.it("checkhealth pantry says whether autosave is on", function()
+    s.setup({ mode = "off" })
+    eq(true, health():find("autosave is set up and off", 1, true) ~= nil)
+    s.call("enable")
+    eq(true, health():find("autosave is on", 1, true) ~= nil)
+  end)
+
+  t.it("each setup starts from the defaults and runs in its own mode", function()
+    s.setup({ mode = "on" })
+    s.setup({ mode = "auto" })
+    eq("auto", s.status().mode)
+    s.setup({ mode = "off" })
+    eq("off", s.status().mode)
+    s.setup({})
+    eq("on", s.status().mode)
+  end)
+
+  t.it("a later pantry.setup with enabled = false stops autosave", function()
+    s.setup()
+    local path = s.changed_file()
+    s.setup({ enabled = false })
+    s.leave()
+    eq({ "on disk" }, s.on_disk(path))
+    eq(nil, health():find("autosave", 1, true))
+  end)
+
+  t.it("setup() names an option of the wrong type and stays off", function()
+    local bad = function(opts, pattern)
+      fails("require('pantry.autosave').setup(...)", opts, pattern)
+    end
+    bad({ mode = "atuo" }, 'pantry%.autosave%.mode: expected "on", "off" or "auto", got atuo')
+    bad({ mode = false }, 'pantry%.autosave%.mode: expected "on", "off" or "auto", got false')
+    bad({ delay = -5 }, "pantry%.autosave%.delay: expected a whole number of milliseconds, 0 or more, got %-5")
+    bad({ skip = "lua" }, "pantry%.autosave%.skip: expected a list of filetypes, got lua")
+    bad({ condition = true }, "pantry%.autosave%.condition: expected function, got boolean")
+    bad({ when = "auto" }, "pantry%.autosave%.when: expected function, got string")
+    bad({ paths = { on = "~/notes/**" } }, "pantry%.autosave%.paths%.on: expected a list of globs")
+    eq(false, n.exec_lua([[return require("pantry.autosave").is_enabled()]]))
+  end)
+end)

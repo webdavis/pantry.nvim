@@ -1,47 +1,66 @@
-local Helpers = {}
+local t = require("test.testutil")
+local n = require("test.functional.testnvim")()
+
+local Helpers = { n = n }
 
 Helpers.new_child = function(setup_code)
-  local child = MiniTest.new_child_neovim()
-  local hooks = {
-    pre_case = function()
-      child.restart({ "-u", "scripts/minimal_init.lua" })
-      if setup_code then
-        child.lua(setup_code)
-      end
-    end,
-    post_once = child.stop,
-  }
-  return child, hooks
+  t.before_each(function()
+    n.clear({ args = { "-u", "scripts/minimal_init.lua" } })
+    if setup_code then
+      n.exec_lua(setup_code)
+    end
+  end)
+end
+
+Helpers.type_keys = function(...)
+  for _, key in ipairs({ ... }) do
+    if not n.api.nvim_get_mode().blocking then
+      n.api.nvim_set_vvar("errmsg", "")
+    end
+    n.api.nvim_input(key)
+    if not n.api.nvim_get_mode().blocking and n.api.nvim_get_vvar("errmsg") ~= "" then
+      error(n.api.nvim_get_vvar("errmsg"), 2)
+    end
+  end
 end
 
 Helpers.rsi_child = function()
   return Helpers.new_child([[require("pantry.rsi").setup()]])
 end
 
-Helpers.editing = function(child)
+Helpers.editing = function()
   return {
     lines = function(lines)
-      child.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+      n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
     end,
     buffer = function()
-      return child.api.nvim_buf_get_lines(0, 0, -1, false)
+      return n.api.nvim_buf_get_lines(0, 0, -1, false)
     end,
     line = function()
-      return child.api.nvim_get_current_line()
+      return n.api.nvim_get_current_line()
     end,
     cmdline = function()
-      return { child.fn.getcmdline(), child.fn.getcmdpos() }
+      return { n.fn.getcmdline(), n.fn.getcmdpos() }
     end,
     open_menu = function()
-      child.lua([[package.loaded["blink.cmp"] = { is_visible = function() return true end }]])
+      n.exec_lua([[package.loaded["blink.cmp"] = { is_visible = function() return true end }]])
     end,
   }
 end
 
-Helpers.screen = function(child)
+Helpers.screen = function()
   local rows = function()
-    child.cmd("redraw")
-    return child.get_screenshot().text
+    n.command("redraw")
+    return n.exec_lua([[
+      local rows = {}
+      for row = 1, vim.o.lines do
+        rows[row] = {}
+        for col = 1, vim.o.columns do
+          rows[row][col] = vim.fn.screenstring(row, col)
+        end
+      end
+      return rows
+    ]])
   end
   return {
     cell = function(row, col)
@@ -61,71 +80,72 @@ Helpers.markdown_child = function()
   return Helpers.new_child([[require("pantry.markdown").setup()]])
 end
 
-Helpers.jumping = function(child)
+Helpers.jumping = function()
   local j = {}
   j.open = function(filetype, lines)
-    child.api.nvim_buf_set_lines(0, 0, -1, false, lines)
-    child.bo.filetype = filetype
+    n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    n.api.nvim_set_option_value("filetype", filetype, { buf = 0 })
   end
   j.at = function(row)
-    child.api.nvim_win_set_cursor(0, { row, 0 })
+    n.api.nvim_win_set_cursor(0, { row, 0 })
   end
   j.press = function(...)
-    child.type_keys(...)
-    return child.api.nvim_win_get_cursor(0)[1]
+    Helpers.type_keys(...)
+    return n.api.nvim_win_get_cursor(0)[1]
   end
   return j
 end
 
-Helpers.focusing = function(child)
+Helpers.focusing = function()
   local f = {}
   f.open = function(filetype, lines)
-    child.api.nvim_buf_set_lines(0, 0, -1, false, lines)
-    child.bo.filetype = filetype
-    child.cmd("syntax off")
-    child.lua("vim.treesitter.stop()")
+    n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    n.api.nvim_set_option_value("filetype", filetype, { buf = 0 })
+    n.command("syntax off")
+    n.exec_lua("vim.treesitter.stop()")
   end
   f.at = function(row)
-    child.api.nvim_win_set_cursor(0, { row, 0 })
+    n.api.nvim_win_set_cursor(0, { row, 0 })
   end
   f.call = function(name)
-    child.lua(('require("pantry.focus").%s()'):format(name))
+    n.exec_lua(('require("pantry.focus").%s()'):format(name))
   end
   f.lit = function()
-    child.cmd("redraw")
-    local attrs = child.get_screenshot().attr
-    local rows = {}
-    for row = 1, child.api.nvim_buf_line_count(0) do
-      if attrs[row][1] == attrs[row][#attrs[row]] then
-        table.insert(rows, row)
+    n.command("redraw")
+    return n.exec_lua([[
+      local rows = {}
+      for row = 1, vim.api.nvim_buf_line_count(0) do
+        if vim.fn.screenattr(row, 1) == vim.fn.screenattr(row, vim.o.columns) then
+          table.insert(rows, row)
+        end
       end
-    end
-    return rows
+      return rows
+    ]])
   end
   return f
 end
 
-Helpers.messaging = function(child)
+Helpers.messaging = function()
   local m = {}
   m.with_ui = function()
-    child.lua([[vim.api.nvim_list_uis = function() return { {} } end]])
+    n.exec_lua([[vim.api.nvim_list_uis = function() return { {} } end]])
   end
   m.setup = function(opts)
     opts = vim.tbl_extend("keep", opts or {}, { keys = { ["<leader>nh"] = "history" } })
-    child.lua("require('pantry').setup({ messages = ... })", { opts })
+    n.exec_lua("require('pantry').setup({ messages = ... })", opts)
   end
   m.history = function()
-    child.type_keys("<Bslash>nh")
-    return child.api.nvim_buf_get_lines(0, 0, -1, false)
+    Helpers.type_keys("<Bslash>nh")
+    return n.api.nvim_buf_get_lines(0, 0, -1, false)
   end
   return m
 end
 
-Helpers.saving = function(child, jar)
+Helpers.saving = function(jar)
   jar = jar or "autosave"
   local s = {}
   s.setup = function(opts)
-    child.lua(
+    n.exec_lua(
       [[
       _G.notices = {}
       vim.notify = function(message)
@@ -134,24 +154,25 @@ Helpers.saving = function(child, jar)
       local jar, opts = ...
       require("pantry").setup({ [jar] = opts })
     ]],
-      { jar, opts or {} }
+      jar,
+      opts or {}
     )
   end
   s.folder = function()
-    local path = child.fn.tempname()
-    child.fn.mkdir(path, "p")
-    return child.fn.resolve(path)
+    local path = n.fn.tempname()
+    n.fn.mkdir(path, "p")
+    return n.fn.resolve(path)
   end
   s.file = function(folder, name, lines)
     local path = folder .. "/" .. name
-    child.fn.writefile(lines or { "on disk" }, path)
+    n.fn.writefile(lines or { "on disk" }, path)
     return path
   end
   s.open = function(path)
-    child.cmd("edit " .. child.fn.fnameescape(path))
+    n.command("edit " .. n.fn.fnameescape(path))
   end
   s.change = function(lines)
-    child.api.nvim_buf_set_lines(0, 0, -1, false, lines or { "changed" })
+    n.api.nvim_buf_set_lines(0, 0, -1, false, lines or { "changed" })
   end
   s.changed_file = function(name, lines)
     local path = s.file(s.folder(), name or "note.txt", lines)
@@ -160,28 +181,28 @@ Helpers.saving = function(child, jar)
     return path
   end
   s.leave = function()
-    child.cmd("enew")
+    n.command("enew")
   end
   s.lose_focus = function()
-    child.cmd("doautocmd FocusLost")
+    n.command("doautocmd FocusLost")
   end
   s.edit = function()
-    child.cmd("doautocmd TextChanged")
+    n.command("doautocmd TextChanged")
   end
   s.wait = function()
-    child.lua("vim.wait(150)")
+    n.exec_lua("vim.wait(150)")
   end
   s.on_disk = function(path)
-    return child.fn.readfile(path)
+    return n.fn.readfile(path)
   end
   s.notices = function()
-    return child.lua_get("_G.notices")
+    return n.exec_lua("return _G.notices")
   end
   s.call = function(name)
-    child.lua(('require("pantry.%s").%s()'):format(jar, name))
+    n.exec_lua(('require("pantry.%s").%s()'):format(jar, name))
   end
   s.status = function()
-    return child.lua_get([[require("pantry.autosave").status()]])
+    return n.exec_lua([[return require("pantry.autosave").status()]])
   end
   return s
 end

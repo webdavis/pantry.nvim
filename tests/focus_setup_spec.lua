@@ -1,0 +1,103 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local f = Helpers.focusing()
+local eq = t.eq
+
+local lua = { "local function f(x)", "  if x then", "    print(x)", "  end", "end" }
+
+local mapped = function(lhs)
+  return n.exec_lua("return " .. ('vim.fn.maparg(%q, "n", false, true).buffer == 1'):format(lhs))
+end
+
+local health = function()
+  n.command("checkhealth pantry")
+  return table.concat(n.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+end
+
+t.describe("focus setup", function()
+  Helpers.new_child()
+
+  t.it("the keys exist only while focus is on", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+    eq({ false, false }, { mapped("<M-o>"), mapped("<M-i>") })
+    f.call("enable")
+    eq({ true, true }, { mapped("<M-o>"), mapped("<M-i>") })
+    f.call("disable")
+    eq({ false, false }, { mapped("<M-o>"), mapped("<M-i>") })
+  end)
+
+  t.it("<M-o> shows more and <M-i> shows less", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+    f.open("lua", lua)
+    f.at(3)
+    f.call("enable")
+    Helpers.type_keys("<M-o>")
+    eq({ 1, 2, 3, 4, 5 }, f.lit())
+    Helpers.type_keys("<M-i>", "<M-i>")
+    eq({ 3 }, f.lit())
+  end)
+
+  t.it("the keys follow focus into another buffer", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+    f.call("enable")
+    n.api.nvim_set_current_buf(n.api.nvim_create_buf(true, false))
+    eq(true, mapped("<M-o>"))
+    f.call("disable")
+    eq(false, mapped("<M-o>"))
+  end)
+
+  t.it("the keys come back when Neovim reuses an empty buffer", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+    f.call("enable")
+    n.command("enew")
+    eq(true, mapped("<M-o>"))
+  end)
+
+  t.it("a key set to false stays unmapped", function()
+    n.exec_lua([[require("pantry.focus").setup({ keys = { ["<M-o>"] = false } })]])
+    f.call("enable")
+    eq({ false, true }, { mapped("<M-o>"), mapped("<M-i>") })
+  end)
+
+  t.it("enabled = true turns focus on at setup", function()
+    f.open("lua", lua)
+    f.at(3)
+    n.exec_lua([[require("pantry").setup({ focus = { enabled = true } })]])
+    eq({ 2, 3, 4 }, f.lit())
+  end)
+
+  t.it("checkhealth pantry says focus is set up and off until it is enabled", function()
+    n.exec_lua([[require("pantry").setup({ focus = {} })]])
+    eq(true, health():find("focus is set up and off", 1, true) ~= nil)
+    f.call("enable")
+    eq(true, health():find("focus is on", 1, true) ~= nil)
+  end)
+
+  t.it("disable() leaves the user's own map on a key set to false", function()
+    n.command("nnoremap <buffer> <M-i> <Cmd>echo 'mine'<CR>")
+    n.exec_lua([[require("pantry.focus").setup({ keys = { ["<M-i>"] = false } })]])
+    f.call("enable")
+    f.call("disable")
+    eq("<Cmd>echo 'mine'<CR>", n.fn.maparg("<M-i>", "n"))
+  end)
+
+  t.it("each setup starts from the defaults and applies its keys while focus is on", function()
+    n.exec_lua([[require("pantry.focus").setup({ enabled = true })]])
+    n.exec_lua([[require("pantry.focus").setup({ enabled = true, keys = { ["<M-o>"] = false } })]])
+    eq({ false, true }, { mapped("<M-o>"), mapped("<M-i>") })
+    n.exec_lua([[require("pantry.focus").setup({ keys = { ["<M-o>"] = false } })]])
+    eq({ false, false }, { n.exec_lua([[return require("pantry.focus").is_enabled()]]), mapped("<M-i>") })
+  end)
+
+  t.it("setup() names an option of the wrong type", function()
+    t.matches(
+      'pantry%.focus%.keys%["<M%-o>"%]: expected boolean, got string',
+      t.pcall_err(n.exec_lua, [[require("pantry.focus").setup({ keys = { ["<M-o>"] = "off" } })]])
+    )
+    t.matches(
+      "pantry%.focus%.enabled: expected boolean, got number",
+      t.pcall_err(n.exec_lua, [[require("pantry.focus").setup({ enabled = 1 })]])
+    )
+  end)
+end)

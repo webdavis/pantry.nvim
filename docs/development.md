@@ -10,20 +10,33 @@
 
 ## Run the tests
 
-Run every test with [mini.test](https://github.com/echasnovski/mini.nvim):
+Run every test with [Neovim's own test harness](https://neovim.io/doc/user/dev_test.html):
 
 ```bash
 just test
 ```
 
+Each file in `tests/` that ends in `_spec.lua` runs in its own harness, all at once. Each test
+gets a fresh child Neovim. A failing file prints its failures and makes `just test` fail. Run one
+file on its own:
+
+```bash
+just test-file tests/rsi_insert_spec.lua
+```
+
+Shared test helpers live in `tests/helpers.lua`; require it as `tests.helpers`. Each run keeps its
+output, Neovim log and data directory in `deps/runs/<file>/`.
+
 The first run sets up `deps/`:
 
-- It clones mini.nvim, nvim-treesitter, nvim-treesitter-context and nvim-treesitter-textobjects.
+- It downloads the harness files from Neovim at the commit pinned in the `justfile`. Move that pin
+  by hand.
+- It clones nvim-treesitter, nvim-treesitter-context and nvim-treesitter-textobjects.
 - It builds the tree-sitter parsers the tests use. This is what needs the tree-sitter CLI and the C
   compiler.
 
-The tests use their own Neovim data directory under `deps/`, so they never touch your own parsers
-and plugins.
+The tests use their own Neovim data directories under `deps/`, so they never touch your own
+parsers and plugins.
 
 ## Test against the newest plugins
 

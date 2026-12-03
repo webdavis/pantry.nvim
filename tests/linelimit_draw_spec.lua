@@ -1,0 +1,100 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local screen = Helpers.screen()
+local eq = t.eq
+
+local show = function(lines, setup)
+  n.exec_lua(setup or [[require("pantry.linelimit").setup()]])
+  n.api.nvim_set_option_value("textwidth", 20, { buf = 0 })
+  n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+end
+
+local fails = function(code, arg, pattern)
+  t.matches(pattern, t.pcall_err(n.exec_lua, code, arg))
+end
+
+t.describe("linelimit draw", function()
+  Helpers.new_child()
+
+  t.it("the mark appears only on lines near the limit", function()
+    show({ "short", ("a"):rep(15) })
+    eq(" ", screen.cell(1, 21))
+    eq("│", screen.cell(2, 21))
+  end)
+
+  t.it("a line over the limit shows how many columns it is over", function()
+    show({ ("a"):rep(25) })
+    eq(("a"):rep(25) .. " +5", screen.line(1))
+  end)
+
+  t.it("a line over the limit gets no mark", function()
+    show({ ("a"):rep(25) })
+    eq("a", screen.cell(1, 21))
+  end)
+
+  t.it("a tab-indented line is measured in screen columns", function()
+    show({ "\t\taaa", "\t\t\taaa" })
+    eq("│", screen.cell(1, 21))
+    eq(" +7", screen.line(2):sub(-3))
+  end)
+
+  t.it("the mark follows a horizontal scroll", function()
+    show({ ("a"):rep(15) .. "b", ("a"):rep(80) })
+    n.api.nvim_set_option_value("wrap", false, { win = 0 })
+    n.command("normal! 5zl")
+    eq("│", screen.cell(1, 16))
+  end)
+
+  t.it("pantry.setup turns the module on", function()
+    show({ ("a"):rep(15) }, [[require("pantry").setup({ linelimit = {} })]])
+    eq("│", screen.cell(1, 21))
+  end)
+
+  t.it("near sets how close a line must be to get the mark", function()
+    show({ ("a"):rep(15) }, [[require("pantry.linelimit").setup({ near = 3 })]])
+    eq(" ", screen.cell(1, 21))
+  end)
+
+  t.it("disable() stops drawing and enable() starts again", function()
+    show({ ("a"):rep(15) })
+    n.exec_lua([[require("pantry.linelimit").disable()]])
+    eq(" ", screen.cell(1, 21))
+    n.exec_lua([[require("pantry.linelimit").enable()]])
+    eq("│", screen.cell(1, 21))
+  end)
+
+  t.it("enabled = false leaves drawing off", function()
+    show({ ("a"):rep(15) }, [[require("pantry.linelimit").setup({ enabled = false })]])
+    eq(" ", screen.cell(1, 21))
+  end)
+
+  t.it("a colorscheme can set its own highlights", function()
+    n.exec_lua([[vim.api.nvim_set_hl(0, "PantryLineLimit", { fg = "#ff0000" })]])
+    show({ ("a"):rep(15) })
+    eq(0xff0000, n.api.nvim_get_hl(0, { name = "PantryLineLimit" }).fg)
+    eq(true, n.api.nvim_get_hl(0, { name = "PantryLineLimitOver" }).link ~= nil)
+  end)
+
+  t.it("each setup starts from the defaults, and is_enabled() says whether it draws", function()
+    show({ ("a"):rep(15) }, [[require("pantry.linelimit").setup({ near = 2 })]])
+    n.exec_lua([[require("pantry.linelimit").setup()]])
+    eq("│", screen.cell(1, 21))
+    eq(true, n.exec_lua([[return require("pantry.linelimit").is_enabled()]]))
+    n.exec_lua([[require("pantry.linelimit").disable()]])
+    eq(false, n.exec_lua([[return require("pantry.linelimit").is_enabled()]]))
+  end)
+
+  t.it("setup() names an option of the wrong type and draws nothing", function()
+    local bad = function(opts, pattern)
+      fails("require('pantry.linelimit').setup(...)", opts, pattern)
+    end
+    bad({ near = "soon" }, "pantry%.linelimit%.near: expected a whole number, 0 or more, got soon")
+    bad({ near = -1 }, "pantry%.linelimit%.near: expected a whole number, 0 or more, got %-1")
+    bad({ filetypes = { lua = "120" } }, "pantry%.linelimit%.filetypes%.lua: expected a whole number above 0, got 120")
+    bad({ filetypes = { 80 } }, "pantry%.linelimit%.filetypes: expected filetype names")
+    bad({ skip = { 1 } }, "pantry%.linelimit%.skip: expected a list of filetypes")
+    bad({ enabled = "yes" }, "pantry%.linelimit%.enabled: expected boolean, got string")
+    eq(false, n.exec_lua([[return require("pantry.linelimit").is_enabled()]]))
+  end)
+end)
