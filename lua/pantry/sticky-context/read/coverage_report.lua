@@ -66,7 +66,16 @@ M.new = function(deps)
       local get = function(report, partial, retained)
         local lines = report and matches(file, candidate, report.files, deps.normalize)
         if lines then
-          return { report = report, lines = lines, partial = partial, kind = candidate.kind, retained = retained }
+          local baseline = report.bases[file] or {}
+          report.bases[file] = baseline
+          return {
+            lines = lines,
+            baseline = baseline,
+            stamp = report.stamp,
+            partial = partial,
+            unit = candidate.kind == "go" and "statements" or nil,
+            retained = retained,
+          }
         end
       end
       local held = entry.held

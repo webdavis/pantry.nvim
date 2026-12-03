@@ -105,13 +105,13 @@ make_sut = function()
       done({ { path = REPORT, base = "/project", kind = "lcov", revision = files.revision(REPORT) } })
     end,
     read = files.read,
+    lookup = require("pantry.sticky-context.read.coverage_report").new({ read = files.read, normalize = vim.fs.normalize }),
     buffer = function(request)
       return request.text
     end,
     diff = function(base, current)
       return vim.text.diff(base, current, { result_type = "indices" })
     end,
-    normalize = vim.fs.normalize,
   })
   return source.read, files, source.invalidate
 end

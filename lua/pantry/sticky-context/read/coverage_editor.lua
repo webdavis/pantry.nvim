@@ -2,6 +2,7 @@ local Coverage = require("pantry.sticky-context.read.coverage")
 local Fs = require("pantry.sticky-context.read.coverage_fs")
 local Idle = require("pantry.sticky-context.read.idle")
 local Lua = require("pantry.sticky-context.read.coverage_lua")
+local Report = require("pantry.sticky-context.read.coverage_report")
 
 local M = {}
 
@@ -33,8 +34,7 @@ M.new = function(deps)
   reader = Coverage.new({
     find = files.find,
     read = files.read,
-    normalize = editor.fs.normalize,
-    decode = editor.json.decode,
+    lookup = Report.new({ read = files.read, normalize = editor.fs.normalize, decode = editor.json.decode }),
     diff = function(base, current)
       return editor.text.diff(base, current, { result_type = "indices" })
     end,

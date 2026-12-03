@@ -1,5 +1,4 @@
 local measure = require("pantry.sticky-context.core.coverage")
-local Report = require("pantry.sticky-context.read.coverage_report")
 
 local M = {}
 
@@ -12,11 +11,10 @@ local preferred = function(a, b)
   if a.partial ~= b.partial then
     return not a.partial
   end
-  return a.report.stamp > b.report.stamp
+  return a.stamp > b.stamp
 end
 
 M.new = function(deps)
-  local read_report = Report.new(deps)
   local samples = {}
 
   local sample = function(file, done)
@@ -50,7 +48,7 @@ M.new = function(deps)
         return
       end
       for _, candidate in ipairs(candidates) do
-        read_report(file, candidate, function(full, partial)
+        deps.lookup(file, candidate, function(full, partial)
           local matches = entry.matches
           matches[#matches + 1] = full
           matches[#matches + 1] = partial
@@ -59,12 +57,15 @@ M.new = function(deps)
             return
           end
           for _, match in ipairs(matches) do
-            if match.report.bases[file] == nil then
+            if not match.baseline.ready then
               deps.read(file, function(text, stamp)
                 for _, item in ipairs(matches) do
-                  local bases = item.report.bases
-                  if bases[file] == nil then
-                    bases[file] = text and stamp <= item.report.stamp and { text = normalized(text) } or false
+                  local baseline = item.baseline
+                  if not baseline.ready then
+                    baseline.ready = true
+                    if text and stamp <= item.stamp then
+                      baseline.text = normalized(text)
+                    end
                   end
                 end
                 finish()
@@ -85,8 +86,8 @@ M.new = function(deps)
     read = function(request, done)
       sample(request.file, function(matches)
         for _, match in ipairs(matches) do
-          local base = match.report.bases[request.file]
-          if base then
+          local base = match.baseline
+          if base.text then
             if base.tick ~= request.tick or base.buf ~= request.buf then
               local current = deps.buffer(request)
               if not current then
@@ -102,7 +103,7 @@ M.new = function(deps)
             if result and result.total > 0 then
               result.partial = match.partial
               result.retained = match.retained
-              result.unit = match.kind == "go" and "statements" or nil
+              result.unit = match.unit
               done(result)
               return
             end
