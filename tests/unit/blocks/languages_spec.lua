@@ -56,6 +56,7 @@ end
 
 local LANGUAGES = {
   { name = "bash", file = "sample.sh" },
+  { name = "dtd", file = "sample.dtd" },
   { name = "elixir", file = "sample.ex" },
   { name = "go", file = "sample.go" },
   { name = "html", file = "sample.html" },
