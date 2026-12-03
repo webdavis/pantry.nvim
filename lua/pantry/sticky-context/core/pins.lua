@@ -12,8 +12,8 @@ local is_function = function(scope)
   return scope.kind == "function"
 end
 
-local has_key = function(scope)
-  return scope.key ~= nil
+local is_key = function(scope)
+  return scope.kind == "key"
 end
 
 local nearest = function(chain, first)
@@ -38,7 +38,7 @@ M.choose = function(chain, limits)
   chain = off_screen(chain, limits.top_line or math.huge)
   local rows = math.min(limits.height, limits.room)
   local first = #chain - rows + 1
-  local anchor = outermost(chain, is_function) or outermost(chain, has_key)
+  local anchor = outermost(chain, is_function) or outermost(chain, is_key)
   local pinned = nearest(chain, first)
   if rows > 0 and anchor and anchor < first then
     pinned = nearest(chain, first + 1)
