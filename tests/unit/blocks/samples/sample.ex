@@ -17,4 +17,33 @@ defmodule Painter do
       end
     end
   end
+
+  def finish(colors) do
+    try do
+      Enum.map(colors, fn color ->
+        {:ok,
+         %{
+           colors: [
+             color
+           ]
+         }}
+      end)
+    rescue
+      error -> {:error, error}
+    catch
+      value -> {:exit, value}
+    else
+      result -> result
+    after
+      close()
+    end
+  end
+end
+
+receive do
+  {:paint, color} ->
+    paint(<<
+      color,
+      0
+    >>)
 end

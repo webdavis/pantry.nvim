@@ -132,6 +132,15 @@ t.describe("blocks languages", function()
   end
 end)
 
+t.describe("blocks in Elixir", function()
+  t.it("keeps the anonymous function and nested data inside a try block", function()
+    t.eq(
+      { "7 class", "21 function", "22 block", "23 function", "24 data", "25 data", "26 data" },
+      chain_at("elixir", "sample.ex", 27)
+    )
+  end)
+end)
+
 t.describe("blocks names", function()
   local names_at = function(language, file, line)
     local root, kind_of, lines, source = parse_sample(language, file)
