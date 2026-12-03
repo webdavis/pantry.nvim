@@ -37,6 +37,13 @@ local WORDS = {
   exits = function(value)
     return counted(value, "exit point", "exit points")
   end,
+  arguments = function(value)
+    local labels = {}
+    for index, argument in ipairs(value) do
+      labels[index] = "$" .. argument.position .. (argument.label and " " .. argument.label or "")
+    end
+    return table.concat(labels, " · ")
+  end,
   doc = function(value)
     return value
   end,

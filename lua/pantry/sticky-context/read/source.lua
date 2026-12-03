@@ -1,3 +1,4 @@
+local arguments = require("pantry.sticky-context.read.arguments")
 local data = require("pantry.sticky-context.read.data")
 local declaration = require("pantry.sticky-context.read.declaration")
 local problems = require("pantry.sticky-context.read.problems")
@@ -19,7 +20,7 @@ end
 
 M.new = function(deps)
   return function(buf, subject, cursor)
-    local root, kind_of = deps.tree(buf)
+    local root, kind_of, language = deps.tree(buf)
     if not root then
       return {}
     end
@@ -29,9 +30,13 @@ M.new = function(deps)
       local node = function_node(at, kind_of, subject.line - 1)
       local values = node and shape.of(node, kind_of, buf) or {}
       if node then
-        values.doc = declaration.doc_of(node, function(child)
+        local text_of = function(child)
           return deps.text_of(child, buf)
-        end)
+        end
+        values.doc = declaration.doc_of(node, text_of)
+        if language == "bash" then
+          values.arguments = arguments.of(node, text_of)
+        end
       end
       values.problems = problems.count(deps.diagnostics(buf), subject)
       return values

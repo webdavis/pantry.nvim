@@ -19,7 +19,8 @@ M.tree = function(buf)
     return nil
   end
   local root = parser:parse()[1]:root()
-  return root, kinds.at(parser:lang(), root, buf)
+  local language = parser:lang()
+  return root, kinds.at(language, root, buf), language
 end
 
 M.ranges = function(buf)

@@ -3,7 +3,7 @@ local Source = require("pantry.sticky-context.read.source")
 local facts = require("pantry.sticky-context.core.facts")
 local wording = require("pantry.sticky-context.present.wording")
 
-local LIMITS = { nesting = 5, complexity = 12, exits = 6 }
+local LIMITS = { nesting = 5, complexity = 12, exits = 6, arguments = 5 }
 
 local MARKDOWN = { "# Plan", "", "- [x] Ship", "", "```", "make", "test", "```" }
 
@@ -11,11 +11,11 @@ local make_sut = function(lines, language)
   local source = table.concat(lines, "\n")
   local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
   local kinds = require("pantry.blocks.languages." .. language)
-  return Source.new({
+  local read = Source.new({
     tree = function()
       return root, function(node)
         return kinds[node:type()]
-      end
+      end, language
     end,
     text_of = function(node)
       return vim.treesitter.get_node_text(node, source)
@@ -24,6 +24,9 @@ local make_sut = function(lines, language)
       return {}
     end,
   })
+  return function(subject, cursor)
+    return read(source, subject, cursor)
+  end
 end
 
 t.describe("sticky-context fact sources", function()
@@ -31,7 +34,7 @@ t.describe("sticky-context fact sources", function()
     local read = make_sut(MARKDOWN, "markdown")
     local pinned = { line = 5, last = 8, kind = "data" }
 
-    local found = read(nil, pinned, { 7, 1 })
+    local found = read(pinned, { 7, 1 })
 
     t.eq({ done = 1, total = 1 }, found.tasks)
   end)
@@ -52,7 +55,7 @@ t.describe("sticky-context fact sources", function()
       "```",
     }, "markdown")
 
-    local found = read(nil, { line = 1, kind = "section" }, { 3, 0 })
+    local found = read({ line = 1, kind = "section" }, { 3, 0 })
 
     t.eq({ done = 2, total = 3 }, found.tasks)
   end)
@@ -68,7 +71,7 @@ t.describe("sticky-context fact sources", function()
       "end",
     }, "lua")
 
-    local found = read(nil, { line = 1, last = 7, kind = "function" }, { 5, 6 })
+    local found = read({ line = 1, last = 7, kind = "function" }, { 5, 6 })
 
     t.eq(1, found.branches)
   end)
@@ -82,8 +85,24 @@ t.describe("sticky-context fact sources", function()
       "end",
     }, "lua")
 
-    local found = read(nil, { line = 3, last = 5, kind = "function" }, { 4, 4 })
+    local shown = facts.choose(read({ line = 3, last = 5, kind = "function" }, { 4, 4 }), LIMITS)
 
-    t.eq("Set the label.", wording.of(facts.choose(found, LIMITS)[1]))
+    t.eq("Set the label.", wording.of(shown[1]))
+  end)
+
+  t.it("names the Bash positional arguments assigned in the pinned function", function()
+    local read = make_sut({
+      "run() {",
+      '  local label="$1"',
+      '  local -a rest=("$@")',
+      "  # $2 is only in a comment",
+      "  printf '%s\\n' '$3 is only in a literal'",
+      '  inner() { echo "$4"; }',
+      "}",
+    }, "bash")
+
+    local shown = facts.choose(read({ line = 1, last = 7, kind = "function" }, { 3, 3 }), LIMITS)
+
+    t.eq("$1 label · $@ rest", wording.of(shown[1]))
   end)
 end)

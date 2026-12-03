@@ -30,6 +30,13 @@ local exits = function(values, limits)
   end
 end
 
+local arguments = function(values, limits)
+  local found = values.arguments
+  if found and #found > 0 then
+    return { name = "arguments", value = found, trouble = #found > limits.arguments and "warn" or nil }
+  end
+end
+
 local notes = function(values)
   local found = values.notes
   if found and (said(found.todo) or said(found.fixme)) then
@@ -80,7 +87,8 @@ local tasks = function(values)
   end
 end
 
-local READERS = { problems, nesting, complexity, exits, notes, doc, size, neighbours, item, keys, words, tasks }
+local READERS =
+  { problems, nesting, complexity, exits, arguments, notes, doc, size, neighbours, item, keys, words, tasks }
 
 M.choose = function(values, limits)
   local chosen = {}

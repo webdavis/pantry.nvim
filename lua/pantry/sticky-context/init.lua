@@ -18,7 +18,7 @@ local M = {}
 
 local defaults = {
   height = 4,
-  limits = { nesting = 5, complexity = 12, exits = 6 },
+  limits = { nesting = 5, complexity = 12, exits = 6, arguments = 5 },
   remember = false,
   heights = {},
   keys = {
