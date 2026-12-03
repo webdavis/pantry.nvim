@@ -16,6 +16,7 @@ CONTENTS                                                     *pantry-contents*
  11. parsers ............................................ |pantry-parsers|
  12. foyer ................................................ |pantry-foyer|
  13. clipboard ........................................ |pantry-clipboard|
+ 14. search .............................................. |pantry-search|
 
 ==============================================================================
 INTRODUCTION                                                          *pantry*
@@ -852,6 +853,227 @@ progress
       parsers = {
         ensure_installed = { "lua", "python", "rust" },
         ignore = { checkhealth = true, bigfile = true },
+<
+
+==============================================================================
+==============================================================================
+SEARCH                                                         *pantry-search*
+
+pantry.search shows where you are in a search. It adds to Neovim's own `/`,
+`?`, `*`, `#`, `n` and `N`, and takes none of those keys. It draws only while
+|v:hlsearch| is 1, so |:nohlsearch| clears everything it shows.
+
+After a search, every window that shows the buffer gets these, each counted
+from that window's own cursor:
+
+Piece      What it shows ~
+position   the line of the current match ends with `4/12 · ↑3 ↓8`: the 4th
+           of 12 matches, with 3 above and 8 below. Off a match, the
+           last match before the cursor is the current one, as in
+           Neovim's own count
+badge      the count, such as `4 / 12`, at the top right corner of the
+           window. It lies over the end of the top line and moves no text
+hints      a line with a match ends with the keys that reach its first
+           match, such as `↓ 3n` or `↑ 2N`. The arrow says where the match
+           is. After `?` it is `n` that goes up. Off by default
+numbers    each match on screen shows its number right after it, laid over
+           the text that follows, and the current match shows the total
+           too, such as `4/12`. After a match that ends its line the
+           number sits one cell further. Off by default
+folds      a closed fold that hides matches shows the count at its right
+           edge, such as `3 matches`
+map        a scrollbar one column wide down the right edge of the window.
+           The faint track is the whole file squeezed to the window
+           height, and the thumb covers the rows that stand for the lines
+           on screen. A row whose lines hold a match has a tick, and the
+           tick of the current match is brighter. A file shorter than the
+           window gets one row for each line
+
+The jar draws the position, the badge, the hints, the numbers and the fold
+counts only on the lines on screen. It scans the buffer once for each
+pattern, and again only when the text changes. When the cursor moves or the
+window scrolls, it draws again only the rows whose labels changed, and
+nothing while the cursor stays in one match.
+
+The jar counts the matches that Neovim finds. After `*`, `#`, `g*` and `g#`
+Neovim ignores 'smartcase', and so does the jar.
+
+The map is a small floating window. The thumb follows the lines on screen, so
+it stays right when lines wrap and when folds are closed. The map covers the
+last column of the window instead of moving your text. A window shows it only
+when its text is at least `min_width` columns wide and `min_height` lines
+tall. The jar checks again when the window changes size.
+
+                                                     *pantry.search.toggle()*
+pantry.search.toggle({piece})
+    Turn a piece on or off while Neovim runs. {piece} is the name of its
+    option: `"position"`, `"badge"`, `"hints"`, `"numbers"`, `"folds"` or
+    `"map"`. Any other name is an error.
+
+                                                    *pantry.search.disable()*
+pantry.search.disable()
+    Remove everything setup installed. Call setup again to bring it back.
+
+                                                 *pantry.search.is_enabled()*
+pantry.search.is_enabled()
+    Return `true` while the jar is set up and not disabled.
+
+                                                       *pantry-search-typing*
+With 'incsearch' on, the labels appear for a pattern as you type it, before
+you press <CR>.
+
+The jar also opens Neovim's word suggestions by themselves while you type a
+`/` or `?` search, with |wildtrigger()|. The words come from the buffer, and
+nothing is chosen until you ask. The keys are Neovim's own:
+
+Key           Action ~
+<Tab>         take the next suggestion
+<S-Tab>       take the previous suggestion
+<C-n> <C-p>   the same, while the menu is open
+<CR>          search for the text on the command line
+<Up> <Down>   recall searches from the history
+
+For the menu to open with nothing chosen, the jar sets 'wildmode' to
+`noselect,full` while the search command line is open, and puts your value
+back when it closes. It never does this on the `:` command line. When you
+cancel a search with <Esc>, the jar puts the last search pattern and the
+highlighting back as they were.
+
+                                                         *pantry-search-wrap*
+When `n`, `N`, `*`, `#` or a new search goes past the last match to the
+first, or past the first to the last, the jar warns that the search hit the
+bottom or the top. The match it lands on flashes for a moment.
+
+                                                        *pantry-search-scope*
+Two scopes limit which matches count. The labels, the numbers, the map, the
+list and the quickfix list show only the matches inside the scope. Both read
+the buffer through Neovim's built-in tree-sitter. Neovim's own `n` and `N` do
+not know the scope, so map |pantry.search.next()| and |pantry.search.prev()|.
+
+                                                       *pantry.search.next()*
+                                                       *pantry.search.prev()*
+pantry.search.next()
+pantry.search.prev()
+    Go to the next or previous match inside the scope, the way `n` and `N`
+    go. They take a count and follow 'wrapscan'.
+
+                                                     *pantry.search.syntax()*
+pantry.search.syntax({kind})
+    Keep the matches in one kind of text: `"code"`, `"comments"`,
+    `"strings"` or `"all"`. Without {kind}, move to the next kind in that
+    order. It applies to every buffer and needs tree-sitter highlighting on
+    in the buffer. Any other {kind} is an error, and the scope stays as it
+    was.
+
+                                                       *pantry.search.here()*
+pantry.search.here()
+    Keep the matches inside the function or block under the cursor. Call it
+    again to go back to the whole buffer. It applies to the current buffer
+    and moves with the text as you edit.
+
+                                                         *pantry.search.go()*
+pantry.search.go({n})
+    Go to match {n}, counted inside the scope. A number past the last match
+    goes to the last match, and a number below 1 goes to the first. When
+    there is no match, it says so. Map a key that passes |v:count|.
+
+                                                       *pantry.search.list()*
+pantry.search.list({opts})
+    Open a list of the matches in a split at the bottom, titled
+    `matches for "pattern" (N)`. Each row shows the line number and the
+    text of the line without its indent, with the matched part highlighted.
+    When a match takes in some of the indent, the row keeps that part.
+    The list opens on the row of the current match. Moving in the list
+    shows each match in the window you came from. <CR> jumps to the match
+    and closes the list. `q` closes the list and puts the window back as it
+    was. With `opts.all_buffers = true` the list holds the matches of every
+    listed buffer, grouped under file names. The jar sets the filetype
+    `pantry-search` last, so a |FileType| autocommand for it runs in the
+    list window and can change its options or remap `q` and <CR>.
+
+                                                   *pantry.search.quickfix()*
+pantry.search.quickfix({opts})
+    Put the same matches in the quickfix list and open it. It takes
+    `all_buffers` too.
+
+                                                     *pantry.search.status()*
+                                                               *PantrySearch*
+pantry.search.status()
+    Returns the index and the total, such as `4/12`, or an empty string
+    when no search is showing. The jar fires the |User| event
+    `PantrySearch` each time that text changes, and at no other time. The
+    total does not stop at 'maxsearchcount'. When a search has more matches
+    than that option allows, the jar raises it so that Neovim's own count
+    stays exact. Neovim cannot count past 9999, so for a search with more
+    matches the jar leaves the option alone.
+>lua
+    vim.o.statusline = "%f %{v:lua.require'pantry.search'.status()}"
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "PantrySearch",
+      command = "redrawstatus",
+    })
+<
+                                                         *pantry-search-keys*
+The jar maps no keys. Map the ones you want:
+>lua
+    local search = require("pantry.search")
+    vim.keymap.set("n", "n", search.next)
+    vim.keymap.set("n", "N", search.prev)
+    vim.keymap.set("n", "<leader>ss", search.syntax)
+    vim.keymap.set("n", "<leader>sh", search.here)
+    vim.keymap.set("n", "<leader>sl", search.list)
+    vim.keymap.set("n", "<leader>sq", search.quickfix)
+    vim.keymap.set("n", "<leader>sg", function()
+      search.go(vim.v.count)
+    end)
+<
+                                                   *pantry-search-highlights*
+Each group links to a standard group, and a colorscheme can set its own:
+`PantrySearchHint`, `PantrySearchPosition`, `PantrySearchFold`,
+`PantrySearchBadge`, `PantrySearchNumber`, `PantrySearchMapTrack`,
+`PantrySearchMapThumb`, `PantrySearchMap`, `PantrySearchMapCurrent`,
+`PantrySearchWrap`, `PantrySearchListMatch`, `PantrySearchListLine`,
+`PantrySearchListFile` and `PantrySearchListTitle`.
+
+                                                      *pantry-search-options*
+position
+badge
+preview
+complete
+folds
+wrap
+list
+    Set to `false` to turn that piece off: the position, the badge, the
+    labels while you type, the word suggestions, the fold counts, the wrap
+    warning, and |pantry.search.list()| with |pantry.search.quickfix()|.
+    Default: `true`.
+
+hints
+numbers
+    Set to `true` to show the key hints, or the number after each match.
+    Default: `false`.
+
+map
+    A table with `min_width` and `min_height`, the smallest window that
+    shows the map. `min_width` counts the columns of text, without the
+    number and sign columns. Set to `false` to turn the map off.
+    Default: `{ min_width = 80, min_height = 10 }`.
+
+scope
+    A table with `syntax` and `here`. Set one to `false` to turn that scope
+    off, or set `scope` to `false` to turn both off. Turning a scope off
+    also lifts the limit it has set.
+    Default: `{ syntax = true, here = true }`.
+
+Each call to setup starts again from the defaults and replaces what the
+last call set up. A wrong option is an error that names it, such as
+`pantry.search.map.min_width`.
+>lua
+    require("pantry").setup({
+      search = {
+        map = { min_width = 120 },
+        complete = false,
+        scope = { here = false },
       },
     })
 <

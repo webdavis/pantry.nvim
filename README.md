@@ -23,6 +23,7 @@ rest never load.
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | [foyer](docs/jars/foyer.md)         | Start in a screen of your work in progress, your next tasks from a file or a task program, and the files you opened last, each one key away |
 | [clipboard](docs/jars/clipboard.md) | Copy the line, the file's path, a GitHub link, a diagnostic and more to the system clipboard, each on a key you choose                      |
+| [search](docs/jars/search.md)       | See where you are in a search: counts, a number on each match, a scrollbar that marks the matches, and a list of every match                |
 
 Each jar's page lists its keys and options.
 
@@ -53,6 +54,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
     autoreload = {},
     savetools = {},
     clipboard = {},
+    search = {},
     foyer = {},
     parsers = {},
   },
@@ -78,6 +80,7 @@ require("pantry").setup({
   autoreload = {},
   savetools = {},
   clipboard = {},
+  search = {},
   foyer = {},
   parsers = {},
 })
