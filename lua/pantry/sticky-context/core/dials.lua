@@ -1,9 +1,12 @@
 local M = {}
 
+local VIEWS = { "everything", "definitions" }
+
 M.new = function(heights)
   local dials = {}
   local set = {}
   local peeked = {}
+  local viewed = {}
 
   local chosen = function(file, filetype)
     return set[file] or heights[filetype] or heights.default
@@ -29,8 +32,16 @@ M.new = function(heights)
     peeked[file] = nil
   end
 
-  dials.view = function()
-    return "everything"
+  local turn_view = function(file, steps)
+    viewed[file] = ((viewed[file] or 1) - 1 + steps) % #VIEWS + 1
+  end
+
+  dials.view = function(file)
+    return VIEWS[viewed[file] or 1]
+  end
+
+  dials.next_view = function(file)
+    turn_view(file, 1)
   end
 
   return dials
