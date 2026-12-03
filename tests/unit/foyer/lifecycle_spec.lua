@@ -1,36 +1,28 @@
 local t = require("test.testutil")
+local Jar = require("pantry.foyer.jar")
 local eq = t.eq
 
-local real_screen = require("pantry.foyer.screen")
-
-local shown
-
 t.describe("foyer lifecycle", function()
+  local shown, sut
+
   t.before_each(function()
     shown = nil
-    package.loaded["pantry.foyer.screen"] = {
+    sut = Jar.new({
       show = function(config)
         shown = config
       end,
-    }
-    package.loaded["pantry.foyer"] = nil
+    }, {})
   end)
   t.after_each(function()
-    pcall(require("pantry.foyer").disable)
-    package.loaded["pantry.foyer.screen"] = real_screen
-    package.loaded["pantry.foyer"] = nil
+    sut.disable()
     vim.cmd("highlight clear")
   end)
 
-  local foyer = function()
-    return require("pantry.foyer")
-  end
-
   local config_after = function(...)
     for _, opts in ipairs({ ... }) do
-      foyer().setup(opts)
+      sut.setup(opts)
     end
-    foyer().open()
+    sut.open()
     return shown
   end
 
@@ -41,7 +33,7 @@ t.describe("foyer lifecycle", function()
 
   local installed = function()
     return {
-      foyer().is_enabled(),
+      sut.is_enabled(),
       vim.fn.exists(":Foyer") == 2,
       pcall(vim.api.nvim_get_autocmds, { group = "pantry.foyer.highlights" }),
       vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }).link,
@@ -49,32 +41,32 @@ t.describe("foyer lifecycle", function()
   end
 
   t.it("disable undoes everything setup installed, and is_enabled reports it", function()
-    foyer().setup({})
+    sut.setup({})
     eq({ true, true, true, "Pmenu" }, installed())
     eq(2, #vim.api.nvim_get_autocmds({ group = "pantry.foyer" }))
-    foyer().disable()
+    sut.disable()
     eq({ false, false, false, nil }, installed())
     eq(false, pcall(vim.api.nvim_get_autocmds, { group = "pantry.foyer" }))
   end)
 
   t.it("setup with enabled = false undoes the setup before it", function()
-    foyer().setup({})
-    foyer().setup({ enabled = false })
+    sut.setup({})
+    sut.setup({ enabled = false })
     eq({ false, false, false, nil }, installed())
   end)
 
   t.it("setup and disable keep a color that the user set", function()
     vim.api.nvim_set_hl(0, "PantryFoyerKey", { fg = "#ff0000" })
 
-    foyer().setup({})
+    sut.setup({})
     local after_setup = vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" })
-    foyer().disable()
+    sut.disable()
 
     eq({ { fg = 0xff0000 }, { fg = 0xff0000 } }, { after_setup, vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }) })
   end)
 
   local problem = function(opts)
-    local ok, message = pcall(foyer().setup, opts)
+    local ok, message = pcall(sut.setup, opts)
     return not ok and message:match("pantry%.foyer%.[%w%.]+") or nil
   end
 
@@ -101,7 +93,7 @@ t.describe("foyer lifecycle", function()
   end)
 
   t.it("a bad option leaves the setup before it in place", function()
-    foyer().setup({})
+    sut.setup({})
     problem({ width = "wide" })
     eq({ true, true, true, "Pmenu" }, installed())
   end)
