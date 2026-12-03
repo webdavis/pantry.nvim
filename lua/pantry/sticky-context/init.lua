@@ -282,6 +282,16 @@ M.enable = function()
       refresh(vim.api.nvim_get_current_win())
     end,
   })
+  vim.api.nvim_create_autocmd("DiagnosticChanged", {
+    group = id,
+    callback = function(event)
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.api.nvim_win_get_buf(win) == event.buf then
+          refresh(win)
+        end
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("WinScrolled", {
     group = id,
     callback = function()

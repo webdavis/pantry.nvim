@@ -422,4 +422,17 @@ t.describe("sticky-context header", function()
 
     rgb:expect({ any = "{2:1 error}" })
   end)
+
+  t.it("updates the visible diagnostic count without cursor movement", function()
+    open_source()
+    scroll_to(6, 10)
+    eq("7 M.run = function(items)  11 lines", screen.line(1))
+
+    n.exec_lua([[
+      local namespace = vim.api.nvim_create_namespace("test")
+      vim.diagnostic.set(namespace, 0, { { lnum = 8, col = 0, message = "bad", severity = vim.diagnostic.severity.ERROR } })
+    ]])
+
+    eq("7 M.run = function(items)  1 error  11 lines", screen.line(1))
+  end)
 end)
