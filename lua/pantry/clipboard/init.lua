@@ -40,11 +40,25 @@ local read_line = function(buf, row)
   return vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1]
 end
 
+local state = {
+  command = function()
+    return vim.fn.histget(":", -1)
+  end,
+  search = function()
+    return vim.fn.getreg("/")
+  end,
+  messages = function()
+    return vim.fn.execute("messages")
+  end,
+  cwd = vim.fn.getcwd,
+}
+
 local run = function(found)
   local ctx = context.read()
   ctx.read_buffer = read_buffer
   ctx.read_diagnostics = vim.diagnostic.get
   ctx.read_line = read_line
+  ctx.state = state
   copy.run(found, ctx, deps)
   if vim.fn.mode() ~= "n" then
     vim.cmd("normal! \27")
