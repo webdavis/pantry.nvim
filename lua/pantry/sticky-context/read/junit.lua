@@ -57,14 +57,15 @@ end
 
 M.new = function(deps)
   local function decode(text)
-    return (text:gsub("&([#%w]+);", function(entity)
+    local decoded = text:gsub("&([#%w]+);", function(entity)
       local hex, decimal = entity:match("^#x(%x+)$"), entity:match("^#(%d+)$")
       local point = hex and tonumber(hex, 16) or tonumber(decimal)
       if point and point > 0 and point <= 0x10FFFF and (point < 0xD800 or point > 0xDFFF) then
         return deps.char(point)
       end
       return ENTITIES[entity]
-    end))
+    end)
+    return decoded
   end
 
   local function attributes(text)
