@@ -78,6 +78,7 @@ local LANGUAGES = {
   { name = "toml", file = "sample.toml" },
   { name = "tsx", file = "sample.tsx" },
   { name = "typescript", file = "sample.ts" },
+  { name = "typst", file = "sample.typ" },
   { name = "vue", file = "sample.vue" },
   { name = "xml", file = "sample.xml" },
   { name = "yaml", file = "sample.yaml" },
@@ -122,6 +123,18 @@ t.describe("blocks languages", function()
 
     t.eq({ "class", "condition", "condition", "class" }, kinds_without)
     t.eq({ "class", "condition", "condition", "class", "block" }, kinds_with)
+  end)
+
+  t.it("keeps explicit Typst content inside named functions without adding section wrappers", function()
+    local source = table.concat(vim.fn.readfile(SAMPLES .. "sample.typ"), "\n")
+    local root, kind_of = require("pantry.blocks").parse(source, "typst")
+
+    local node = root:named_descendant_for_range(34, 10, 34, 10)
+    local kinds = vim.tbl_map(function(scope)
+      return scope.kind
+    end, scopes.chain(node, kind_of))
+
+    t.eq({ "section", "section", "section", "function", "data" }, kinds)
   end)
 end)
 
