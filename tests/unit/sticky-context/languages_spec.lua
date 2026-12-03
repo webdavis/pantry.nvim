@@ -78,4 +78,22 @@ text
 
     t.eq({ "1 key", "5 key", "7 data", "8 data" }, chain_at_cursor("markdown", source))
   end)
+
+  t.it("lists the enclosing blocks of Python", function()
+    local source = [==[
+class A(B):
+    def run(self):
+        for x in y:
+            while x:
+                if x:
+                    pass
+                elif y:
+                    |pass
+]==]
+
+    t.eq(
+      { "1 class", "2 function", "3 loop", "4 loop", "5 condition", "7 condition" },
+      chain_at_cursor("python", source)
+    )
+  end)
 end)

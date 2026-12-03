@@ -1,0 +1,15 @@
+return {
+  class_definition = "class",
+  function_definition = "function",
+  for_statement = "loop",
+  while_statement = "loop",
+  if_statement = "condition",
+  elif_clause = "condition",
+  else_clause = "condition",
+  match_statement = "condition",
+  case_clause = "condition",
+  try_statement = "block",
+  except_clause = "block",
+  finally_clause = "block",
+  with_statement = "block",
+}
