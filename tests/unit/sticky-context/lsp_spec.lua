@@ -98,6 +98,19 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "returns boolean" }, shown)
   end)
+
+  t.it("identifies the trait implemented by a Rust method without asking the server", function()
+    local read = make_sut({
+      "impl Display for Message {",
+      "    fn fmt(&self) {",
+      "    }",
+      "}",
+    }, {}, nil, { language = "rust", file = "/project/main.rs", row = 1, col = 7 })
+
+    local shown = read()
+
+    t.eq({ "implements Display" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)

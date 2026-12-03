@@ -175,6 +175,12 @@ local implementations = function(values)
   end
 end
 
+local family = function(values)
+  if values.family then
+    return { name = "family", value = values.family }
+  end
+end
+
 local READERS = {
   problems,
   test_failure,
@@ -196,6 +202,7 @@ local READERS = {
   references,
   callees,
   implementations,
+  family,
   size,
   neighbours,
   item,

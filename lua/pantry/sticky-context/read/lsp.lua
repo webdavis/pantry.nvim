@@ -1,4 +1,5 @@
 local calls = require("pantry.sticky-context.read.calls")
+local family = require("pantry.sticky-context.read.family")
 local hover = require("pantry.sticky-context.read.hover")
 
 local M = {}
@@ -202,6 +203,8 @@ M.new = function(deps)
           read_implementations(deps, doc, fn, impl.offset_encoding, result, finish)
         end)
       end
+
+      values.family = family.declared(doc, fn, deps.text_of)
 
       local hover_target = hover.target(fn, doc.language, name)
       local hover_method = "textDocument/hover"

@@ -110,6 +110,12 @@ local WORDS = {
   implementations = function(value)
     return counted(value, "implementation", "implementations")
   end,
+  family = function(value)
+    if value.kind == "implements" then
+      return "implements " .. value.owner
+    end
+    return "overrides " .. value.owner .. (value.separator or ".") .. value.method
+  end,
   size = function(value)
     return counted(value, "line", "lines")
   end,
