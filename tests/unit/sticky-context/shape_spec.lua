@@ -62,4 +62,10 @@ t.describe("sticky-context shape", function()
 
     t.eq(3, found.returns)
   end)
+
+  t.it("counts the TODO and FIXME notes in the comments of the function", function()
+    local found = shape_of_run()
+
+    t.eq({ todo = 1, fixme = 0 }, found.notes)
+  end)
 end)

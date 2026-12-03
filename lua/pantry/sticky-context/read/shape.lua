@@ -26,11 +26,16 @@ local is_clause = function(node)
 end
 
 M.of = function(node, kind_of, source)
-  local found = { lines = last_line_of(node) - node:start(), branches = 0, depth = 0, returns = 0 }
+  local found =
+    { lines = last_line_of(node) - node:start(), branches = 0, depth = 0, returns = 0, notes = { todo = 0, fixme = 0 } }
   local function walk(at, depth)
     for child in at:iter_children() do
-      local kind = kind_of(child)
-      if not OWN_SCOPE_ENDS[kind] then
+      if child:type():find("comment") then
+        local said = vim.treesitter.get_node_text(child, source)
+        found.notes.todo = found.notes.todo + select(2, said:gsub("%f[%w]TODO%f[%W]", ""))
+        found.notes.fixme = found.notes.fixme + select(2, said:gsub("%f[%w]FIXME%f[%W]", ""))
+      elseif not OWN_SCOPE_ENDS[kind_of(child)] then
+        local kind = kind_of(child)
         if child:named() and is_return(child, source) then
           found.returns = found.returns + 1
         end
