@@ -28,7 +28,12 @@ local permalink = function(ctx)
     return nil, remote_reason or "the origin remote is not on GitHub"
   end
   local lines = location.lines(ctx):gsub("-", "-L")
-  return ("https://github.com/%s/blob/%s/%s#L%s"):format(repository:gsub("%.git$", ""), commit, file, lines)
+  return ("https://github.com/%s/blob/%s/%s#L%s"):format(
+    repository:gsub("%.git$", ""),
+    commit,
+    vim.uri_encode(file, "rfc3986"),
+    lines
+  )
 end
 
 local separators = { unix = "\n", dos = "\r\n", mac = "\r" }

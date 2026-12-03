@@ -47,6 +47,17 @@ t.describe("clipboard git", function()
     eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3-L5", link)
   end)
 
+  t.it("a GitHub link escapes reserved characters in the file path", function()
+    local answers = github("git@github.com:owner/repo.git")
+    answers["--literal-pathspecs ls-tree -z --full-name abc123 -- note#1.lua"] = "100644 blob abcd\tmy folder/note#1.lua\0"
+    local ctx = in_repo(answers)
+    ctx.real_path = "/work/app/my folder/note#1.lua"
+
+    local link = copies.github_link.text(ctx)
+
+    eq("https://github.com/owner/repo/blob/abc123/my%20folder/note%231.lua#L3", link)
+  end)
+
   t.it("an HTTPS remote, with or without .git, gives the same link", function()
     for _, remote in ipairs({ "https://github.com/owner/repo.git", "https://github.com/owner/repo" }) do
       local link = copies.github_link.text(in_repo(github(remote)))
