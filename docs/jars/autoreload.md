@@ -62,8 +62,9 @@ both off, it keeps none.
 - A buffer whose file is gone from disk. It keeps its text until the file comes back, and Neovim's
   `E211` error does not show, not even after `:checktime`.
 
-Neovim's `autoread` option must be on for a reload without a question. It is on by default.
-When it is off, Neovim asks before loading a file that appears.
+The jar reloads without a question only when `autoread` is on. It is on by default.
+When it is off, Neovim asks before loading a file that appears. If a `FileChangedShell` handler
+chooses how to reload a changed file, the jar leaves that choice alone.
 
 ## On a Neovim that reloads by itself
 

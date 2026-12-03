@@ -628,9 +628,11 @@ with a new file of the same name, or deletes it and creates it again. It
 also loads a file that did not exist when you opened the buffer.
 
 The jar never replaces unsaved changes. For a buffer that has them, Neovim
-asks what to do, as it does after |:checktime|. A reload without a question
-needs 'autoread', which is on by default.
-When it is off, Neovim asks before loading a file that appears.
+asks what to do, as it does after |:checktime|. The jar reloads without
+a question only when 'autoread' is on. It is on by default. When it is
+off, Neovim asks before loading a file that appears. If a
+|FileChangedShell| handler chooses how to reload a changed file, the
+jar leaves that choice alone.
 
 The jar leaves alone a buffer with no name and a buffer that has a
 'buftype'. A buffer stops being followed when you delete or wipe it, and is
