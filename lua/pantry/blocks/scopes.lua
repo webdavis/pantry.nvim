@@ -59,10 +59,15 @@ local text_of = function(node, source)
   return (vim.treesitter.get_node_text(node, source):gsub("\n.*", ""))
 end
 
+local named_field = function(node, field)
+  local value = node:field(field)[1]
+  return value and value:named() and value or nil
+end
+
 local name_of = function(node, kind, source)
   if kind == "section" then
     local heading = node:named_child(0)
-    local title = heading and heading:field("heading_content")[1]
+    local title = heading and named_field(heading, "heading_content")
     if title then
       local text = text_of(title, source)
       if heading:type() == "atx_heading" then
@@ -72,7 +77,7 @@ local name_of = function(node, kind, source)
     end
     return nil
   end
-  local named = node:field("name")[1] or node:field("key")[1] or kind == "key" and node:named_child(0)
+  local named = named_field(node, "name") or named_field(node, "key") or kind == "key" and node:named_child(0)
   return named and text_of(named, source) or nil
 end
 
