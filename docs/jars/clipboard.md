@@ -333,4 +333,5 @@ require("pantry.clipboard").copy("path_line")
 ```
 
 `copy()` reads the mode it runs in. From a visual mapping, `copy("path_line")` gives the selected
-lines, as `path_lines` does.
+lines, as `path_lines` does. From a normal mapping, `selection`, `dedented` and `code_block` have
+no selection to read. They copy nothing and say that no text is selected.

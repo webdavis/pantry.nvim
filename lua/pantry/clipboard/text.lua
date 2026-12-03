@@ -50,12 +50,14 @@ local under_cursor = function(ctx, patterns, reason)
   return nil, reason
 end
 
+local no_selection = "no text is selected"
+
 local copies = {
   selection = {
     desc = "Copy the selection exactly as selected",
     mode = "x",
     text = function(ctx)
-      return ctx.selection, ctx.regtype, ctx.range
+      return or_miss(ctx.selection, no_selection, ctx.regtype, ctx.range)
     end,
   },
   selected_lines = {
@@ -103,7 +105,8 @@ local copies = {
     desc = "Copy the selection without the indent its lines share",
     mode = "x",
     text = function(ctx)
-      return vim.text.indent(0, ctx.selection), ctx.regtype, ctx.range
+      local dedented = ctx.selection and vim.text.indent(0, ctx.selection)
+      return or_miss(dedented, no_selection, ctx.regtype, ctx.range)
     end,
   },
 }

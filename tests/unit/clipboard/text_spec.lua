@@ -187,4 +187,11 @@ t.describe("clipboard text", function()
 
     eq(selected, range_of(copies.dedented.text(ctx)))
   end)
+
+  t.it("selection and dedented say that no text is selected when they run outside visual mode", function()
+    local normal_mode = { first_line = 1, last_line = 1 }
+
+    eq({ nil, "no text is selected" }, { copies.selection.text(normal_mode) })
+    eq({ nil, "no text is selected" }, { copies.dedented.text(normal_mode) })
+  end)
 end)

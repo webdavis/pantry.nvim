@@ -49,6 +49,13 @@ t.describe("clipboard code", function()
     end
   end)
 
+  t.it("code_block says that no text is selected when it runs outside visual mode", function()
+    local ctx = selected("/work/app/lua/a.lua")
+    ctx.selection = nil
+
+    eq({ nil, "no text is selected" }, { copies.code_block.text(ctx) })
+  end)
+
   t.it("symbol says where the name it copied sits", function()
     local ctx = in_code("lua", { "local function outer()", "  return 1", "end" }, { 2, 2 })
 

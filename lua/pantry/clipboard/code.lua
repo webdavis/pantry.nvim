@@ -1,6 +1,9 @@
 local location = require("pantry.clipboard.location")
 
 local fenced = function(ctx)
+  if not ctx.selection then
+    return nil, "no text is selected"
+  end
   local block = ("```%s\n%s\n```"):format(vim.bo[ctx.buf].filetype, ctx.selection)
   local path = location.path(ctx)
   local header = path and ("%s:%s\n"):format(path, location.lines(ctx)) or ""
