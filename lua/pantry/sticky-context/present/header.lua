@@ -15,12 +15,13 @@ end
 
 local GAP = "  "
 
-local beside = function(row_of_line, facts)
+local append = function(row_of_line, facts, lead)
   row_of_line.facts = {}
-  for _, fact in ipairs(facts) do
-    local from = #row_of_line.text + #GAP
-    row_of_line.text = row_of_line.text .. GAP .. fact.text
-    row_of_line.facts[#row_of_line.facts + 1] = { from = from, to = #row_of_line.text, trouble = fact.trouble }
+  for index, fact in ipairs(facts) do
+    local gap = index == 1 and lead or GAP
+    local from = #row_of_line.text + #gap
+    row_of_line.text = row_of_line.text .. gap .. fact.text
+    row_of_line.facts[index] = { from = from, to = #row_of_line.text, trouble = fact.trouble }
   end
 end
 
@@ -50,14 +51,10 @@ M.rows = function(lines, layout)
     rows[index].lit = line.line == layout.lit
   end
   if layout.facts then
-    beside(rows[layout.facts.row], layout.facts.beside)
+    append(rows[layout.facts.row], layout.facts.beside, GAP)
     if #layout.facts.below > 0 then
       local under = row("", layout.gutter, "")
-      beside(under, layout.facts.below)
-      under.text = under.text:sub(1, layout.gutter) .. under.text:sub(layout.gutter + #GAP + 1)
-      for _, fact in ipairs(under.facts) do
-        fact.from, fact.to = fact.from - #GAP, fact.to - #GAP
-      end
+      append(under, layout.facts.below, "")
       table.insert(rows, layout.facts.row + 1, under)
     end
   end
