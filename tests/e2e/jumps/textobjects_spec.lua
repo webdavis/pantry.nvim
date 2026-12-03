@@ -64,6 +64,28 @@ t.describe("jumps textobjects", function()
     eq({ 10, 0 }, from(1, "2]m"))
   end)
 
+  t.it("the plugin can repeat a textobject move after jumps is disabled", function()
+    from(1, "]m")
+
+    n.exec_lua([[
+      require("pantry.jumps").disable()
+      require("nvim-treesitter-textobjects.repeatable_move").repeat_last_move_next()
+    ]])
+
+    eq({ 10, 0 }, n.api.nvim_win_get_cursor(0))
+  end)
+
+  t.it("the plugin can turn off textobject jump list entries", function()
+    n.exec_lua([[require("nvim-treesitter-textobjects").setup({ move = { set_jumps = false } })]])
+    j.open("lua", lua)
+    j.at(9)
+    n.command("clearjumps")
+
+    j.press("]m")
+
+    eq({}, n.fn.getjumplist()[1])
+  end)
+
   t.it("visual ]m extends the selection to the next function", function()
     from(9, "v]md")
     eq("ocal function g(c)", e.buffer()[9])
@@ -72,5 +94,23 @@ t.describe("jumps textobjects", function()
   t.it("d]3 deletes through the first character of the next comment", function()
     from(1, "d]3")
     eq("- note", e.buffer()[1])
+  end)
+
+  t.it("a counted operator motion sees a comment added when it enters Visual mode", function()
+    j.open("lua", { "local x = 0", "-- first", "local y = 1" })
+    j.at(1)
+    n.exec_lua([[
+      vim.api.nvim_create_autocmd("ModeChanged", {
+        pattern = "*:v",
+        once = true,
+        callback = function()
+          vim.api.nvim_buf_set_lines(0, -1, -1, false, { "-- second" })
+        end,
+      })
+    ]])
+
+    Helpers.type_keys("y2]3")
+
+    eq("local x = 0\n-- first\nlocal y = 1\n-", n.fn.getreg('"'))
   end)
 end)

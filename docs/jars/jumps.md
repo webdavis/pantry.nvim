@@ -111,26 +111,26 @@ own captures for three languages:
 
 ## Move between text objects
 
-The text object keys call the move functions of nvim-treesitter-textobjects:
+The text object keys jump to the next or previous edge of the captures below.
+Without nvim-treesitter-textobjects, they stay put.
 
-| Keys          | Function                                 | Captures                                   | Query group |
-| ------------- | ---------------------------------------- | ------------------------------------------ | ----------- |
-| `]c` and `[c` | `goto_next_start`, `goto_previous_start` | `@class.outer`, `@class.inner`             | textobjects |
-| `]C` and `[C` | `goto_next_end`, `goto_previous_end`     | `@class.outer`, `@class.inner`             | textobjects |
-| `]m` and `[m` | `goto_next_start`, `goto_previous_start` | `@function.outer`, `@function.inner`       | textobjects |
-| `]M` and `[M` | `goto_next_end`, `goto_previous_end`     | `@function.outer`, `@function.inner`       | textobjects |
-| `]l` and `[l` | `goto_next_start`, `goto_previous_start` | `@loop.outer`, `@loop.inner`               | textobjects |
-| `]L` and `[L` | `goto_next_end`, `goto_previous_end`     | `@loop.outer`, `@loop.inner`               | textobjects |
-| `]s` and `[s` | `goto_next`, `goto_previous`             | `@local.scope`                             | locals      |
-| `]z` and `[z` | `goto_next`, `goto_previous`             | `@fold`                                    | folds       |
-| `]k` and `[k` | `goto_next`, `goto_previous`             | `@conditional.outer`, `@conditional.inner` | textobjects |
-| `]v` and `[v` | `goto_next_start`, `goto_previous_start` | `@assignment.outer`                        | textobjects |
-| `],` and `[,` | `goto_next_start`, `goto_previous_start` | `@parameter.inner`                         | textobjects |
-| `]3` and `[3` | `goto_next_start`, `goto_previous_start` | `@comment.outer`                           | textobjects |
+| Keys          | Edge   | Captures                                   | Query group |
+| ------------- | ------ | ------------------------------------------ | ----------- |
+| `]c` and `[c` | Start  | `@class.outer`, `@class.inner`             | textobjects |
+| `]C` and `[C` | End    | `@class.outer`, `@class.inner`             | textobjects |
+| `]m` and `[m` | Start  | `@function.outer`, `@function.inner`       | textobjects |
+| `]M` and `[M` | End    | `@function.outer`, `@function.inner`       | textobjects |
+| `]l` and `[l` | Start  | `@loop.outer`, `@loop.inner`               | textobjects |
+| `]L` and `[L` | End    | `@loop.outer`, `@loop.inner`               | textobjects |
+| `]s` and `[s` | Either | `@local.scope`                             | locals      |
+| `]z` and `[z` | Either | `@fold`                                    | folds       |
+| `]k` and `[k` | Either | `@conditional.outer`, `@conditional.inner` | textobjects |
+| `]v` and `[v` | Start  | `@assignment.outer`                        | textobjects |
+| `],` and `[,` | Start  | `@parameter.inner`                         | textobjects |
+| `]3` and `[3` | Start  | `@comment.outer`                           | textobjects |
 
 In a diff window, `]c` and `[c` run Neovim's own `]c` and `[c` and go to the next or previous
-change. In operator-pending mode, nvim-treesitter-textobjects makes the move include the character
-it lands on.
+change. In operator-pending mode, the move includes the character it lands on.
 
 ## Jump to Swift assignments
 
