@@ -116,6 +116,16 @@ t.describe("search list window", function()
     eq("a.txt", n.fn.bufname(n.api.nvim_win_get_buf(source)))
   end)
 
+  t.it("a list whose source window closed stays quiet when you move in it, and q wipes it", function()
+    searched({ "foo", "x", "  foo" }, "foo")
+    list()
+    n.command("only")
+
+    Helpers.type_keys("j", "<CR>", "q")
+
+    eq({ 1, "" }, { #n.api.nvim_list_wins(), n.api.nvim_get_option_value("filetype", { buf = 0 }) })
+  end)
+
   t.it("the list itself gets no hints", function()
     searched({ "foo", "x", "  foo" }, "foo")
     list()

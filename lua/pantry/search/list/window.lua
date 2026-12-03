@@ -33,9 +33,12 @@ M.open = function(source, laid, title, line)
   local origin = vim.api.nvim_win_call(source, vim.fn.winsaveview)
   local win = vim.api.nvim_open_win(buf, true, { split = "below", win = -1, height = height })
   local under_cursor = function()
-    return laid.places[vim.api.nvim_win_get_cursor(win)[1]]
+    return vim.api.nvim_win_is_valid(source) and laid.places[vim.api.nvim_win_get_cursor(win)[1]]
   end
   local leave = function()
+    if not vim.api.nvim_win_is_valid(source) then
+      return vim.api.nvim_buf_delete(buf, { force = true })
+    end
     vim.api.nvim_win_close(win, true)
     vim.api.nvim_set_current_win(source)
     vim.api.nvim_win_set_buf(source, origin_buf)
