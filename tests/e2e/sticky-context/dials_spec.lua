@@ -113,4 +113,29 @@ t.describe("sticky-context dials", function()
 
     eq({ 0, 4 }, { without_room, #header_lines() })
   end)
+
+  t.it("<leader>ys copies the path to the cursor in code", function()
+    open_source()
+    n.api.nvim_win_set_cursor(0, { 10, 6 })
+
+    Helpers.type_keys("<Bslash>ys")
+
+    eq("M.run > for > if", n.fn.getreg("+"))
+  end)
+
+  t.it("<leader>ys copies a jq path in a JSON file", function()
+    n.api.nvim_buf_set_lines(
+      0,
+      0,
+      -1,
+      false,
+      { "{", '  "servers": [', "    {", '      "tls": {', '        "on": true', "      }", "    }", "  ]", "}" }
+    )
+    n.api.nvim_set_option_value("filetype", "json", { buf = 0 })
+    n.api.nvim_win_set_cursor(0, { 5, 10 })
+
+    Helpers.type_keys("<Bslash>ys")
+
+    eq(".servers[0].tls.on", n.fn.getreg("+"))
+  end)
 end)

@@ -1,5 +1,6 @@
 local blocks = require("pantry.blocks")
 local header = require("pantry.sticky-context.present.header")
+local path = require("pantry.sticky-context.present.path")
 local numbers = require("pantry.sticky-context.present.numbers")
 local Dials = require("pantry.sticky-context.core.dials")
 local keys = require("pantry.keys")
@@ -15,7 +16,14 @@ local defaults = {
   height = 4,
   remember = false,
   heights = {},
-  keys = { fewer = "<M-->", more = "<M-=>", previous_view = "<M-_>", next_view = "<M-+>", peek = "<M-0>" },
+  keys = {
+    fewer = "<M-->",
+    more = "<M-=>",
+    previous_view = "<M-_>",
+    next_view = "<M-+>",
+    peek = "<M-0>",
+    copy_path = "<leader>ys",
+  },
 }
 local config = defaults
 local on = false
@@ -34,12 +42,25 @@ local file_of = function(buf)
   return name ~= "" and name or buf
 end
 
-local chain_at_cursor = function(buf, cursor)
-  local chain = blocks.chain(buf, cursor)
+local with_text = function(buf, chain)
   for _, scope in ipairs(chain) do
     scope.text = vim.api.nvim_buf_get_lines(buf, scope.line - 1, scope.line, false)[1]
   end
-  return lines.worth_pinning(chain)
+  return chain
+end
+
+local chain_at_cursor = function(buf, cursor)
+  return lines.worth_pinning(with_text(buf, blocks.chain(buf, cursor)))
+end
+
+local copy_path = function()
+  local buf = vim.api.nvim_get_current_buf()
+  local found = path.of(with_text(buf, blocks.chain(buf, vim.api.nvim_win_get_cursor(0), true)))
+  if found == "" then
+    return
+  end
+  vim.fn.setreg("+", found)
+  vim.api.nvim_echo({ { found } }, false, {})
 end
 
 local rows_between = function(win, from, to)
@@ -108,6 +129,7 @@ local descriptions = {
   previous_view = "Show the previous view",
   next_view = "Show the next view",
   peek = "Show every level until the cursor moves",
+  copy_path = "Copy the path to the cursor",
 }
 
 M.is_enabled = function()
@@ -147,7 +169,8 @@ M.enable = function()
   })
   for dial, lhs in pairs(config.keys) do
     if lhs then
-      keymaps.map("n", lhs, turn(dial), { desc = "sticky-context: " .. descriptions[dial] })
+      local action = dial == "copy_path" and copy_path or turn(dial)
+      keymaps.map("n", lhs, action, { desc = "sticky-context: " .. descriptions[dial] })
     end
   end
   refresh(vim.api.nvim_get_current_win())
