@@ -17,17 +17,19 @@ local region_type = function(mode, lines)
   return mode .. width
 end
 
--- Only a yank resolves a text object, so this yanks into a borrowed register and puts back all it moved.
--- The yank runs without autocommands, so a TextYankPost listener never sees it.
 local object = function(keys)
   local borrowed, unnamed = vim.fn.getreginfo("z"), vim.fn.getreginfo('"').points_to
   local view = vim.fn.winsaveview()
+  local first, last = vim.fn.getpos("'["), vim.fn.getpos("']")
   vim.fn.setreg("z", "")
+  -- Only a yank resolves a text object, and it must not fire TextYankPost.
   vim.cmd('silent! noautocmd normal! "zy' .. keys)
   local text = vim.fn.getreg("z")
   local range = between(vim.fn.getpos("'["), vim.fn.getpos("']"), vim.fn.getregtype("z"))
   vim.fn.setreg("z", borrowed)
   vim.fn.setreg('"', { points_to = unnamed })
+  vim.fn.setpos("'[", first)
+  vim.fn.setpos("']", last)
   vim.fn.winrestview(view)
   if text == "" then
     return nil

@@ -138,16 +138,19 @@ t.describe("clipboard context", function()
     eq(nil, (context.read().object('i"')))
   end)
 
-  t.it("reading a text object leaves the registers and the cursor as they were", function()
+  t.it("reading a text object preserves registers, cursor and change marks", function()
     Clipboard.buffer({ "kept", "", "one", "two" })
     vim.cmd("normal! yy")
     vim.fn.setreg("z", "mine")
     vim.api.nvim_win_set_cursor(0, { 4, 1 })
+    local first, last = vim.fn.getpos("'["), vim.fn.getpos("']")
 
-    eq("one\ntwo\n", (context.read().object("ip")))
+    local text = context.read().object("ip")
 
+    eq("one\ntwo\n", text)
     eq({ "mine", "kept\n" }, { vim.fn.getreg("z"), vim.fn.getreg('"') })
     eq({ 4, 1 }, vim.api.nvim_win_get_cursor(0))
+    eq({ first, last }, { vim.fn.getpos("'["), vim.fn.getpos("']") })
   end)
 
   t.it("the count typed before the key is there, and is 0 without one", function()
