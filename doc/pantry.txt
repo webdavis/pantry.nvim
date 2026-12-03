@@ -1579,6 +1579,9 @@ sets. The jar searches above the source file for reports such as
 `.build/debug` and `.build/release`. Coverage appears after the cursor
 rests. The jar refreshes it when the report changes and keeps the last
 full report when a new one measures less than half as many files.
+Coverage needs a language whose functions the jar recognizes, such as
+Lua, Python, Rust, Swift, Bash or Go. JavaScript, TypeScript, Ruby and
+Elixir do not show function coverage yet.
 
 Facts that do not fit are left out. At a height of 1 they go to a row under
 the line when there is room above the cursor.

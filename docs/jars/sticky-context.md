@@ -86,6 +86,8 @@ Coverage reads LCOV, Go cover profiles, LLVM coverage JSON and SimpleCov result 
 The jar looks for reports above the source file. It reads pwe's `.pwe/lcov.info`, common paths such as
 `coverage/lcov.info`, `cover.out`, `llvm-cov.json` and `coverage/.resultset.json`, and Swift's
 `codecov` reports under `.build/debug` or `.build/release`.
+Coverage needs a language that the jar can recognize functions in, such as Lua, Python, Rust, Swift,
+Bash or Go. JavaScript, TypeScript, Ruby and Elixir do not show function coverage yet.
 
 Coverage appears after the cursor rests. The jar refreshes it when the report changes.
 The jar keeps the last full report when a new report measures less than half as many files.
