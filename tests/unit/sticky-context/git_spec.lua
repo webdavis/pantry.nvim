@@ -46,7 +46,7 @@ t.describe("sticky-context git facts", function()
     local warnings = facts.choose(found or {}, LIMITS, TODAY)
     local calm = facts.choose(found or {}, { commits = 6 }, TODAY)
 
-    t.eq("7 commits/90d", warnings[1] and wording.of(warnings[1]))
+    t.eq("7 commits/90d · 5 in 30d", warnings[1] and wording.of(warnings[1]))
     t.eq("warn", warnings[1].trouble)
     t.eq("7 commits/90d", calm[2] and wording.of(calm[2]))
     t.eq(nil, calm[2].trouble)

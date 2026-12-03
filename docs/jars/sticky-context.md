@@ -76,8 +76,10 @@ tree-sitter tree. Markdown counts include subsections.
 
 The uncommitted count compares the current buffer, including unsaved edits, with `HEAD`. It counts
 only lines in the function. It does not count staged changes separately. For a newly staged file,
-all lines in the function count as additions. If Git cannot separate a function edit from an
+all lines in the function count as additions. If the jar cannot separate a function edit from an
 adjacent edit, the count does not show.
+
+A frequent-change warning also shows the 30-day count: `14 commits/90d · 5 in 30d`.
 
 Facts that do not fit beside the line are left out. At a height of 1, they go to a row under the
 line when there is room above the cursor.

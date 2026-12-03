@@ -61,7 +61,11 @@ end
 local frequency = function(warn)
   return function(_, limits, changed)
     if changed and changed.quarter > 0 and (changed.recent >= limits.commits) == warn then
-      return { name = "commits", value = changed.quarter, trouble = warn and "warn" or nil }
+      return {
+        name = "commits",
+        value = { quarter = changed.quarter, recent = warn and changed.recent or nil },
+        trouble = warn and "warn" or nil,
+      }
     end
   end
 end

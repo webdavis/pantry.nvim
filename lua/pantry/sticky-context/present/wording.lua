@@ -54,7 +54,8 @@ local WORDS = {
     return age_of(value.age) .. " ago · " .. value.author
   end,
   commits = function(value)
-    return counted(value, "commit/90d", "commits/90d")
+    local quarter = counted(value.quarter, "commit/90d", "commits/90d")
+    return joined(quarter, value.recent and ("%d in 30d"):format(value.recent))
   end,
   nesting = function(value)
     return ("nesting %d"):format(value)

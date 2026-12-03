@@ -1563,6 +1563,8 @@ adjacent edit, the count does not show.
 Git also gives the last change (`3d ago · Stephen`) and the change
 frequency (`14 commits/90d`). These facts show when Git answers after the
 cursor rests. They do not show outside a repository or without Git.
+A frequent-change warning also shows the 30-day count:
+`14 commits/90d · 5 in 30d`.
 
 Facts that do not fit are left out. At a height of 1 they go to a row under
 the line when there is room above the cursor.
