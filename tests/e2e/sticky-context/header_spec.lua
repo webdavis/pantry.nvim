@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
 local n = Helpers.n
+local screen = Helpers.screen()
 local eq = t.eq
 
 local SOURCE = {
@@ -166,5 +167,19 @@ t.describe("sticky-context header", function()
       return colours
     ]])
     eq({ 76, 0x0000ff, 0xff8000 }, { #teeth, teeth[1], teeth[#teeth] })
+  end)
+
+  t.it("draws the header over the top rows of the window, above the cursor line", function()
+    open_source()
+
+    scroll_to(6, 10)
+
+    eq({
+      "7 M.run = function(items)",
+      "6   for _, item in ipairs(items) do",
+      "5     if item.ready then",
+      ("▼"):rep(76),
+      "10       item:close()",
+    }, { screen.line(1), screen.line(2), screen.line(3), screen.line(4), screen.line(5) })
   end)
 end)
