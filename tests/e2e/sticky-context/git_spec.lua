@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
 local Folder = require("tests.folder")
+local Screen = require("test.functional.ui.screen")
 local n = Helpers.n
 
 local SOURCE = {
@@ -22,25 +23,14 @@ t.describe("sticky-context git header", function()
     local file = repository()
     n.command("edit " .. vim.fn.fnameescape(file))
     n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
+    local screen = Screen.new(80, 24, nil, n.get_session())
 
     n.exec_lua([[
       vim.fn.winrestview({ topline = 3, lnum = 6 })
       vim.api.nvim_exec_autocmds("WinScrolled", {})
     ]])
-    local appeared = n.exec_lua([[
-      return vim.wait(1200, function()
-        for _, win in ipairs(vim.api.nvim_list_wins()) do
-          if vim.w[win].pantry_sticky_context then
-            local header = vim.api.nvim_win_get_buf(win)
-            local row = vim.api.nvim_buf_get_lines(header, 0, 1, false)[1]
-            return row and row:find("3d ago · Stephen", 1, true) ~= nil
-          end
-        end
-        return false
-      end)
-    ]])
 
-    t.eq(true, appeared)
+    screen:expect({ any = "3d ago · Stephen" })
   end)
 end)
 
