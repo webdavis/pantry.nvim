@@ -12,7 +12,7 @@ M.new = function(deps)
     return deps.readers[name:match("%.(%w+)$")]
   end
 
-  local function read(file, done)
+  local function read(file, running, done)
     fs.fs_open(file, "r", 0, function(err, fd)
       if err then
         return done()
@@ -22,8 +22,11 @@ M.new = function(deps)
           done(text, time)
         end)
       end
+      if not running() then
+        return finish()
+      end
       fs.fs_fstat(fd, function(stat_error, stat)
-        if stat_error or stat.type ~= "file" or stat.size == 0 or stat.size > MAX_BYTES then
+        if not running() or stat_error or stat.type ~= "file" or stat.size == 0 or stat.size > MAX_BYTES then
           return finish()
         end
         fs.fs_read(fd, stat.size, 0, function(read_error, text)
@@ -65,9 +68,16 @@ M.new = function(deps)
       end
     end,
     scan = function(dir, done)
+      local stopped = false
+      local function running()
+        return not stopped
+      end
       fs.fs_scandir(dir, function(_, scan)
         local records = {}
         local function next_file()
+          if stopped then
+            return
+          end
           while scan do
             local name, kind = fs.fs_scandir_next(scan)
             if not name then
@@ -75,9 +85,9 @@ M.new = function(deps)
             end
             local parse = kind == "file" and reader(name)
             if parse then
-              read(dir .. "/" .. name, function(text, time)
+              read(dir .. "/" .. name, running, function(text, time)
                 deps.schedule(function()
-                  if text then
+                  if text and not stopped then
                     for _, record in ipairs(parse(text, time)) do
                       records[#records + 1] = record
                     end
@@ -92,6 +102,9 @@ M.new = function(deps)
         end
         deps.schedule(next_file)
       end)
+      return function()
+        stopped = true
+      end
     end,
   }
 end

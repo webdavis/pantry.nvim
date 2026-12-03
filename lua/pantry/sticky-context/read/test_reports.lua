@@ -2,6 +2,14 @@ local result = require("pantry.sticky-context.core.test_result")
 
 local M = {}
 
+local function stop_scan(project)
+  project.waiting = nil
+  if project.stop_scan then
+    project.stop_scan()
+    project.stop_scan = nil
+  end
+end
+
 M.new = function(deps)
   local files = deps.files
   local projects = {}
@@ -15,7 +23,7 @@ M.new = function(deps)
     projects[root] = project
     local function refresh()
       project.records = nil
-      project.waiting = nil
+      stop_scan(project)
       idle.clear()
       deps.changed()
     end
@@ -49,14 +57,18 @@ M.new = function(deps)
     end
     local waiting = { ready }
     project.waiting = waiting
-    files.scan(project.dir, function(records)
+    local stop = files.scan(project.dir, function(records)
       if project.waiting == waiting then
         project.records, project.waiting = records, nil
+        project.stop_scan = nil
         for _, done in ipairs(waiting) do
           done(records)
         end
       end
     end)
+    if project.waiting == waiting then
+      project.stop_scan = stop
+    end
   end
 
   idle = deps.idle({
@@ -107,7 +119,7 @@ M.new = function(deps)
     clear = function()
       idle.clear()
       for _, project in pairs(projects) do
-        project.waiting = nil
+        stop_scan(project)
         if project.close_reports then
           project.close_reports()
         end
