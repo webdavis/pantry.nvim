@@ -25,13 +25,6 @@ end
 t.describe("autoreload with neovim", function()
   Helpers.new_child()
 
-  t.it("an in-place write is left to Neovim", function()
-    local path = followed_file()
-    r.file(vim.fs.dirname(path), "note.txt", { "two two" })
-    r.changed_outside(path)
-    eq({ "on disk" }, r.buffer())
-  end)
-
   t.it("a file that appears after the buffer opened is still loaded", function()
     local path = followed_missing_file()
     r.file(vim.fs.dirname(path), "note.txt", { "two two" })
@@ -49,15 +42,25 @@ t.describe("autoreload with neovim", function()
     eq({ "two two" }, r.buffer())
   end)
 
-  t.it("a file that came back is left to Neovim again", function()
-    local path = followed_file()
-    n.fn.delete(path)
-    n.exec_lua("_G.following.gone(vim.api.nvim_get_current_buf())")
-    r.file(vim.fs.dirname(path), "note.txt", { "two two" })
+  t.it("a file loaded from Neovim's choice is left to native watching afterward", function()
+    local path = followed_missing_file()
+    n.exec_lua([[
+      vim.bo.autoread = false
+      require("pantry.autoreload.buffers").attach(_G.following)
+    ]])
+    r.file(vim.fs.dirname(path), "note.txt", { "first load" })
+    r.report_change(path)
+
+    n.exec_lua([[
+      vim.api.nvim_input("l")
+      _G.loop.settle()
+    ]])
+    local first_load = r.buffer()
+    n.exec_lua("vim.bo.autoread = true")
+    r.file(vim.fs.dirname(path), "note.txt", { "second change" })
     r.changed_outside(path)
-    r.file(vim.fs.dirname(path), "note.txt", { "three three three" })
-    r.changed_outside(path)
-    eq({ "two two" }, r.buffer())
+
+    eq({ { "first load" }, { "first load" } }, { first_load, r.buffer() })
   end)
 
   t.it("Neovim warns about a file that appears under unsaved changes", function()

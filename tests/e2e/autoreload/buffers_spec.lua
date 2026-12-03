@@ -101,6 +101,25 @@ t.describe("autoreload buffers", function()
     eq("ask", n.api.nvim_get_vvar("fcs_choice"))
   end)
 
+  t.it("an earlier FileChangedShell handler can choose to reload", function()
+    local path = r.file(r.folder(), "note.txt")
+    r.open(path)
+    n.exec_lua([[
+      vim.bo.autoread = false
+      vim.api.nvim_create_autocmd("FileChangedShell", {
+        callback = function()
+          vim.v.fcs_choice = "reload"
+        end,
+      })
+    ]])
+    r.setup({ highlight = false, notify = false })
+
+    r.file(vim.fs.dirname(path), "note.txt", { "two two" })
+    n.command("checktime")
+
+    eq({ "two two" }, r.buffer())
+  end)
+
   t.it("the watcher is told when Neovim finds a file gone", function()
     local path = r.file(r.folder(), "note.txt")
     r.open(path)

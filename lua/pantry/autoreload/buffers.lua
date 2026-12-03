@@ -1,11 +1,19 @@
 local M = {}
 
+M.file_path = function(buf)
+  local name = vim.api.nvim_buf_get_name(buf)
+  if name ~= "" and vim.bo[buf].buftype == "" then
+    return name
+  end
+end
+
 M.attach = function(following)
   local group = vim.api.nvim_create_augroup("pantry.autoreload", {})
   vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePost", "BufFilePost" }, {
     group = group,
     callback = function(event)
-      following.watch(event.buf)
+      local has_baseline = event.event == "BufReadPost" or event.event == "BufWritePost"
+      following.watch(event.buf, has_baseline)
     end,
   })
   vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
@@ -20,7 +28,7 @@ M.attach = function(following)
     callback = function(event)
       if vim.v.fcs_reason == "deleted" then
         following.gone(event.buf)
-      else
+      elseif vim.v.fcs_choice == "" then
         vim.v.fcs_choice = "ask"
       end
     end,

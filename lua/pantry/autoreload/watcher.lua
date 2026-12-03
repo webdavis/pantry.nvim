@@ -1,21 +1,16 @@
-local disk = require("pantry.disk")
-local native = require("pantry.autoreload.native")
+local rules = require("pantry.autoreload.rules")
 
 local M = {}
 
----@param loop? { new_watcher: function, schedule: function, native: fun(buf: integer): boolean }
-M.new = function(loop)
-  loop = vim.tbl_extend("keep", loop or {}, {
-    new_watcher = vim.uv.new_fs_event,
-    schedule = vim.schedule,
-    native = native.watches,
-  })
+M.new = function(disk, loop)
   disk.watch("autoreload")
   local handles = {}
   local folders = {}
+  local awaited = {}
   local lost = {}
 
   local unwatch = function(buf)
+    awaited[buf] = nil
     lost[buf] = nil
     if not handles[buf] then
       return
@@ -25,35 +20,47 @@ M.new = function(loop)
     handles[buf], folders[buf] = nil, nil
   end
 
-  local watch = function(buf)
-    local name = vim.api.nvim_buf_get_name(buf)
-    if name == "" or vim.bo[buf].buftype ~= "" then
+  local watch = function(buf, has_baseline)
+    local name = loop.path(buf)
+    if not name then
       return
     end
     local folder = vim.fs.dirname(name)
     if folders[buf] == folder then
+      if has_baseline then
+        awaited[buf] = nil
+      end
       return
     end
     unwatch(buf)
-    local awaited = disk.state(buf) == "new"
+    local missing = not has_baseline and disk.state(buf) == "new"
     local handle = loop.new_watcher()
     local started = handle:start(folder, {}, function()
       loop.schedule(function()
-        if handles[buf] ~= handle or not vim.api.nvim_buf_is_loaded(buf) or disk.state(buf) ~= "changed" then
+        if handles[buf] ~= handle or not loop.loaded(buf) or disk.state(buf) ~= "changed" then
           return
         end
-        if awaited and not vim.bo[buf].modified then
-          -- Neovim only warns about a file created after its buffer, so read it afresh.
-          vim.api.nvim_buf_call(buf, vim.cmd.edit)
-          awaited = false
-        elseif awaited or lost[buf] or not loop.native(buf) then
-          vim.cmd.checktime(buf)
+        local waiting_for_file = awaited[buf]
+        local action = rules.action(
+          waiting_for_file,
+          waiting_for_file and loop.modified(buf),
+          waiting_for_file and loop.autoread(buf),
+          lost[buf],
+          loop.native(buf)
+        )
+        if action == "edit" then
+          -- Neovim only warns about a file created after its buffer.
+          loop.edit(buf)
+          awaited[buf] = nil
+        elseif action == "checktime" then
+          loop.checktime(buf)
           lost[buf] = nil
         end
       end)
     end)
     if started then
       handles[buf], folders[buf] = handle, folder
+      awaited[buf] = missing or nil
     else
       handle:close()
     end

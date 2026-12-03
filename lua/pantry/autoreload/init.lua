@@ -1,12 +1,15 @@
 local buffers = require("pantry.autoreload.buffers")
+local disk = require("pantry.disk")
 local feedback = require("pantry.autoreload.feedback")
 local highlight = require("pantry.autoreload.highlight")
+local native = require("pantry.autoreload.native")
 local report = require("pantry.autoreload.report")
 local watcher = require("pantry.autoreload.watcher")
 
 local M = {}
 
 local following
+local highlights
 
 M.disable = function()
   if not following then
@@ -16,7 +19,8 @@ M.disable = function()
   following = nil
   buffers.detach()
   report.detach()
-  highlight.clear()
+  highlights.clear()
+  highlights = nil
 end
 
 M.is_enabled = function()
@@ -24,7 +28,6 @@ M.is_enabled = function()
 end
 
 local validate = function(opts)
-  vim.validate("pantry.autoreload", opts, "table")
   vim.validate("pantry.autoreload.highlight", opts.highlight, function(value)
     return value == false or type(value) == "table"
   end, true, "false or a table")
@@ -37,12 +40,29 @@ local validate = function(opts)
 end
 
 M.setup = function(opts)
-  validate(opts or {})
+  vim.validate("pantry.autoreload", opts, "table", true)
+  opts = opts or {}
+  validate(opts)
   M.disable()
-  following = watcher.new()
+  following = watcher.new(disk, {
+    new_watcher = vim.uv.new_fs_event,
+    schedule = vim.schedule,
+    native = native.watches,
+    autoread = native.autoread,
+    path = buffers.file_path,
+    loaded = vim.api.nvim_buf_is_loaded,
+    modified = function(buf)
+      return vim.bo[buf].modified
+    end,
+    edit = function(buf)
+      vim.api.nvim_buf_call(buf, vim.cmd.edit)
+    end,
+    checktime = vim.cmd.checktime,
+  })
   buffers.attach(following)
-  local on_reload = feedback.new(opts or {}, {
-    highlight = highlight.show,
+  highlights = highlight.new(vim.hl.range)
+  local on_reload = feedback.new(opts, {
+    highlight = highlights.show,
     notify = function(message)
       vim.notify(message)
     end,

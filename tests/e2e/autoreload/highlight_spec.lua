@@ -4,7 +4,7 @@ local n = Helpers.n
 local eq = t.eq
 
 local show = function(ranges, timeout)
-  n.exec_lua([[require("pantry.autoreload.highlight").show(0, ...)]], ranges, timeout)
+  n.exec_lua([[require("pantry.autoreload.highlight").new(vim.hl.range).show(0, ...)]], ranges, timeout)
 end
 
 local highlighted = function()
