@@ -10,7 +10,7 @@ end
 
 local from_folds = function(folds, root, source, row)
   local folded = {}
-  for id, node in folds:iter_captures(root, source, row, row + 1) do
+  for id, node in folds:iter_captures(root, source, row, row and row + 1) do
     if folds.captures[id] == "fold" then
       folded[node:id()] = true
     end

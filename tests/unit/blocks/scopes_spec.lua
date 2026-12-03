@@ -102,4 +102,22 @@ print("after")]]
 
     t.eq({ 5, 4 }, { chain[1].last, chain[2].last })
   end)
+
+  t.it("lists every block of a tree with its first and last line", function()
+    local source = [[
+local function greet(name)
+  if name then
+    print(name)
+  end
+end
+
+local words = {
+  "a",
+}]]
+    local root = vim.treesitter.get_string_parser(source, "lua"):parse()[1]:root()
+
+    local found = scopes.all(root, lua_kinds)
+
+    t.eq({ { first = 1, last = 5 }, { first = 2, last = 4 }, { first = 7, last = 9 } }, found)
+  end)
 end)
