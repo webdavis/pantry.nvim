@@ -91,6 +91,14 @@ t.describe("sticky-context header", function()
     eq(false, n.exec_lua([[return require("pantry.sticky-context").is_enabled()]]))
   end)
 
+  t.it("disabling removes the autocmd group", function()
+    local id = n.api.nvim_get_autocmds({ group = "pantry.sticky-context" })[1].group
+
+    n.exec_lua([[require("pantry.sticky-context").disable()]])
+
+    t.matches("Invalid 'group'", t.pcall_err(n.api.nvim_get_autocmds, { group = id }))
+  end)
+
   t.it("takes the header away when the cursor leaves every block", function()
     open_source()
     scroll_to(6, 10)

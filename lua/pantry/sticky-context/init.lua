@@ -27,12 +27,11 @@ local defaults = {
   },
 }
 local config = defaults
-local on = false
+local augroup
 local dials
 local keymaps = keys.new()
 local Draw = require("pantry.sticky-context.draw")
 local draw = Draw.new()
-local group = "pantry.sticky-context"
 
 local TEETH_ROWS = 1
 
@@ -152,19 +151,19 @@ local descriptions = {
 }
 
 M.is_enabled = function()
-  return on
+  return augroup ~= nil
 end
 
 M.enable = function()
-  if on then
+  if augroup then
     return
   end
   dials = Dials.new(
     vim.tbl_extend("force", config.heights, { default = config.height }),
     config.remember and memory.load() or {}
   )
-  on = true
-  local id = vim.api.nvim_create_augroup(group, {})
+  local id = vim.api.nvim_create_augroup("pantry.sticky-context", {})
+  augroup = id
   Draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = Draw.define_highlights })
   vim.api.nvim_create_autocmd(
@@ -210,9 +209,12 @@ M.enable = function()
 end
 
 M.disable = function()
-  on = false
+  if not augroup then
+    return
+  end
   keymaps.unmap()
-  vim.api.nvim_create_augroup(group, {})
+  vim.api.nvim_del_augroup_by_id(augroup)
+  augroup = nil
   draw.hide_all()
   dials = nil
 end
