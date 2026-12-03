@@ -31,6 +31,13 @@ local function bash_identity(record, block)
   end
 end
 
+local function javascript_identity(record, block)
+  local file = record.file or record.class
+  if file and same_file(file, block) and named(record.name, block) then
+    return ""
+  end
+end
+
 local function lua_identity(record, block)
   local class = block.relative:gsub("/", "."):gsub("%.lua$", "_lua")
   local file_matches = record.file and same_file(record.file, block)
@@ -111,10 +118,13 @@ end
 
 local IDENTITIES = {
   bash = bash_identity,
+  javascript = javascript_identity,
   lua = lua_identity,
   python = python_identity,
   rust = rust_identity,
   swift = swift_identity,
+  typescript = javascript_identity,
+  tsx = javascript_identity,
 }
 local PRIORITY = { failed = 2, passed = 1 }
 

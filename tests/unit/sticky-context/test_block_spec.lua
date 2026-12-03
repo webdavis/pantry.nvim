@@ -41,6 +41,14 @@ local SWIFT = [[
 }
 ]]
 
+local JAVASCRIPT = [[
+describe("prices", () => {
+  test.only("adds tax", () => {
+    expect(1 + 1).toBe(2)
+  })
+})
+]]
+
 local make_sut
 
 t.describe("sticky-context test blocks", function()
@@ -102,6 +110,21 @@ t.describe("sticky-context test blocks", function()
     local found = result.latest(records, block)
 
     t.eq({ status = "passed", time = 500 }, found)
+  end)
+
+  t.it("matches a Vitest title inside its describe block and file", function()
+    local read = make_sut(JAVASCRIPT, "javascript", "tests/prices.test.js")
+    local result = require("tests.helpers.sticky_layers")("core.test_result")
+    local records = {
+      { class = "tests/prices.test.js", name = "prices > adds tax", status = "passed", time = 600 },
+      { class = "other/prices.test.js", name = "prices > adds tax", status = "failed", time = 700 },
+    }
+
+    local block = read({ 3, 7 })
+    block.language, block.file, block.relative = "javascript", "/root/tests/prices.test.js", "tests/prices.test.js"
+    local found = result.latest(records, block)
+
+    t.eq({ status = "passed", time = 600 }, found)
   end)
 end)
 

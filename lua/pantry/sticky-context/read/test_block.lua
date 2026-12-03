@@ -18,6 +18,18 @@ local LUA_CALLS = {
   expose = "group",
 }
 
+local JS_CALLS = {
+  it = "function",
+  test = "function",
+  fit = "function",
+  xit = "function",
+  xtest = "function",
+  describe = "group",
+  fdescribe = "group",
+  xdescribe = "group",
+  suite = "group",
+}
+
 local function string_literal(node, text)
   if not node or node:type() ~= "string" then
     return nil
@@ -27,6 +39,25 @@ local function string_literal(node, text)
     return text(content)
   end
   return text(node):match("^[\"'](.*)[\"']$")
+end
+
+local function javascript(node, text)
+  if node:type() ~= "call_expression" then
+    return nil
+  end
+  local callee = field(node, "function")
+  while callee and callee:type() ~= "identifier" do
+    callee = field(callee, "object") or field(callee, "function")
+  end
+  local kind = callee and JS_CALLS[text(callee)]
+  local args = kind and field(node, "arguments")
+  if args then
+    for child in args:iter_children() do
+      if child:type() == "arrow_function" or child:type() == "function_expression" then
+        return kind, string_literal(args:named_child(0), text)
+      end
+    end
+  end
 end
 
 local function swift_test(node, text, name)
@@ -64,6 +95,7 @@ local RULES = {
       return "function", name
     end
   end,
+  javascript = javascript,
   lua = function(node, text)
     if node:type() ~= "function_call" then
       return nil
@@ -114,6 +146,8 @@ local RULES = {
       return "function", swift_test(node, text, name_of(node, text))
     end
   end,
+  typescript = javascript,
+  tsx = javascript,
 }
 
 M.at = function(root, language, cursor, file, text)
