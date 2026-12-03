@@ -8,7 +8,6 @@ local defaults = {
   view = "buffer",
   keys = {},
 }
-local MAX_KEY_LENGTH = 50
 local config = defaults
 local keymaps = keys.new()
 local enabled = false
@@ -57,10 +56,6 @@ local enable_ui2 = function()
   ui2_is_ours = ui2_is_ours or not was_active and is_active(ui2)
 end
 
-local mappable = function(lhs)
-  return type(lhs) == "string" and lhs ~= "" and #vim.keycode(lhs) <= MAX_KEY_LENGTH
-end
-
 local validate = function(opts)
   vim.validate("pantry.messages", opts, "table")
   vim.validate("pantry.messages.ui2", opts.ui2, { "boolean", "table" }, true)
@@ -69,7 +64,7 @@ local validate = function(opts)
   end, true, '"buffer" or a function')
   vim.validate("pantry.messages.keys", opts.keys, "table", true)
   for lhs, action in pairs(opts.keys or {}) do
-    vim.validate(("pantry.messages.keys[%s]"):format(lhs), lhs, mappable, false, "a key of 1 to 50 characters")
+    vim.validate(("pantry.messages.keys[%s]"):format(lhs), lhs, keys.mappable, false, "a key of 1 to 50 characters")
     vim.validate(("pantry.messages.keys[%s]"):format(lhs), action, function(name)
       return actions[name] ~= nil
     end, '"history" or "history_buffer"')

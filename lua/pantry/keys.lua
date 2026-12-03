@@ -1,5 +1,11 @@
 local M = {}
 
+local MAX_KEY_LENGTH = 50
+
+M.mappable = function(lhs)
+  return type(lhs) == "string" and lhs ~= "" and #vim.keycode(lhs) <= MAX_KEY_LENGTH
+end
+
 M.turned_off = function(opts, name)
   vim.validate(name, opts, "table", true)
   local keys = (opts or {}).keys
