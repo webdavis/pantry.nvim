@@ -66,4 +66,16 @@ t.describe("jumps context", function()
     nested()
     eq(62, j.press("2]]"))
   end)
+
+  t.it("counts a Ruby lambda and its body as one context", function()
+    n.api.nvim_set_var("no_plugin_maps", 1)
+    j.open("ruby", { "def render", "  -> do", "    paint", "  end", "end" })
+    n.api.nvim_win_set_cursor(0, { 3, 4 })
+
+    local first = j.press("2[[")
+    n.api.nvim_win_set_cursor(0, { 3, 4 })
+    local last = j.press("2]]")
+
+    eq({ 1, 5 }, { first, last })
+  end)
 end)

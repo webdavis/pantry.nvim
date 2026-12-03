@@ -33,3 +33,40 @@ module Painter
     end
   end
 end
+
+class << Painter
+  def safely(color)
+    attempt = -> do
+      begin
+        paint(color)
+      rescue ArgumentError
+        paint("blue")
+      else
+        color
+      ensure
+        finish
+      end
+    end
+    [color].each { |entry|
+      if entry == "red"
+        attempt.call
+      elsif entry.empty?
+        skip
+      else
+        paint(entry)
+      end
+    }
+    case color
+    in String
+      paint(color)
+    end
+  end
+end
+
+BEGIN {
+  prepare
+}
+
+END {
+  clean
+}

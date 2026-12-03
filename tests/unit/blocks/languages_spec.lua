@@ -159,6 +159,17 @@ t.describe("blocks language constructs", function()
     t.eq({ "29 function", "33 loop", "34 block", "45 block" }, chain_at("javascript", "sample.js", 46))
     t.eq({ "29 function", "33 loop", "34 block", "47 block" }, chain_at("javascript", "sample.js", 48))
   end)
+
+  t.it("keeps the rescue and ensure branches inside a Ruby lambda", function()
+    t.eq(
+      { "37 class", "38 function", "39 function", "40 block", "42 block" },
+      chain_at("ruby", "sample.rb", 43)
+    )
+    t.eq(
+      { "37 class", "38 function", "39 function", "40 block", "46 block" },
+      chain_at("ruby", "sample.rb", 47)
+    )
+  end)
 end)
 
 t.describe("blocks names", function()
