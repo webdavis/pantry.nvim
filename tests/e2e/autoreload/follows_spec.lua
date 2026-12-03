@@ -75,13 +75,23 @@ t.describe("autoreload follows", function()
     eq(0, open_watches())
   end)
 
-  t.it("closing the watcher closes every watch and drops changes already reported", function()
+  t.it("closing the watcher closes its watches", function()
+    followed_file()
+
+    n.exec_lua("_G.following.close()")
+
+    eq(0, open_watches())
+  end)
+
+  t.it("closing the watcher drops changes already reported", function()
     local path = followed_file()
     r.file(vim.fs.dirname(path), "note.txt", { "two two" })
     r.report_change(path)
+
     n.exec_lua("_G.following.close()")
     r.settle()
-    eq({ { "on disk" }, 0 }, { r.buffer(), open_watches() })
+
+    eq({ "on disk" }, r.buffer())
   end)
 
   t.it("a buffer saved into another folder follows the new folder with one watch", function()
