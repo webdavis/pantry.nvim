@@ -38,4 +38,23 @@ t.describe("foyer tools", function()
     end)
     eq({ [root .. "/a.log"] = true }, answer)
   end)
+
+  t.it("a question to git that cannot start answers with nothing", function()
+    local path = vim.env.PATH
+    t.finally(function()
+      vim.env.PATH = path
+    end)
+    vim.env.PATH = ""
+    local tools = require("pantry.foyer.tools")
+    local answers = {}
+
+    tools.git("/repo", { "status" }, function(answer)
+      table.insert(answers, answer or "nothing")
+    end)
+    tools.ignored("/repo", { "/repo/a.log" }, function(ignored)
+      table.insert(answers, ignored or "nothing")
+    end)
+
+    eq({ "nothing", "nothing" }, answers)
+  end)
 end)

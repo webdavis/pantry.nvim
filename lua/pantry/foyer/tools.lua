@@ -4,34 +4,30 @@ local is_file = function(path)
   return vim.fn.filereadable(path) == 1
 end
 
+local run = function(argv, options, done)
+  local started, problem = pcall(vim.system, argv, options, vim.schedule_wrap(done))
+  if not started then
+    done({ error = (tostring(problem):gsub("^[^:]+:%d+: ", "")) })
+  end
+end
+
 return {
   root = function()
     return vim.fs.root(vim.fn.getcwd(), ".git") or vim.fn.getcwd()
   end,
   git = function(root, question, done)
-    vim.system(
-      git.argv(root, question),
-      {},
-      vim.schedule_wrap(function(result)
-        done(result.code == 0 and result.stdout or nil)
-      end)
-    )
+    run(git.argv(root, question), {}, function(result)
+      done(result.code == 0 and result.stdout or nil)
+    end)
   end,
   ignored = function(root, paths, done)
     local input = table.concat(paths, "\0") .. "\0"
-    vim.system(
-      git.argv(root, git.ignore),
-      { stdin = input, text = true },
-      vim.schedule_wrap(function(result)
-        done(git.ignored(result))
-      end)
-    )
+    run(git.argv(root, git.ignore), { stdin = input, text = true }, function(result)
+      done(git.ignored(result))
+    end)
   end,
   run = function(argv, cwd, done)
-    local started, problem = pcall(vim.system, argv, { cwd = cwd, text = true }, vim.schedule_wrap(done))
-    if not started then
-      done({ error = (tostring(problem):gsub("^[^:]+:%d+: ", "")) })
-    end
+    run(argv, { cwd = cwd, text = true }, done)
   end,
   recent = function()
     return vim.v.oldfiles

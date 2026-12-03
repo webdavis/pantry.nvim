@@ -24,7 +24,7 @@ M.commit = function(output)
 end
 
 M.ignored = function(result)
-  if result.code > 1 then
+  if result.code ~= 0 and result.code ~= 1 then
     return nil
   end
   local ignored = {}
