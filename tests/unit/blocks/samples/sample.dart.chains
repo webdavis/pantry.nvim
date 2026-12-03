@@ -1,0 +1,75 @@
+1: 1 class
+2: 1 class > 2 function
+3: 1 class > 2 function > 3 loop
+4: 1 class > 2 function > 3 loop > 4 loop
+5: 1 class > 2 function > 3 loop > 4 loop > 5 loop
+6: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+7: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 7 condition
+8: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 7 condition > 8 condition
+9: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 7 condition > 8 condition > 9 function
+10: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 7 condition > 8 condition > 9 function
+11: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 7 condition > 8 condition
+12: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 7 condition > 8 condition
+13: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 7 condition > 13 condition
+14: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 7 condition > 13 condition
+15: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition > 7 condition
+16: 1 class > 2 function > 3 loop > 4 loop > 5 loop > 6 condition
+17: 1 class > 2 function > 3 loop > 4 loop > 5 loop
+18: 1 class > 2 function > 3 loop > 4 loop
+19: 1 class > 2 function > 3 loop
+20: 1 class > 2 function > 20 data
+21: 1 class > 2 function > 20 data
+22: 1 class > 2 function > 20 data
+23: 1 class > 2 function
+24: 1 class > 2 function > 24 data
+25: 1 class > 2 function > 24 data
+26: 1 class > 2 function > 24 data
+27: 1 class > 2 function
+28: 1 class > 2 function > 28 condition
+29: 1 class > 2 function > 28 condition > 29 condition
+30: 1 class > 2 function > 28 condition > 29 condition > 30 condition
+31: 1 class > 2 function > 28 condition > 29 condition
+32: 1 class > 2 function > 28 condition > 29 condition
+33: 1 class > 2 function > 28 condition
+34: 1 class > 2 function > 28 condition > 34 condition
+35: 1 class > 2 function > 28 condition > 34 condition
+36: 1 class > 2 function > 28 condition > 34 condition
+37: 1 class > 2 function
+38: 1 class
+39:
+40: 40 class
+41: 40 class
+42: 40 class
+43: 40 class
+44:
+45: 45 class
+46: 45 class > 46 function
+47: 45 class > 46 function
+48: 45 class
+49:
+50: 50 class
+51: 50 class > 51 function
+52: 50 class > 51 function
+53: 50 class > 51 function
+54: 50 class
+55:
+56: 56 class
+57: 56 class > 57 function
+58: 56 class
+59:
+60:
+61:
+62: 60 function
+63: 60 function > 63 condition
+64: 60 function > 63 condition > 64 condition
+65: 60 function > 63 condition > 64 condition
+66: 60 function > 63 condition > 64 condition
+67: 60 function > 63 condition
+68: 60 function > 63 condition > 68 condition
+69: 60 function > 63 condition > 68 condition
+70: 60 function > 63 condition > 70 condition
+71: 60 function > 63 condition > 70 condition
+72: 60 function > 63 condition > 72 condition
+73: 60 function > 63 condition > 72 condition
+74: 60 function > 63 condition > 72 condition
+75: 60 function

@@ -89,6 +89,12 @@ t.describe("sticky-context pins", function()
     t.eq({ 1 }, lines_of(chosen))
   end)
 
+  t.it("pins a split Dart signature at a height of one and keeps the body's end", function()
+    local pinned = pin_from_sample("dart", "sample.dart", 65)
+
+    t.eq({ { line = 60, last = 75, kind = "function", text = "int choose(" } }, pinned)
+  end)
+
   t.it("pins only the scopes that have scrolled off the top of the window", function()
     local chain = { scope(1), scope(4), scope(9) }
 
