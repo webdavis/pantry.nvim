@@ -35,6 +35,21 @@ T["folders = false leaves a missing folder to Neovim"] = function()
   eq(child.fn.filereadable(path), 0)
 end
 
+T["each setup starts from the defaults, and disable() stops the tools"] = function()
+  local write_into_new_folder = function()
+    s.open(s.folder() .. "/new/note.txt")
+    s.change()
+    return pcall(child.cmd, "silent write")
+  end
+  s.setup({ folders = false })
+  s.setup()
+  eq(write_into_new_folder(), true)
+  eq(child.lua_get([[require("pantry.savetools").is_enabled()]]), true)
+  s.call("disable")
+  eq(write_into_new_folder(), false)
+  eq(child.lua_get([[require("pantry.savetools").is_enabled()]]), false)
+end
+
 T["a slip such as :w] saves the buffer and leaves no stray file"] = function()
   s.setup()
   local path = s.changed_file()
@@ -117,6 +132,19 @@ T["plain() saves once and says the save is plain while it writes"] = function()
   child.cmd("silent write!")
   eq(s.on_disk(path), { "changed" })
   eq(child.lua_get("_G.kinds"), { "plain", "by hand" })
+end
+
+T["setup() names an option of the wrong type and stays off"] = function()
+  local fails = function(opts, pattern)
+    MiniTest.expect.error(function()
+      child.lua("require('pantry.savetools').setup(...)", { opts })
+    end, pattern)
+  end
+  fails({ notify = "no" }, "pantry%.savetools%.notify: expected boolean, got string")
+  fails({ folders = 0 }, "pantry%.savetools%.folders: expected boolean, got number")
+  fails({ executable = true }, "pantry%.savetools%.executable: expected false or a table, got true")
+  fails({ executable = { always = "bin" } }, "pantry%.savetools%.executable%.always: expected a list of folders")
+  eq(child.lua_get([[require("pantry.savetools").is_enabled()]]), false)
 end
 
 return T

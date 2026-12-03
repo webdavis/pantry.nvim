@@ -1,3 +1,4 @@
+local keys = require("pantry.keys")
 local history = require("pantry.messages.history")
 
 local M = {}
@@ -9,7 +10,7 @@ local defaults = {
 }
 local MAX_KEY_LENGTH = 50
 local config = defaults
-local installed = {}
+local owned = {}
 local enabled = false
 local ui2_is_ours = false
 
@@ -57,14 +58,8 @@ local enable_ui2 = function()
 end
 
 local unmap = function()
-  for _, found in ipairs(vim.api.nvim_get_keymap("n")) do
-    for _, map in ipairs(installed) do
-      if found.callback == map.callback and vim.keycode(found.lhs) == map.lhs then
-        vim.keymap.del("n", found.lhs)
-      end
-    end
-  end
-  installed = {}
+  keys.unmap(owned)
+  owned = {}
 end
 
 local mappable = function(lhs)
@@ -93,9 +88,7 @@ M.setup = function(opts)
   history.record()
   unmap()
   for lhs, action in pairs(config.keys) do
-    local callback = actions[action]
-    vim.keymap.set("n", lhs, callback, { desc = "messages: Show the message history" })
-    table.insert(installed, { lhs = vim.keycode(lhs), callback = callback })
+    keys.map(owned, "n", lhs, actions[action], { desc = "messages: Show the message history" })
   end
   enabled = true
 end

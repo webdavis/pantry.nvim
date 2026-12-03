@@ -36,11 +36,30 @@ T["the keys are buffer-local"] = function()
   eq(child.fn.maparg("]x", "n"), "")
 end
 
+T["a later setup removes a key it turns off in open buffers, and disable() removes the rest"] = function()
+  child.lua([[require("pantry.markdown").setup()]])
+  j.open("markdown", tasks)
+  child.lua([[require("pantry.markdown").setup({ keys = { ["]x"] = false } })]])
+  eq({ child.fn.maparg("]x", "n"), child.fn.maparg("[x", "n") ~= "" }, { "", true })
+  eq(child.lua_get([[require("pantry.markdown").is_enabled()]]), true)
+  child.lua([[require("pantry.markdown").disable()]])
+  eq(child.fn.maparg("[x", "n"), "")
+  child.bo.filetype = "markdown"
+  eq(child.fn.maparg("[x", "n"), "")
+  eq(child.lua_get([[require("pantry.markdown").is_enabled()]]), false)
+end
+
 T["checkhealth pantry lists markdown"] = function()
   child.lua([[require("pantry").setup({ markdown = {} })]])
   child.cmd("checkhealth pantry")
   local report = table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
   eq(report:find("markdown is on", 1, true) ~= nil, true)
+end
+
+T["setup() names a keys option of the wrong type"] = function()
+  MiniTest.expect.error(function()
+    child.lua([[require("pantry.markdown").setup({ keys = "]x" })]])
+  end, "pantry%.markdown%.keys: expected table, got string")
 end
 
 return T

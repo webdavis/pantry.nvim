@@ -45,6 +45,28 @@ Format the Lua files:
 just format
 ```
 
+## Write a jar
+
+A jar is the module `pantry.<name>` in `lua/pantry/<name>/`. `pantry.setup` loads any name that
+resolves. Every jar keeps this contract:
+
+- `setup(opts)` checks every option with `vim.validate` before it changes anything. The error names
+  the whole option path, such as `pantry.autosave.mode`. It checks types, the allowed values of a
+  choice, number ranges, callbacks and the shape of tables.
+- `setup(opts)` replaces. Each call builds the jar's options from its defaults. It removes
+  everything the previous setup added. Then it adds the new set. Two calls with the same options
+  leave one copy of each autocmd, mapping, user command, timer, file watcher, provider and queue.
+- `disable()` removes everything setup added. It removes only what the jar added. It never removes a
+  mapping that the user made.
+- `is_enabled()` returns whether the jar is on right now. `:checkhealth pantry` reports it. For a
+  jar without it, `:checkhealth pantry` says "state unknown".
+
+Before it loads any jar, `pantry.setup` checks that its argument and each jar's value are tables.
+It also checks that `enabled` is a boolean. It calls `setup(opts)` for each jar it names, unless the
+jar's table has `enabled = false`. When `enabled = false` is for a jar that an earlier call set up,
+it calls that jar's `disable()` and drops the jar from `pantry.enabled`. A jar that the call does
+not name stays as it is.
+
 ## Pull requests
 
 Every pull request runs the tests and the format check on GitHub. Both must pass before it can

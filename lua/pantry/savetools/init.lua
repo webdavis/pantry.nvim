@@ -1,11 +1,14 @@
 local disk = require("pantry.disk")
+local strings = require("pantry.validate").strings
 
 local M = {}
 
-local config = { notify = true, executable = { always = { "bin" }, never = {} } }
+local defaults = { notify = true, executable = { always = { "bin" }, never = {} } }
+local config = defaults
 local group = "pantry.savetools"
 local tools = { "folders", "vanished", "typos", "executable", "filetype" }
 local in_progress = {}
+local on = false
 
 local note = function(text)
   if config.notify then
@@ -100,10 +103,40 @@ M.explain = function()
   return lines
 end
 
+M.is_enabled = function()
+  return on
+end
+
+M.disable = function()
+  vim.api.nvim_create_augroup(group, {})
+  in_progress = {}
+  on = false
+end
+
+local validate = function(opts)
+  vim.validate("pantry.savetools", opts, "table", true)
+  opts = opts or {}
+  vim.validate("pantry.savetools.notify", opts.notify, "boolean", true)
+  for _, name in ipairs({ "folders", "vanished", "typos", "filetype" }) do
+    vim.validate("pantry.savetools." .. name, opts[name], "boolean", true)
+  end
+  local executable = opts.executable
+  vim.validate("pantry.savetools.executable", executable, function(value)
+    return value == false or type(value) == "table"
+  end, true, "false or a table")
+  if executable then
+    vim.validate("pantry.savetools.executable.always", executable.always, strings, true, "a list of folders")
+    vim.validate("pantry.savetools.executable.never", executable.never, strings, true, "a list of folders")
+  end
+end
+
 M.setup = function(opts)
-  config = vim.tbl_deep_extend("force", config, opts or {})
+  validate(opts)
+  config = vim.tbl_deep_extend("force", defaults, opts or {})
+  M.disable()
   disk.watch()
   watch()
+  on = true
 end
 
 return M

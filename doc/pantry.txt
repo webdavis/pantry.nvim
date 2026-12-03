@@ -22,8 +22,17 @@ turn it on. pantry.nvim needs Neovim 0.12 or newer.
                                                               *pantry.setup()*
 pantry.setup({config})
     Turns on each jar named in {config}. The value for each name is the
-    options table for that jar. A jar with `enabled = false` stays off.
-    pantry never loads a jar that {config} does not name.
+    options table for that jar. pantry never loads a jar that {config} does
+    not name. A later call leaves a jar that it does not name as it is.
+
+    Each call sets up a named jar again from its defaults. An option you
+    leave out goes back to its default. A jar with `enabled = false`
+    stays off. When an earlier call set that jar up, pantry turns it off
+    with its `disable()`.
+
+    Setup stops with an error when {config} or an option has the wrong
+    type. The error names it, such as `pantry.autosave.mode`. Nothing turns
+    on.
 >lua
     require("pantry").setup({
       rsi = {},
@@ -31,9 +40,12 @@ pantry.setup({config})
     })
 <
 Each jar also has its own setup function, for example
-`require("pantry.rsi").setup({})`.
+`require("pantry.rsi").setup({})`. Every jar has `disable()`, which removes
+what its setup added. Every jar has `is_enabled()`, which says whether it
+is on.
 
-Run `:checkhealth pantry` to see which jars are on.
+Run `:checkhealth pantry` to see whether each jar that |pantry.setup()| set
+up is on or off.
 
 ==============================================================================
 RSI                                                               *pantry-rsi*
@@ -90,6 +102,13 @@ one |u| undoes it.
 While a completion menu is open, <C-e>, <C-k> and <C-y> go to the menu.
 pantry checks blink.cmp when it is loaded. Otherwise it checks Neovim's
 built-in popup menu.
+
+                                                        *pantry.rsi.disable()*
+                                                     *pantry.rsi.is_enabled()*
+pantry.rsi.disable()
+    Remove the keys that setup mapped. A key you mapped over stays.
+pantry.rsi.is_enabled()
+    Returns `true` while the keys from setup are mapped.
 
                                                           *pantry-rsi-options*
 keys
@@ -162,10 +181,13 @@ A colorscheme can set its own colors for both.
 
                                                  *pantry.linelimit.enable()*
                                                 *pantry.linelimit.disable()*
+                                               *pantry.linelimit.is_enabled()*
 pantry.linelimit.enable()
 pantry.linelimit.disable()
     Turn the jar on or off. `setup` calls `enable()` unless `enabled` is
     `false`.
+pantry.linelimit.is_enabled()
+    Returns `true` while the jar draws.
 
 JUMPS                                                           *pantry-jumps*
 
@@ -291,6 +313,13 @@ file. In an unnamed buffer they use the current directory.
 Each jump shows the position and the name, such as `4/12 init.lua`. A jump
 that cannot go further adds `(first file)` or `(last file)`.
 
+                                                      *pantry.jumps.disable()*
+                                                   *pantry.jumps.is_enabled()*
+pantry.jumps.disable()
+    Remove the keys that setup mapped. A key you mapped over stays.
+pantry.jumps.is_enabled()
+    Returns `true` while the keys from setup are mapped.
+
                                                      *pantry-jumps-options*
 keys
     A table of keys to turn off. Set a key to `false` to keep Neovim's own
@@ -336,6 +365,7 @@ Floating windows and buffers that have a 'buftype' are never dimmed.
                                                   *pantry.focus.toggle()*
                                                    *pantry.focus.widen()*
                                                   *pantry.focus.narrow()*
+                                                   *pantry.focus.is_enabled()*
 pantry.focus.enable()
 pantry.focus.disable()
 pantry.focus.toggle()
@@ -344,6 +374,8 @@ pantry.focus.widen()
 pantry.focus.narrow()
     Light one level more or one level less. They do nothing while focus is
     off.
+pantry.focus.is_enabled()
+    Returns `true` while focus is on.
 
                                                      *pantry-focus-options*
 keys
@@ -395,6 +427,14 @@ jump key takes a count. A jump from normal mode goes into the |jumplist|, so
 
 These four keys used to be part of |pantry-jumps|. They moved here with the
 `keys` option that turns them off, so set them in `markdown`, not in `jumps`.
+
+                                                   *pantry.markdown.disable()*
+                                                *pantry.markdown.is_enabled()*
+pantry.markdown.disable()
+    Remove the keys from every markdown buffer and stop mapping new ones. A
+    key you mapped over stays.
+pantry.markdown.is_enabled()
+    Returns `true` while the jar maps its keys in markdown buffers.
 
                                                  *pantry-markdown-options*
 keys
@@ -492,9 +532,9 @@ keys
     Maps each key you list to an action. Default: `{}`, which maps no key.
     The actions are `"history"`, which uses `view`, and `"history_buffer"`.
 
-A bad option stops setup before it changes anything, with an error that
-names the option. Each setup starts from the defaults and removes the keys
-an earlier setup mapped that it leaves out.
+A bad option stops setup with an error that names the option. Setup changes
+nothing in that case. Each setup starts from the defaults. It removes the
+keys that an earlier setup mapped and this setup leaves out.
 
 ==============================================================================
 AUTOSAVE                                                     *pantry-autosave*
@@ -526,6 +566,7 @@ save by hand. A plugin that acts on every save can read it.
                                                *pantry.autosave.disable()*
                                                 *pantry.autosave.toggle()*
                                                 *pantry.autosave.status()*
+                                                *pantry.autosave.is_enabled()*
 pantry.autosave.enable()
 pantry.autosave.disable()
 pantry.autosave.toggle()
@@ -534,6 +575,8 @@ pantry.autosave.toggle()
 pantry.autosave.status()
     Returns a table that says what the jar would do with the current
     buffer: `mode`, `saves`, `reason` and `pending`.
+pantry.autosave.is_enabled()
+    Returns `true` while saving is on.
 
                                                   *pantry-autosave-options*
 mode
@@ -606,6 +649,8 @@ The typos tool acts only on a name of one or two of the keys `]`, `[`, `\`,
                                                   *pantry.savetools.sudo()*
                                                  *pantry.savetools.plain()*
                                                *pantry.savetools.explain()*
+                                                  *pantry.savetools.disable()*
+                                               *pantry.savetools.is_enabled()*
 pantry.savetools.sudo()
     Save the current buffer through sudo. The prompt shows the real path,
     its owner and its mode, and takes your password hidden. An empty answer
@@ -618,6 +663,11 @@ pantry.savetools.plain()
 pantry.savetools.explain()
     Show what a save of the current buffer would do, without saving, and
     return the lines as a list.
+pantry.savetools.disable()
+    Stop the jar from handling saves. sudo(), plain() and explain() still
+    work.
+pantry.savetools.is_enabled()
+    Returns `true` while the jar handles saves.
 
                                                  *pantry-savetools-options*
 notify

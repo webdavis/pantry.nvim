@@ -73,7 +73,11 @@ These options set the keys and whether focus is on at startup.
 | `enabled` | `false` | Set to `true` to turn focus on at startup. |
 
 `enabled = false` written out leaves the jar out, as it does for every jar. pantry then does not set
-it up, and `:checkhealth pantry` does not list it.
+it up, and `:checkhealth pantry` does not list it. When an earlier `pantry.setup` set the jar up,
+pantry turns it off with `disable()`.
+
+Each setup starts from these defaults. An option you leave out of a later setup goes back to its
+default. It does not keep the value from the earlier setup.
 
 This leaves `<M-i>` unmapped:
 
@@ -90,13 +94,14 @@ require("pantry").setup({
 Call these from a mapping or from the command line. `widen()` and `narrow()` do nothing while focus
 is off.
 
-| Function    | What it does                                          |
-| ----------- | ----------------------------------------------------- |
-| `enable()`  | Turns focus on.                                       |
-| `disable()` | Turns focus off and lights every line.                |
-| `toggle()`  | Turns focus on when it is off, and off when it is on. |
-| `widen()`   | Lights one level more.                                |
-| `narrow()`  | Lights one level less.                                |
+| Function       | What it does                                          |
+| -------------- | ----------------------------------------------------- |
+| `enable()`     | Turns focus on.                                       |
+| `disable()`    | Turns focus off and lights every line.                |
+| `toggle()`     | Turns focus on when it is off, and off when it is on. |
+| `widen()`      | Lights one level more.                                |
+| `narrow()`     | Lights one level less.                                |
+| `is_enabled()` | Says whether focus is on.                             |
 
 Each function lives on the focus module. For example, turn focus on:
 

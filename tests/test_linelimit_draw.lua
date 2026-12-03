@@ -63,11 +63,35 @@ T["enabled = false leaves drawing off"] = function()
   eq(screen.cell(1, 21), " ")
 end
 
+T["each setup starts from the defaults, and is_enabled() says whether it draws"] = function()
+  show({ ("a"):rep(15) }, [[require("pantry.linelimit").setup({ near = 2 })]])
+  child.lua([[require("pantry.linelimit").setup()]])
+  eq(screen.cell(1, 21), "│")
+  eq(child.lua_get([[require("pantry.linelimit").is_enabled()]]), true)
+  child.lua([[require("pantry.linelimit").disable()]])
+  eq(child.lua_get([[require("pantry.linelimit").is_enabled()]]), false)
+end
+
 T["a colorscheme can set its own highlights"] = function()
   child.lua([[vim.api.nvim_set_hl(0, "PantryLineLimit", { fg = "#ff0000" })]])
   show({ ("a"):rep(15) })
   eq(child.api.nvim_get_hl(0, { name = "PantryLineLimit" }).fg, 0xff0000)
   eq(child.api.nvim_get_hl(0, { name = "PantryLineLimitOver" }).link ~= nil, true)
+end
+
+T["setup() names an option of the wrong type and draws nothing"] = function()
+  local fails = function(opts, pattern)
+    MiniTest.expect.error(function()
+      child.lua("require('pantry.linelimit').setup(...)", { opts })
+    end, pattern)
+  end
+  fails({ near = "soon" }, "pantry%.linelimit%.near: expected a whole number, 0 or more, got soon")
+  fails({ near = -1 }, "pantry%.linelimit%.near: expected a whole number, 0 or more, got %-1")
+  fails({ filetypes = { lua = "120" } }, "pantry%.linelimit%.filetypes%.lua: expected a whole number above 0, got 120")
+  fails({ filetypes = { 80 } }, "pantry%.linelimit%.filetypes: expected filetype names")
+  fails({ skip = { 1 } }, "pantry%.linelimit%.skip: expected a list of filetypes")
+  fails({ enabled = "yes" }, "pantry%.linelimit%.enabled: expected boolean, got string")
+  eq(child.lua_get([[require("pantry.linelimit").is_enabled()]]), false)
 end
 
 return T

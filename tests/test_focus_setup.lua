@@ -58,6 +58,22 @@ T["a key set to false stays unmapped"] = function()
   eq({ mapped("<M-o>"), mapped("<M-i>") }, { false, true })
 end
 
+T["disable() leaves the user's own map on a key set to false"] = function()
+  child.cmd("nnoremap <buffer> <M-i> <Cmd>echo 'mine'<CR>")
+  child.lua([[require("pantry.focus").setup({ keys = { ["<M-i>"] = false } })]])
+  f.call("enable")
+  f.call("disable")
+  eq(child.fn.maparg("<M-i>", "n"), "<Cmd>echo 'mine'<CR>")
+end
+
+T["each setup starts from the defaults and applies its keys while focus is on"] = function()
+  child.lua([[require("pantry.focus").setup({ enabled = true })]])
+  child.lua([[require("pantry.focus").setup({ enabled = true, keys = { ["<M-o>"] = false } })]])
+  eq({ mapped("<M-o>"), mapped("<M-i>") }, { false, true })
+  child.lua([[require("pantry.focus").setup({ keys = { ["<M-o>"] = false } })]])
+  eq({ child.lua_get([[require("pantry.focus").is_enabled()]]), mapped("<M-i>") }, { false, false })
+end
+
 T["enabled = true turns focus on at setup"] = function()
   f.open("lua", lua)
   f.at(3)
@@ -70,6 +86,15 @@ T["checkhealth pantry says focus is set up and off until it is enabled"] = funct
   eq(health():find("focus is set up and off", 1, true) ~= nil, true)
   f.call("enable")
   eq(health():find("focus is on", 1, true) ~= nil, true)
+end
+
+T["setup() names an option of the wrong type"] = function()
+  MiniTest.expect.error(function()
+    child.lua([[require("pantry.focus").setup({ keys = { ["<M-o>"] = "off" } })]])
+  end, 'pantry%.focus%.keys%["<M%-o>"%]: expected boolean, got string')
+  MiniTest.expect.error(function()
+    child.lua([[require("pantry.focus").setup({ enabled = 1 })]])
+  end, "pantry%.focus%.enabled: expected boolean, got number")
 end
 
 return T
