@@ -62,4 +62,20 @@ ports = [
 
     t.eq({ "4 key", "5 key" }, chain_at_cursor("toml", source))
   end)
+
+  t.it("lists the enclosing blocks of Markdown", function()
+    local source = [==[
+# Title
+
+text
+
+## Section
+
+- item
+  - nested
+    |more
+]==]
+
+    t.eq({ "1 key", "5 key", "7 data", "8 data" }, chain_at_cursor("markdown", source))
+  end)
 end)
