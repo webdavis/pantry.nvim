@@ -23,13 +23,30 @@ t.describe("sticky-context coverage reader", function()
 
     t.eq({ covered = 1, total = 2 }, result)
   end)
+
+  t.it("reuses an unchanged report when looking up another source file", function()
+    local read, files = make_sut()
+    local other = "/project/src/other.js"
+    files.write(FILE, SOURCE, 10)
+    files.write(other, SOURCE, 10)
+    files.write(REPORT, "SF:src/main.js\nDA:3,1\nend_of_record\nSF:src/other.js\nDA:3,0\nend_of_record\n", 20)
+    read({ file = FILE, line = 2, last = 5, text = SOURCE, tick = 1 }, function() end)
+
+    local result
+    read({ file = other, line = 2, last = 5, text = SOURCE, tick = 1 }, function(value)
+      result = value
+    end)
+
+    t.eq({ covered = 0, total = 1 }, result)
+    t.eq(1, files.reads_of(REPORT))
+  end)
 end)
 
 make_sut = function()
   local files = Files.new()
   local source = require("pantry.sticky-context.read.coverage").new({
     find = function(_, done)
-      done({ { path = REPORT, base = "/project", kind = "lcov" } })
+      done({ { path = REPORT, base = "/project", kind = "lcov", stamp = files.stamp(REPORT) } })
     end,
     read = files.read,
     buffer = function(request)

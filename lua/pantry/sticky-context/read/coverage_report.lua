@@ -42,12 +42,12 @@ end
 M.new = function(deps)
   local cached = {}
   return function(file, candidate, done)
-    deps.read(candidate.path, function(text, stamp)
-      local entry = cached[candidate.path]
-      if not entry then
-        entry = {}
-        cached[candidate.path] = entry
-      end
+    local entry = cached[candidate.path]
+    if not entry then
+      entry = {}
+      cached[candidate.path] = entry
+    end
+    local loaded = function(text, stamp)
       if text and (not entry.stamp or stamp > entry.stamp) then
         local ok, files = pcall(function()
           local input = text
@@ -73,7 +73,12 @@ M.new = function(deps)
       else
         done()
       end
-    end)
+    end
+    if candidate.stamp and entry.stamp and candidate.stamp <= entry.stamp then
+      loaded()
+    else
+      deps.read(candidate.path, loaded)
+    end
   end
 end
 
