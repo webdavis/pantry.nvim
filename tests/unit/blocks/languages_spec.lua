@@ -92,6 +92,7 @@ local LANGUAGES = {
   { name = "xml", file = "sample.xml" },
   { name = "yaml", file = "sample.yaml" },
   { name = "zig", file = "sample.zig" },
+  { name = "zsh", file = "sample.zsh" },
 }
 
 t.describe("blocks languages", function()
