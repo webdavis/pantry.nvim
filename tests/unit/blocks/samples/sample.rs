@@ -27,7 +27,9 @@ enum E {
 }
 
 trait T {
-    fn f();
+    fn f(
+        &self,
+    );
 }
 
 mod m {

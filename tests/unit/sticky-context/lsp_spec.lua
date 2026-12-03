@@ -194,6 +194,27 @@ t.describe("sticky-context language server facts", function()
 
     t.eq({ "implements Display" }, shown)
   end)
+
+  t.it("counts implementations while the cursor is in a Rust trait method signature", function()
+    local read = make_sut({
+      "trait Display {",
+      "    fn draw(",
+      "        &self",
+      "    );",
+      "}",
+      "impl Display for Screen {",
+      "    fn draw(&self) {}",
+      "}",
+    }, {
+      ["textDocument/implementation"] = {
+        { uri = "file:///project/main.rs", range = { start = { line = 6, character = 7 } } },
+      },
+    }, nil, { language = "rust", file = "/project/main.rs", row = 1, col = 7 })
+
+    local shown = read()
+
+    t.eq({ "1 implementation" }, shown)
+  end)
 end)
 
 make_sut = function(lines, answers, files, subject)
