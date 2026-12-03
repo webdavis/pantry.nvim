@@ -62,6 +62,7 @@ local LANGUAGES = {
   { name = "cpp", file = "sample.cpp" },
   { name = "css", file = "sample.css" },
   { name = "dart", file = "sample.dart" },
+  { name = "diff", file = "sample.diff" },
   { name = "dtd", file = "sample.dtd" },
   { name = "elixir", file = "sample.ex" },
   { name = "fish", file = "sample.fish" },

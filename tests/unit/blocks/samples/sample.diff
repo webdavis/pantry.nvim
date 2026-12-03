@@ -1,0 +1,17 @@
+diff --git a/example.txt b/example.txt
+index 3367afd..3e75765 100644
+--- a/example.txt
++++ b/example.txt
+@@ -1 +1 @@
+-old
++new
+
+diff --git a/old.bin b/new.bin
+index ab99c5393a47d133dbc69a528432d0083063e65f..c984a0442d5fba744241e9c2dd75d27f612d6cb2 100644
+GIT binary patch
+literal 4
+Lcmc~xEoT4#1K9yf
+
+literal 4
+Lcmd1LNnrp01Iz(H
+
