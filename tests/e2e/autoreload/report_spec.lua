@@ -38,6 +38,19 @@ t.describe("autoreload report", function()
     eq({ { buf = n.api.nvim_get_current_buf(), old = { "on disk" }, new = { "two two" } } }, reloads())
   end)
 
+  t.it("a named special buffer does not establish a reload baseline", function()
+    local folder = r.folder()
+    r.open(r.file(folder, "note.txt"))
+    n.api.nvim_set_option_value("buftype", "acwrite", { buf = 0 })
+    attach()
+
+    n.api.nvim_set_option_value("buftype", "", { buf = 0 })
+    r.file(folder, "note.txt", { "two two" })
+    n.command("edit")
+
+    eq({}, reloads())
+  end)
+
   t.it("lines you saved yourself are not reported as changed later", function()
     local path = r.file(r.folder(), "note.txt")
     r.open(path)
