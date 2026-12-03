@@ -20,10 +20,10 @@ local function_node = function(node, kind_of, row)
 end
 
 M.new = function(deps)
-  return function(buf, subject, cursor, path)
+  return function(buf, subject, cursor, path, history)
     local root, kind_of, language = deps.tree(buf)
     if not root then
-      return {}
+      return history or {}
     end
     local row = cursor[1] - 1
     local at = root:named_descendant_for_range(row, cursor[2], row, cursor[2])
@@ -43,6 +43,11 @@ M.new = function(deps)
         end
       end
       values.problems = problems.count(deps.diagnostics(buf), subject)
+      if history then
+        for name, value in pairs(history) do
+          values[name] = value
+        end
+      end
       return values
     end
     local enclosing = at

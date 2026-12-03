@@ -13,12 +13,14 @@ local wording = require("pantry.sticky-context.present.wording")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
 local Memory = require("pantry.sticky-context.read.memory")
+local Git = require("pantry.sticky-context.read.git")
+local Idle = require("pantry.sticky-context.read.idle")
 
 local M = {}
 
 local defaults = {
   height = 4,
-  limits = { nesting = 5, complexity = 12, exits = 6, arguments = 5 },
+  limits = { nesting = 5, complexity = 12, exits = 6, arguments = 5, commits = 5 },
   remember = false,
   heights = {},
   keys = {
@@ -51,6 +53,58 @@ local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "st
   rename = vim.uv.fs_rename,
   unlink = vim.uv.fs_unlink,
 })
+
+local refresh
+local git = Idle.new({
+  read = Git.new({
+    run = function(command, options, done)
+      local ok, process = pcall(vim.system, command, options, vim.schedule_wrap(done))
+      if not ok then
+        return done({ code = 1 })
+      end
+      return function()
+        if not process:is_closing() then
+          process:kill(15)
+        end
+      end
+    end,
+    text = function(request)
+      local buf = request.buf
+      if vim.api.nvim_buf_is_loaded(buf) and vim.api.nvim_buf_get_changedtick(buf) == request.tick then
+        local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+        return table.concat(lines, "\n") .. (vim.bo[buf].endofline and "\n" or "")
+      end
+    end,
+    diff = function(committed, current)
+      return vim.text.diff(committed, current, { result_type = "indices" })
+    end,
+    find_function = function(text, request, ...)
+      return blocks.find_function(text, vim.treesitter.get_parser(request.buf):lang(), ...)
+    end,
+  }),
+  defer = require("pantry.defer")(vim.defer_fn),
+  changed = function(win)
+    refresh(win)
+  end,
+})
+
+local history_of = function(win, buf, scope, cursor)
+  local file = scope.kind == "function" and vim.api.nvim_buf_get_name(buf)
+  if not file or file == "" or vim.bo[buf].buftype ~= "" then
+    git.forget(win)
+    return nil
+  end
+  local tick = vim.api.nvim_buf_get_changedtick(buf)
+  local key = ("%d:%d:%d:%d:%s"):format(buf, tick, scope.line, scope.last, file)
+  return git.get(win, key, {
+    buf = buf,
+    tick = tick,
+    first = scope.line,
+    last = scope.last,
+    dir = vim.fs.dirname(file),
+    name = vim.fs.basename(file),
+  }, ("%d:%d"):format(cursor[1], cursor[2]), buf, tick)
+end
 
 local values_of = Source.new({
   tree = blocks.tree,
@@ -112,12 +166,16 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
-local facts_of = function(buf, cursor, steps, pinned, room)
+local facts_of = function(win, buf, cursor, steps, pinned, room)
   if #pinned == 0 then
+    git.forget(win)
     return nil
   end
   local row = facts.row(pinned)
-  local chosen = facts.choose(values_of(buf, pinned[row], cursor, steps), config.limits)
+  local subject = pinned[row]
+  local history = history_of(win, buf, subject, cursor)
+  local values = values_of(buf, subject, cursor, steps, history)
+  local chosen = facts.choose(values, config.limits, values.history and os.time())
   for _, fact in ipairs(chosen) do
     fact.text = wording.of(fact)
     fact.columns = vim.fn.strdisplaywidth(fact.text)
@@ -127,7 +185,7 @@ local facts_of = function(buf, cursor, steps, pinned, room)
   return placed
 end
 
-local refresh = function(win)
+refresh = function(win)
   if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_config(win).relative ~= "" then
     return
   end
@@ -148,7 +206,7 @@ local refresh = function(win)
   })
   local lit = focus.lit(win)
   local text_columns = info.width - info.textoff
-  local found = facts_of(buf, cursor, steps, chosen.pinned, function(scope)
+  local found = facts_of(win, buf, cursor, steps, chosen.pinned, function(scope)
     return {
       beside = text_columns - math.max(0, vim.fn.strdisplaywidth(scope.text) - info.leftcol),
       below = text_columns,
@@ -242,7 +300,14 @@ M.enable = function()
   augroup = id
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
-  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufWinEnter", "TextChanged", "TextChangedI" }, {
+  vim.api.nvim_create_autocmd({
+    "CursorMoved",
+    "CursorMovedI",
+    "BufWinEnter",
+    "BufFilePost",
+    "TextChanged",
+    "TextChangedI",
+  }, {
     group = id,
     callback = function(event)
       if event.event == "CursorMoved" or event.event == "CursorMovedI" then
@@ -281,6 +346,21 @@ M.enable = function()
     group = id,
     callback = refresh_visible,
   })
+  vim.api.nvim_create_autocmd({ "FocusGained", "ShellCmdPost", "TermClose" }, {
+    group = id,
+    callback = function()
+      git.clear()
+      refresh_visible()
+    end,
+  })
+  vim.api.nvim_create_autocmd("TabLeave", {
+    group = id,
+    callback = function()
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        git.forget(win)
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("User", {
     group = id,
     pattern = "PantryFocus",
@@ -289,7 +369,9 @@ M.enable = function()
   vim.api.nvim_create_autocmd("WinClosed", {
     group = id,
     callback = function(event)
-      draw.hide(tonumber(event.match))
+      local win = tonumber(event.match)
+      git.forget(win)
+      draw.hide(win)
     end,
   })
   local mapped = {}
@@ -315,6 +397,7 @@ M.disable = function()
   keymaps.unmap()
   vim.api.nvim_del_augroup_by_id(augroup)
   augroup = nil
+  git.clear()
   draw.hide_all()
   draw.clear_highlights()
   dials = nil

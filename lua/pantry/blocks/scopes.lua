@@ -5,6 +5,28 @@ local last_line_of = function(node)
   return column == 0 and row or row + 1
 end
 
+M.find_function = function(root, kind_of, first_from, first_to, last_from, last_to)
+  local found_first, found_last, ambiguous
+  local function visit(node)
+    local first, last = node:start() + 1, last_line_of(node)
+    if ambiguous or first > first_to or last < last_from then
+      return
+    end
+    if first >= first_from and last <= last_to and kind_of(node) == "function" then
+      if found_first and (first ~= found_first or last ~= found_last) then
+        ambiguous = true
+        return
+      end
+      found_first, found_last = first, last
+    end
+    for child in node:iter_children() do
+      visit(child)
+    end
+  end
+  visit(root)
+  return not ambiguous and found_first or nil, found_last
+end
+
 M.all = function(root, kind_of)
   local found = {}
   local function visit(node)

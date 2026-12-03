@@ -56,6 +56,9 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 | Complexity      | `complexity 13`            | The function has more than 12 paths.          |
 | Exit points     | `7 exit points`            | The function returns from more than 6 places. |
 | Bash arguments  | `$1 label · $@ rest`       | A Bash function uses positional arguments.    |
+| Uncommitted changes | `+12 −3 uncommitted` | The function has lines added to or removed from the last commit. |
+| Last change     | `3d ago · Stephen`        | Git has a commit for the function.            |
+| Change frequency | `14 commits/90d`        | Git has a commit for the function in the past 90 days. |
 | Notes           | `2 TODO · 1 FIXME`         | Its comments hold `TODO` or `FIXME`.          |
 | Doc comment     | `Read the next record.`    | The function has a doc comment or docstring.  |
 | Return type     | `returns bool`             | Rust, Go, Swift or Zig puts the type below the pinned line. |
@@ -67,8 +70,16 @@ Trouble comes first and calm facts last. A fact shows only when it has something
 | Words and tasks | `212 words · 3 of 7 tasks` | The cursor is in a Markdown section.          |
 
 Problems come from enabled Neovim diagnostic namespaces. When you turn diagnostics off, the count
-updates at the next header refresh. Every other fact comes from the file's tree-sitter tree.
-Markdown counts include subsections.
+updates at the next header refresh. Git facts show when Git answers after the cursor rests. They do
+not show outside a repository or when Git is not installed. The other facts come from the file's
+tree-sitter tree. Markdown counts include subsections.
+
+The uncommitted count compares the current buffer, including unsaved edits, with `HEAD`. It counts
+only lines in the function. It does not count staged changes separately. For a newly staged file,
+all lines in the function count as additions. If the jar cannot separate a function edit from an
+adjacent edit, the count does not show.
+
+A frequent-change warning also shows the 30-day count: `14 commits/90d · 5 in 30d`.
 
 Facts that do not fit beside the line are left out. At a height of 1, they go to a row under the
 line when there is room above the cursor.
@@ -124,7 +135,7 @@ The colour moves when focus shows more or less.
 | `PantryStickyContextNumber`        | The numbers                               | `CursorLineNr`    |
 | `PantryStickyContextLit`           | The number of focus's lit block           | `DiagnosticWarn`  |
 | `PantryStickyContextFact`          | A calm fact                               | `Comment`         |
-| `PantryStickyContextFactWarn`      | A fact past its limit                     | `DiagnosticWarn`  |
+| `PantryStickyContextFactWarn`      | A fact past its limit, such as frequent changes | `DiagnosticWarn` |
 | `PantryStickyContextFactError`     | Errors                                    | `DiagnosticError` |
 | `PantryStickyContextTeethStart`    | The first tooth                           | `Function`        |
 | `PantryStickyContextTeethMiddle`   | The middle tooth                          | `Keyword`         |
@@ -140,7 +151,7 @@ can set its own colour for each group. The jar keeps a colour that you set.
 | ---------- | --------- | ------------------------------------------------------------------ |
 | `height`   | `4`       | The most lines the header shows. `0` hides it.                     |
 | `heights`  | `{}`      | A height per filetype, such as `{ json = 6 }`.                     |
-| `limits`   | see below | When shape facts show or Bash arguments turn yellow.                |
+| `limits`   | see below | When facts show or turn yellow.                                    |
 | `remember` | `false`   | Set to `true` to keep the height of each file after Neovim closes. |
 | `keys`     | see above | Set a key to another key, or to `false` to leave it unmapped.      |
 | `enabled`  | `true`    | Set to `false` to leave the jar out.                               |
@@ -148,9 +159,10 @@ can set its own colour for each group. The jar keeps a colour that you set.
 The names in `keys` are `fewer`, `more`, `previous_view`, `next_view`, `peek`, `copy_path` and
 `click`.
 
-`limits` holds `nesting = 5`, `complexity = 12`, `exits = 6` and `arguments = 5`.
+`limits` holds `nesting = 5`, `complexity = 12`, `exits = 6`, `arguments = 5` and `commits = 5`.
 Nesting shows at its limit or deeper. Complexity and exit points show past their limit.
-Bash arguments turn yellow past their limit.
+Bash arguments turn yellow past their limit. Change frequency turns yellow when the function has at
+least `commits` changes in the past 30 days.
 
 With `remember = true`, the jar writes the heights to `sticky-context.json` in the `pantry` folder
 of Neovim's state folder (`:echo stdpath("state")`).

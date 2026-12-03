@@ -1554,6 +1554,18 @@ above and below. In JSON and YAML it shows the list position, key count
 and `jq` path. In Markdown it counts the words and tasks in the section
 and its subsections.
 
+In a tracked function, the header shows uncommitted changes such as
+`+12 −3 uncommitted`. It compares the current buffer, including unsaved
+edits, with `HEAD`. It counts only lines in the function, not staged
+changes separately. For a newly staged file, it counts all lines in the
+function as additions. If a function edit cannot be separated from an
+adjacent edit, the count does not show.
+Git also gives the last change (`3d ago · Stephen`) and the change
+frequency (`14 commits/90d`). These facts show when Git answers after the
+cursor rests. They do not show outside a repository or without Git.
+A frequent-change warning also shows the 30-day count:
+`14 commits/90d · 5 in 30d`.
+
 Facts that do not fit are left out. At a height of 1 they go to a row under
 the line when there is room above the cursor.
 
@@ -1574,10 +1586,11 @@ heights
     A height per filetype, such as `{ json = 6 }`. Default: `{}`.
 
 limits
-    When shape facts show or Bash arguments turn yellow. Default:
-    `{ nesting = 5, complexity = 12, exits = 6, arguments = 5 }`.
+    When facts show or turn yellow. Default:
+    `{ nesting = 5, complexity = 12, exits = 6, arguments = 5, commits = 5 }`.
     Nesting shows at its limit or deeper. Complexity and exit points show
-    past their limit. Bash arguments turn yellow past their limit.
+    past their limit. Bash arguments turn yellow past their limit. Change
+    frequency turns yellow at or above `commits` changes in the past 30 days.
 
 remember
     Set to `true` to keep the height of each file after Neovim closes. The
@@ -1602,8 +1615,8 @@ PantryStickyContextNumber          The numbers. Links to |hl-CursorLineNr|.
 PantryStickyContextLit             The number of focus's lit block. Links to
                                    `DiagnosticWarn`.
 PantryStickyContextFact            A calm fact. Links to |hl-Comment|.
-PantryStickyContextFactWarn        A fact past its limit. Links to
-                                   `DiagnosticWarn`.
+PantryStickyContextFactWarn        A fact past its limit, such as frequent
+                                   changes. Links to `DiagnosticWarn`.
 PantryStickyContextFactError       Errors. Links to `DiagnosticError`.
 PantryStickyContextTeethStart      The first tooth. Links to `Function`.
 PantryStickyContextTeethMiddle     The middle tooth. Links to `Keyword`.

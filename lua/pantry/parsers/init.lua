@@ -14,14 +14,7 @@ local is_built = function(language)
   return ok and loaded
 end
 
-local defer = function(fn, ms)
-  local timer = vim.defer_fn(fn, ms)
-  return function()
-    if not timer:is_closing() then
-      timer:close()
-    end
-  end
-end
+local defer = require("pantry.defer")(vim.defer_fn)
 
 local validate = function(opts)
   vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, strings, true, "a list of language names")
