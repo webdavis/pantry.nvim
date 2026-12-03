@@ -21,4 +21,15 @@ t.describe("sticky-context coverage measurement", function()
 
     t.eq(nil, result)
   end)
+
+  t.it("does not count loading a Python, Ruby, or Lua declaration as reaching its body", function()
+    local lines = { [2] = true, [3] = false, [4] = false }
+    local results = {}
+
+    for _, language in ipairs({ "python", "ruby", "lua" }) do
+      results[language] = measure(lines, { line = 2, last = 4, language = language }, {})
+    end
+
+    t.eq({ python = { covered = 0, total = 2 }, ruby = { covered = 0, total = 2 }, lua = { covered = 0, total = 2 } }, results)
+  end)
 end)

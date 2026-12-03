@@ -1,3 +1,5 @@
+local DECLARATION_RUNS_ON_LOAD = { lua = true, python = true, ruby = true }
+
 return function(lines, span, hunks)
   local shift = 0
   for _, hunk in ipairs(hunks) do
@@ -8,8 +10,12 @@ return function(lines, span, hunks)
       return nil
     end
   end
+  local first = span.line + shift
+  if span.line < span.last and DECLARATION_RUNS_ON_LOAD[span.language] then
+    first = first + 1
+  end
   local covered, total = 0, 0
-  for line = span.line + shift, span.last + shift do
+  for line = first, span.last + shift do
     local found = lines[line]
     if type(found) == "table" then
       covered = covered + found.covered
