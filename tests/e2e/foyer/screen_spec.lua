@@ -329,6 +329,31 @@ t.describe("foyer screen", function()
     end
   )
 
+  t.it("a recent file removed before Git answers does not keep its digit", function()
+    local gone = "/work/pantry/gone.lua"
+    local kept = "/work/pantry/kept.lua"
+    local deleted = false
+    local reply
+    local fake = tools({
+      recent = function()
+        return { gone, kept }
+      end,
+      exists = function(path)
+        return path ~= gone or not deleted
+      end,
+      ignored = function(_, _, done)
+        reply = done
+      end,
+    })
+    show({ tasks = false, ignored = false }, fake)
+
+    deleted = true
+    reply({})
+    press("1")
+
+    eq({ { kept } }, fake.opened)
+  end)
+
   t.it("tasks = false reads no task file", function()
     show({ tasks = false }, with_tasks())
     eq({ "  pantry   /work/pantry" }, lines())
