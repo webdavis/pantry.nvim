@@ -45,6 +45,26 @@ local header_lines = function()
   ]])
 end
 
+local use_memory_clipboard = function()
+  n.exec_lua([[
+    local held = { {}, "v" }
+    vim.g.clipboard = {
+      name = "memory",
+      copy = {
+        ["+"] = function(lines, regtype)
+          held = { lines, regtype }
+        end,
+      },
+      paste = {
+        ["+"] = function()
+          return held
+        end,
+      },
+      cache_enabled = 0,
+    }
+  ]])
+end
+
 t.describe("sticky-context dials", function()
   Helpers.new_child([[require("pantry.sticky-context").setup()]])
 
@@ -185,6 +205,7 @@ t.describe("sticky-context dials", function()
   end)
 
   t.it("<leader>ys copies the path to the cursor in code", function()
+    use_memory_clipboard()
     open_source()
     n.api.nvim_win_set_cursor(0, { 10, 6 })
 
@@ -194,6 +215,7 @@ t.describe("sticky-context dials", function()
   end)
 
   t.it("<leader>ys copies a jq path in a JSON file", function()
+    use_memory_clipboard()
     n.api.nvim_buf_set_lines(
       0,
       0,
@@ -210,6 +232,7 @@ t.describe("sticky-context dials", function()
   end)
 
   t.it("<leader>ys keeps jq keys with dots and spaces quoted", function()
+    use_memory_clipboard()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { '{ "a.b": { "nested key": true } }' })
     n.api.nvim_set_option_value("filetype", "json", { buf = 0 })
     n.api.nvim_win_set_cursor(0, { 1, 19 })
@@ -220,6 +243,7 @@ t.describe("sticky-context dials", function()
   end)
 
   t.it("<leader>ys copies the titles of the enclosing Markdown headings", function()
+    use_memory_clipboard()
     n.api.nvim_buf_set_lines(0, 0, -1, false, {
       "# Getting started",
       "",
