@@ -8,30 +8,52 @@ local colour_of = function(group)
   return vim.api.nvim_get_hl(0, { name = group, link = false }).fg or 0
 end
 
-local tooth_groups = function(count)
+local tooth_groups = function(count, define)
   local groups = {}
   for tooth, colour in ipairs(gradient.across(vim.tbl_map(colour_of, TEETH_STOPS), count)) do
     groups[tooth] = "PantryStickyContextTooth" .. tooth
-    vim.api.nvim_set_hl(0, groups[tooth], { fg = colour })
+    define(groups[tooth], { fg = colour })
   end
   return groups
 end
 
 local namespace = vim.api.nvim_create_namespace("pantry.sticky-context")
 
-M.define_highlights = function()
-  vim.api.nvim_set_hl(0, "PantryStickyContext", { link = "NormalFloat", default = true })
-  vim.api.nvim_set_hl(0, "PantryStickyContextTeethInactive", { link = "NonText", default = true })
-  vim.api.nvim_set_hl(0, "PantryStickyContextNumber", { link = "CursorLineNr", default = true })
-  vim.api.nvim_set_hl(0, "PantryStickyContextTeethStart", { link = "Function", default = true })
-  vim.api.nvim_set_hl(0, "PantryStickyContextTeethMiddle", { link = "Keyword", default = true })
-  vim.api.nvim_set_hl(0, "PantryStickyContextTeethEnd", { link = "Constant", default = true })
+local definition_of = function(group)
+  return vim.api.nvim_get_hl(0, { name = group, create = false })
 end
 
 M.new = function()
   local draw = {}
   local headers = {}
   local pinned_lines = {}
+  local owned = {}
+
+  local define = function(group, definition)
+    local current = definition_of(group)
+    if (next(current) == nil or vim.deep_equal(current, owned[group])) and not vim.deep_equal(current, definition) then
+      vim.api.nvim_set_hl(0, group, definition)
+      owned[group] = definition
+    end
+  end
+
+  draw.define_highlights = function()
+    define("PantryStickyContext", { link = "NormalFloat" })
+    define("PantryStickyContextTeethInactive", { link = "NonText" })
+    define("PantryStickyContextNumber", { link = "CursorLineNr" })
+    define("PantryStickyContextTeethStart", { link = "Function" })
+    define("PantryStickyContextTeethMiddle", { link = "Keyword" })
+    define("PantryStickyContextTeethEnd", { link = "Constant" })
+  end
+
+  draw.clear_highlights = function()
+    for group, definition in pairs(owned) do
+      if vim.deep_equal(definition_of(group), definition) then
+        vim.api.nvim_set_hl(0, group, {})
+      end
+    end
+    owned = {}
+  end
 
   local header_of = function(win)
     local header = headers[win]
@@ -100,7 +122,7 @@ M.new = function()
         end_col = row.number.to,
         hl_group = "PantryStickyContextNumber",
       })
-      local groups = row.active and tooth_groups(#(row.teeth or {})) or {}
+      local groups = row.active and tooth_groups(#(row.teeth or {}), define) or {}
       for tooth, span in ipairs(row.teeth or {}) do
         vim.api.nvim_buf_set_extmark(
           buf,

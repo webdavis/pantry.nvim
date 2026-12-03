@@ -99,6 +99,18 @@ t.describe("sticky-context header", function()
     t.matches("Invalid 'group'", t.pcall_err(n.api.nvim_get_autocmds, { group = id }))
   end)
 
+  t.it("disabling clears only highlights still owned by the jar", function()
+    open_source()
+    scroll_to(6, 10)
+    n.api.nvim_set_hl(0, "PantryStickyContextNumber", { fg = 0xff8800 })
+
+    n.exec_lua([[require("pantry.sticky-context").disable()]])
+
+    eq({ fg = 0xff8800 }, n.api.nvim_get_hl(0, { name = "PantryStickyContextNumber" }))
+    eq({}, n.api.nvim_get_hl(0, { name = "PantryStickyContext", create = false }))
+    eq({}, n.api.nvim_get_hl(0, { name = "PantryStickyContextTooth1", create = false }))
+  end)
+
   t.it("takes the header away when the cursor leaves every block", function()
     open_source()
     scroll_to(6, 10)

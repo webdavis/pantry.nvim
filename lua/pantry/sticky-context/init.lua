@@ -164,8 +164,8 @@ M.enable = function()
   )
   local id = vim.api.nvim_create_augroup("pantry.sticky-context", {})
   augroup = id
-  Draw.define_highlights()
-  vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = Draw.define_highlights })
+  draw.define_highlights()
+  vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
   vim.api.nvim_create_autocmd(
     { "CursorMoved", "CursorMovedI", "WinScrolled", "BufWinEnter", "TextChanged", "TextChangedI" },
     {
@@ -216,6 +216,7 @@ M.disable = function()
   vim.api.nvim_del_augroup_by_id(augroup)
   augroup = nil
   draw.hide_all()
+  draw.clear_highlights()
   dials = nil
 end
 
