@@ -78,4 +78,12 @@ t.describe("search options", function()
   t.it("options that are not a table fail, naming the jar", function()
     t.matches("pantry%.search: expected table, got string", t.pcall_err(options.resolve, "hints"))
   end)
+
+  t.it("names an invalid non-string key in its nested option path", function()
+    local opts = { map = { [true] = 20 } }
+
+    local err = t.pcall_err(options.resolve, opts)
+
+    t.matches("pantry%.search%.map%.true: expected a known option", err)
+  end)
 end)

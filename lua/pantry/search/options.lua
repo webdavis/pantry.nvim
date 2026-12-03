@@ -24,7 +24,7 @@ end
 
 local known = function(path, value, defaults_of)
   for name in pairs(value) do
-    vim.validate(path .. "." .. name, defaults_of[name], exists, "a known option")
+    vim.validate(path .. "." .. tostring(name), defaults_of[name], exists, "a known option")
   end
 end
 
