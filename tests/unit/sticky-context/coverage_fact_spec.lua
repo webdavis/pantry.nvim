@@ -31,4 +31,12 @@ t.describe("sticky-context coverage fact", function()
 
     t.eq("the last test run did not reach it", wording.of(fact))
   end)
+
+  t.it("leaves no coverage fact when every measured line ran", function()
+    local values = { coverage = { covered = 7, total = 7 } }
+
+    local chosen = facts.choose(values, { coverage = 80 })
+
+    t.eq({}, chosen)
+  end)
 end)
