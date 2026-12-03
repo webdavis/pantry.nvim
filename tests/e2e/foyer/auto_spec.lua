@@ -21,15 +21,19 @@ t.describe("foyer auto", function()
   end)
 
   t.it("auto = false leaves the start alone", function()
-    make_sut().setup({ auto = false })
-    eq({}, vim.api.nvim_get_autocmds({ group = "pantry.foyer" }))
+    local foyer, screen = make_sut()
+    foyer.setup({ auto = false })
+
+    vim.api.nvim_exec_autocmds("VimEnter", { modeline = false })
+
+    eq(0, screen.shown)
   end)
 
   t.it("a file added to the argument list after the start does not keep the screen away", function()
     local foyer, screen = make_sut()
     foyer.setup({})
     vim.cmd("argadd later.txt")
-    vim.api.nvim_exec_autocmds("VimEnter", { group = "pantry.foyer" })
+    vim.api.nvim_exec_autocmds("VimEnter", { modeline = false })
     eq(1, screen.shown)
   end)
 

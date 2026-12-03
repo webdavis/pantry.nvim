@@ -38,7 +38,7 @@ end
 M.new = function()
   local highlights = {}
   local owned = {}
-  local group
+  local color_scheme
 
   local define = function()
     for name, target in pairs(links) do
@@ -54,21 +54,19 @@ M.new = function()
   end
 
   highlights.install = function()
-    if group then
+    if color_scheme then
       return
     end
-    group = vim.api.nvim_create_augroup("pantry.foyer.highlights", {})
     define()
-    vim.api.nvim_create_autocmd("ColorScheme", {
-      group = group,
+    color_scheme = vim.api.nvim_create_autocmd("ColorScheme", {
       callback = define,
     })
   end
 
   highlights.remove = function()
-    if group then
-      vim.api.nvim_del_augroup_by_id(group)
-      group = nil
+    if color_scheme then
+      pcall(vim.api.nvim_del_autocmd, color_scheme)
+      color_scheme = nil
     end
     for name, link in pairs(owned) do
       if vim.deep_equal(get(name), link) then

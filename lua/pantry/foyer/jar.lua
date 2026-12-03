@@ -8,6 +8,7 @@ M.new = function(screen, tools, highlights)
   local config = options.resolve({})
   local enabled = false
   local command
+  local startup_events = {}
 
   local foyer_command = function()
     return vim.api.nvim_get_commands({ builtin = false }).Foyer
@@ -22,7 +23,10 @@ M.new = function(screen, tools, highlights)
   end
 
   jar.disable = function()
-    pcall(vim.api.nvim_del_augroup_by_name, "pantry.foyer")
+    for _, id in ipairs(startup_events) do
+      pcall(vim.api.nvim_del_autocmd, id)
+    end
+    startup_events = {}
     local current = foyer_command()
     if command and current and current.callback == command then
       vim.api.nvim_del_user_command("Foyer")
@@ -40,7 +44,6 @@ M.new = function(screen, tools, highlights)
       return
     end
     config, enabled = resolved, true
-    local group = vim.api.nvim_create_augroup("pantry.foyer", {})
     if not foyer_command() then
       command = function()
         jar.open()
@@ -52,14 +55,12 @@ M.new = function(screen, tools, highlights)
       return
     end
     local stdin = false
-    vim.api.nvim_create_autocmd("StdinReadPre", {
-      group = group,
+    startup_events[1] = vim.api.nvim_create_autocmd("StdinReadPre", {
       callback = function()
         stdin = true
       end,
     })
-    vim.api.nvim_create_autocmd("VimEnter", {
-      group = group,
+    startup_events[2] = vim.api.nvim_create_autocmd("VimEnter", {
       once = true,
       callback = function()
         local state = {

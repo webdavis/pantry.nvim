@@ -37,24 +37,26 @@ t.describe("foyer lifecycle", function()
     return {
       sut.is_enabled(),
       vim.fn.exists(":Foyer") == 2,
-      pcall(vim.api.nvim_get_autocmds, { group = "pantry.foyer.highlights" }),
       vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }).link,
     }
   end
 
   t.it("disable undoes everything setup installed, and is_enabled reports it", function()
     sut.setup({})
-    eq({ true, true, true, "Pmenu" }, installed())
-    eq(2, #vim.api.nvim_get_autocmds({ group = "pantry.foyer" }))
+    eq({ true, true, "Pmenu" }, installed())
+
     sut.disable()
-    eq({ false, false, false, nil }, installed())
-    eq(false, pcall(vim.api.nvim_get_autocmds, { group = "pantry.foyer" }))
+    vim.api.nvim_exec_autocmds("VimEnter", { modeline = false })
+    vim.api.nvim_exec_autocmds("ColorScheme", { modeline = false })
+
+    eq({ false, false }, installed())
+    eq(nil, shown)
   end)
 
   t.it("setup with enabled = false undoes the setup before it", function()
     sut.setup({})
     sut.setup({ enabled = false })
-    eq({ false, false, false, nil }, installed())
+    eq({ false, false }, installed())
   end)
 
   t.it("disable forgets the options of the setup before it", function()
@@ -117,7 +119,7 @@ t.describe("foyer lifecycle", function()
     eq("pantry.foyer.actions.f.label", problem({ actions = { f = { run = vim.cmd.enew } } }))
     eq("pantry.foyer.actions.1", problem({ actions = { ["1"] = { label = "one", run = vim.cmd.enew } } }))
     eq("pantry.foyer.actions.r", problem({ actions = { r = { label = "read", run = vim.cmd.enew } } }))
-    eq({ false, false, false, nil }, installed())
+    eq({ false, false }, installed())
   end)
 
   t.it("options that are not a table stop setup with a message naming the jar", function()
@@ -129,7 +131,7 @@ t.describe("foyer lifecycle", function()
   t.it("a bad option leaves the setup before it in place", function()
     sut.setup({})
     problem({ width = "wide" })
-    eq({ true, true, true, "Pmenu" }, installed())
+    eq({ true, true, "Pmenu" }, installed())
   end)
 
   t.it("setup(false) is invalid and leaves the active setup in place", function()
@@ -140,5 +142,28 @@ t.describe("foyer lifecycle", function()
 
     t.matches("pantry%.foyer: expected table, got boolean", message)
     eq(41, shown.width)
+  end)
+
+  t.it("setup and disable leave other autocmd groups intact", function()
+    local called = 0
+    for _, name in ipairs({ "pantry.foyer", "pantry.foyer.highlights" }) do
+      local group = vim.api.nvim_create_augroup(name, {})
+      t.finally(function()
+        pcall(vim.api.nvim_del_augroup_by_id, group)
+      end)
+      vim.api.nvim_create_autocmd("User", {
+        group = group,
+        pattern = "PantryFixture",
+        callback = function()
+          called = called + 1
+        end,
+      })
+    end
+
+    sut.setup({ auto = false })
+    sut.disable()
+    vim.api.nvim_exec_autocmds("User", { pattern = "PantryFixture" })
+
+    eq(2, called)
   end)
 end)
