@@ -25,8 +25,8 @@ end
 
 local validate = function(opts)
   vim.validate("pantry.autoreload", opts, "table")
-  vim.validate("pantry.autoreload.highlight", opts.highlight, function(highlight)
-    return highlight == false or type(highlight) == "table"
+  vim.validate("pantry.autoreload.highlight", opts.highlight, function(value)
+    return value == false or type(value) == "table"
   end, true, "false or a table")
   if type(opts.highlight) == "table" then
     vim.validate("pantry.autoreload.highlight.timeout", opts.highlight.timeout, function(timeout)
