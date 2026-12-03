@@ -1,3 +1,5 @@
+local Freshness = require("pantry.sticky-context.read.report_freshness")
+
 local M = {}
 local MAX_BYTES = 4 * 1024 * 1024
 
@@ -13,13 +15,26 @@ M.new = function(deps)
   end
 
   local function read(file, running, done)
+    local function unreadable()
+      if running() then
+        fs.fs_stat(file, function(_, stat)
+          done(nil, stat)
+        end)
+      end
+    end
     fs.fs_open(file, "r", 0, function(err, fd)
       if err then
-        return done()
+        return unreadable()
       end
-      local function finish(text, time)
+      local function finish(text, stat)
         fs.fs_close(fd, function()
-          done(text, time)
+          if running() then
+            if stat then
+              done(text, stat)
+            else
+              unreadable()
+            end
+          end
         end)
       end
       if not running() then
@@ -27,16 +42,17 @@ M.new = function(deps)
       end
       fs.fs_fstat(fd, function(stat_error, stat)
         if not running() or stat_error or stat.type ~= "file" or stat.size == 0 or stat.size > MAX_BYTES then
-          return finish()
+          return finish(nil, stat)
         end
         fs.fs_read(fd, stat.size, 0, function(read_error, text)
-          finish(not read_error and text or nil, modified(stat))
+          finish(not read_error and text or nil, stat)
         end)
       end)
     end)
   end
 
   return {
+    check = Freshness.new({ stat = fs.fs_stat, schedule = deps.schedule }),
     accepts = function(name)
       return not name or reader(name) ~= nil
     end,
@@ -73,7 +89,7 @@ M.new = function(deps)
         return not stopped
       end
       fs.fs_scandir(dir, function(_, scan)
-        local records = {}
+        local records, stamps = {}, {}
         local function next_file()
           if stopped then
             return
@@ -85,10 +101,15 @@ M.new = function(deps)
             end
             local parse = kind == "file" and reader(name)
             if parse then
-              read(dir .. "/" .. name, running, function(text, time)
+              local path = dir .. "/" .. name
+              read(path, running, function(text, stat)
                 deps.schedule(function()
-                  if text and not stopped then
-                    for _, record in ipairs(parse(text, time)) do
+                  if stopped then
+                    return
+                  end
+                  stamps[path] = Freshness.stamp(stat)
+                  if text then
+                    for _, record in ipairs(parse(text, modified(stat))) do
                       records[#records + 1] = record
                     end
                   end
@@ -98,7 +119,7 @@ M.new = function(deps)
               return
             end
           end
-          done(records)
+          done(records, stamps)
         end
         deps.schedule(next_file)
       end)

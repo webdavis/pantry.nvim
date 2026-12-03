@@ -71,28 +71,73 @@ local function header_shows(label, opening, count)
   )
 end
 
+local function make_sut()
+  local project = n.exec_lua(
+    [[
+    local project = vim.fn.tempname()
+    local dir = project .. '/.pwe'
+    vim.fn.mkdir(dir, 'p')
+    assert(vim.fn.writefile(..., project .. '/test_totals.py') == 0)
+    local report_dir = vim.uv.fs_realpath(dir)
+    vim.o.eventignore = 'CursorMoved,CursorMovedI,WinScrolled'
+    local callbacks = {}
+    vim.uv.new_fs_event = function()
+      local watcher = {}
+      function watcher:start(path, _, changed)
+        if vim.uv.fs_realpath(path) == report_dir then
+          callbacks[self] = changed
+        end
+        return true
+      end
+      function watcher:close()
+        callbacks[self] = nil
+      end
+      return watcher
+    end
+    _G.deliver_report_watch = function()
+      for _, changed in pairs(callbacks) do
+        changed(nil, 'ctrf-report.json', { rename = true })
+      end
+    end
+    return project
+  ]],
+    SOURCE
+  )
+  local report = project .. "/.pwe/ctrf-report.json"
+  write_result(report, "failed")
+  n.exec_lua(
+    [[
+    vim.cmd.edit(... .. '/test_totals.py')
+    vim.wo.scrolloff = 0
+    vim.fn.winrestview({ topline = 5, lnum = 10 })
+    vim.api.nvim_exec_autocmds('User', { pattern = 'PantryFocus' })
+  ]],
+    project
+  )
+  assert(header_shows("test failed"), "The header did not show the initial failure")
+  return report
+end
+
 t.describe("sticky-context test reports", function()
   Helpers.new_child([[require('pantry.sticky-context').setup()]])
 
-  t.it("refreshes a test result when the report changes without moving the cursor", function()
-    local report = n.exec_lua(
-      [[
-      local project = vim.fn.tempname()
-      vim.fn.mkdir(project .. '/.pwe', 'p')
-      local file = project .. '/test_totals.py'
-      assert(vim.fn.writefile(..., file) == 0)
-      vim.cmd.edit(file)
-      vim.wo.scrolloff = 0
-      return project .. '/.pwe/ctrf-report.json'
-    ]],
-      SOURCE
-    )
-    write_result(report, "failed")
-    n.fn.winrestview({ topline = 5, lnum = 10 })
-    n.exec_lua([[vim.api.nvim_exec_autocmds('WinScrolled', {})]])
-    t.eq(true, header_shows("test failed"))
+  t.it("refreshes a test result on a delivered report event without an editor refresh", function()
+    local report = make_sut()
 
     write_result(report, "passed")
+    n.exec_lua([[deliver_report_watch()]])
+
+    t.eq(true, header_shows("test passed"))
+  end)
+
+  t.it("refreshes a test result after scroll rest when the report event is lost", function()
+    local report = make_sut()
+
+    write_result(report, "passed")
+    n.exec_lua([[
+      vim.o.eventignore = ''
+      vim.api.nvim_exec_autocmds('WinScrolled', {})
+    ]])
 
     t.eq(true, header_shows("test passed"))
   end)

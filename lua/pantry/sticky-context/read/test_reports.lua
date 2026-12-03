@@ -1,3 +1,4 @@
+local Freshness = require("pantry.sticky-context.read.report_freshness")
 local result = require("pantry.sticky-context.core.test_result")
 
 local M = {}
@@ -15,6 +16,14 @@ M.new = function(deps)
   local projects = {}
   local idle
 
+  local function invalidate(project)
+    project.records, project.stamps = nil, nil
+    project.freshness.clear()
+    stop_scan(project)
+    idle.clear()
+    deps.changed()
+  end
+
   local function project_at(root)
     if projects[root] then
       return projects[root]
@@ -22,11 +31,9 @@ M.new = function(deps)
     local project = { dir = root .. "/.pwe" }
     projects[root] = project
     local function refresh()
-      project.records = nil
-      stop_scan(project)
-      idle.clear()
-      deps.changed()
+      invalidate(project)
     end
+    project.freshness = Freshness.track(files.check, refresh)
     local function watch_reports()
       return files.watch(project.dir, function(name)
         if projects[root] == project and files.accepts(name) then
@@ -57,9 +64,10 @@ M.new = function(deps)
     end
     local waiting = { ready }
     project.waiting = waiting
-    local stop = files.scan(project.dir, function(records)
+    local stop = files.scan(project.dir, function(records, stamps)
       if project.waiting == waiting then
         project.records, project.waiting = records, nil
+        project.stamps = stamps
         project.stop_scan = nil
         for _, done in ipairs(waiting) do
           done(records)
@@ -130,9 +138,15 @@ M.new = function(deps)
       return idle.get(win, key, block, motion, block.file, revision)
     end,
     forget = idle.forget,
+    check = function()
+      for _, project in pairs(projects) do
+        project.freshness.check(project.stamps)
+      end
+    end,
     clear = function()
       idle.clear()
       for _, project in pairs(projects) do
+        project.freshness.clear()
         stop_scan(project)
         if project.close_reports then
           project.close_reports()
