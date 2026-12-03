@@ -1,5 +1,6 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
+local Screen = require("test.functional.ui.screen")
 local n = Helpers.n
 
 local ROOT_SETUP = [[
@@ -27,35 +28,13 @@ local ROOT_SETUP = [[
   return root
 ]]
 
-local expect_header = function(label)
-  n.exec_lua(
-    [[
-    local label = ...
-    local header = ""
-    local ready = vim.wait(2000, function()
-      for _, win in ipairs(vim.api.nvim_list_wins()) do
-        if vim.w[win].pantry_sticky_context then
-          local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
-          header = table.concat(lines, "\n")
-          if header:find(label, 1, true) then
-            return true
-          end
-        end
-      end
-      return false
-    end)
-    assert(ready, ("expected %q in header, got %q"):format(label, header))
-  ]],
-    label
-  )
-end
-
 t.describe("sticky-context coverage in the header", function()
   Helpers.new_child([[require("pantry.sticky-context").setup()]])
 
   t.it("refreshes the function after a report is replaced without moving the cursor", function()
+    local screen = Screen.new(80, 24, { rgb = true }, n.get_session())
     local root = n.exec_lua(ROOT_SETUP)
-    expect_header("33% covered")
+    screen:expect({ any = "33%% covered" })
 
     n.exec_lua(
       [[
@@ -66,6 +45,6 @@ t.describe("sticky-context coverage in the header", function()
       root
     )
 
-    expect_header("66% covered")
+    screen:expect({ any = "66%% covered" })
   end)
 end)
