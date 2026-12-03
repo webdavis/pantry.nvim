@@ -17,4 +17,12 @@ t.describe("sticky-context dials", function()
 
     t.eq(6, sut.height("a.json", "json"))
   end)
+
+  t.it("shows one more line in the file it is turned up for", function()
+    local sut = make_sut({ default = 4 })
+
+    sut.more("a.lua", "lua")
+
+    t.eq({ 5, 4 }, { sut.height("a.lua", "lua"), sut.height("b.lua", "lua") })
+  end)
 end)

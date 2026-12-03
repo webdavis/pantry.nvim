@@ -2,9 +2,14 @@ local M = {}
 
 M.new = function(heights)
   local dials = {}
+  local set = {}
 
-  dials.height = function(_, filetype)
-    return heights[filetype] or heights.default
+  dials.height = function(file, filetype)
+    return set[file] or heights[filetype] or heights.default
+  end
+
+  dials.more = function(file, filetype)
+    set[file] = dials.height(file, filetype) + 1
   end
 
   return dials
