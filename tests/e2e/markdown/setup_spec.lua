@@ -71,4 +71,16 @@ t.describe("markdown setup", function()
       t.pcall_err(n.exec_lua, [[require("pantry.markdown").setup({ keys = "]x" })]])
     )
   end)
+
+  t.it("setup() rejects an empty key without replacing existing mappings", function()
+    n.exec_lua([[require("pantry.markdown").setup()]])
+    j.open("markdown", tasks)
+    j.at(1)
+
+    local message =
+      t.pcall_err(n.exec_lua, [[require("pantry.markdown").setup({ keys = { [""] = false, ["]x"] = false } })]])
+
+    t.matches('pantry%.markdown%.keys%[""%]: expected', message)
+    eq(3, j.press("]x"))
+  end)
 end)

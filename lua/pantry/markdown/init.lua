@@ -41,6 +41,9 @@ end
 
 M.setup = function(opts)
   local off = keys.turned_off(opts, "pantry.markdown")
+  for lhs in pairs(opts and opts.keys or {}) do
+    keys.validate_lhs(("pantry.markdown.keys[%q]"):format(lhs), lhs)
+  end
   M.disable()
   local read_tree = tree.new(treesitter.captures, vim.treesitter.query.parse, treesitter.start_rows)
   local mappings = registry.new({
