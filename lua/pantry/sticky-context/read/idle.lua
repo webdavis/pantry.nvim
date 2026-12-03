@@ -21,6 +21,9 @@ M.new = function(deps)
       entry.cancel = deps.defer(function()
         entry.cancel = nil
         deps.read(request, function(value)
+          if windows[window] ~= entry then
+            return
+          end
           entry.ready, entry.value = true, value
           deps.changed(window)
         end)

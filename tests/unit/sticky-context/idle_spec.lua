@@ -25,6 +25,24 @@ t.describe("sticky-context idle facts", function()
     t.eq("Stephen", after_rest)
     t.eq({ 1 }, refreshed)
   end)
+
+  t.it("drops an answer from a function the cursor left", function()
+    local reading = {}
+    local idle, timer, refreshed = make_sut(function(name, done)
+      reading[name] = done
+    end)
+    idle.get(1, "parse", "parse")
+    timer.advance(80)
+
+    idle.get(1, "render", "render")
+    reading.parse("old parse")
+    timer.advance(80)
+    reading.render("new render")
+
+    t.eq({ 1 }, refreshed)
+    t.eq("new render", idle.get(1, "render"))
+    t.eq(nil, idle.get(1, "parse", "parse"))
+  end)
 end)
 
 make_sut = function(read)
