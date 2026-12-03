@@ -9,10 +9,11 @@ local same = function(a, b)
 end
 
 M.direction = function(matches, from, to, travel, count)
-  if not travel or same(from, to) then
+  count = count or 1
+  if not travel or (count <= 1 and same(from, to)) then
     return nil
   end
-  local steps = (count or 1) * (travel == "down" and 1 or -1)
+  local steps = count * (travel == "down" and 1 or -1)
   local index, direction = target(matches, from, steps, true)
   local landed = direction and matches[index]
   if landed and same(to, landed) then
@@ -75,8 +76,8 @@ M.new = function(cursors)
     vim.notify(notices[direction], vim.log.levels.WARN)
   end
 
-  wrap.follow = function(win, view, travel, count)
-    local from, to = cursors[win], cursor_of(win)
+  wrap.follow = function(win, view, travel, count, origin)
+    local from, to = origin or cursors[win], cursor_of(win)
     cursors[win] = to
     if view and from then
       local direction, landed = M.direction(view.matches, from, to, travel, count)
