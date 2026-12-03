@@ -7,7 +7,7 @@ local window = require("pantry.search.list.window")
 
 local M = {}
 
-M.new = function(find)
+M.new = function(prepare)
   local list = {}
 
   local gather = function(opts)
@@ -16,28 +16,32 @@ M.new = function(find)
       vim.notify("No search pattern yet")
       return nil
     end
+    local find = prepare(pattern)
+    if not find then
+      return nil
+    end
     local bufs = opts.all_buffers and items.listed() or { vim.api.nvim_get_current_buf() }
-    local groups = items.groups(pattern, bufs, find)
+    local groups = items.groups(bufs, find)
     if #groups == 0 then
       vim.notify(('No matches for "%s"'):format(pattern))
       return nil
     end
-    return groups, render.title(pattern, groups)
+    return groups, render.title(pattern, groups), find
   end
 
-  local current_match = function(win)
+  local current_match = function(win, find)
     local buf = vim.api.nvim_win_get_buf(win)
-    local found = find(buf, vim.fn.getreg("/"))
+    local found = find(buf)
     local place = locate(found, cursor_of(win))
     return buf, place and found[place.current]
   end
 
   list.open = function(opts)
-    local groups, title = gather(opts)
+    local groups, title, find = gather(opts)
     if groups then
       local source = vim.api.nvim_get_current_win()
       local laid = render.rows(groups, opts.all_buffers)
-      window.open(source, laid, title, render.line_of(laid.places, current_match(source)))
+      window.open(source, laid, title, render.line_of(laid.places, current_match(source, find)))
     end
   end
 

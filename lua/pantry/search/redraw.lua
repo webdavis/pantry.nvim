@@ -35,11 +35,12 @@ local snapshot = function(win, seen)
   if not seen then
     return nil
   end
-  local current = seen.matches[seen.place.current]
+  local place = seen.place
+  local current = place and seen.matches[place.current]
   return {
     matches = seen.matches,
-    current = seen.place.current,
-    before = seen.place.before,
+    current = place and place.current,
+    before = place and place.before,
     row = current and current.row,
     top = vim.fn.line("w0", win) - 1,
     bottom = vim.fn.line("w$", win) - 1,

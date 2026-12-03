@@ -6,7 +6,7 @@ local M = {}
 local ns = vim.api.nvim_create_namespace("pantry.search.keys")
 local group = "pantry.search"
 
-M.new = function(view_of, redraw, wrap, invalidate_native)
+M.new = function(view_of, redraw, wrap, invalidate_native, dialect)
   local follow = {}
 
   local last_key, attached
@@ -20,11 +20,17 @@ M.new = function(view_of, redraw, wrap, invalidate_native)
       end
     end, ns)
     vim.api.nvim_create_augroup(group, {})
+    vim.api.nvim_create_autocmd("OptionSet", {
+      group = group,
+      pattern = "magic",
+      callback = dialect.magic_changed,
+    })
     vim.api.nvim_create_autocmd("CmdlineLeave", {
       group = group,
       callback = function(event)
         if (event.file == "/" or event.file == "?") and not vim.v.event.abort then
           invalidate_native()
+          dialect.accepted_search()
         end
       end,
     })

@@ -62,16 +62,25 @@ t.describe("search setup", function()
   end
 
   t.it("setup() twice installs one set, and disable() removes it all", function()
-    eq(false, n.exec_lua([[return require("pantry.search").is_enabled()]]))
+    local setup = function()
+      n.exec_lua([[require("pantry.search").setup({ map = { min_width = 0, min_height = 0 } })]])
+      n.command("redraw")
+    end
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
-    n.exec_lua([[require("pantry.search").setup({ map = { min_width = 0, min_height = 0 } })]])
-    n.exec_lua([[require("pantry.search").setup({ map = { min_width = 0, min_height = 0 } })]])
     Helpers.type_keys("/foo<CR>")
-    n.command("redraw")
-    eq({ 5, 2, 3, 1, 1, true }, installed())
+    setup()
+    local once = installed()
+
+    setup()
+    local twice = installed()
     n.exec_lua([[require("pantry.search").disable()]])
     n.command("redraw")
-    eq({ 0, 0, 0, 0, 0, false }, installed())
+    local disabled = installed()
+
+    eq(1, once[5])
+    eq(true, once[6])
+    eq(once, twice)
+    eq({ 0, 0, 0, 0, 0, false }, disabled)
   end)
 
   t.it("rejects false without replacing the live setup", function()

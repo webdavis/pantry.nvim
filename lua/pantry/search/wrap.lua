@@ -1,7 +1,7 @@
 local M = {}
 
 M.landing = function(view, cursor)
-  local match = view and view.matches[view.place.current]
+  local match = view and view.matches and view.matches[view.place.current]
   if match and match.row == cursor.row and match.col <= cursor.col then
     if cursor.col == match.col or cursor.col < match.end_col then
       return match

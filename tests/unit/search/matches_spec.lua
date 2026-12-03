@@ -5,9 +5,14 @@ local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
 local make_sut = function(read)
-  return matches.new({}, read, function(_, found)
+  local prepare = matches.new({}, read, function(_, found)
     return found
+  end, function()
+    return true, 0, false
   end)
+  return function(buf, pattern)
+    return prepare(pattern)(buf)
+  end
 end
 
 local case_probe = function(values)

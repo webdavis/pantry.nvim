@@ -5,7 +5,7 @@ local eq = t.eq
 
 local make_sut = function(found)
   return function(bufs)
-    return items.groups("foo", bufs, function(buf)
+    return items.groups(bufs, function(buf)
       return found[buf] or {}
     end)
   end

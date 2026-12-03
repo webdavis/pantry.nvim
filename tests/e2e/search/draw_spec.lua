@@ -39,4 +39,126 @@ t.describe("search draw", function()
     Helpers.type_keys("<CR>")
     eq("foo three foo  2/5 · ↑1 ↓3", screen.line(3))
   end)
+
+  t.it("replaces the count and hides the labels and map when a search can span lines", function()
+    n.exec_lua([[
+      require("pantry.search").setup({ map = { min_width = 0, min_height = 0 }, hints = true, numbers = true })
+    ]])
+    show({ "start", "foo", "bar", "foo solo" })
+    Helpers.type_keys("/foo<CR>")
+    n.command("redraw")
+    local previous_windows = #n.api.nvim_list_wins()
+
+    Helpers.type_keys([[/foo\nbar\|foo solo<CR>]])
+    local badge = screen.line(1):match("spans lines, not counted$")
+    local same_line_match = screen.line(4)
+    local windows = #n.api.nvim_list_wins()
+
+    eq(2, previous_windows)
+    eq("spans lines, not counted", badge)
+    eq("foo solo", same_line_match)
+    eq(1, windows)
+  end)
+
+  t.it("publishes the notice once and restores the count after the next single-line search", function()
+    show({ "start", "foo", "bar", "foo solo" })
+    Helpers.type_keys("/foo<CR>")
+    n.command("redraw")
+    n.exec_lua([[
+      local search = require("pantry.search")
+      _G.search_statuses = {}
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "PantrySearch",
+        callback = function()
+          table.insert(_G.search_statuses, search.status())
+        end,
+      })
+    ]])
+
+    Helpers.type_keys([[/foo\nbar\|foo solo<CR>]])
+    n.command("redraw")
+    n.command("redraw")
+    Helpers.type_keys("/foo<CR>")
+    n.command("redraw")
+    local statuses = n.exec_lua([[return _G.search_statuses]])
+
+    eq({ "spans lines, not counted", "1/2" }, statuses)
+  end)
+
+  t.it("keeps native n and N working for a search that spans lines", function()
+    show({ "start", "foo", "bar", "gap", "foo", "bar" })
+    Helpers.type_keys([[/foo\nbar<CR>]])
+
+    Helpers.type_keys("n")
+    local next_match = n.api.nvim_win_get_cursor(0)
+    Helpers.type_keys("N")
+    local previous_match = n.api.nvim_win_get_cursor(0)
+
+    eq({ 5, 0 }, next_match)
+    eq({ 2, 0 }, previous_match)
+  end)
+
+  t.it("does not load listed buffers to build a list for a multiline search", function()
+    show({ "start", "foo", "bar", "foo solo" })
+    local unopened = n.exec_lua([[
+      vim.bo.buflisted = false
+      local buf = vim.fn.bufadd("unopened.txt")
+      vim.bo[buf].buflisted = true
+      return buf
+    ]])
+    Helpers.type_keys([[/foo\nbar\|foo solo<CR>]])
+
+    n.exec_lua([[require("pantry.search").list({ all_buffers = true })]])
+    local loaded = n.fn.bufloaded(unopened)
+    local windows = #n.api.nvim_list_wins()
+
+    eq(0, loaded)
+    eq(1, windows)
+  end)
+
+  t.it("leaves the quickfix list untouched for a multiline search", function()
+    show({ "start", "foo", "bar", "foo solo" })
+    n.fn.setqflist({}, " ", { title = "Existing", items = { { bufnr = n.api.nvim_get_current_buf(), lnum = 1 } } })
+    local before = n.fn.getqflist({ title = 0, items = 0 })
+    Helpers.type_keys([[/foo\nbar\|foo solo<CR>]])
+
+    n.exec_lua([[require("pantry.search").quickfix()]])
+    local after = n.fn.getqflist({ title = 0, items = 0 })
+
+    eq(before, after)
+    eq(1, #n.api.nvim_list_wins())
+  end)
+
+  t.it("keeps the magic mode of an accepted search after the option changes", function()
+    show({ "start", "fooxbar", "foo", "bar" })
+    Helpers.type_keys([=[/foo[^\n]bar<CR>]=])
+
+    n.command("set nomagic")
+    local status = n.exec_lua([[return require("pantry.search").status()]])
+
+    eq("1/1", status)
+  end)
+
+  t.it("scans using the nomagic mode in which a search was accepted", function()
+    show({ "start", "fooxbar", "foo", "bar" })
+    n.command("set nomagic")
+    Helpers.type_keys([=[/foo\[^\n]bar<CR>]=])
+
+    local before = n.exec_lua([[return require("pantry.search").status()]])
+    n.command("set magic")
+    local after = n.exec_lua([[return require("pantry.search").status()]])
+
+    eq("1/1", before)
+    eq("1/1", after)
+  end)
+
+  t.it("counts literal collection escapes when cpoptions contains l", function()
+    show({ "start", "footbar", [[foo\bar]], "foo\tbar" })
+    n.command("set cpoptions+=l")
+
+    Helpers.type_keys([=[/foo[\t]bar<CR>]=])
+    local status = n.exec_lua([[return require("pantry.search").status()]])
+
+    eq("1/2", status)
+  end)
 end)

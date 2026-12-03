@@ -27,15 +27,16 @@ end)
 local new_session = function()
   local registry = cache.new()
   local scoped = scope.new(registry.buf(), registry.buf())
-  local find, invalidate_native = matches.new(registry.buf(), probe, scoped.apply)
-  local view_of = view.new(find)
+  local dialect = probe.dialect()
+  local prepare, invalidate_native = matches.new(registry.buf(), probe, scoped.apply, dialect.options)
+  local view_of = view.new(prepare)
   local wrapping = wrap.new()
   local check = redraw.new(registry.win(), vim.api.nvim__redraw)
-  local following = follow.new(view_of, check, wrapping, invalidate_native)
+  local following = follow.new(view_of, check, wrapping, invalidate_native, dialect)
   local attach_provider = provider.new(view_of, registry.win(), registry.win(), registry.win())
   local completion = complete.new()
   local search_limit = limit.new(vim.o)
-  local instance = { view_of = view_of, scope = scoped, nav = nav.new(find, wrapping), list = list.new(find) }
+  local instance = { view_of = view_of, scope = scoped, nav = nav.new(prepare, wrapping), list = list.new(prepare) }
   local running, queued = false, false
   local update = refresh(view_of, map.new(registry.win), search_limit, publish, function()
     return running
