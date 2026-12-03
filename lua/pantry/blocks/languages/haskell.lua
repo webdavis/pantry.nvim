@@ -1,0 +1,17 @@
+return {
+  import = "section",
+  class = "class",
+  instance = "class",
+  data_type = "data",
+  newtype = "data",
+  ["function"] = "function",
+  lambda = "function",
+  conditional = "condition",
+  case = "condition",
+  alternative = "condition",
+  ["do"] = "block",
+  apply = "block",
+  bind = "block",
+  let_in = "block",
+  list_comprehension = "loop",
+}
