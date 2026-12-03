@@ -7,6 +7,15 @@ M.root = function(buf)
   end
 end
 
+M.node_at = function(buf, pos)
+  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
+  if not parser then
+    return nil, false
+  end
+  parser:parse()
+  return vim.treesitter.get_node({ bufnr = buf, pos = pos }), true
+end
+
 M.captures = function(buf, query_for, capture)
   local root, lang = M.root(buf)
   local query = root and query_for(lang)

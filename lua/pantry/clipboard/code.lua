@@ -1,4 +1,5 @@
 local location = require("pantry.clipboard.location")
+local treesitter = require("pantry.treesitter")
 
 local fenced = function(ctx)
   if not ctx.selection then
@@ -16,12 +17,10 @@ local is_definition = function(kind)
 end
 
 local symbol = function(ctx)
-  local parser = vim.treesitter.get_parser(ctx.buf, nil, { error = false })
-  if not parser then
+  local node, has_parser = treesitter.node_at(ctx.buf, { ctx.cursor[1] - 1, ctx.cursor[2] })
+  if not has_parser then
     return nil, "this buffer has no parser"
   end
-  parser:parse()
-  local node = vim.treesitter.get_node({ bufnr = ctx.buf, pos = { ctx.cursor[1] - 1, ctx.cursor[2] } })
   while node do
     local name = node:field("name")[1]
     if name and is_definition(node:type()) then
