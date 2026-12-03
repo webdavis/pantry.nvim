@@ -16,6 +16,14 @@ local chain_at_cursor = function(marked, language, kinds)
   return scopes.chain(node, row + 1, kinds)
 end
 
+local starts_of = function(chain)
+  local starts = {}
+  for index, scope in ipairs(chain) do
+    starts[index] = { line = scope.line, kind = scope.kind }
+  end
+  return starts
+end
+
 t.describe("blocks scopes", function()
   t.it("names the function the cursor is in", function()
     local source = [[
@@ -26,7 +34,7 @@ end]]
 
     local chain = chain_at_cursor(source, "lua", lua_kinds)
 
-    t.eq({ { line = 1, kind = "function" } }, chain)
+    t.eq({ { line = 1, kind = "function" } }, starts_of(chain))
   end)
 
   t.it("lists the enclosing blocks of a Lua file from the outside in", function()
@@ -54,7 +62,7 @@ local M = {
       { line = 4, kind = "loop" },
       { line = 5, kind = "loop" },
       { line = 6, kind = "condition" },
-    }, chain)
+    }, starts_of(chain))
   end)
 
   t.it("leaves out a block that starts on the cursor line", function()
@@ -67,7 +75,7 @@ end]]
 
     local chain = chain_at_cursor(source, "lua", lua_kinds)
 
-    t.eq({ { line = 1, kind = "function" } }, chain)
+    t.eq({ { line = 1, kind = "function" } }, starts_of(chain))
   end)
 
   t.it("lists one block for a line that starts two", function()
@@ -78,6 +86,20 @@ end }]]
 
     local chain = chain_at_cursor(source, "lua", lua_kinds)
 
-    t.eq({ { line = 1, kind = "data" } }, chain)
+    t.eq({ { line = 1, kind = "data" } }, starts_of(chain))
+  end)
+
+  t.it("says on which line each block ends", function()
+    local source = [[
+local function greet(name)
+  if name then
+    |print(name)
+  end
+end
+print("after")]]
+
+    local chain = chain_at_cursor(source, "lua", lua_kinds)
+
+    t.eq({ 5, 4 }, { chain[1].last, chain[2].last })
   end)
 end)
