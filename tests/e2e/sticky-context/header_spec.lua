@@ -373,6 +373,17 @@ t.describe("sticky-context header", function()
     t.matches("pantry.sticky%-context.limits.nesting", message)
   end)
 
+  t.it("rejects a misspelled limit without replacing the live setup", function()
+    open_source()
+    scroll_to(6, 10)
+
+    local message =
+      t.pcall_err(n.exec_lua, [[require("pantry.sticky-context").setup({ enabled = false, limits = { nestng = 5 } })]])
+
+    t.matches("pantry.sticky%-context.limits.nestng", message)
+    eq("7 M.run = function(items)  11 lines", screen.line(1))
+  end)
+
   t.it("shows the place of the list item and the count of its keys in JSON", function()
     local json = {
       "{",
