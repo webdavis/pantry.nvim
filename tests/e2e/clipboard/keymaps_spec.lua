@@ -127,4 +127,17 @@ t.describe("clipboard keymaps", function()
     refuses([[{ [""] = "line" }]])
     refuses([[{ [("a"):rep(51)] = "line" }]])
   end)
+
+  t.it("setup refuses a mode that no mapping has and keeps the keys it had", function()
+    setup([[{ keys = { gz = "line" } }]])
+    local refuses = function(mode_source)
+      local opts_source = ("{ keys = { gy = { text = function() end, mode = %s } } }"):format(mode_source)
+      t.matches("pantry.clipboard.keys[gy].mode", t.pcall_err(setup, opts_source), true)
+      eq(true, mapped("gz"))
+    end
+
+    refuses([["q"]])
+    refuses([[{ "n", "nx" }]])
+    refuses([[{ "n", 1 }]])
+  end)
 end)

@@ -1215,10 +1215,12 @@ pantry.clipboard.is_enabled()
                                                    *pantry-clipboard-options*
 keys
     Maps each key to the name of a copy, or to a table with a copy of your
-    own. The table has `text`, and can have `desc` and `mode`. A name that
-    no copy has, or a bad option, stops setup with an error that names the
-    option. Each setup starts from the defaults and removes the keys an
-    earlier setup mapped that it leaves out. Default: `{}`.
+    own. The table has `text`, and can have `desc` and `mode`. `mode` is
+    one mapping mode, such as `"x"`, or a list of modes. It is `"n"` when
+    you leave it out. A name that no copy has, or a bad option, stops setup
+    with an error that names the option. Each setup starts from the
+    defaults and removes the keys an earlier setup mapped that it leaves
+    out. Default: `{}`.
 >lua
     require("pantry").setup({
       clipboard = {

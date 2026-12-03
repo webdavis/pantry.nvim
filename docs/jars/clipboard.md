@@ -287,7 +287,8 @@ The clipboard jar has two options.
 | `keys`  | `{}`    | Maps a key to the name of a copy, or to a table with a copy of your own.       |
 | `flash` | `true`  | `false` turns the flash off. A table sets how long it stays and who it is for. |
 
-A table in `keys` has `text`, and can have `desc` and `mode`. `mode` is `"n"` when you leave it out.
+A table in `keys` has `text`, and can have `desc` and `mode`. `mode` is one mapping mode, such as
+`"x"`, or a list of modes. It is `"n"` when you leave it out.
 
 A name that no copy has stops setup with an error that says the key and the name. A bad option
 stops setup too, before it maps anything, and the error names the option, like

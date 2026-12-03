@@ -45,8 +45,16 @@ M.operator = function()
   return operator.start(operator_deps)
 end
 
+local MODES = { "", "!", "c", "i", "l", "n", "o", "s", "t", "v", "x" }
 local keymaps = keys.new()
 local enabled = false
+
+local are_modes = function(modes)
+  modes = type(modes) == "table" and modes or { modes }
+  return vim.islist(modes) and vim.iter(modes):all(function(mode)
+    return vim.tbl_contains(MODES, mode)
+  end)
+end
 
 local validate = function(opts)
   vim.validate("pantry.clipboard", opts, "table")
@@ -65,7 +73,7 @@ local validate = function(opts)
     if type(what) == "table" then
       vim.validate(path .. ".text", what.text, "function")
       vim.validate(path .. ".desc", what.desc, "string", true)
-      vim.validate(path .. ".mode", what.mode, { "string", "table" }, true)
+      vim.validate(path .. ".mode", what.mode, are_modes, true, "a mapping mode such as n or x, or a list of them")
     end
   end
 end
