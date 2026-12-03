@@ -14,7 +14,9 @@ local state = function()
   }
 end
 
-M.new = function(find)
+M.new = function(prepare)
+  local uncounted = { notice = "spans lines, not counted" }
+
   return function(win, opts)
     local now = state()
     local pattern = source.pattern(now, opts)
@@ -25,8 +27,13 @@ M.new = function(find)
     if vim.bo[buf].filetype == "pantry-search" then
       return nil
     end
-    local found = find(buf, pattern)
-    local place = locate(found, cursor_of(win), source.typing(now))
+    local typing = source.typing(now)
+    local find = prepare(pattern, typing)
+    if not find then
+      return uncounted
+    end
+    local found = find(buf)
+    local place = locate(found, cursor_of(win), typing)
     return place and { matches = found, place = place, forward = vim.v.searchforward == 1 }
   end
 end

@@ -37,6 +37,9 @@ M.new = function(view_of, views, closed, tops)
     if row == tops[win] and opts.badge ~= false then
       draw_badge(win, buf, row)
     end
+    if not views[win].matches then
+      return
+    end
     local last = closed[win][row]
     local hidden = last and folds.text(views[win].matches, row, last)
     if hidden then
@@ -60,9 +63,9 @@ M.new = function(view_of, views, closed, tops)
     vim.api.nvim_set_decoration_provider(ns, {
       on_start = on_redraw,
       on_win = function(_, win, _, top, bottom)
-        views[win] = view_of(win, opts)
-        tops[win] = top
-        closed[win] = views[win] and opts.folds ~= false and folds.closed(win, top, bottom) or {}
+        local seen = view_of(win, opts)
+        views[win], tops[win] = seen, top
+        closed[win] = seen and seen.matches and opts.folds ~= false and folds.closed(win, top, bottom) or {}
         return views[win] ~= nil
       end,
       on_range = function(_, win, buf, row, col, end_row, end_col)

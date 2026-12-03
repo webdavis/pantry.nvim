@@ -6,7 +6,7 @@ return function(view_of, map, limit, publish, is_running)
     local height = vim.api.nvim_win_get_height(win)
     local text_width = vim.api.nvim_win_get_width(win) - vim.fn.getwininfo(win)[1].textoff
     local seen = strip.visible(text_width, height, opts.map) and view_of(win, opts)
-    if not seen then
+    if not (seen and seen.matches) then
       return map.hide(win)
     end
     local lines = vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(win))
@@ -17,7 +17,7 @@ return function(view_of, map, limit, publish, is_running)
   return function(opts)
     local current = vim.api.nvim_get_current_win()
     local seen = view_of(current, opts)
-    limit.raise(seen and #seen.matches or 0)
+    limit.raise(seen and seen.matches and #seen.matches or 0)
     if not is_running() then
       return
     end
