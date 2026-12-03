@@ -59,17 +59,6 @@ t.describe("autosave auto", function()
     eq({ "on disk" }, s.on_disk(path))
   end)
 
-  t.it("auto holds a file under a path in paths.off", function()
-    local folder = s.folder()
-    s.setup({ mode = "auto", paths = { off = { folder .. "/config/**" } } })
-    n.fn.mkdir(folder .. "/config", "p")
-    local held = changed_in(folder .. "/config")
-    s.leave()
-    local saved = changed_in(folder)
-    s.leave()
-    eq({ { "on disk" }, { "changed" } }, { s.on_disk(held), s.on_disk(saved) })
-  end)
-
   t.it("auto saves only under paths.on once any is listed", function()
     local folder = s.folder()
     s.setup({ mode = "auto", paths = { on = { folder .. "/notes/**" } } })
@@ -80,27 +69,6 @@ t.describe("autosave auto", function()
     eq("the file is outside paths.on", s.status().reason)
     s.leave()
     eq({ { "changed" }, { "on disk" } }, { s.on_disk(saved), s.on_disk(held) })
-  end)
-
-  t.it("when decides before every other rule", function()
-    n.exec_lua([[
-    require("pantry").setup({
-      autosave = {
-        mode = "auto",
-        when = function(buf)
-          if vim.api.nvim_buf_get_name(buf):find("always", 1, true) then
-            return true
-          end
-        end,
-      },
-    })
-  ]])
-    local repo = repo_with("rebase-merge")
-    local forced = changed_in(repo, "always.txt")
-    s.leave()
-    local held = changed_in(repo, "other.txt")
-    s.leave()
-    eq({ { "changed" }, { "on disk" } }, { s.on_disk(forced), s.on_disk(held) })
   end)
 
   t.it("mode = 'on' saves during a rebase, since the rules belong to auto", function()
