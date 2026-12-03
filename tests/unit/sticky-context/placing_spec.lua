@@ -25,4 +25,12 @@ t.describe("sticky-context fact placing", function()
 
     t.eq({ beside = facts, below = {} }, placed)
   end)
+
+  t.it("places the first fact below when it exactly fills that row", function()
+    local fact = { text = "18 lines" }
+
+    local placed = placing.place({ fact }, { beside = 0, below = 8, height = 1, free_rows = 1 })
+
+    t.eq({ beside = {}, below = { fact } }, placed)
+  end)
 end)

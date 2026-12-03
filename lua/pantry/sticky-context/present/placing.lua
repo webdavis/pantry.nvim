@@ -1,6 +1,8 @@
 local M = {}
 
-local GAP = 2
+M.gap = function(row, index)
+  return row == "below" and index == 1 and "" or "  "
+end
 
 local columns = function(word)
   return select(2, word:gsub("[^\128-\191]", ""))
@@ -8,18 +10,20 @@ end
 
 M.place = function(facts, room)
   local placed = { beside = {}, below = {} }
-  local row, used = "beside", 0
-  local below = room.height == 1 and room.free_rows > 0 and room.below or 0
+  local row, used, limit = "beside", 0, room.beside
+  local overflow = room.height == 1 and room.free_rows > 0
   for _, fact in ipairs(facts) do
     local width = columns(fact.text)
-    if row == "beside" and used + GAP + width > room.beside then
-      row, used = "below", 0
+    local needed = width + #M.gap(row, #placed[row] + 1)
+    if row == "beside" and used + needed > limit and overflow then
+      row, used, limit = "below", 0, room.below
+      needed = width + #M.gap(row, 1)
     end
-    if used + GAP + width > (row == "beside" and room.beside or below) then
+    if used + needed > limit then
       break
     end
     placed[row][#placed[row] + 1] = fact
-    used = used + GAP + width
+    used = used + needed
   end
   return placed
 end
