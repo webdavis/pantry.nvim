@@ -56,7 +56,7 @@ M.new = function(deps)
           end
           return READERS[candidate.kind](input)
         end)
-        if ok then
+        if ok and files then
           entry.held = retain(entry.held, { stamp = stamp, files = files, bases = {} })
           entry.stamp = stamp
         end

@@ -3,6 +3,9 @@ return function(text)
   for row in text:gmatch("[^\r\n]+") do
     local source = row:match("^SF:(.+)$")
     if source then
+      if lines then
+        return nil
+      end
       lines = files[source] or {}
       files[source] = lines
     elseif row == "end_of_record" then
@@ -15,5 +18,7 @@ return function(text)
       end
     end
   end
-  return files
+  if not lines then
+    return files
+  end
 end
