@@ -1,6 +1,6 @@
 local blocks = require("pantry.jumps.blocks")
 local paragraphs = require("pantry.jumps.paragraphs")
-local treesitter = require("pantry.jumps.treesitter")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 

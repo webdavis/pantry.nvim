@@ -1,5 +1,5 @@
-local rows = require("pantry.jumps.rows")
-local treesitter = require("pantry.jumps.treesitter")
+local rows = require("pantry.rows")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 

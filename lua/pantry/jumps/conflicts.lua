@@ -1,4 +1,4 @@
-local rows = require("pantry.jumps.rows")
+local rows = require("pantry.rows")
 
 local M = {}
 
