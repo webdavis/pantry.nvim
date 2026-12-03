@@ -42,4 +42,14 @@ t.describe("search limit", function()
 
     eq(5000, vim.o.maxsearchcount)
   end)
+
+  t.it("restore() keeps a user value that was raised again", function()
+    limit.raise(1200)
+    vim.o.maxsearchcount = 1500
+    limit.raise(2000)
+
+    limit.restore()
+
+    eq(1500, vim.o.maxsearchcount)
+  end)
 end)
