@@ -27,6 +27,22 @@ t.describe("sticky-context test results", function()
   end)
 end)
 
+t.describe("sticky-context test labels", function()
+  t.it("places an old failure ahead of calm facts and explains that it is stale", function()
+    local layer = require("tests.helpers.sticky_layers")
+    local facts = layer("core.facts")
+    local wording = layer("present.wording")
+    local values = { lines = 8, test_result = { status = "failed", time = 100 }, test_code_time = 101 }
+
+    local chosen = facts.choose(values, {})
+
+    t.eq(
+      { "test failed (stale)", "warn", "8 lines" },
+      { wording.of(chosen[1]), chosen[1].trouble, wording.of(chosen[2]) }
+    )
+  end)
+end)
+
 make_sut = function()
   return require("tests.helpers.sticky_layers")("core.test_result").latest
 end
