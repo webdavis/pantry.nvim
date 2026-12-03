@@ -1,0 +1,37 @@
+local M = {}
+
+local said = function(count)
+  return (count or 0) > 0
+end
+
+local problems = function(values)
+  local found = values.problems
+  if found and (said(found.errors) or said(found.warnings)) then
+    return { name = "problems", value = found, trouble = said(found.errors) and "error" or "warn" }
+  end
+end
+
+local notes = function(values)
+  local found = values.notes
+  if found and (said(found.todo) or said(found.fixme)) then
+    return { name = "notes", value = found }
+  end
+end
+
+local size = function(values)
+  if values.lines then
+    return { name = "size", value = values.lines }
+  end
+end
+
+local READERS = { problems, notes, size }
+
+M.choose = function(values)
+  local chosen = {}
+  for _, read in ipairs(READERS) do
+    chosen[#chosen + 1] = read(values)
+  end
+  return chosen
+end
+
+return M
