@@ -30,8 +30,12 @@ M.files = function(output, root)
   return files
 end
 
+local branch_line = function(output)
+  return (output or ""):match("^## ([^%z]+)")
+end
+
 M.branch = function(output)
-  local line = (output or ""):match("^## ([^%z]+)")
+  local line = branch_line(output)
   if line then
     line = line:gsub("^No commits yet on ", "")
     return line:match("^(.-)%.%.%.") or line
@@ -39,7 +43,7 @@ M.branch = function(output)
 end
 
 M.tracking = function(output)
-  local line = (output or ""):match("^## ([^%z]+)")
+  local line = branch_line(output)
   if line and line:find("%.%.%.") and not line:find("%[gone%]$") then
     return { ahead = tonumber(line:match("ahead (%d+)")) or 0, behind = tonumber(line:match("behind (%d+)")) or 0 }
   end
