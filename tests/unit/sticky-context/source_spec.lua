@@ -1,4 +1,5 @@
 local t = require("test.testutil")
+local scopes = require("pantry.blocks.scopes")
 local Source = require("pantry.sticky-context.read.source")
 local facts = require("pantry.sticky-context.core.facts")
 local wording = require("pantry.sticky-context.present.wording")
@@ -11,11 +12,12 @@ local make_sut = function(lines, language)
   local source = table.concat(lines, "\n")
   local root = vim.treesitter.get_string_parser(source, language):parse()[1]:root()
   local kinds = require("pantry.blocks.languages." .. language)
+  local kind_of = function(node)
+    return kinds[node:type()]
+  end
   local read = Source.new({
     tree = function()
-      return root, function(node)
-        return kinds[node:type()]
-      end, language
+      return root, kind_of, language
     end,
     text_of = function(node)
       return vim.treesitter.get_node_text(node, source)
@@ -24,8 +26,11 @@ local make_sut = function(lines, language)
       return {}
     end,
   })
-  return function(subject, cursor, chain)
-    return read(source, subject, cursor, chain)
+  return function(subject, cursor)
+    local row, column = cursor[1] - 1, cursor[2]
+    local node = root:named_descendant_for_range(row, column, row, column)
+    local _, path = scopes.chain(node, kind_of, source, language == "json" or language == "yaml")
+    return read(source, subject, cursor, path)
   end
 end
 
@@ -132,10 +137,18 @@ t.describe("sticky-context fact sources", function()
   t.it("shows a jq path to the cursor in YAML, even when the last key is not pinned", function()
     local read = make_sut({ "servers:", "  - name: a", "  - tls: true" }, "yaml")
     local pinned = { line = 1, last = 3, kind = "key", name = "servers" }
-    local chain = { pinned, { kind = "data", index = 1 }, { kind = "key", name = "tls" } }
 
-    local chosen = facts.choose(read(pinned, { 3, 5 }, chain), LIMITS)
+    local chosen = facts.choose(read(pinned, { 3, 5 }), LIMITS)
 
     t.eq(".servers[1].tls", wording.of(chosen[#chosen]))
+  end)
+
+  t.it("includes a scalar's index in the JSON path", function()
+    local read = make_sut({ "{", '  "ports": [', "    80,", "    443", "  ]", "}" }, "json")
+    local pinned = { line = 2, last = 5, kind = "key", name = '"ports"' }
+
+    local chosen = facts.choose(read(pinned, { 4, 4 }), LIMITS)
+
+    t.eq(".ports[1]", wording.of(chosen[#chosen]))
   end)
 end)

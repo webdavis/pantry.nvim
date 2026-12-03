@@ -31,7 +31,7 @@ M.ranges = function(buf)
   return scopes.all(root, kind_of)
 end
 
-M.chain = function(buf, cursor)
+M.chain = function(buf, cursor, with_path)
   local parser = vim.treesitter.get_parser(buf, nil, { error = false })
   if not parser then
     return {}
@@ -39,7 +39,9 @@ M.chain = function(buf, cursor)
   local row = cursor[1] - 1
   local root = parser:parse({ row, row + 1 })[1]:root()
   local node = vim.treesitter.get_node({ bufnr = buf, pos = { row, cursor[2] } })
-  return scopes.chain(node, kinds.at(parser:lang(), root, buf, row), buf)
+  local language = parser:lang()
+  local data = language == "json" or language == "yaml"
+  return scopes.chain(node, kinds.at(language, root, buf, row), buf, with_path and data)
 end
 
 return M

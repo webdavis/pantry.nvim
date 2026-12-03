@@ -74,7 +74,8 @@ end
 
 local copy_path = function()
   local buf = vim.api.nvim_get_current_buf()
-  local found = path.of(with_text(buf, blocks.chain(buf, vim.api.nvim_win_get_cursor(0))))
+  local chain, steps = blocks.chain(buf, vim.api.nvim_win_get_cursor(0), true)
+  local found = steps and path.jq(steps) or path.of(with_text(buf, chain))
   if found == "" then
     return
   end
@@ -111,12 +112,12 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
-local facts_of = function(buf, cursor, chain, pinned, room)
+local facts_of = function(buf, cursor, steps, pinned, room)
   if #pinned == 0 then
     return nil
   end
   local row = facts.row(pinned)
-  local chosen = facts.choose(values_of(buf, pinned[row], cursor, chain), config.limits)
+  local chosen = facts.choose(values_of(buf, pinned[row], cursor, steps), config.limits)
   for _, fact in ipairs(chosen) do
     fact.text = wording.of(fact)
     fact.columns = vim.fn.strdisplaywidth(fact.text)
@@ -135,7 +136,8 @@ local refresh = function(win)
   local info = vim.fn.getwininfo(win)[1]
   local file = file_of(buf)
   local peeked = dials.is_peeked(file)
-  local chain = with_text(buf, blocks.chain(buf, cursor))
+  local chain, steps = blocks.chain(buf, cursor, true)
+  with_text(buf, chain)
   local pinnable = lines.worth_pinning(chain, cursor[1])
   local height = dials.height(file, vim.bo[buf].filetype)
   local room_above = rows_between(win, info.topline, cursor[1]) - TEETH_ROWS
@@ -146,7 +148,7 @@ local refresh = function(win)
   })
   local lit = focus.lit(win)
   local text_columns = info.width - info.textoff
-  local found = facts_of(buf, cursor, chain, chosen.pinned, function(scope)
+  local found = facts_of(buf, cursor, steps, chosen.pinned, function(scope)
     return {
       beside = text_columns - math.max(0, vim.fn.strdisplaywidth(scope.text) - info.leftcol),
       below = text_columns,
