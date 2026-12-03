@@ -169,6 +169,19 @@ t.describe("sticky-context header", function()
     rgb:expect({ any = "{2:5}" })
   end)
 
+  t.it("moves the lit colour when focus widens its block", function()
+    local rgb = rgb_screen({ 0xff8800, 0x00cc66 })
+    n.api.nvim_set_hl(0, "PantryStickyContextNumber", { fg = 0xff8800 })
+    n.api.nvim_set_hl(0, "PantryStickyContextLit", { fg = 0x00cc66 })
+    n.exec_lua([[require("pantry.focus").setup({ enabled = true })]])
+    open_source()
+    scroll_to(6, 10)
+
+    Helpers.type_keys("<M-o>", "<M-o>", "<M-o>")
+
+    rgb:expect({ any = "{2:6}" })
+  end)
+
   t.it("colours each pinned line as the file colours it", function()
     local rgb = rgb_screen({ 0xff8800, 0x55aaee })
     n.api.nvim_set_hl(0, "@keyword.function.lua", { fg = 0xff8800 })

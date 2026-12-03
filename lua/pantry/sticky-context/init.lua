@@ -232,6 +232,11 @@ M.enable = function()
     group = id,
     callback = refresh_visible,
   })
+  vim.api.nvim_create_autocmd("User", {
+    group = id,
+    pattern = "PantryFocus",
+    callback = refresh_visible,
+  })
   vim.api.nvim_create_autocmd("WinClosed", {
     group = id,
     callback = function(event)
