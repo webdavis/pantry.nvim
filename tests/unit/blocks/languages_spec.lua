@@ -73,6 +73,7 @@ local LANGUAGES = {
   { name = "toml", file = "sample.toml" },
   { name = "tsx", file = "sample.tsx" },
   { name = "typescript", file = "sample.ts" },
+  { name = "vue", file = "sample.vue" },
   { name = "xml", file = "sample.xml" },
   { name = "yaml", file = "sample.yaml" },
   { name = "zig", file = "sample.zig" },
