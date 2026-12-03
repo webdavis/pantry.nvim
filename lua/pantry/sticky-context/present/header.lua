@@ -48,6 +48,7 @@ M.rows = function(lines, layout)
   end
   for index, line in ipairs(lines) do
     rows[index] = row(line.number, layout.gutter, line.text, line.colours, layout.leftcol)
+    rows[index].line = line.line
   end
   local teeth = row(layout.hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
   teeth.teeth = {}

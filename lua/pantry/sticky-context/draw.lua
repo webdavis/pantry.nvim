@@ -31,6 +31,7 @@ end
 M.new = function()
   local draw = {}
   local headers = {}
+  local pinned_lines = {}
 
   local header_of = function(win)
     local header = headers[win]
@@ -39,12 +40,17 @@ M.new = function()
     end
   end
 
+  draw.line_at = function(win, row)
+    return header_of(win) and (pinned_lines[win] or {})[row] or nil
+  end
+
   draw.hide = function(win)
     local header = header_of(win)
     if header then
       vim.api.nvim_win_close(header, true)
     end
     headers[win] = nil
+    pinned_lines[win] = nil
   end
 
   draw.hide_all = function()
@@ -81,8 +87,10 @@ M.new = function()
       headers[win] = header
     end
     local lines = {}
+    pinned_lines[win] = {}
     for index, row in ipairs(rows) do
       lines[index] = row.text
+      pinned_lines[win][index] = row.line
     end
     local buf = vim.api.nvim_win_get_buf(header)
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)

@@ -23,6 +23,7 @@ local defaults = {
     next_view = "<M-+>",
     peek = "<M-0>",
     copy_path = "<leader>ys",
+    click = "<LeftMouse>",
   },
 }
 local config = defaults
@@ -95,6 +96,7 @@ local refresh = function(win)
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
     lines[index] = {
+      line = scope.line,
       number = labels[index],
       text = scope.text,
       colours = colours.of_line(buf, scope.line),
@@ -110,6 +112,21 @@ local refresh = function(win)
       active = win == vim.api.nvim_get_current_win(),
     })
   )
+end
+
+local click = function(lhs)
+  return function()
+    local mouse = vim.fn.getmousepos()
+    local line = draw.line_at(mouse.winid, mouse.winrow)
+    if not line then
+      return lhs
+    end
+    vim.schedule(function()
+      vim.api.nvim_set_current_win(mouse.winid)
+      require("pantry.cursor").jump_to_row(line)
+    end)
+    return ""
+  end
 end
 
 local turn = function(dial)
@@ -130,6 +147,7 @@ local descriptions = {
   next_view = "Show the next view",
   peek = "Show every level until the cursor moves",
   copy_path = "Copy the path to the cursor",
+  click = "Go to the pinned line under the mouse",
 }
 
 M.is_enabled = function()
@@ -169,8 +187,8 @@ M.enable = function()
   })
   for dial, lhs in pairs(config.keys) do
     if lhs then
-      local action = dial == "copy_path" and copy_path or turn(dial)
-      keymaps.map("n", lhs, action, { desc = "sticky-context: " .. descriptions[dial] })
+      local action = dial == "copy_path" and copy_path or dial == "click" and click(lhs) or turn(dial)
+      keymaps.map("n", lhs, action, { desc = "sticky-context: " .. descriptions[dial], expr = dial == "click" })
     end
   end
   refresh(vim.api.nvim_get_current_win())

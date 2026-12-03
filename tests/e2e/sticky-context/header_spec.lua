@@ -285,4 +285,25 @@ t.describe("sticky-context header", function()
 
     eq({ "  7 n = function(items)", "  6 r _, item in ipairs(items) do" }, { header_lines()[1], header_lines()[2] })
   end)
+
+  t.it("a click on a pinned line goes to that line", function()
+    n.api.nvim_set_option_value("mouse", "a", {})
+    open_source()
+    scroll_to(6, 10)
+
+    n.api.nvim_input_mouse("left", "press", "", 0, 1, 10)
+    n.api.nvim_input_mouse("left", "release", "", 0, 1, 10)
+
+    eq(4, n.api.nvim_win_get_cursor(0)[1])
+  end)
+
+  t.it("a click elsewhere keeps its usual meaning", function()
+    n.api.nvim_set_option_value("mouse", "a", {})
+    open_source()
+    scroll_to(6, 10)
+
+    n.api.nvim_input_mouse("left", "press", "", 0, 6, 10)
+
+    eq(12, n.api.nvim_win_get_cursor(0)[1])
+  end)
 end)
