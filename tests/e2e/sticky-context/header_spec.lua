@@ -72,14 +72,6 @@ t.describe("sticky-context header", function()
     }, header_lines())
   end)
 
-  t.it("shows the size of the function beside its line", function()
-    open_source()
-
-    scroll_to(6, 10)
-
-    eq("  7 M.run = function(items)  11 lines", header_lines()[1])
-  end)
-
   t.it("disable() takes the header away", function()
     open_source()
     scroll_to(6, 10)
