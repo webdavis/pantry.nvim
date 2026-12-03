@@ -77,7 +77,7 @@ it up, and `:checkhealth pantry` does not list it. When an earlier `pantry.setup
 pantry turns it off with `disable()`.
 
 Each setup starts from these defaults. An option you leave out of a later setup goes back to its
-default instead of keeping the value from the earlier one.
+default. It does not keep the value from the earlier setup.
 
 This leaves `<M-i>` unmapped:
 

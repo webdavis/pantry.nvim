@@ -23,15 +23,16 @@ turn it on. pantry.nvim needs Neovim 0.12 or newer.
 pantry.setup({config})
     Turns on each jar named in {config}. The value for each name is the
     options table for that jar. pantry never loads a jar that {config} does
-    not name, and a later call leaves a jar it does not name as it is.
+    not name. A later call leaves a jar that it does not name as it is.
 
-    Each call sets a named jar up again from its defaults, so an option
-    you leave out goes back to its default. A jar with `enabled = false`
+    Each call sets up a named jar again from its defaults. An option you
+    leave out goes back to its default. A jar with `enabled = false`
     stays off. When an earlier call set that jar up, pantry turns it off
     with its `disable()`.
 
-    A {config} or an option of the wrong type stops setup with an error
-    that names it, such as `pantry.autosave.mode`, before anything turns on.
+    Setup stops with an error when {config} or an option has the wrong
+    type. The error names it, such as `pantry.autosave.mode`. Nothing turns
+    on.
 >lua
     require("pantry").setup({
       rsi = {},
@@ -40,7 +41,8 @@ pantry.setup({config})
 <
 Each jar also has its own setup function, for example
 `require("pantry.rsi").setup({})`. Every jar has `disable()`, which removes
-what its setup added, and `is_enabled()`, which says whether it is on.
+what its setup added. Every jar has `is_enabled()`, which says whether it
+is on.
 
 Run `:checkhealth pantry` to see whether each jar that |pantry.setup()| set
 up is on or off.
@@ -530,9 +532,9 @@ keys
     Maps each key you list to an action. Default: `{}`, which maps no key.
     The actions are `"history"`, which uses `view`, and `"history_buffer"`.
 
-A bad option stops setup before it changes anything, with an error that
-names the option. Each setup starts from the defaults and removes the keys
-an earlier setup mapped that it leaves out.
+A bad option stops setup with an error that names the option. Setup changes
+nothing in that case. Each setup starts from the defaults. It removes the
+keys that an earlier setup mapped and this setup leaves out.
 
 ==============================================================================
 AUTOSAVE                                                     *pantry-autosave*
@@ -662,9 +664,10 @@ pantry.savetools.explain()
     Show what a save of the current buffer would do, without saving, and
     return the lines as a list.
 pantry.savetools.disable()
-    Stop tending saves. sudo(), plain() and explain() still work.
+    Stop the jar from handling saves. sudo(), plain() and explain() still
+    work.
 pantry.savetools.is_enabled()
-    Returns `true` while the jar tends saves.
+    Returns `true` while the jar handles saves.
 
                                                  *pantry-savetools-options*
 notify

@@ -117,7 +117,7 @@ It would make deploy executable, because bin is in executable.always.
 it off with `disable()`.
 
 Each setup starts from these defaults. An option you leave out of a later setup goes back to its
-default instead of keeping the value from the earlier one.
+default. It does not keep the value from the earlier setup.
 
 ## Functions
 
@@ -128,5 +128,5 @@ Call these from a mapping or from the command line.
 | `sudo()`       | Saves the current buffer through sudo.                               |
 | `plain()`      | Saves the current buffer once, marked as a plain save.               |
 | `explain()`    | Shows what a save of the current buffer would do, and returns it.    |
-| `disable()`    | Stops tending saves. `sudo()`, `plain()` and `explain()` still work. |
-| `is_enabled()` | Says whether the jar tends saves.                                    |
+| `disable()`    | Stops handling saves. `sudo()`, `plain()` and `explain()` still work. |
+| `is_enabled()` | Says whether the jar handles saves.                                  |

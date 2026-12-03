@@ -94,9 +94,9 @@ require("pantry").setup({
 })
 ```
 
-Every other option goes in the jar's table the same way. Calling setup again sets each jar you name
-up from its defaults with the new options. To turn a jar off again, call setup with
-`enabled = false` in its table.
+Every other option goes in the jar's table the same way. Call setup again to set up each jar you
+name from its defaults with the new options. To turn a jar off, call setup with `enabled = false`
+in its table.
 
 ### Plugins and parsers that add more
 

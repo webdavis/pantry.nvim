@@ -68,9 +68,9 @@ These options set the limit and where the jar draws.
 | `skip`      | `{ "help", "qf", "man", "terminal", "prompt" }` | Filetypes to leave alone                                        |
 | `enabled`   | `true`                                          | Set to `false` to keep the jar off                              |
 
-A `skip` list that you pass replaces the default list. Each setup starts from these defaults, so an
-option you leave out of a later setup goes back to its default instead of keeping the value from the
-earlier one. This sets the mark 5 columns before the limit, and a limit for Lua and markdown:
+A `skip` list that you pass replaces the default list. Each setup starts from these defaults. An
+option you leave out of a later setup goes back to its default. It does not keep the value from the
+earlier setup. This sets the mark 5 columns before the limit, and a limit for Lua and markdown:
 
 ```lua
 require("pantry").setup({
