@@ -2,6 +2,7 @@ local header = require("pantry.sticky-context.present.header")
 local numbers = require("pantry.sticky-context.present.numbers")
 local Dials = require("pantry.sticky-context.core.dials")
 local keys = require("pantry.keys")
+local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
@@ -38,7 +39,11 @@ local chain_at_cursor = function(buf, cursor)
   end
   parser:parse({ cursor[1] - 1, cursor[1] })
   local node = vim.treesitter.get_node({ bufnr = buf, pos = { cursor[1] - 1, cursor[2] } })
-  return scopes.chain(node, cursor[1], kinds)
+  local chain = scopes.chain(node, cursor[1], kinds)
+  for _, scope in ipairs(chain) do
+    scope.text = vim.api.nvim_buf_get_lines(buf, scope.line - 1, scope.line, false)[1]
+  end
+  return lines.worth_pinning(chain)
 end
 
 local refresh = function(win)
@@ -58,7 +63,7 @@ local refresh = function(win)
   for index, scope in ipairs(chosen.pinned) do
     lines[index] = {
       number = labels[index],
-      text = vim.api.nvim_buf_get_lines(buf, scope.line - 1, scope.line, false)[1],
+      text = scope.text,
       colours = colours.of_line(buf, scope.line),
     }
   end
