@@ -237,6 +237,19 @@ t.describe("sticky-context header", function()
     eq({ '  6   "servers": {', '  4       "tls": {', " +1 " .. ("▼"):rep(76) }, header_lines())
   end)
 
+  t.it("draws in an already visible inactive split on setup", function()
+    n.exec_lua([[require("pantry.sticky-context").disable()]])
+    open_source()
+    scroll_to(6, 10)
+    local other = n.api.nvim_get_current_win()
+    n.command("vsplit")
+    local pos = n.fn.win_screenpos(other)
+
+    n.exec_lua([[require("pantry.sticky-context").setup()]])
+
+    eq("M", screen.cell(pos[1], pos[2] + 4))
+  end)
+
   t.it("greys the teeth of a split that is not the current one", function()
     open_source()
     scroll_to(6, 10)

@@ -114,6 +114,12 @@ local refresh = function(win)
   )
 end
 
+local refresh_visible = function()
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    refresh(win)
+  end
+end
+
 local click = function(lhs)
   return function()
     local mouse = vim.fn.getmousepos()
@@ -180,11 +186,7 @@ M.enable = function()
   )
   vim.api.nvim_create_autocmd("WinEnter", {
     group = id,
-    callback = function()
-      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-        refresh(win)
-      end
-    end,
+    callback = refresh_visible,
   })
   vim.api.nvim_create_autocmd("WinClosed", {
     group = id,
@@ -205,7 +207,7 @@ M.enable = function()
       keymaps.map("n", lhs, action, { desc = "sticky-context: " .. descriptions[dial], expr = dial == "click" })
     end
   end
-  refresh(vim.api.nvim_get_current_win())
+  refresh_visible()
 end
 
 M.disable = function()
