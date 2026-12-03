@@ -62,6 +62,18 @@ t.describe("clipboard setup", function()
     eq({}, c.notices())
   end)
 
+  t.it("setup drops a pending operator from the previous configuration", function()
+    c.setup()
+    n.exec_lua([[vim.keymap.set("n", "gy", require("pantry.clipboard").operator, { expr = true })]])
+    c.open({ "one" })
+    c.press("gy")
+
+    c.setup()
+    c.press("iw")
+
+    eq({}, c.notices())
+  end)
+
   t.it("a count typed before a key reaches its copy", function()
     c.setup('{ keys = { Y = "line_end" } }')
     c.open({ "one aaa", "two bbb", "three" }, { 1, 4 })

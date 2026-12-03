@@ -84,7 +84,7 @@ M.setup = function(opts)
   validate(opts or {})
   local next_config = vim.tbl_extend("force", defaults, opts or {})
   local resolved = registry.resolve(next_config.keys)
-  keymaps.unmap()
+  M.disable()
   config = next_config
   flash.define()
   for lhs, found in pairs(resolved) do
