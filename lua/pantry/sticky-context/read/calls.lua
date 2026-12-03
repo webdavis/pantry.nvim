@@ -114,7 +114,7 @@ M.declaration = function(fn)
   return M.name(name)
 end
 
-M.in_body = function(doc, fn)
+M.in_body = function(doc, fn, text_of)
   local found = {}
   local fields = FIELDS[doc.language]
   if not fields then
@@ -140,6 +140,19 @@ M.in_body = function(doc, fn)
       if child:type() == "do_block" then
         body = child
         break
+      end
+    end
+    if not body then
+      local arguments = fn:named_child(1)
+      local keywords = arguments and arguments:named_child(arguments:named_child_count() - 1)
+      if keywords and keywords:type() == "keywords" then
+        for pair in keywords:iter_children() do
+          local key = pair:field("key")[1]
+          if key and text_of(key, doc.source):match("^do:%s*$") then
+            body = pair:field("value")[1]
+            break
+          end
+        end
       end
     end
   end

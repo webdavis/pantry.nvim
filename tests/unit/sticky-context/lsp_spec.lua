@@ -79,6 +79,19 @@ t.describe("sticky-context language server facts", function()
     t.eq({ "calls parse, render +1" }, shown)
   end)
 
+  t.it("finds project calls in an Elixir keyword body", function()
+    local read = make_sut({ "def run,", "  do: helper()" }, {
+      ["textDocument/definition"] = {
+        uri = "file:///project/helper.ex",
+        range = { start = { line = 0, character = 4 } },
+      },
+    }, nil, { language = "elixir", file = "/project/main.ex", row = 0, col = 4 })
+
+    local shown = read()
+
+    t.eq({ "calls helper" }, shown)
+  end)
+
   t.it("counts each implementing method once without counting the requested method or a class", function()
     local read = make_sut({ "class Face:", "    def draw(self):", "        pass" }, {
       ["textDocument/implementation"] = {

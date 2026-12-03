@@ -94,7 +94,7 @@ local function read_implementations(deps, doc, fn, encoding, result, done)
 end
 
 local function read_callees(deps, client, doc, fn, root, done)
-  local nodes = calls.in_body(doc, fn)
+  local nodes = calls.in_body(doc, fn, deps.text_of)
   local pending, resolved, paths = #nodes + 1, {}, {}
   local prefix = root:gsub("/+$", "") .. "/"
   local function finish()
