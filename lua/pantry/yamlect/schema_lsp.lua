@@ -88,6 +88,21 @@ M.new = function(deps)
 
   return {
     refresh = refresh,
+    for_buffer = function(buf)
+      if not next(sent) then
+        return
+      end
+      local uri
+      for _, client in ipairs(lsp.get_clients({ name = client_name, bufnr = buf })) do
+        local bindings = sent[client.id]
+        if bindings then
+          uri = uri or deps.uri_from_bufnr(buf)
+          if bindings[uri] then
+            return bindings[uri]
+          end
+        end
+      end
+    end,
     disable = function(keep_sent)
       pending = nil
       pcall(api.nvim_del_autocmd, clients)

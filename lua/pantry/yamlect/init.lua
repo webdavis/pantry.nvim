@@ -17,6 +17,7 @@ local M = {}
 local active
 local detach
 local command_owner
+local sent_schema
 
 M.is_enabled = function()
   return active ~= nil
@@ -25,6 +26,7 @@ end
 local function uninstall(keep_buffers)
   local remove = detach
   active, detach, command_owner = nil, nil, nil
+  sent_schema = nil
   if remove then
     return remove(keep_buffers)
   end
@@ -51,8 +53,10 @@ local function buffer_number(buf)
 end
 
 M.explain = function(buf)
-  local applied = active and active.get(buffer_number(buf))
-  vim.notify(explanation.format(applied), vim.log.levels.INFO)
+  buf = buffer_number(buf)
+  local applied = active and active.get(buf)
+  local schema = applied and sent_schema(buf)
+  vim.notify(explanation.format(applied, schema), vim.log.levels.INFO)
   return applied and vim.deepcopy(applied)
 end
 
@@ -126,6 +130,7 @@ M.setup = function(opts)
   local unhook = hook.new(vim.filetype, current.detect)
   local unwatch = watch.new(vim.api, current, decide_again)
   active, command_owner = current, owner
+  sent_schema = schemas.for_buffer
   detach = function(keep_buffers)
     uncommand()
     unhook()
