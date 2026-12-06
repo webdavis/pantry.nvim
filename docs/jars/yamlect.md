@@ -12,6 +12,9 @@ Add `yamlect` to your setup. It needs Neovim 0.12 or newer.
 require("pantry").setup({ yamlect = {} })
 ```
 
+Buffers open before the first `setup()` are not named automatically. Reopen them or give them
+a type with `:Yamlect set`.
+
 Use yamlect in place of nvim-ansible's file detection if you want yamlect to decide which files
 are Ansible.
 
@@ -53,8 +56,9 @@ filetype alone. A filetype set by hand or by a modeline takes over and clears `v
 
 ## Add types and rules
 
-`types` maps a dotted name to a table with an optional `filetype`, which defaults to `yaml`.
-You can change a built-in type's filetype the same way. The type `yaml` is reserved.
+`types` maps a dotted name to a table with optional `filetype` and [schema](#yaml-schemas) fields.
+A new type's filetype defaults to `yaml`. You can change a built-in type's filetype the same way.
+The type `yaml` is reserved.
 
 `rules` is a function that receives the catalog of types and returns a list. A rule has a `type`
 and may have a `glob`. A glob uses `vim.glob` syntax, is case-sensitive, and matches the whole
@@ -79,6 +83,42 @@ The `type` can also be a function that receives `{ path, root, lines }`. Its `pa
 the root, and `lines` holds up to 200 buffer lines. Return a catalog value to name the file or
 `nil` to try the next rule. A rule that fails is skipped and reported by `:Yamlect explain`.
 
+## YAML schemas
+
+When a client named `yamlls` attaches to a buffer yamlect named, yamlect can supply a schema for
+that file. Only these types have built-in schemas, which yaml-language-server fetches over the
+network:
+
+| Type | Schema |
+| ---- | ------ |
+| `kubernetes` | The server's `kubernetes` keyword |
+| `openapi` | Swagger 2.0 for a top-level `swagger: 2…`, OpenAPI 3.x otherwise |
+| `cloudformation` | AWS's SAM schema, which covers both plain CloudFormation and SAM templates |
+
+For `github.workflow`, `github.action`, `github.dependabot`, `docker-compose`, `gitlab` and
+`helm.chart`, yamlect leaves filename matches to the server's own catalog.
+
+A matching `yaml.schemas` setting, a yaml-language-server modeline or an inline `$schema` takes
+precedence. yamlect does not edit your settings or the buffer. Each `json/schemaAssociations`
+notification replaces all associations the client previously sent through that method, including
+associations sent by other plugins on the same client.
+
+Set `schema` in `types` to add a schema to a custom type or replace one on a built-in type. Set
+`schema = false` to remove a built-in default without changing the type or filetype:
+
+```lua
+require("pantry").setup({
+  yamlect = {
+    types = {
+      ["acme.bundle"] = { schema = "https://example.com/bundle.schema.json" },
+      kubernetes = { schema = false },
+    },
+  },
+})
+```
+
+`:Yamlect explain` shows the association yamlect sent, even if a higher-priority schema wins.
+
 ## Commands and functions
 
 | Command | Lua mirror | What it does |
@@ -89,7 +129,7 @@ the root, and `lines` holds up to 200 buffer lines. Return a catalog value to na
 
 Call the Lua functions from `require("pantry.yamlect")`. Omit `buf` or use `0` for the current
 buffer. `disable()` turns the jar off, gives Neovim back its earlier YAML detection, and clears
-its buffer variables. `is_enabled()` says whether the jar is on.
+its buffer variables and schema associations. `is_enabled()` says whether the jar is on.
 
 Calling `setup()` again replaces the options and checks already named buffers with the new
 rules. Overrides stay in effect if their type is still registered.
