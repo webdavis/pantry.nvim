@@ -13,11 +13,12 @@ local cases = {
   { "names a Docker Compose override", "ops/docker-compose.override.yml", "docker-compose" },
   { "does not name a file with a similar prefix", "compose-other.yml" },
   { "does not name a file only because it has services", "services.yaml", nil, { "services:" } },
-  { "keeps kustomization files plain", "overlays/dev/kustomization.yaml", "yaml", {
-    "apiVersion: apps/v1",
-    "kind: Kustomization",
-    "metadata: {}",
-  } },
+  {
+    "keeps a Kubernetes-shaped kustomization file plain",
+    "overlays/dev/kustomization.yaml",
+    "yaml",
+    { "apiVersion: apps/v1", "kind: Kustomization", "metadata: {}" },
+  },
   { "names an OpenAPI file", "docs/openapi.yml", "openapi" },
   { "names a prefixed OpenAPI file", "docs/public.openapi.yaml", "openapi" },
   { "names a CloudFormation file", "infra/cloudformation.yaml", "cloudformation" },

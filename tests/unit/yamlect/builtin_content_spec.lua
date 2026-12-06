@@ -66,6 +66,70 @@ local cases = {
     "cloudformation",
     { "openapi: 3.1.0", "AWSTemplateFormatVersion: '2010-09-09'" },
   },
+  {
+    "names a Kubernetes deployment after a document marker",
+    "kubernetes",
+    { "# deployment", "---", "apiVersion: apps/v1", "kind: Deployment", "metadata:" },
+  },
+  {
+    "names an object in the core Kubernetes API",
+    "kubernetes",
+    { "kind: ConfigMap", "metadata: {}", "apiVersion: v1" },
+  },
+  {
+    "reads a Kubernetes API version on the next indented line",
+    "kubernetes",
+    { "apiVersion:", "  apps/v1", "kind: Deployment", "metadata:" },
+  },
+  {
+    "does not use a nested mapping as the Kubernetes API version",
+    nil,
+    { "apiVersion:", "  version: apps/v1", "kind: Deployment", "metadata:" },
+  },
+  {
+    "excludes Backstage when the API version has a YAML tag",
+    nil,
+    { "apiVersion: !!str backstage.io/v1alpha1", "kind: Component", "metadata:" },
+  },
+  {
+    "does not guess Kubernetes without metadata",
+    nil,
+    { "apiVersion: kubeadm.k8s.io/v1beta4", "kind: ClusterConfiguration" },
+  },
+  {
+    "does not count indented Kubernetes keys",
+    nil,
+    { "example:", "  apiVersion: apps/v1", "  kind: Deployment", "  metadata:" },
+  },
+  {
+    "does not read a Kubernetes apiVersion from a comment",
+    nil,
+    { "apiVersion: # version missing", "kind: ConfigMap", "metadata: {}" },
+  },
+  {
+    "does not combine Kubernetes keys from separate documents",
+    nil,
+    { "apiVersion: apps/v1", "kind: Deployment", "--- # next document", "metadata: {}" },
+  },
+  {
+    "excludes Backstage's quoted API group",
+    nil,
+    { [[apiVersion: 'backstage.io/v1alpha1']], "kind: Component", "metadata:" },
+  },
+  { "excludes kind clusters", nil, { "apiVersion: kind.x-k8s.io/v1alpha4", "kind: Cluster", "metadata:" } },
+  {
+    "excludes the Kustomize API group even without the usual filename",
+    nil,
+    { "apiVersion: kustomize.config.k8s.io/v1beta1", "kind: Kustomization", "metadata:" },
+  },
+  { "excludes Skaffold configs", nil, { "apiVersion: skaffold/v4beta1", "kind: Config", "metadata:" } },
+  { "excludes eksctl cluster configs", nil, { "apiVersion: eksctl.io/v1alpha5", "kind: ClusterConfig", "metadata:" } },
+  { "excludes k3d configs", nil, { "apiVersion: k3d.io/v1alpha5", "kind: Simple", "metadata:" } },
+  {
+    "uses OpenAPI content before Kubernetes content",
+    "openapi",
+    { "apiVersion: v1", "kind: ConfigMap", "metadata: {}", "openapi: 3.1.0" },
+  },
 }
 
 t.describe("yamlect built-in content rules", function()

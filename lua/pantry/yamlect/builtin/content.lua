@@ -1,4 +1,5 @@
 local cloudformation = require("pantry.yamlect.builtin.cloudformation")
+local kubernetes = require("pantry.yamlect.builtin.kubernetes")
 local line_value = require("pantry.yamlect.builtin.line_value")
 
 local has_version = function(lines, row, key, major)
@@ -18,5 +19,5 @@ return function(lines)
   if lines[1] and vim.startswith(lines[1], "$ANSIBLE_VAULT;") then
     return "ansible.vars"
   end
-  return cloudformation(lines) or openapi(lines)
+  return cloudformation(lines) or openapi(lines) or kubernetes(lines)
 end
