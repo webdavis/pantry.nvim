@@ -84,7 +84,11 @@ local add_extra = function(root, extra)
     if not added then
       return nil, path .. ": " .. problem
     end
-    overrides[name] = { filetype = filetype or builtin[name] or "yaml", schema = schema }
+    local defaults = builtin[name]
+    overrides[name] = {
+      filetype = filetype or (defaults and defaults.filetype) or "yaml",
+      schema = schema or (defaults and defaults.schema),
+    }
   end
   return overrides
 end
@@ -175,6 +179,10 @@ M.new = function(extra)
   end
   expose_tree(root, issued)
 
+  local function definition(name)
+    return overrides and overrides[name] or builtin[name]
+  end
+
   return {
     types = root.value,
     name = function(_, value)
@@ -194,12 +202,12 @@ M.new = function(extra)
       return names
     end,
     filetype = function(_, name)
-      local override = overrides and overrides[name]
-      return override and override.filetype or builtin[name]
+      local entry = definition(name)
+      return entry and entry.filetype
     end,
     schema = function(_, name)
-      local override = overrides and overrides[name]
-      return override and override.schema
+      local entry = definition(name)
+      return entry and entry.schema
     end,
   }
 end
