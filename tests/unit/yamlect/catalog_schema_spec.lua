@@ -16,4 +16,16 @@ t.describe("yamlect catalog schemas", function()
       cloudformation = "https://raw.githubusercontent.com/aws/serverless-application-model/main/samtranslator/schema/schema.json",
     }, schemas)
   end)
+
+  t.it("lets a catalog replace or remove built-in schemas without changing their filetypes", function()
+    local schema = "https://example.com/openapi.schema.json"
+    local custom = assert(catalog.new({ openapi = { schema = schema }, kubernetes = { schema = false } }))
+
+    t.eq({ schema, "yaml", "yaml" }, {
+      custom:schema("openapi"),
+      custom:filetype("openapi"),
+      custom:filetype("kubernetes"),
+      custom:schema("kubernetes"),
+    })
+  end)
 end)

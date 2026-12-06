@@ -43,8 +43,8 @@ local add_type = function(root, name)
   return true
 end
 
-local function non_blank_schema(value)
-  return type(value) == "string" and value:find("%S") ~= nil
+local function valid_schema(value)
+  return value == false or (type(value) == "string" and value:find("%S") ~= nil)
 end
 
 local add_extra = function(root, extra)
@@ -75,7 +75,7 @@ local add_extra = function(root, extra)
     end
     local schema = rawget(definition, "schema")
     if schema ~= nil then
-      local valid, problem = pcall(vim.validate, path .. ".schema", schema, non_blank_schema, "a non-blank string")
+      local valid, problem = pcall(vim.validate, path .. ".schema", schema, valid_schema, "a non-blank string or false")
       if not valid then
         return nil, problem
       end
@@ -85,9 +85,12 @@ local add_extra = function(root, extra)
       return nil, path .. ": " .. problem
     end
     local defaults = builtin[name]
+    if schema == nil and defaults then
+      schema = defaults.schema
+    end
     overrides[name] = {
       filetype = filetype or (defaults and defaults.filetype) or "yaml",
-      schema = schema or (defaults and defaults.schema),
+      schema = schema or nil,
     }
   end
   return overrides
