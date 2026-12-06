@@ -1,100 +1,121 @@
 local yaml_glob = require("pantry.yamlect.builtin.yaml_glob")
 local glob = vim.glob.to_lpeg
-local workflow = yaml_glob("{.github,.gitea,.forgejo}/workflows/*")
-local dependabot = yaml_glob(".github/dependabot")
-local action = yaml_glob("**/action")
-local github = glob(".github/**")
-local chart = glob("Chart.yaml")
-local values = yaml_glob("values*")
-local templates = glob("templates/**")
+local workflow = "{.github,.gitea,.forgejo}/workflows/*"
+local dependabot = ".github/dependabot"
+local action = "**/action"
+local github = ".github/**"
+local chart = "Chart.yaml"
+local values = "values*"
+local templates = "templates/**"
+
+local match_workflow = yaml_glob(workflow)
+local match_dependabot = yaml_glob(dependabot)
+local match_action = yaml_glob(action)
+local match_github = glob(github)
+local match_values = yaml_glob(values)
+local match_templates = glob(templates)
 
 local ansible_strong = {
-  { glob("**/roles/*/templates/**"), "yaml" },
-  { glob("**/roles/*/tasks/**"), "ansible.tasks" },
-  { glob("**/roles/*/handlers/**"), "ansible.handlers" },
-  { glob("**/roles/*/{vars,defaults}/**"), "ansible.vars" },
-  { glob("**/{group_vars,host_vars}/**"), "ansible.vars" },
-  { yaml_glob("**/roles/*/meta/main"), "ansible.meta" },
-  { glob("**/playbooks/*"), "ansible.playbook" },
-  { yaml_glob("**/*playbook*"), "ansible.playbook" },
-  { glob("**/rulebooks/*"), "ansible.rulebook" },
-  { glob("galaxy.yml"), "ansible.galaxy" },
+  { "**/roles/*/templates/**", "yaml" },
+  { "**/roles/*/tasks/**", "ansible.tasks" },
+  { "**/roles/*/handlers/**", "ansible.handlers" },
+  { "**/roles/*/{vars,defaults}/**", "ansible.vars" },
+  { "**/{group_vars,host_vars}/**", "ansible.vars" },
+  { "**/roles/*/meta/main", "ansible.meta", yaml_glob },
+  { "**/playbooks/*", "ansible.playbook" },
+  { "**/*playbook*", "ansible.playbook", yaml_glob },
+  { "**/rulebooks/*", "ansible.rulebook" },
+  { "galaxy.yml", "ansible.galaxy" },
 }
 
 local ansible_weak = {
-  { glob("**/tasks/**"), "ansible.tasks" },
-  { glob("**/handlers/*"), "ansible.handlers" },
-  { glob("**/{vars,defaults}/**"), "ansible.vars" },
-  { yaml_glob("**/meta/main"), "ansible.meta" },
-  { yaml_glob("**/requirements"), "ansible.requirements" },
-  { yaml_glob("{inventory,hosts}"), "ansible.inventory" },
-  { glob("**/inventory/**"), "ansible.inventory" },
+  { "**/tasks/**", "ansible.tasks" },
+  { "**/handlers/*", "ansible.handlers" },
+  { "**/{vars,defaults}/**", "ansible.vars" },
+  { "**/meta/main", "ansible.meta", yaml_glob },
+  { "**/requirements", "ansible.requirements", yaml_glob },
+  { "{inventory,hosts}", "ansible.inventory", yaml_glob },
+  { "**/inventory/**", "ansible.inventory" },
 }
 
 local file_names = {
-  { yaml_glob("**/{.gitlab-ci,*.gitlab-ci}") + glob(".gitlab/ci/*"), "gitlab" },
-  { yaml_glob("**/{compose,docker-compose}{,.?*}"), "docker-compose" },
-  { yaml_glob("**/kustomization"), "yaml" },
-  { yaml_glob("**/{openapi,*.openapi}"), "openapi" },
-  { yaml_glob("**/{cloudformation,*.cf,*.sam}"), "cloudformation" },
+  { "**/{.gitlab-ci,*.gitlab-ci}", "gitlab", yaml_glob },
+  { ".gitlab/ci/*", "gitlab" },
+  { "**/{compose,docker-compose}{,.?*}", "docker-compose", yaml_glob },
+  { "**/kustomization", "yaml", yaml_glob },
+  { "**/{openapi,*.openapi}", "openapi", yaml_glob },
+  { "**/{cloudformation,*.cf,*.sam}", "cloudformation", yaml_glob },
 }
 
-local detect_github = function(path, lines)
-  if workflow:match(path) then
-    return "github.workflow"
-  end
-  if dependabot:match(path) then
-    return "github.dependabot"
-  end
-  if action:match(path) then
-    for _, line in ipairs(lines) do
-      if line:find("^runs:") then
-        return "github.action"
-      end
-    end
-  end
-  if github:match(path) then
-    return "yaml"
+for _, rules in ipairs({ ansible_strong, ansible_weak, file_names }) do
+  for _, rule in ipairs(rules) do
+    rule[3] = (rule[3] or glob)(rule[1])
   end
 end
 
-local detect_helm = function(path, chart_root)
+local detect_github = function(file)
+  local path = file.path
+  if match_workflow:match(path) then
+    return "github.workflow", workflow
+  end
+  if match_dependabot:match(path) then
+    return "github.dependabot", dependabot
+  end
+  if file.lines and match_action:match(path) then
+    for _, line in ipairs(file.lines) do
+      if line:find("^runs:") then
+        return "github.action", action .. " with runs"
+      end
+    end
+  end
+  if match_github:match(path) then
+    return "yaml", github
+  end
+end
+
+local detect_helm = function(file)
+  local path, chart_root = file.path, file.chart_root
   if not chart_root then
     return nil
   end
   local relative = chart_root == "." and path or path:sub(#chart_root + 2)
-  if chart:match(relative) then
-    return "helm.chart"
+  if relative == chart then
+    return "helm.chart", chart
   end
-  if values:match(relative) then
-    return "helm.values"
+  if match_values:match(relative) then
+    return "helm.values", values
   end
-  if templates:match(relative) then
-    return "helm.template"
+  if match_templates:match(relative) then
+    return "helm.template", templates
   end
 end
 
 local first_match = function(path, rules)
   for _, rule in ipairs(rules) do
-    if rule[1]:match(path) then
-      return rule[2]
+    if rule[3]:match(path) then
+      return rule[2], rule[1]
     end
   end
 end
 
-local detect_ansible = function(path, ansible_project)
-  local strong = first_match(path, ansible_strong)
-  if strong then
-    return strong
+local detect_ansible = function(file)
+  local name, rule = first_match(file.path, ansible_strong)
+  if name then
+    return name, rule
   end
-  if ansible_project then
-    return first_match(path, ansible_weak)
+  if file.ansible_project then
+    return first_match(file.path, ansible_weak)
   end
 end
 
+local path_detectors = { detect_github, detect_helm, detect_ansible }
+
 return function(file)
-  return detect_github(file.path, file.lines)
-    or detect_helm(file.path, file.chart_root)
-    or detect_ansible(file.path, file.ansible_project)
-    or first_match(file.path, file_names)
+  for _, detect in ipairs(path_detectors) do
+    local name, rule = detect(file)
+    if name then
+      return name, rule
+    end
+  end
+  return first_match(file.path, file_names)
 end

@@ -18,6 +18,7 @@ CONTENTS                                                     *pantry-contents*
  13. clipboard ........................................ |pantry-clipboard|
  14. search .............................................. |pantry-search|
  15. sticky-context .............................. |pantry-sticky-context|
+ 16. yamlect ............................................ |pantry-yamlect|
 
 ==============================================================================
 INTRODUCTION                                                          *pantry*
@@ -1708,5 +1709,108 @@ PantryStickyContextTeethInactive   The teeth of a window that is not
                                    current. Links to |hl-NonText|.
 The teeth between the first, middle and last tooth blend from one colour to
 the next. The jar keeps a colour that you set.
+
+==============================================================================
+YAMLECT                                                         *pantry-yamlect*
+
+yamlect names the type of a `.yml` or `.yaml` file and sets its 'filetype'.
+For example, an Ansible playbook gets `yaml.ansible`. A GitHub Actions
+workflow keeps `yaml`, with the type `github.workflow`.
+>lua
+    require("pantry").setup({ yamlect = {} })
+<
+The first match wins: a session override, a `# yamlect: <type>` comment,
+your `rules`, built-in path rules, built-in content rules, then `yaml`.
+Put the comment before the file's contents, among leading blank lines,
+comments or `---`, within the first 10,000 lines. An unknown name is ignored
+and shown by :Yamlect explain. Use `# yamlect: yaml` to keep a file plain YAML.
+
+The root is the nearest folder with `.git`, `ansible.cfg` or `.ansible-lint`.
+Without a root, yamlect still uses file names, content and explicit
+overrides. The content rules read up to 200 lines and can miss unusual
+YAML layouts.
+
+Type                                             Filetype ~
+ansible.playbook, ansible.tasks, ansible.handlers,  yaml.ansible
+  ansible.vars, ansible.meta, ansible.requirements,
+  ansible.galaxy, ansible.inventory, ansible.rulebook
+github.workflow, github.action, github.dependabot  yaml
+docker-compose                                     yaml.docker-compose
+gitlab                                             yaml.gitlab
+helm.template                                      helm
+helm.values                                        yaml.helm-values
+helm.chart, kubernetes, openapi, cloudformation,     yaml
+  yaml
+
+`vim.b.yamlect_type` is the dotted name before |FileType|. It is unset on a
+buffer yamlect did not name. Writing to it has no effect on detection.
+A save checks again, setting 'filetype' only if it changed. yamlect leaves
+a filetype set by hand or by a modeline alone and clears the variable.
+
+Use the type to keep a linter off other buffers with the same filetype:
+>lua
+    require("lint").try_lint(nil, {
+      filter = function(linter)
+        return linter.name ~= "actionlint" or vim.b.yamlect_type == "github.workflow"
+      end,
+    })
+<
+                                                      *pantry-yamlect-options*
+types
+    Dotted names mapped to tables with an optional `filetype`. A new type
+    defaults to `yaml`. You can change a built-in type's filetype except
+    for the reserved `yaml` type.
+
+rules
+    A function that receives the catalog and returns a list. Each rule
+    has a `type` and optionally a case-sensitive `glob`. Globs match the
+    whole path from the root. A rule with no glob can match any file in
+    a project. A function in `type` receives `{ path, root, lines }`
+    with a root-relative path and up to 200 lines. Return a catalog value
+    to name the file or `nil` to try the next rule.
+>lua
+    require("pantry").setup({
+      yamlect = {
+        types = { ["acme.bundle"] = {} },
+        rules = function(is)
+          return { { glob = "exports/**/*.{yml,yaml}", type = is.acme.bundle } }
+        end,
+      },
+    })
+<
+                                                                     *:Yamlect*
+:Yamlect explain
+    Shows the applied type, filetype, root, winning rule and any problems.
+    It does not run the rules again.
+
+:Yamlect set [type]
+    Gives the buffer a session override, with completion for dotted type
+    names. With no name it asks you to choose one. It writes nothing to disk.
+
+:Yamlect reset
+    Removes the session override and returns to the rules.
+
+                                                    *pantry.yamlect.explain()*
+pantry.yamlect.explain(buf)
+    Shows and returns the applied decision, or nil if yamlect did not name
+    the buffer.
+                                                        *pantry.yamlect.set()*
+pantry.yamlect.set(buf, name)
+    Uses a dotted name, or asks you to choose one when name is omitted.
+                                                      *pantry.yamlect.reset()*
+pantry.yamlect.reset(buf)
+    Removes the override and returns to the rules. Omit buf or use 0 to
+    target the current buffer for any of these three functions.
+
+                                                    *pantry.yamlect.disable()*
+pantry.yamlect.disable()
+    Stops detection, gives Neovim back its earlier YAML detection and
+    clears yamlect's buffer variables without changing installed filetypes.
+                                                 *pantry.yamlect.is_enabled()*
+pantry.yamlect.is_enabled()
+    Returns true while the jar is on.
+
+Calling setup() again checks already named buffers with the new rules.
+Overrides stay in effect if their type is still registered.
 
  vim:tw=78:ts=8:ft=help:norl:

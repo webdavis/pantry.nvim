@@ -1,5 +1,9 @@
 local M = {}
 
+M.is_header = function(line)
+  return line:find("^%s*#") or line:find("^%s*$") or line:find("^%-%-%-%s*$") or line:find("^%-%-%-%s+#")
+end
+
 M.read = function(lines, catalog)
   local problems
   for lnum, line in ipairs(lines) do
@@ -11,7 +15,7 @@ M.read = function(lines, catalog)
       end
       problems = problems or {}
       problems[#problems + 1] = { lnum = lnum, message = message }
-    elseif not (line:find("^%s*#") or line:find("^%s*$") or line:find("^%-%-%-%s*$") or line:find("^%-%-%-%s+#")) then
+    elseif not M.is_header(line) then
       break
     end
   end
