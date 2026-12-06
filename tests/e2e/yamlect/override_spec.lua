@@ -108,7 +108,7 @@ t.describe("yamlect session overrides", function()
       }
     end)
 
-    t.eq({ { "explain", "reset", "set", "trust" }, { "acme.bundle" } }, result)
+    t.eq({ { "deny", "explain", "reset", "set", "trust" }, { "acme.bundle" } }, result)
   end)
 
   t.it("leaves an existing selection alone when the picker is cancelled", function()

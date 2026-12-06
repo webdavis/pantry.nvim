@@ -54,30 +54,43 @@ M.new = function(deps)
     return deps.read_disk(path)
   end
 
-  local function trust(buf)
-    local project = project_at(buf)
+  local function change(project, action, buf)
     if not project then
       deps.notify("yamlect: no project rules file", vim.log.levels.WARN)
       return
     end
     local problem = project.problem
-    local text, saved
+    local saved
     if not problem then
-      text, problem = rules_text(project.path, buf)
-    end
-    if text then
-      saved, problem = deps.store.trust(project.path, text)
+      if action == "deny" then
+        saved, problem = deps.store.deny(project.path)
+      else
+        local text
+        text, problem = rules_text(project.path, buf)
+        if text then
+          saved, problem = deps.store.trust(project.path, text)
+        end
+      end
     end
     if not saved then
-      deps.notify("yamlect: could not trust project rules: " .. problem, vim.log.levels.WARN)
+      deps.notify("yamlect: could not " .. action .. " project rules: " .. problem, vim.log.levels.WARN)
       return
     end
     recheck(project)
-    deps.notify("yamlect: trusted " .. vim.fn.strtrans(project.path), vim.log.levels.INFO)
+    local path = vim.fn.strtrans(project.path)
+    local message = action == "deny" and ("denied " .. path .. ". Undo with :Yamlect trust") or ("trusted " .. path)
+    deps.notify("yamlect: " .. message, vim.log.levels.INFO)
     return true
   end
 
-  return { trust = trust }
+  return {
+    trust = function(buf)
+      return change(project_at(buf), "trust", buf)
+    end,
+    deny = function(buf)
+      return change(project_at(buf), "deny")
+    end,
+  }
 end
 
 return M

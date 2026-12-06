@@ -85,6 +85,10 @@ M.trust = function(buf)
   return assert(active, "yamlect is disabled").project_editor.trust(buffer_number(buf))
 end
 
+M.deny = function(buf)
+  return assert(active, "yamlect is disabled").project_editor.deny(buffer_number(buf))
+end
+
 M.setup = function(opts)
   local configure = config.new({ new_catalog = catalog.new, compile_rules = rules.compile, fs = vim.fs, uv = vim.uv })
   local cfg = configure(opts)
@@ -168,6 +172,7 @@ M.setup = function(opts)
     notify = vim.notify,
   })
   local uncommand, owner = command.new(vim.api, {
+    deny = { run = M.deny },
     explain = { run = M.explain },
     set = {
       run = function(name)
