@@ -7,6 +7,29 @@ local chart = glob("Chart.yaml")
 local values = glob("values*.{yml,yaml}")
 local templates = glob("templates/**")
 
+local ansible_strong = {
+  { glob("**/roles/*/templates/**"), "yaml" },
+  { glob("**/roles/*/tasks/**"), "ansible.tasks" },
+  { glob("**/roles/*/handlers/**"), "ansible.handlers" },
+  { glob("**/roles/*/{vars,defaults}/**"), "ansible.vars" },
+  { glob("**/{group_vars,host_vars}/**"), "ansible.vars" },
+  { glob("**/roles/*/meta/main.{yml,yaml}"), "ansible.meta" },
+  { glob("**/playbooks/*"), "ansible.playbook" },
+  { glob("**/*playbook*.{yml,yaml}"), "ansible.playbook" },
+  { glob("**/rulebooks/*"), "ansible.rulebook" },
+  { glob("galaxy.yml"), "ansible.galaxy" },
+}
+
+local ansible_weak = {
+  { glob("**/tasks/**"), "ansible.tasks" },
+  { glob("**/handlers/*"), "ansible.handlers" },
+  { glob("**/{vars,defaults}/**"), "ansible.vars" },
+  { glob("**/meta/main.{yml,yaml}"), "ansible.meta" },
+  { glob("**/requirements.{yml,yaml}"), "ansible.requirements" },
+  { glob("{inventory,hosts}.{yml,yaml}"), "ansible.inventory" },
+  { glob("**/inventory/**"), "ansible.inventory" },
+}
+
 local detect_github = function(path, lines)
   if workflow:match(path) then
     return "github.workflow"
@@ -42,6 +65,26 @@ local detect_helm = function(path, chart_root)
   end
 end
 
+local first_match = function(path, rules)
+  for _, rule in ipairs(rules) do
+    if rule[1]:match(path) then
+      return rule[2]
+    end
+  end
+end
+
+local detect_ansible = function(path, ansible_project)
+  local strong = first_match(path, ansible_strong)
+  if strong then
+    return strong
+  end
+  if ansible_project then
+    return first_match(path, ansible_weak)
+  end
+end
+
 return function(file)
-  return detect_github(file.path, file.lines) or detect_helm(file.path, file.chart_root)
+  return detect_github(file.path, file.lines)
+    or detect_helm(file.path, file.chart_root)
+    or detect_ansible(file.path, file.ansible_project)
 end
