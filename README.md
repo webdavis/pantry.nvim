@@ -23,6 +23,7 @@ rest never load.
 | [clipboard](docs/jars/clipboard.md)           | Copy the line, the file's path, a GitHub link, a diagnostic and more to the system clipboard, each on a key you choose                        |
 | [search](docs/jars/search.md)                 | See counts, match numbers and a scrollbar that marks the matches. Lists matches for single-line searches.                                     |
 | [sticky-context](docs/jars/sticky-context.md) | See the opening lines of scrolled blocks, plus facts such as function coverage and the last test result                                 |
+| [yamlect](docs/jars/yamlect.md)               | Name YAML files such as Ansible playbooks and GitHub Actions workflows so linters and language servers can tell them apart                    |
 
 Each jar's page lists its keys and options.
 
@@ -57,6 +58,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
     foyer = {},
     ["sticky-context"] = {},
     parsers = {},
+    yamlect = {},
   },
 }
 ```
@@ -84,6 +86,7 @@ require("pantry").setup({
   foyer = {},
   ["sticky-context"] = {},
   parsers = {},
+  yamlect = {},
 })
 ```
 
@@ -96,6 +99,13 @@ vim.keymap.set("n", "<leader>uf", function()
   require("pantry.focus").toggle()
 end)
 ```
+
+### Name a YAML file
+
+yamlect sets `yaml.ansible` for Ansible files and keeps `yaml` for GitHub Actions workflows.
+Use `vim.b.yamlect_type` to run `actionlint` only for `github.workflow`. Run `:Yamlect explain`
+to see what named a buffer, or add `# yamlect: <type>` before the file's contents to choose its
+type. See [yamlect](docs/jars/yamlect.md) for the types, rules and commands.
 
 ### Turn off a key or change an option
 
