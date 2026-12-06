@@ -1,4 +1,3 @@
-local buffer_text = require("pantry.yamlect.buffer_text")
 local builtin = require("pantry.yamlect.builtin")
 local catalog = require("pantry.yamlect.catalog")
 local command = require("pantry.yamlect.command")
@@ -9,18 +8,11 @@ local explanation = require("pantry.yamlect.explanation")
 local file = require("pantry.yamlect.file")
 local health = require("pantry.yamlect.health")
 local hook = require("pantry.yamlect.hook")
-local loader = require("pantry.yamlect.loader")
 local ownership = require("pantry.yamlect.ownership")
-local project_editor = require("pantry.yamlect.project_editor")
-local project_path = require("pantry.yamlect.project_path")
-local project_prompt = require("pantry.yamlect.project_prompt")
-local project_rules = require("pantry.yamlect.project_rules")
-local project_text = require("pantry.yamlect.project_text")
+local project_runtime = require("pantry.yamlect.project_runtime")
 local rules = require("pantry.yamlect.rules")
 local schema_lsp = require("pantry.yamlect.schema_lsp")
 local session = require("pantry.yamlect.session")
-local trust = require("pantry.yamlect.trust")
-local trust_file = require("pantry.yamlect.trust_file")
 local watch = require("pantry.yamlect.watch")
 
 local M = {}
@@ -118,21 +110,7 @@ M.setup = function(opts)
     read_lines = vim.api.nvim_buf_get_lines,
     header_line = comment.is_header,
   })
-  local locate_project = project_path.new({ fs = vim.fs, realpath = vim.uv.fs_realpath })
-  local function find_project(path, facts)
-    return locate_project(path, (facts or read_file(path)).root)
-  end
-  local read_disk = project_text.new(vim.uv)
-  local store_file = trust_file.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "yamlect-trust.json"))
-  local store = trust.new({ read = store_file.read, write = store_file.write, trusted_folders = cfg.trusted_folders })
-  local project = project_rules.new({
-    store = store,
-    catalog = cfg.catalog,
-    read = read_disk,
-    load = loader.load,
-    compile = rules.compile,
-    notice = explanation.notice,
-  })
+  local project = project_runtime.new(vim, cfg, read_file, decide)
   local state, named_buffers, sent = uninstall(true)
   local current
   local schemas = schema_lsp.new({
@@ -155,53 +133,10 @@ M.setup = function(opts)
     is_yaml = hook.is_yaml,
     catalog = cfg.catalog,
     changed = schemas.refresh,
-    decide = function(path, buf, override)
-      local facts = read_file(path, buf)
-      local found = facts.lines and vim.bo[buf].buftype == "" and find_project(path, facts) or nil
-      local compiled, status, problems = project.get(found)
-      return decide(facts, {
-        override = override,
-        user = cfg.rules,
-        project = compiled,
-        project_info = { path = found and found.path, state = status },
-        project_problems = problems,
-        rule_file = found and { path = found.relative, root = found.root, lines = facts.lines },
-      })
-    end,
+    decide = project.decide,
   })
   local decide_again = rechecker(current)
-  current.project_editor = project_editor.new({
-    api = vim.api,
-    bo = vim.bo,
-    fs = vim.fs,
-    realpath = vim.uv.fs_realpath,
-    find_project = find_project,
-    read_buffer = buffer_text.new(vim.api, vim.bo, vim.iconv),
-    read_disk = read_disk,
-    store = store,
-    rules_name = project_path.name,
-    knows = project.knows,
-    status = project.status,
-    is_yaml = hook.is_yaml,
-    applied = current.get,
-    decide_again = decide_again,
-    notify = vim.notify,
-  })
-  current.prompt = project_prompt.new({
-    api = vim.api,
-    bo = vim.bo,
-    fn = vim.fn,
-    asked = prompted_roots,
-    applied = current.get,
-    stat = vim.uv.fs_stat,
-    realpath = vim.uv.fs_realpath,
-    status = project.status,
-    project_at = current.project_editor.project_at,
-    deny = current.project_editor.deny_project,
-    view = function(root)
-      vim.cmd.sview(vim.fn.fnameescape(vim.fs.joinpath(root, project_path.name)))
-    end,
-  })
+  current.project_editor = project.attach(current.get, decide_again, prompted_roots)
   local uncommand, owner = command.new(vim.api, {
     deny = { run = M.deny },
     explain = { run = M.explain },
