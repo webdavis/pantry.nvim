@@ -18,6 +18,8 @@ local cases = {
     "kind: Kustomization",
     "metadata: {}",
   } },
+  { "names an OpenAPI file", "docs/openapi.yml", "openapi" },
+  { "names a prefixed OpenAPI file", "docs/public.openapi.yaml", "openapi" },
 }
 
 t.describe("yamlect built-in file names", function()
