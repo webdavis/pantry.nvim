@@ -7,10 +7,12 @@ local file = require("pantry.yamlect.file")
 local hook = require("pantry.yamlect.hook")
 local rules = require("pantry.yamlect.rules")
 local session = require("pantry.yamlect.session")
+local watch = require("pantry.yamlect.watch")
 
 local M = {}
 local active
 local unhook
+local unwatch
 
 M.is_enabled = function()
   return active ~= nil
@@ -19,8 +21,18 @@ end
 M.disable = function()
   if active then
     unhook()
+    unwatch()
     active.disable()
-    active, unhook = nil, nil
+    active, unhook, unwatch = nil, nil, nil
+  end
+end
+
+M._redetect = function(bufs)
+  local current = active
+  if current then
+    for _, buf in ipairs(bufs) do
+      current.redetect(buf)
+    end
   end
 end
 
@@ -44,11 +56,14 @@ M.setup = function(opts)
   active = session.new({
     api = vim.api,
     b = vim.b,
+    bo = vim.bo,
+    is_yaml = hook.is_yaml,
     decide = function(path, buf)
       return decide(read_file(path, buf), sources)
     end,
   })
   unhook = hook.new(vim.filetype, active.detect)
+  unwatch = watch.new(vim.api, active)
 end
 
 return M

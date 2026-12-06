@@ -1,5 +1,11 @@
 local M = {}
-local yaml_pattern = ".*%.[y]a?ml"
+local yaml_suffix = "%.[y]a?ml"
+local yaml_pattern = ".*" .. yaml_suffix
+local yaml_at_end = yaml_suffix .. "$"
+
+M.is_yaml = function(path)
+  return path:find(yaml_at_end) ~= nil
+end
 
 M.new = function(filetype, detect)
   local function dispatch(...)
