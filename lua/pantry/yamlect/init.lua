@@ -1,3 +1,4 @@
+local buffer_text = require("pantry.yamlect.buffer_text")
 local builtin = require("pantry.yamlect.builtin")
 local catalog = require("pantry.yamlect.catalog")
 local command = require("pantry.yamlect.command")
@@ -9,6 +10,7 @@ local file = require("pantry.yamlect.file")
 local hook = require("pantry.yamlect.hook")
 local loader = require("pantry.yamlect.loader")
 local ownership = require("pantry.yamlect.ownership")
+local project_editor = require("pantry.yamlect.project_editor")
 local project_path = require("pantry.yamlect.project_path")
 local project_rules = require("pantry.yamlect.project_rules")
 local project_text = require("pantry.yamlect.project_text")
@@ -79,6 +81,10 @@ M.reset = function(buf)
   return assert(active, "yamlect is disabled").reset(buffer_number(buf))
 end
 
+M.trust = function(buf)
+  return assert(active, "yamlect is disabled").project_editor.trust(buffer_number(buf))
+end
+
 M.setup = function(opts)
   local configure = config.new({ new_catalog = catalog.new, compile_rules = rules.compile, fs = vim.fs, uv = vim.uv })
   local cfg = configure(opts)
@@ -96,12 +102,16 @@ M.setup = function(opts)
     header_line = comment.is_header,
   })
   local locate_project = project_path.new({ fs = vim.fs, realpath = vim.uv.fs_realpath })
+  local function find_project(path, facts)
+    return locate_project(path, (facts or read_file(path)).root)
+  end
+  local read_disk = project_text.new(vim.uv)
   local store_file = trust_file.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "yamlect-trust.json"))
   local store = trust.new({ read = store_file.read, write = store_file.write, trusted_folders = cfg.trusted_folders })
   local project = project_rules.new({
     store = store,
     catalog = cfg.catalog,
-    read = project_text.new(vim.uv),
+    read = read_disk,
     load = loader.load,
     compile = rules.compile,
     notice = explanation.notice,
@@ -130,7 +140,7 @@ M.setup = function(opts)
     changed = schemas.refresh,
     decide = function(path, buf, override)
       local facts = read_file(path, buf)
-      local found = facts.lines and vim.bo[buf].buftype == "" and locate_project(path, facts.root) or nil
+      local found = facts.lines and vim.bo[buf].buftype == "" and find_project(path, facts) or nil
       local compiled, status, problems = project.get(found)
       return decide(facts, {
         override = override,
@@ -143,6 +153,20 @@ M.setup = function(opts)
     end,
   })
   local decide_again = rechecker(current)
+  current.project_editor = project_editor.new({
+    api = vim.api,
+    bo = vim.bo,
+    fs = vim.fs,
+    realpath = vim.uv.fs_realpath,
+    find_project = find_project,
+    read_buffer = buffer_text.new(vim.api, vim.bo, vim.iconv),
+    read_disk = read_disk,
+    store = store,
+    is_yaml = hook.is_yaml,
+    applied = current.get,
+    decide_again = decide_again,
+    notify = vim.notify,
+  })
   local uncommand, owner = command.new(vim.api, {
     explain = { run = M.explain },
     set = {
@@ -152,6 +176,7 @@ M.setup = function(opts)
       complete = cfg.catalog.names,
     },
     reset = { run = M.reset },
+    trust = { run = M.trust },
   })
   local unhook = hook.new(vim.filetype, current.detect)
   local unwatch = watch.new(vim.api, current, decide_again)
