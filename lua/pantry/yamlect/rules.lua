@@ -1,3 +1,4 @@
+local guard = require("pantry.yamlect.guard")
 local plain_list = require("pantry.yamlect.rule_list")
 
 local M = {}
@@ -27,7 +28,11 @@ local function compile_rule(rule, index, resolve)
     pattern = result
   end
 
-  local name, message = resolve(rawget(rule, "type"))
+  local value = rawget(rule, "type")
+  if type(value) == "function" then
+    return { index = index, pattern = pattern, callback = value }
+  end
+  local name, message = resolve(value)
   if not name then
     return nil, message, "type"
   end
@@ -36,7 +41,7 @@ end
 
 M.compile = function(list, resolve, option_path)
   local entries, problems = {}, {}
-  local compiled = { entries = entries }
+  local compiled = { entries = entries, resolve = resolve }
 
   local function report(message, index, field)
     if option_path then
@@ -63,13 +68,39 @@ M.compile = function(list, resolve, option_path)
   return compiled, problems
 end
 
+local function match_type(rule, file, path, resolve)
+  if not rule.callback then
+    return rule.name
+  end
+  local ok, value = guard.run(rule.callback, {
+    path = path,
+    root = file.root,
+    lines = file.lines and vim.list_slice(file.lines),
+  })
+  if not ok then
+    return nil, value
+  end
+  if value ~= nil then
+    return resolve(value)
+  end
+end
+
 M.match = function(compiled, file)
   local path = file.path
+  local problems
   for _, rule in ipairs(compiled.entries) do
     if not rule.pattern or rule.pattern:match(path) then
-      return rule.name, rule.index
+      local name, message = match_type(rule, file, path, compiled.resolve)
+      if name then
+        return name, rule.index, problems
+      end
+      if message then
+        problems = problems or {}
+        problems[#problems + 1] = { index = rule.index, field = "type", message = message }
+      end
     end
   end
+  return nil, nil, problems
 end
 
 return M
