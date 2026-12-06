@@ -122,10 +122,7 @@ t.describe("yamlect function rules", function()
       return { { type = function() while true do end end }, { type = is.yaml } }
     ]],
       "/project/.yamlect.lua",
-      { yaml = yaml },
-      function()
-        return "trusted"
-      end
+      { yaml = yaml }
     ))
     local match = make_sut(list)
 

@@ -106,14 +106,20 @@ local read_only = function()
 end
 
 local function expose_tree(node, issued)
+  local children = node.children and {}
+  if children then
+    for key, child in pairs(node.children) do
+      children[key] = expose_tree(child, issued)
+    end
+  end
   local mt = {
     __eq = same_type,
     __index = function(_, key)
-      local child = node.children and node.children[key]
+      local child = children and children[key]
       if not child then
         error(missing(node, key), 2)
       end
-      return child.value
+      return child
     end,
     __newindex = read_only,
     __tostring = function()
@@ -123,12 +129,7 @@ local function expose_tree(node, issued)
   -- Deep copies retain their type when they reuse the original metatable.
   mt.__metatable = mt
   issued[mt] = node
-  node.value = setmetatable({}, mt)
-  if node.children then
-    for _, child in pairs(node.children) do
-      expose_tree(child, issued)
-    end
-  end
+  return setmetatable({}, mt)
 end
 
 local leaf_name = function(node)
@@ -181,14 +182,21 @@ M.new = function(extra)
       return nil, problem
     end
   end
-  expose_tree(root, issued)
+  local types = expose_tree(root, issued)
 
   local function definition(name)
     return overrides and overrides[name] or builtin[name]
   end
 
   return {
-    types = root.value,
+    types = types,
+    project_types = function()
+      local project_issued = {}
+      local project_types = expose_tree(root, project_issued)
+      return project_types, function(value)
+        return name_of(root, project_issued, value)
+      end
+    end,
     name = function(_, value)
       return name_of(root, issued, value)
     end,

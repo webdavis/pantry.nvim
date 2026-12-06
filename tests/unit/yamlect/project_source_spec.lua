@@ -68,4 +68,67 @@ t.describe("yamlect project rules source", function()
     t.eq("untrusted", state)
     t.eq(nil, compiled)
   end)
+
+  t.it("preserves good rules and reports skipped rules only once for the same text", function()
+    local project = { path = "/repo/.yamlect.lua" }
+    local text = 'local is = ...; return {{ type = "typo" }, { type = is.gitlab }}'
+    local notices = {}
+    local source, store = make_sut(function()
+      return text
+    end, function(path, problems)
+      notices[#notices + 1] = { path, problems[1].index }
+    end)
+    assert(store.trust(project.path, text))
+
+    local compiled, _, problems = source.get(project)
+    source.get(project)
+
+    t.eq("gitlab", rules.match(compiled, { path = "deploy.yml" }))
+    t.matches("expected a yamlect type", problems[1].message)
+    t.eq({ { project.path, 1 } }, notices)
+  end)
+
+  t.it("reports when it cannot read the trust store", function()
+    local notice
+    local source = require("pantry.yamlect.project_rules").new({
+      store = trust.new({
+        trusted_folders = { "/repo" },
+        read = function()
+          return nil, "permission denied"
+        end,
+      }),
+      read = function()
+        return ") invalid Lua must not be parsed"
+      end,
+      notice = function(_, problems)
+        notice = problems[1].message
+      end,
+    })
+
+    local compiled, state, problems = source.get({ path = "/repo/.yamlect.lua" })
+
+    t.eq(nil, compiled)
+    t.eq("blocked", state)
+    t.matches("could not read yamlect trust store: permission denied", problems[1].message)
+    t.eq(problems[1].message, notice)
+  end)
+
+  t.it("keeps one project's modifications to the types argument out of other projects", function()
+    local first = { path = "/first/.yamlect.lua" }
+    local second = { path = "/second/.yamlect.lua" }
+    local texts = {
+      [first.path] = 'local is = ...; pcall(rawset, is, "kubernetes", is.gitlab); return {}',
+      [second.path] = "local is = ...; return {{ type = is.kubernetes }}",
+    }
+    local source, store = make_sut(function(path)
+      return texts[path]
+    end)
+    assert(store.trust(first.path, texts[first.path]))
+    assert(store.trust(second.path, texts[second.path]))
+
+    source.get(first)
+    local compiled = source.get(second)
+
+    t.eq("kubernetes", rules.match(compiled, { path = "deploy.yml" }))
+  end)
 end)

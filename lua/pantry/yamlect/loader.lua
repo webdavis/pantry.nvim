@@ -4,17 +4,9 @@ local project_text = require("pantry.yamlect.project_text")
 
 local M = {}
 
-M.load = function(text, path, types, status)
+M.load = function(text, path, types)
   if #text > project_text.limit then
     return nil, project_text.too_large
-  end
-
-  local state, trust_problem = status(path, text)
-  if not state then
-    return nil, trust_problem
-  end
-  if state ~= "trusted" then
-    return nil, "project rules are " .. state
   end
 
   local env = setmetatable({}, { __index = _G })

@@ -1,7 +1,7 @@
 local M = {}
 
-local function authorized()
-  return "trusted"
+local function project_problem(message)
+  return { { source = "project", message = message } }
 end
 
 M.new = function(deps)
@@ -26,10 +26,6 @@ M.new = function(deps)
     return state, text
   end
 
-  local function resolve(value)
-    return catalog:name(value)
-  end
-
   local function get(project)
     if not project then
       return nil, "absent"
@@ -42,7 +38,7 @@ M.new = function(deps)
     end
     local state, text, problem = status(project)
     if state == "blocked" then
-      local problems = { { message = problem } }
+      local problems = project_problem(problem)
       if cached.blocked ~= problem then
         cached.blocked = problem
         deps.notice(path, problems)
@@ -55,12 +51,16 @@ M.new = function(deps)
     end
 
     if cached.text ~= text then
-      local list, load_problem = deps.load(text, path, catalog.types, authorized)
+      local types, resolve = catalog.project_types()
+      local list, load_problem = deps.load(text, path, types)
       local compiled, problems
       if not list then
-        problems = { { message = load_problem } }
+        problems = project_problem(load_problem)
       else
         compiled, problems = deps.compile(list, resolve)
+        for _, skipped in ipairs(problems) do
+          skipped.source = "project"
+        end
       end
       cached.text, cached.compiled, cached.problems = text, compiled, problems
       if #problems > 0 then
@@ -70,9 +70,19 @@ M.new = function(deps)
     return cached.compiled, state, cached.problems
   end
 
+  local function inspect(project)
+    local state, text, problem = status(project)
+    if problem then
+      return state, project_problem(problem)
+    end
+    local cached = project and loaded[project.path]
+    return state, state == "trusted" and cached and cached.text == text and cached.problems or nil
+  end
+
   return {
     status = status,
     get = get,
+    inspect = inspect,
     knows = function(path)
       return loaded[path] ~= nil
     end,

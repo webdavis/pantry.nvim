@@ -3,44 +3,27 @@ local loader = require("pantry.yamlect.loader")
 local eq = t.eq
 
 local path = "/project/.yamlect.lua"
-local function make_sut(status, types)
+local function make_sut(types)
   return function(text)
-    return loader.load(text, path, types or {}, status or function()
-      return "trusted"
-    end)
+    return loader.load(text, path, types or {})
   end
 end
 
 t.describe("yamlect project rules loader", function()
-  t.it("runs the exact trusted bytes with the types as its only argument", function()
+  t.it("gives the chunk the types as its only argument", function()
     local text = [[
       assert(select("#", ...) == 1)
       local is = ...
       return { { type = is.kubernetes } }
     ]]
     local kubernetes = {}
-    local load_rules = make_sut(function(real_path, contents)
-      return real_path == path and contents == text and "trusted" or "untrusted"
-    end, { kubernetes = kubernetes })
+    local load_rules = make_sut({ kubernetes = kubernetes })
 
     local list, problem = load_rules(text)
 
     eq(nil, problem)
     eq(true, rawequal(kubernetes, list[1].type))
   end)
-
-  for _, state in ipairs({ "untrusted", "denied" }) do
-    t.it("does not parse " .. state .. " text", function()
-      local load_rules = make_sut(function()
-        return state
-      end)
-
-      local list, problem = load_rules(") invalid Lua")
-
-      eq(nil, list)
-      eq("project rules are " .. state, problem)
-    end)
-  end
 
   t.it("keeps global assignments in the chunk environment", function()
     local load_rules = make_sut()
@@ -94,17 +77,6 @@ t.describe("yamlect project rules loader", function()
 
     eq(nil, list)
     eq("Lua code raised a non-string error", problem)
-  end)
-
-  t.it("does not parse text if the trust store is unreadable", function()
-    local load_rules = make_sut(function()
-      return nil, "cannot read trust store"
-    end)
-
-    local list, problem = load_rules(") invalid Lua")
-
-    eq(nil, list)
-    eq("cannot read trust store", problem)
   end)
 
   t.it("stops a loop in the chunk", function()
