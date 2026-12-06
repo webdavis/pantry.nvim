@@ -80,7 +80,7 @@ M.reset = function(buf)
 end
 
 M.setup = function(opts)
-  local configure = config.new({ new_catalog = catalog.new, compile_rules = rules.compile })
+  local configure = config.new({ new_catalog = catalog.new, compile_rules = rules.compile, fs = vim.fs, uv = vim.uv })
   local cfg = configure(opts)
   command.assert_available(vim.api, command_owner)
   local decide = decision.new({
@@ -96,7 +96,8 @@ M.setup = function(opts)
     header_line = comment.is_header,
   })
   local locate_project = project_path.new({ fs = vim.fs, realpath = vim.uv.fs_realpath })
-  local store = trust.new(trust_file.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "yamlect-trust.json")))
+  local store_file = trust_file.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "yamlect-trust.json"))
+  local store = trust.new({ read = store_file.read, write = store_file.write, trusted_folders = cfg.trusted_folders })
   local project = project_rules.new({
     store = store,
     catalog = cfg.catalog,

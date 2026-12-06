@@ -34,6 +34,20 @@ t.describe("yamlect folder trust", function()
     eq("untrusted", status)
   end)
 
+  t.it("does not grant folder trust to a rules symlink whose target has another name", function()
+    local locate = require("pantry.yamlect.project_path").new({
+      fs = vim.fs,
+      realpath = function()
+        return "/mine/tools/setup.lua"
+      end,
+    })
+    local store = make_sut(nil, { "/mine" })
+
+    local project = locate("/checkout/deploy.yml", "/checkout")
+
+    eq("untrusted", store.status(project.path, "return {}"))
+  end)
+
   t.it("trusts descendants of the filesystem root", function()
     local store = make_sut(nil, { "/" })
 
