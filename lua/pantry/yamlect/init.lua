@@ -7,10 +7,16 @@ local decision = require("pantry.yamlect.decision")
 local explanation = require("pantry.yamlect.explanation")
 local file = require("pantry.yamlect.file")
 local hook = require("pantry.yamlect.hook")
+local loader = require("pantry.yamlect.loader")
 local ownership = require("pantry.yamlect.ownership")
+local project_path = require("pantry.yamlect.project_path")
+local project_rules = require("pantry.yamlect.project_rules")
+local project_text = require("pantry.yamlect.project_text")
 local rules = require("pantry.yamlect.rules")
 local schema_lsp = require("pantry.yamlect.schema_lsp")
 local session = require("pantry.yamlect.session")
+local trust = require("pantry.yamlect.trust")
+local trust_file = require("pantry.yamlect.trust_file")
 local watch = require("pantry.yamlect.watch")
 
 local M = {}
@@ -89,7 +95,16 @@ M.setup = function(opts)
     read_lines = vim.api.nvim_buf_get_lines,
     header_line = comment.is_header,
   })
-  local sources = { user = cfg.rules }
+  local locate_project = project_path.new({ fs = vim.fs, realpath = vim.uv.fs_realpath })
+  local store = trust.new(trust_file.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "yamlect-trust.json")))
+  local project = project_rules.new({
+    store = store,
+    catalog = cfg.catalog,
+    read = project_text.new(vim.uv),
+    load = loader.load,
+    compile = rules.compile,
+    notice = explanation.notice,
+  })
   local state, named_buffers, sent = uninstall(true)
   local current
   local schemas = schema_lsp.new({
@@ -113,7 +128,17 @@ M.setup = function(opts)
     catalog = cfg.catalog,
     changed = schemas.refresh,
     decide = function(path, buf, override)
-      return decide(read_file(path, buf), override and { override = override } or sources)
+      local facts = read_file(path, buf)
+      local found = facts.lines and vim.bo[buf].buftype == "" and locate_project(path, facts.root) or nil
+      local compiled, status, problems = project.get(found)
+      return decide(facts, {
+        override = override,
+        user = cfg.rules,
+        project = compiled,
+        project_info = { path = found and found.path, state = status },
+        project_problems = problems,
+        rule_file = found and { path = found.relative, root = found.root, lines = facts.lines },
+      })
     end,
   })
   local decide_again = rechecker(current)
