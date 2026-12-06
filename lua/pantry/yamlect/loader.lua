@@ -1,4 +1,5 @@
 local guard = require("pantry.yamlect.guard")
+local plain_list = require("pantry.yamlect.rule_list")
 
 local M = {}
 
@@ -25,7 +26,7 @@ M.load = function(text, path, types, status)
   if not ok then
     return nil, list
   end
-  return list
+  return plain_list(list)
 end
 
 return M
