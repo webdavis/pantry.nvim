@@ -1,8 +1,10 @@
 local builtin = require("pantry.yamlect.builtin")
 local catalog = require("pantry.yamlect.catalog")
+local command = require("pantry.yamlect.command")
 local comment = require("pantry.yamlect.comment")
 local config = require("pantry.yamlect.config")
 local decision = require("pantry.yamlect.decision")
+local explanation = require("pantry.yamlect.explanation")
 local file = require("pantry.yamlect.file")
 local hook = require("pantry.yamlect.hook")
 local rules = require("pantry.yamlect.rules")
@@ -11,8 +13,7 @@ local watch = require("pantry.yamlect.watch")
 
 local M = {}
 local active
-local unhook
-local unwatch
+local detach
 
 M.is_enabled = function()
   return active ~= nil
@@ -20,10 +21,8 @@ end
 
 M.disable = function()
   if active then
-    unhook()
-    unwatch()
-    active.disable()
-    active, unhook, unwatch = nil, nil, nil
+    detach()
+    active, detach = nil, nil
   end
 end
 
@@ -34,6 +33,16 @@ M._redetect = function(bufs)
       current.redetect(buf)
     end
   end
+end
+
+local function buffer_number(buf)
+  return (not buf or buf == 0) and vim.api.nvim_get_current_buf() or buf
+end
+
+M.explain = function(buf)
+  local applied = active and active.get(buffer_number(buf))
+  vim.notify(explanation.format(applied), vim.log.levels.INFO)
+  return applied and vim.deepcopy(applied)
 end
 
 M.setup = function(opts)
@@ -53,7 +62,7 @@ M.setup = function(opts)
   })
   local sources = { user = cfg.rules }
   M.disable()
-  active = session.new({
+  local current = session.new({
     api = vim.api,
     b = vim.b,
     bo = vim.bo,
@@ -62,8 +71,18 @@ M.setup = function(opts)
       return decide(read_file(path, buf), sources)
     end,
   })
-  unhook = hook.new(vim.filetype, active.detect)
-  unwatch = watch.new(vim.api, active)
+  local uncommand = command.new(vim.api, {
+    explain = { run = M.explain },
+  })
+  local unhook = hook.new(vim.filetype, current.detect)
+  local unwatch = watch.new(vim.api, current)
+  active = current
+  detach = function()
+    uncommand()
+    unhook()
+    unwatch()
+    current.disable()
+  end
 end
 
 return M

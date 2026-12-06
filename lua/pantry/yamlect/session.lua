@@ -79,6 +79,10 @@ M.new = function(deps)
           end
         end
     end,
+    get = function(buf)
+      discard_changed(buf)
+      return applied[buf]
+    end,
     filetype_changed = function(buf)
       local ours = expecting_filetype[buf]
       expecting_filetype[buf] = nil
