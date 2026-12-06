@@ -20,6 +20,10 @@ local cases = {
   } },
   { "names an OpenAPI file", "docs/openapi.yml", "openapi" },
   { "names a prefixed OpenAPI file", "docs/public.openapi.yaml", "openapi" },
+  { "names a CloudFormation file", "infra/cloudformation.yaml", "cloudformation" },
+  { "names a file with a cf suffix", "infra/network.cf.yml", "cloudformation" },
+  { "names a file with a sam suffix", "lambda/app.sam.yaml", "cloudformation" },
+  { "does not use a generic template filename", "template.yaml" },
 }
 
 t.describe("yamlect built-in file names", function()
