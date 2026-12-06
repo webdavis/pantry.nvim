@@ -3,6 +3,10 @@ local guard = require("pantry.yamlect.guard")
 local M = {}
 
 M.load = function(text, path, types, status)
+  if #text > 1024 * 1024 then
+    return nil, "project rules exceed 1 MiB"
+  end
+
   local state, trust_problem = status(path, text)
   if not state then
     return nil, trust_problem
