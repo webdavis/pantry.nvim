@@ -1,4 +1,5 @@
 local builtin = require("pantry.yamlect.builtin_types")
+local openapi_version = require("pantry.yamlect.builtin.openapi_version")
 local option_key = require("pantry.yamlect.option_key")
 
 local M = {}
@@ -208,9 +209,14 @@ M.new = function(extra)
       local entry = definition(name)
       return entry and entry.filetype
     end,
-    schema = function(_, name)
+    schema = function(_, name, file, version)
       local entry = definition(name)
-      return entry and entry.schema
+      local schema = entry and entry.schema
+      if type(schema) == "table" then
+        version = version or (file and file.lines and openapi_version(file.lines))
+        return schema[version or 3]
+      end
+      return schema
     end,
   }
 end

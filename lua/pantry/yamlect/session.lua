@@ -2,6 +2,7 @@ local M = {}
 
 M.new = function(deps)
   local api, decide = deps.api, deps.decide
+  local changed = deps.changed
   local catalog = deps.catalog
   local state = deps.state or { ownership = deps.new_ownership(), overrides = {} }
   local ownership, overrides = state.ownership, state.overrides
@@ -35,17 +36,35 @@ M.new = function(deps)
     end
   end
 
+  local function apply(buf, decision)
+    ownership.apply(buf, decision)
+    changed(buf)
+  end
+
+  local function observe_ownership(buf, observe)
+    local owned = ownership.owns(buf)
+    local result = observe(buf)
+    if owned and not ownership.owns(buf) then
+      changed(buf)
+    end
+    return result
+  end
+
+  local function get(buf)
+    return observe_ownership(buf, ownership.get)
+  end
+
   local function override(buf, path, name)
     overrides[buf] = name
     local result = safe_decide(path, buf)
     if live and api.nvim_buf_is_loaded(buf) then
-      ownership.apply(buf, result)
+      apply(buf, result)
     end
   end
 
   local function forget(buf)
     overrides[buf] = nil
-    ownership.clear(buf)
+    observe_ownership(buf, ownership.clear)
   end
 
   return {
@@ -64,11 +83,13 @@ M.new = function(deps)
       return decision.filetype,
         function(target)
           if live and yaml_path(target) then
-            pcall(ownership.publish, target, decision, true)
+            if pcall(ownership.publish, target, decision, true) then
+              changed(target)
+            end
           end
         end
     end,
-    get = ownership.get,
+    get = get,
     set = function(buf, name)
       local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
       local checked, problem = catalog:find(name)
@@ -81,8 +102,10 @@ M.new = function(deps)
       local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
       override(buf, path, nil)
     end,
-    filetype_changed = ownership.filetype_changed,
-    option_changed = ownership.get,
+    filetype_changed = function(buf)
+      observe_ownership(buf, ownership.filetype_changed)
+    end,
+    option_changed = get,
     forget = forget,
     name_changed = function(buf)
       if not deps.is_yaml(api.nvim_buf_get_name(buf)) then
@@ -90,7 +113,7 @@ M.new = function(deps)
       end
     end,
     redetect = function(buf)
-      if not ownership.owns(buf) or not api.nvim_buf_is_loaded(buf) or not ownership.get(buf) then
+      if not api.nvim_buf_is_loaded(buf) or not get(buf) then
         return
       end
       local path = yaml_path(buf)
@@ -100,7 +123,7 @@ M.new = function(deps)
       end
       local result = safe_decide(path, buf)
       if live and api.nvim_buf_is_loaded(buf) and ownership.owns(buf) then
-        ownership.apply(buf, result)
+        apply(buf, result)
       end
     end,
     disable = function(keep_buffers)

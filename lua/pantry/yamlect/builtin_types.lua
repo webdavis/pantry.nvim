@@ -21,6 +21,12 @@ return {
   ["helm.template"] = { filetype = "helm" },
   ["helm.values"] = { filetype = "yaml.helm-values" },
   kubernetes = { filetype = "yaml", schema = "kubernetes" },
-  openapi = { filetype = "yaml", schema = "https://www.schemastore.org/openapi-3.X.json" },
+  openapi = {
+    filetype = "yaml",
+    schema = {
+      [2] = "https://spec.openapis.org/oas/2.0/schema/2017-08-27",
+      [3] = "https://www.schemastore.org/openapi-3.X.json",
+    },
+  },
   yaml = { filetype = "yaml" },
 }
