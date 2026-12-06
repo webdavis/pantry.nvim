@@ -34,7 +34,7 @@ M.new = function(deps)
         return winner(decision, catalog, sources.override, "override")
       end
 
-      local name, problems = read_comment(file.lines, catalog)
+      local name, problems = read_comment(file.header or file.lines, catalog)
       collect(decision, "comment", problems)
       if name then
         return winner(decision, catalog, name, "comment")
