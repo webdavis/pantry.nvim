@@ -1,5 +1,11 @@
 local M = {}
 
+local denied = "deny"
+
+local function valid_hash(value)
+  return type(value) == "string" and #value == 64 and not value:find("[^0-9a-f]")
+end
+
 local function read_entries(read)
   local ok, text, problem = pcall(read)
   if not ok then
@@ -11,13 +17,17 @@ local function read_entries(read)
   if text == "" then
     return {}
   end
+
   local decoded, entries = pcall(vim.json.decode, text)
   if not decoded or type(entries) ~= "table" then
     return {}
   end
-  for path in pairs(entries) do
+  for path, value in pairs(entries) do
     if type(path) ~= "string" then
       return {}
+    end
+    if value ~= denied and not valid_hash(value) then
+      entries[path] = denied
     end
   end
   return entries
@@ -40,6 +50,9 @@ M.new = function(opts)
         return nil, problem
       end
       local entry = entries[path]
+      if entry == denied then
+        return "denied"
+      end
       if entry and entry == vim.fn.sha256(text) then
         return "trusted"
       end
@@ -47,6 +60,9 @@ M.new = function(opts)
     end,
     trust = function(path, text)
       return save(path, vim.fn.sha256(text))
+    end,
+    deny = function(path)
+      return save(path, denied)
     end,
   }
 end
