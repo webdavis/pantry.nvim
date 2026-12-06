@@ -12,6 +12,7 @@ local loader = require("pantry.yamlect.loader")
 local ownership = require("pantry.yamlect.ownership")
 local project_editor = require("pantry.yamlect.project_editor")
 local project_path = require("pantry.yamlect.project_path")
+local project_prompt = require("pantry.yamlect.project_prompt")
 local project_rules = require("pantry.yamlect.project_rules")
 local project_text = require("pantry.yamlect.project_text")
 local rules = require("pantry.yamlect.rules")
@@ -26,6 +27,7 @@ local active
 local detach
 local command_owner
 local sent_schema
+local prompted_roots = {}
 
 M.is_enabled = function()
   return active ~= nil
@@ -172,6 +174,21 @@ M.setup = function(opts)
     applied = current.get,
     decide_again = decide_again,
     notify = vim.notify,
+  })
+  current.prompt = project_prompt.new({
+    api = vim.api,
+    bo = vim.bo,
+    fn = vim.fn,
+    asked = prompted_roots,
+    applied = current.get,
+    stat = vim.uv.fs_stat,
+    realpath = vim.uv.fs_realpath,
+    status = project.status,
+    project_at = current.project_editor.project_at,
+    deny = current.project_editor.deny_project,
+    view = function(root)
+      vim.cmd.sview(vim.fn.fnameescape(vim.fs.joinpath(root, project_path.name)))
+    end,
   })
   local uncommand, owner = command.new(vim.api, {
     deny = { run = M.deny },

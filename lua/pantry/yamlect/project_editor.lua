@@ -105,6 +105,10 @@ M.new = function(deps)
       return change(project_at(buf), "deny")
     end,
     saved = saved,
+    project_at = project_at,
+    deny_project = function(project)
+      return change(project, "deny")
+    end,
   }
 end
 
