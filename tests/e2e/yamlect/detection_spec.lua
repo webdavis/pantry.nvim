@@ -85,6 +85,36 @@ t.describe("yamlect file detection", function()
     )
   end)
 
+  t.it("runs one save check after replacement and none after disable", function()
+    local result = n.exec_lua(function()
+      local yamlect = require("pantry.yamlect")
+      local root = vim.fn.tempname()
+      vim.fn.mkdir(root .. "/.git", "p")
+      local calls = 0
+      local function choose_type()
+        calls = calls + 1
+      end
+      local opts = {
+        rules = function()
+          return { { type = choose_type } }
+        end,
+      }
+      yamlect.setup(opts)
+      yamlect.setup(opts)
+      vim.cmd.edit(vim.fn.fnameescape(root .. "/site.yml"))
+      calls = 0
+
+      vim.cmd.write()
+      local while_enabled = { calls, vim.fn.exists(":Yamlect") }
+      yamlect.disable()
+      vim.cmd.write()
+
+      return { while_enabled, { calls, vim.fn.exists(":Yamlect"), vim.b.yamlect_type } }
+    end)
+
+    t.eq({ { 1, 2 }, { 1, 0 } }, result)
+  end)
+
   t.it("keeps an extension mapping the user replaces while the jar is on", function()
     local result = n.exec_lua(function()
       local yamlect = require("pantry.yamlect")
