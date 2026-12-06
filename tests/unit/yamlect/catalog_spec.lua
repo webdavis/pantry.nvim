@@ -132,4 +132,54 @@ t.describe("yamlect catalog", function()
       "yaml is a type; choose ansible, cloudformation, docker-compose, github, gitlab, helm, kubernetes, openapi, yaml"
     eq(true, message:find(choices, 1, true) ~= nil)
   end)
+
+  t.it("finds exact dotted or hyphenated leaf names", function()
+    local sut = make_sut()
+
+    for _, text in ipairs({ "ansible.playbook", "docker-compose", "yaml" }) do
+      local name, message = sut:find(text)
+
+      eq({ text }, { name, message })
+    end
+  end)
+
+  t.it("rejects malformed paths before they can name a leaf", function()
+    local sut = make_sut()
+    local choices = "ansible: choose galaxy, handlers, inventory, meta, playbook, requirements, rulebook, tasks, vars"
+
+    for _, text in ipairs({ "ansible..playbook", "ansible.playbook()", "ansible.playbook " }) do
+      local name, message = sut:find(text)
+
+      eq({ text, nil, true }, { text, name, message:find(choices, 1, true) ~= nil })
+    end
+  end)
+
+  t.it("requires names without leading whitespace or an empty first or last segment", function()
+    local sut = make_sut()
+
+    for _, text in ipairs({ " ansible.playbook", ".ansible.playbook", "ansible.playbook." }) do
+      local name, message = sut:find(text)
+
+      eq(nil, name, text)
+      eq(true, message:find("choose", 1, true) ~= nil)
+    end
+  end)
+
+  t.it("does not treat a textual namespace as a type", function()
+    local sut = make_sut()
+
+    local name, message = sut:find("ansible")
+
+    eq(nil, name)
+    eq("ansible: choose galaxy, handlers, inventory, meta, playbook, requirements, rulebook, tasks, vars", message)
+  end)
+
+  t.it("lists the known leaf names for an unknown textual field", function()
+    local sut = make_sut()
+
+    local name, message = sut:find("helm.valus")
+
+    eq(nil, name)
+    eq(true, message:find("helm: choose chart, template, values", 1, true) ~= nil)
+  end)
 end)

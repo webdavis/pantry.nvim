@@ -83,15 +83,45 @@ local function expose_tree(node, issued)
   end
 end
 
+local leaf_name = function(node)
+  if node.children then
+    return nil, choices(node)
+  end
+  return node.name
+end
+
 local name_of = function(root, issued, value)
   local node = type(value) == "table" and issued[getmetatable(value)]
   if not node then
     return nil, "expected a yamlect type; " .. choices(root)
   end
-  if node.children then
-    return nil, choices(node)
+  return leaf_name(node)
+end
+
+local valid_segment = function(segment)
+  return segment:find("^[A-Za-z_][A-Za-z0-9_%-]*$") and not segment:find("%-$")
+end
+
+local find = function(root, text)
+  if type(text) ~= "string" then
+    return nil, "expected a dotted type name; " .. choices(root)
   end
-  return node.name
+
+  local node = root
+  for segment in vim.gsplit(text, "%.") do
+    if not node.children then
+      return nil, missing(node, segment)
+    end
+    if not valid_segment(segment) then
+      return nil, ("invalid type segment %q; %s"):format(segment, choices(node))
+    end
+    local child = node.children[segment]
+    if not child then
+      return nil, missing(node, segment)
+    end
+    node = child
+  end
+  return leaf_name(node)
 end
 
 M.new = function()
@@ -105,6 +135,9 @@ M.new = function()
     types = root.value,
     name = function(_, value)
       return name_of(root, issued, value)
+    end,
+    find = function(_, text)
+      return find(root, text)
     end,
     filetype = function(_, name)
       return builtin[name]
