@@ -2,7 +2,9 @@ local M = {}
 
 M.new = function(deps)
   local api, b, bo, decide = deps.api, deps.b, deps.bo, deps.decide
+  local catalog, select_type = deps.catalog, deps.select_type
   local applied, expecting_filetype, filetype_owner = {}, {}, {}
+  local overrides = {}
   local live = true
 
   local function publish(buf, decision, will_set_filetype)
@@ -43,7 +45,7 @@ M.new = function(deps)
   end
 
   local function safe_decide(path, buf)
-    local ok, decision = pcall(decide, path, buf)
+    local ok, decision = pcall(decide, path, buf, overrides[buf])
     if ok then
       return decision
     end
@@ -66,6 +68,27 @@ M.new = function(deps)
     end
   end
 
+  local function yaml_path(buf)
+    if api.nvim_buf_is_loaded(buf) then
+      local path = api.nvim_buf_get_name(buf)
+      if deps.is_yaml(path) then
+        return path
+      end
+    end
+  end
+
+  local function override(buf, path, name)
+    overrides[buf] = name
+    local result = safe_decide(path, buf)
+    if live and api.nvim_buf_is_loaded(buf) then
+      apply(buf, result)
+    end
+  end
+
+  local function set_override(buf, path, name)
+    override(buf, path, assert(catalog:find(name)))
+  end
+
   return {
     detect = function(path, buf)
       local decision = safe_decide(path, buf)
@@ -83,6 +106,23 @@ M.new = function(deps)
       discard_changed(buf)
       return applied[buf]
     end,
+    set = function(buf, name)
+      local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
+      if name ~= nil then
+        set_override(buf, path, name)
+        return
+      end
+      select_type(catalog:names(), { prompt = "Yamlect type" }, function(choice)
+        local selected_path = choice and live and yaml_path(buf)
+        if selected_path then
+          set_override(buf, selected_path, choice)
+        end
+      end)
+    end,
+    reset = function(buf)
+      local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
+      override(buf, path, nil)
+    end,
     filetype_changed = function(buf)
       local ours = expecting_filetype[buf]
       expecting_filetype[buf] = nil
@@ -97,6 +137,7 @@ M.new = function(deps)
     end,
     option_changed = discard_changed,
     forget = function(buf)
+      overrides[buf] = nil
       if applied[buf] then
         clear(buf)
       end
@@ -109,8 +150,8 @@ M.new = function(deps)
       if not applied[buf] then
         return
       end
-      local path = api.nvim_buf_get_name(buf)
-      if not deps.is_yaml(path) then
+      local path = yaml_path(buf)
+      if not path then
         clear(buf)
         return
       end

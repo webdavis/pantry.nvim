@@ -45,6 +45,14 @@ M.explain = function(buf)
   return applied and vim.deepcopy(applied)
 end
 
+M.set = function(buf, name)
+  return assert(active, "yamlect is disabled").set(buffer_number(buf), name)
+end
+
+M.reset = function(buf)
+  return assert(active, "yamlect is disabled").reset(buffer_number(buf))
+end
+
 M.setup = function(opts)
   local configure = config.new({ new_catalog = catalog.new, compile_rules = rules.compile })
   local cfg = configure(opts)
@@ -67,12 +75,23 @@ M.setup = function(opts)
     b = vim.b,
     bo = vim.bo,
     is_yaml = hook.is_yaml,
-    decide = function(path, buf)
-      return decide(read_file(path, buf), sources)
+    catalog = cfg.catalog,
+    select_type = function(...)
+      return vim.ui.select(...)
+    end,
+    decide = function(path, buf, override)
+      return decide(read_file(path, buf), override and { override = override } or sources)
     end,
   })
   local uncommand = command.new(vim.api, {
     explain = { run = M.explain },
+    set = {
+      run = function(name)
+        M.set(nil, name)
+      end,
+      complete = cfg.catalog.names,
+    },
+    reset = { run = M.reset },
   })
   local unhook = hook.new(vim.filetype, current.detect)
   local unwatch = watch.new(vim.api, current)
