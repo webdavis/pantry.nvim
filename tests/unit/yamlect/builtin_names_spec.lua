@@ -7,6 +7,12 @@ local cases = {
   { "names a prefixed GitLab CI configuration", "ops/build.gitlab-ci.yaml", "gitlab" },
   { "names a file directly in .gitlab/ci", ".gitlab/ci/build.yml", "gitlab" },
   { "does not name a nested file under .gitlab/ci", ".gitlab/ci/sub/build.yml" },
+  { "names a Compose file", "infra/compose.yml", "docker-compose" },
+  { "names a Compose override", "compose.prod.yaml", "docker-compose" },
+  { "names a Docker Compose file", "docker-compose.yaml", "docker-compose" },
+  { "names a Docker Compose override", "ops/docker-compose.override.yml", "docker-compose" },
+  { "does not name a file with a similar prefix", "compose-other.yml" },
+  { "does not name a file only because it has services", "services.yaml", nil, { "services:" } },
 }
 
 t.describe("yamlect built-in file names", function()
