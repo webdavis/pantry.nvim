@@ -27,7 +27,7 @@ end
 M.new = function(deps)
   local catalog, read_comment = deps.catalog, deps.read_comment
   local match_rules, detect_builtin = deps.match_rules, deps.detect_builtin
-  return function(file, sources)
+  local function choose(file, sources)
     local decision = { root = file.root, problems = {} }
     if file.lines then
       if sources.override then
@@ -54,11 +54,17 @@ M.new = function(deps)
       end
     end
 
-    local name, rule = detect_builtin(file)
+    local name, rule, version = detect_builtin(file)
     if name then
-      return winner(decision, catalog, name, "builtin", rule)
+      return winner(decision, catalog, name, "builtin", rule), version
     end
     return winner(decision, catalog, "yaml", "default")
+  end
+
+  return function(file, sources)
+    local decision, version = choose(file, sources)
+    decision.schema = catalog:schema(decision.type, file, version)
+    return decision
   end
 end
 

@@ -1,4 +1,5 @@
 local builtin = require("pantry.yamlect.builtin_types")
+local openapi_version = require("pantry.yamlect.builtin.openapi_version")
 local option_key = require("pantry.yamlect.option_key")
 
 local M = {}
@@ -43,11 +44,15 @@ local add_type = function(root, name)
   return true
 end
 
+local function valid_schema(value)
+  return value == false or (type(value) == "string" and value:find("%S") ~= nil)
+end
+
 local add_extra = function(root, extra)
   if type(extra) ~= "table" then
     return nil, ": expected a map of dotted type names to tables"
   end
-  local filetypes = {}
+  local overrides = {}
   for name, definition in pairs(extra) do
     local path = option_key(name, true)
     if type(name) ~= "string" then
@@ -60,8 +65,8 @@ local add_extra = function(root, extra)
       return nil, path .. ": expected a table"
     end
     for field in pairs(definition) do
-      if field ~= "filetype" then
-        return nil, path .. option_key(field) .. ": expected only filetype"
+      if field ~= "filetype" and field ~= "schema" then
+        return nil, path .. option_key(field) .. ": expected only filetype or schema"
       end
     end
 
@@ -69,13 +74,27 @@ local add_extra = function(root, extra)
     if filetype ~= nil and (type(filetype) ~= "string" or not filetype:match("^[A-Za-z0-9_.%-]+$")) then
       return nil, path .. ".filetype: expected a non-empty Neovim filetype"
     end
+    local schema = rawget(definition, "schema")
+    if schema ~= nil then
+      local valid, problem = pcall(vim.validate, path .. ".schema", schema, valid_schema, "a non-blank string or false")
+      if not valid then
+        return nil, problem
+      end
+    end
     local added, problem = add_type(root, name)
     if not added then
       return nil, path .. ": " .. problem
     end
-    filetypes[name] = filetype or "yaml"
+    local defaults = builtin[name]
+    if schema == nil and defaults then
+      schema = defaults.schema
+    end
+    overrides[name] = {
+      filetype = filetype or (defaults and defaults.filetype) or "yaml",
+      schema = schema or nil,
+    }
   end
-  return filetypes
+  return overrides
 end
 
 local same_type = function(left, right)
@@ -164,6 +183,10 @@ M.new = function(extra)
   end
   expose_tree(root, issued)
 
+  local function definition(name)
+    return overrides and overrides[name] or builtin[name]
+  end
+
   return {
     types = root.value,
     name = function(_, value)
@@ -183,7 +206,17 @@ M.new = function(extra)
       return names
     end,
     filetype = function(_, name)
-      return overrides and overrides[name] or builtin[name]
+      local entry = definition(name)
+      return entry and entry.filetype
+    end,
+    schema = function(_, name, file, version)
+      local entry = definition(name)
+      local schema = entry and entry.schema
+      if type(schema) == "table" then
+        version = version or (file and file.lines and openapi_version(file.lines))
+        return schema[version or 3]
+      end
+      return schema
     end,
   }
 end

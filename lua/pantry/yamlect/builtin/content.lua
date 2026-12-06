@@ -1,24 +1,19 @@
 local cloudformation = require("pantry.yamlect.builtin.cloudformation")
 local kubernetes = require("pantry.yamlect.builtin.kubernetes")
-local line_value = require("pantry.yamlect.builtin.line_value")
+local openapi_version = require("pantry.yamlect.builtin.openapi_version")
 local playbook = require("pantry.yamlect.builtin.playbook")
-
-local has_version = function(lines, row, key, major)
-  local value = line_value.top_level(lines, row, key)
-  return value and vim.startswith(value, major)
-end
-
-local openapi = function(lines)
-  for row in ipairs(lines) do
-    if has_version(lines, row, "openapi:", "3") or has_version(lines, row, "swagger:", "2") then
-      return "openapi"
-    end
-  end
-end
 
 return function(lines)
   if lines[1] and vim.startswith(lines[1], "$ANSIBLE_VAULT;") then
     return "ansible.vars"
   end
-  return cloudformation(lines) or openapi(lines) or kubernetes(lines) or playbook(lines)
+  local cloud = cloudformation(lines)
+  if cloud then
+    return cloud
+  end
+  local version = openapi_version(lines)
+  if version then
+    return "openapi", version
+  end
+  return kubernetes(lines) or playbook(lines)
 end

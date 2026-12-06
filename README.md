@@ -107,6 +107,10 @@ Use `vim.b.yamlect_type` to run `actionlint` only for `github.workflow`. Run `:Y
 to see what named a buffer, or add `# yamlect: <type>` before the file's contents to choose its
 type. See [yamlect](docs/jars/yamlect.md) for the types, rules and commands.
 
+With `yamlls` attached, yamlect also supplies schemas for Kubernetes, OpenAPI and CloudFormation.
+Set up yamlect before opening YAML buffers. See [YAML schemas](docs/jars/yamlect.md#yaml-schemas)
+to change the defaults.
+
 ### Turn off a key or change an option
 
 Some jars map keys that Neovim already uses. jumps takes `{`, `}`, `[[`, `]m` and `]s`, among

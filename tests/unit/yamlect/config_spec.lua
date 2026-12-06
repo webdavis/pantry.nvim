@@ -22,6 +22,26 @@ t.describe("yamlect configuration", function()
     t.eq({ "acme.bundle", "yaml.bundle" }, { name, cfg.catalog:filetype(name) })
   end)
 
+  t.it("keeps the schema of a configured type in the catalog", function()
+    local configure = make_sut()
+    local schema = "https://example.com/bundle.schema.json"
+
+    local cfg = configure({ types = { ["acme.bundle"] = { schema = schema } } })
+
+    t.eq(schema, cfg.catalog:schema("acme.bundle"))
+  end)
+
+  t.it("rejects invalid schemas with the full option path", function()
+    local configure = make_sut()
+
+    for _, schema in ipairs({ true, {}, 42, "", " \t" }) do
+      local ok, message = pcall(configure, { types = { ["acme.bundle"] = { schema = schema } } })
+
+      t.eq(false, ok)
+      t.eq(true, message:find('pantry.yamlect.types["acme.bundle"].schema: expected a non-blank', 1, true) ~= nil)
+    end
+  end)
+
   t.it("compiles a list with rules that return a type later", function()
     local configure = make_sut()
     local cfg = configure({

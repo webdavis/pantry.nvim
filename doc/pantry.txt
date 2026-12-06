@@ -1719,6 +1719,9 @@ workflow keeps `yaml`, with the type `github.workflow`.
 >lua
     require("pantry").setup({ yamlect = {} })
 <
+Buffers open before the first setup() are not named automatically.
+Reopen them or give them a type with :Yamlect set.
+
 The first match wins: a session override, a `# yamlect: <type>` comment,
 your `rules`, built-in path rules, built-in content rules, then `yaml`.
 Put the comment before the file's contents, among leading blank lines,
@@ -1757,9 +1760,10 @@ Use the type to keep a linter off other buffers with the same filetype:
 <
                                                       *pantry-yamlect-options*
 types
-    Dotted names mapped to tables with an optional `filetype`. A new type
-    defaults to `yaml`. You can change a built-in type's filetype except
-    for the reserved `yaml` type.
+    Dotted names mapped to tables with optional `filetype` and `schema`.
+    A new type defaults to the `yaml` filetype. For a built-in type, change
+    its schema with a schema URL or remove it with `schema = false`.
+    The `yaml` type is reserved. See |pantry-yamlect-schemas|.
 
 rules
     A function that receives the catalog and returns a list. Each rule
@@ -1778,10 +1782,42 @@ rules
       },
     })
 <
+                                                       *pantry-yamlect-schemas*
+When `yamlls` attaches to a buffer yamlect named, yamlect can supply one of
+these built-in schemas. yaml-language-server fetches them over the network.
+
+`kubernetes`     The server's `kubernetes` keyword.
+`openapi`        Swagger 2.0 for a top-level `swagger: 2…`, OpenAPI 3.x
+                 otherwise.
+`cloudformation` AWS's SAM schema, which covers plain CloudFormation and SAM.
+
+For `github.workflow`, `github.action`, `github.dependabot`, `docker-compose`,
+`gitlab` and `helm.chart`, yamlect leaves filename matches to the server's
+own catalog.
+
+A matching `yaml.schemas` setting, a yaml-language-server modeline or an
+inline `$schema` wins over yamlect. yamlect does not change your LSP settings
+or the buffer. Each `json/schemaAssociations` notification replaces all
+associations sent through that method on the client, including those sent by
+other plugins.
+
+To add a schema or replace or remove a built-in one, set `types`:
+>lua
+    require("pantry").setup({
+      yamlect = {
+        types = {
+          ["acme.bundle"] = { schema = "https://example.com/bundle.schema.json" },
+          kubernetes = { schema = false },
+        },
+      },
+    })
+<
+
                                                                      *:Yamlect*
 :Yamlect explain
     Shows the applied type, filetype, root, winning rule and any problems.
-    It does not run the rules again.
+    Shows the schema yamlect sent to `yamlls`, if any. It does not run the
+    rules again.
 
 :Yamlect set [type]
     Gives the buffer a session override, with completion for dotted type
@@ -1805,7 +1841,8 @@ pantry.yamlect.reset(buf)
                                                     *pantry.yamlect.disable()*
 pantry.yamlect.disable()
     Stops detection, gives Neovim back its earlier YAML detection and
-    clears yamlect's buffer variables without changing installed filetypes.
+    clears yamlect's buffer variables and schema associations without
+    changing installed filetypes.
                                                  *pantry.yamlect.is_enabled()*
 pantry.yamlect.is_enabled()
     Returns true while the jar is on.

@@ -10,9 +10,11 @@ M.detect = function(file)
     if name then
       return name, "path: " .. rule
     end
-    name = file.lines and detect_content(file.lines)
-    if name then
-      return name, "content: " .. name
+    if file.lines then
+      local content_type, version = detect_content(file.lines)
+      if content_type then
+        return content_type, "content: " .. content_type, version
+      end
     end
   end
 end

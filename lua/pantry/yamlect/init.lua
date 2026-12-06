@@ -9,6 +9,7 @@ local file = require("pantry.yamlect.file")
 local hook = require("pantry.yamlect.hook")
 local ownership = require("pantry.yamlect.ownership")
 local rules = require("pantry.yamlect.rules")
+local schema_lsp = require("pantry.yamlect.schema_lsp")
 local session = require("pantry.yamlect.session")
 local watch = require("pantry.yamlect.watch")
 
@@ -16,6 +17,7 @@ local M = {}
 local active
 local detach
 local command_owner
+local sent_schema
 
 M.is_enabled = function()
   return active ~= nil
@@ -24,6 +26,7 @@ end
 local function uninstall(keep_buffers)
   local remove = detach
   active, detach, command_owner = nil, nil, nil
+  sent_schema = nil
   if remove then
     return remove(keep_buffers)
   end
@@ -50,8 +53,10 @@ local function buffer_number(buf)
 end
 
 M.explain = function(buf)
-  local applied = active and active.get(buffer_number(buf))
-  vim.notify(explanation.format(applied), vim.log.levels.INFO)
+  buf = buffer_number(buf)
+  local applied = active and active.get(buf)
+  local schema = applied and sent_schema(buf)
+  vim.notify(explanation.format(applied, schema), vim.log.levels.INFO)
   return applied and vim.deepcopy(applied)
 end
 
@@ -85,8 +90,20 @@ M.setup = function(opts)
     header_line = comment.is_header,
   })
   local sources = { user = cfg.rules }
-  local state, named_buffers = uninstall(true)
-  local current = session.new({
+  local state, named_buffers, sent = uninstall(true)
+  local current
+  local schemas = schema_lsp.new({
+    api = vim.api,
+    lsp = vim.lsp,
+    schedule = vim.schedule,
+    uri_from_bufnr = vim.uri_from_bufnr,
+    empty_dict = vim.empty_dict,
+    sent = sent,
+    get_decision = function(buf)
+      return current.get(buf)
+    end,
+  })
+  current = session.new({
     state = state,
     api = vim.api,
     new_ownership = function()
@@ -94,6 +111,7 @@ M.setup = function(opts)
     end,
     is_yaml = hook.is_yaml,
     catalog = cfg.catalog,
+    changed = schemas.refresh,
     decide = function(path, buf, override)
       return decide(read_file(path, buf), override and { override = override } or sources)
     end,
@@ -112,11 +130,14 @@ M.setup = function(opts)
   local unhook = hook.new(vim.filetype, current.detect)
   local unwatch = watch.new(vim.api, current, decide_again)
   active, command_owner = current, owner
+  sent_schema = schemas.for_buffer
   detach = function(keep_buffers)
     uncommand()
     unhook()
     unwatch()
-    return current.disable(keep_buffers)
+    local last_sent = schemas.disable(keep_buffers)
+    local buffer_state, buffers = current.disable(keep_buffers)
+    return buffer_state, buffers, last_sent
   end
   if named_buffers then
     decide_again(named_buffers)

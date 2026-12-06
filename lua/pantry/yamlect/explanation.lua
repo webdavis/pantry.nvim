@@ -14,7 +14,7 @@ local function location(item)
   return source
 end
 
-M.format = function(decision)
+M.format = function(decision, schema)
   if not decision then
     return "yamlect did not name this buffer."
   end
@@ -23,6 +23,9 @@ M.format = function(decision)
     "Source: " .. location(decision),
     "Root: " .. (decision.root or "none"),
   }
+  if schema then
+    lines[#lines + 1] = "Schema: " .. schema
+  end
   for _, problem in ipairs(decision.problems) do
     lines[#lines + 1] = location(problem) .. ": " .. problem.message
   end
