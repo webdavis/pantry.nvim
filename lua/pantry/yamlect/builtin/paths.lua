@@ -30,6 +30,10 @@ local ansible_weak = {
   { glob("**/inventory/**"), "ansible.inventory" },
 }
 
+local file_names = {
+  { glob("**/{.gitlab-ci,*.gitlab-ci}.{yml,yaml}") + glob(".gitlab/ci/*"), "gitlab" },
+}
+
 local detect_github = function(path, lines)
   if workflow:match(path) then
     return "github.workflow"
@@ -87,4 +91,5 @@ return function(file)
   return detect_github(file.path, file.lines)
     or detect_helm(file.path, file.chart_root)
     or detect_ansible(file.path, file.ansible_project)
+    or first_match(file.path, file_names)
 end
