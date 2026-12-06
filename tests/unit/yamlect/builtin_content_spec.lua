@@ -53,6 +53,19 @@ local cases = {
     "cloudformation",
     { "Transform:", [[  !!str 'AWS::Serverless-2016-10-31' # SAM]] },
   },
+  { "names a document with an OpenAPI 3 version", "openapi", { "openapi: 3.1.0" } },
+  { "names a document with a quoted Swagger 2 version", "openapi", { [[swagger: "2.0"]] } },
+  { "reads an OpenAPI version from the next indented line", "openapi", { "openapi:", "  3.1.0" } },
+  { "reads a tagged inline OpenAPI version", "openapi", { [[openapi: !!str '3.1.0' # version]] } },
+  { "reads an indented Swagger version with CRLF endings", "openapi", { "swagger:\r", '  "2.0"\r' } },
+  { "does not read an indented OpenAPI key", nil, { "examples:", "  openapi: 3.1.0" } },
+  { "does not name an unsupported OpenAPI version", nil, { "openapi: 2.0" } },
+  { "does not name an unsupported Swagger version", nil, { "swagger: 3.0" } },
+  {
+    "uses CloudFormation content before OpenAPI content",
+    "cloudformation",
+    { "openapi: 3.1.0", "AWSTemplateFormatVersion: '2010-09-09'" },
+  },
 }
 
 t.describe("yamlect built-in content rules", function()
