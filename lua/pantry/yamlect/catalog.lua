@@ -53,6 +53,10 @@ local same_type = function(left, right)
   return getmetatable(left) == getmetatable(right)
 end
 
+local read_only = function()
+  error("yamlect types are read-only", 2)
+end
+
 local function expose_tree(node, issued)
   local mt = {
     __eq = same_type,
@@ -63,10 +67,13 @@ local function expose_tree(node, issued)
       end
       return child.value
     end,
+    __newindex = read_only,
     __tostring = function()
       return node.name or "yamlect types"
     end,
   }
+  -- Deep copies retain their type when they reuse the original metatable.
+  mt.__metatable = mt
   issued[mt] = node
   node.value = setmetatable({}, mt)
   if node.children then
