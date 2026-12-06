@@ -105,7 +105,8 @@ end)
 yamlect sets `yaml.ansible` for Ansible files and keeps `yaml` for GitHub Actions workflows.
 Use `vim.b.yamlect_type` to run `actionlint` only for `github.workflow`. Run `:Yamlect explain`
 to see what named a buffer, or add `# yamlect: <type>` before the file's contents to choose its
-type. See [yamlect](docs/jars/yamlect.md) for the types, rules and commands.
+type. Share project rules in `.yamlect.lua` and review them before running `:Yamlect trust`.
+See [yamlect](docs/jars/yamlect.md) for the types, trust options and commands.
 
 With `yamlls` attached, yamlect also supplies schemas for Kubernetes, OpenAPI and CloudFormation.
 Set up yamlect before opening YAML buffers. See [YAML schemas](docs/jars/yamlect.md#yaml-schemas)

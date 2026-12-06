@@ -9,7 +9,9 @@ M.check = function()
   end
   for _, name in ipairs(names) do
     local jar = require("pantry." .. name)
-    if not jar.is_enabled then
+    if jar.health then
+      jar.health()
+    elseif not jar.is_enabled then
       vim.health.info(name .. " is set up, state unknown")
     elseif jar.is_enabled() then
       vim.health.ok(name .. " is on")

@@ -2,11 +2,51 @@ local t = require("test.testutil")
 local catalog = require("pantry.yamlect.catalog")
 local rules = require("pantry.yamlect.rules")
 
-local function make_sut()
-  return require("pantry.yamlect.config").new({ new_catalog = catalog.new, compile_rules = rules.compile })
+local function make_sut(uv)
+  return require("pantry.yamlect.config").new({
+    new_catalog = catalog.new,
+    compile_rules = rules.compile,
+    fs = vim.fs,
+    uv = uv or vim.uv,
+  })
 end
 
 t.describe("yamlect configuration", function()
+  t.it("grants folder trust through a configured alias", function()
+    local configure = make_sut({
+      fs_realpath = function(path)
+        return path == "/alias" and "/real"
+      end,
+      fs_stat = function(path)
+        return path == "/real" and { type = "directory" }
+      end,
+    })
+
+    local cfg = configure({ trusted_folders = { "/alias" } })
+
+    local store = require("pantry.yamlect.trust").new({
+      trusted_folders = cfg.trusted_folders,
+      read = function()
+        return ""
+      end,
+    })
+
+    t.eq("trusted", store.status("/real/nested/.yamlect.lua", "return {}"))
+  end)
+
+  t.it("skips missing trusted folders and records them for health", function()
+    local configure = make_sut({
+      fs_realpath = function()
+        return nil, "missing", "ENOENT"
+      end,
+    })
+
+    local cfg = configure({ trusted_folders = { "/missing" } })
+
+    t.eq({}, cfg.trusted_folders)
+    t.eq({ "/missing" }, cfg.missing_trusted_folders)
+  end)
+
   t.it("registers custom types before compiling the rules factory's list", function()
     local configure = make_sut()
     local opts = {
@@ -74,6 +114,11 @@ t.describe("yamlect configuration", function()
     { 'pantry.yamlect.types["acme.bundle"].ft:', { types = { ["acme.bundle"] = { ft = "yaml" } } } },
     { "pantry.yamlect.rules:", { rules = true } },
     { "pantry.yamlect.rules:", { rules = {} } },
+    { "pantry.yamlect.trusted_folders:", { trusted_folders = { folder = "/repo" } } },
+    { "pantry.yamlect.trusted_folders[1]:", { trusted_folders = { false } } },
+    { "pantry.yamlect.trusted_folders[1]:", { trusted_folders = { "relative" } } },
+    { "pantry.yamlect.trusted_folders[1]:", { trusted_folders = { "" } } },
+    { "pantry.yamlect.trusted_folders[1]:", { trusted_folders = { "~someone/folder" } } },
     { "pantry.yamlect.rules:", {
       rules = function()
         return false

@@ -5,6 +5,7 @@ local eq = t.eq
 local path = "/project/.yamlect.lua"
 local function make_sut(saved)
   local files = {
+    trusted_folders = { "/project" },
     read = function()
       return saved or ""
     end,
@@ -21,13 +22,15 @@ t.describe("yamlect content trust", function()
     ["invalid JSON"] = "[broken",
     ["a scalar"] = "true",
     ["an array"] = '["bad"]',
+    ["an empty array"] = "[]",
   }) do
-    t.it("treats a store with " .. label .. " as empty", function()
+    t.it("blocks a trusted folder when the store contains " .. label, function()
       local store = make_sut(saved)
 
-      local status = store.status(path, "return {}")
+      local status, problem = store.status(path, "return {}")
 
-      eq("untrusted", status)
+      eq(nil, status)
+      t.matches("expected a JSON object", problem)
     end)
   end
 end)

@@ -140,4 +140,28 @@ t.describe("yamlect trust file", function()
     eq("cannot sync store", problem)
     eq("{}", files.read())
   end)
+
+  t.it("reports a named pipe without waiting for a writer", function()
+    local flags = { O_NONBLOCK = 4 }
+    local files = trust_file.new("/state/trust.json", {
+      constants = flags,
+      fs_open = function(_, mode)
+        if mode == flags.O_NONBLOCK then
+          return 1
+        end
+        return nil, "opening would wait for a writer"
+      end,
+      fs_fstat = function()
+        return { type = "fifo" }
+      end,
+      fs_close = function()
+        return true
+      end,
+    })
+
+    local contents, problem = files.read()
+
+    eq(nil, contents)
+    eq("trust store is not a regular file", problem)
+  end)
 end)

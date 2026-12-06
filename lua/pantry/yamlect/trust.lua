@@ -1,3 +1,5 @@
+local project_path = require("pantry.yamlect.project_path")
+
 local M = {}
 
 local denied = "deny"
@@ -19,13 +21,10 @@ local function read_entries(read)
   end
 
   local decoded, entries = pcall(vim.json.decode, text)
-  if not decoded or type(entries) ~= "table" then
-    return {}
+  if not decoded or type(entries) ~= "table" or vim.islist(entries) then
+    return nil, "expected a JSON object in the trust store"
   end
   for path, value in pairs(entries) do
-    if type(path) ~= "string" then
-      return {}
-    end
     if value ~= denied and not valid_hash(value) then
       entries[path] = denied
     end
@@ -34,10 +33,10 @@ local function read_entries(read)
 end
 
 M.new = function(opts)
-  local folder_prefixes = {}
+  local folders = {}
   for _, folder in ipairs(opts.trusted_folders or {}) do
     if vim.startswith(folder, "/") or folder:match("^%a:/") then
-      folder_prefixes[#folder_prefixes + 1] = folder:gsub("/+$", "") .. "/"
+      folders[#folders + 1] = folder
     end
   end
 
@@ -60,9 +59,11 @@ M.new = function(opts)
       if entry == denied then
         return "denied"
       end
-      for _, prefix in ipairs(folder_prefixes) do
-        if vim.startswith(path, prefix) then
-          return "trusted"
+      if vim.fs.basename(path) == project_path.name then
+        for _, folder in ipairs(folders) do
+          if project_path.is_under(path, folder) then
+            return "trusted"
+          end
         end
       end
       if entry and entry == vim.fn.sha256(text) then

@@ -3,11 +3,9 @@ local loader = require("pantry.yamlect.loader")
 local eq = t.eq
 
 local path = "/project/.yamlect.lua"
-local function make_sut(status, types)
+local function make_sut()
   return function(text)
-    return loader.load(text, path, types or {}, status or function()
-      return "trusted"
-    end)
+    return loader.load(text, path, {})
   end
 end
 
