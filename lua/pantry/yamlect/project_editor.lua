@@ -18,8 +18,8 @@ M.new = function(deps)
   end
 
   local function recheck(project)
-    local root = canonical(project.root) or project.root
-    local prefix = root:gsub("/+$", "") .. "/"
+    local root = project.root and (canonical(project.root) or project.root)
+    local prefix = root and (root:gsub("/+$", "") .. "/")
     local buffers = {}
     for _, buf in ipairs(api.nvim_list_bufs()) do
       if api.nvim_buf_is_loaded(buf) and deps.bo[buf].buftype == "" then
@@ -29,7 +29,8 @@ M.new = function(deps)
           dir = canonical(dir) or dir
           local applied = deps.applied(buf)
           local previous = applied and applied.project
-          if dir == root or vim.startswith(dir, prefix) or (previous and previous.path == project.path) then
+          local same_root = root and (dir == root or vim.startswith(dir, prefix))
+          if same_root or (previous and previous.path == project.path) then
             buffers[#buffers + 1] = buf
           end
         end
@@ -83,6 +84,19 @@ M.new = function(deps)
     return true
   end
 
+  local function saved(buf)
+    local name = api.nvim_buf_get_name(buf)
+    local project = fs.basename(name) == deps.rules_name and project_at(buf)
+    if project then
+      recheck(project)
+      return
+    end
+    local path = canonical(name)
+    if path and deps.knows(path) then
+      recheck({ path = path })
+    end
+  end
+
   return {
     trust = function(buf)
       return change(project_at(buf), "trust", buf)
@@ -90,6 +104,7 @@ M.new = function(deps)
     deny = function(buf)
       return change(project_at(buf), "deny")
     end,
+    saved = saved,
   }
 end
 

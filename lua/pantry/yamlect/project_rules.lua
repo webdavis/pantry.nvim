@@ -6,7 +6,7 @@ end
 
 M.new = function(deps)
   local store, catalog, read = deps.store, deps.catalog, deps.read
-  local loaded, blocked = {}, {}
+  local loaded = {}
 
   local function status(project)
     if not project then
@@ -31,25 +31,30 @@ M.new = function(deps)
   end
 
   local function get(project)
+    if not project then
+      return nil, "absent"
+    end
+    local path = project.path
+    local cached = loaded[path]
+    if not cached then
+      cached = {}
+      loaded[path] = cached
+    end
     local state, text, problem = status(project)
     if state == "blocked" then
       local problems = { { message = problem } }
-      if blocked[project.path] ~= problem then
-        blocked[project.path] = problem
-        deps.notice(project.path, problems)
+      if cached.blocked ~= problem then
+        cached.blocked = problem
+        deps.notice(path, problems)
       end
       return nil, state, problems
     end
-    if project then
-      blocked[project.path] = nil
-    end
+    cached.blocked = nil
     if state ~= "trusted" then
       return nil, state
     end
 
-    local path = project.path
-    local cached = loaded[path]
-    if not cached or cached.text ~= text then
+    if cached.text ~= text then
       local list, load_problem = deps.load(text, path, catalog.types, authorized)
       local compiled, problems
       if not list then
@@ -57,8 +62,7 @@ M.new = function(deps)
       else
         compiled, problems = deps.compile(list, resolve)
       end
-      cached = { text = text, compiled = compiled, problems = problems }
-      loaded[path] = cached
+      cached.text, cached.compiled, cached.problems = text, compiled, problems
       if #problems > 0 then
         deps.notice(path, problems)
       end
@@ -66,7 +70,13 @@ M.new = function(deps)
     return cached.compiled, state, cached.problems
   end
 
-  return { status = status, get = get }
+  return {
+    status = status,
+    get = get,
+    knows = function(path)
+      return loaded[path] ~= nil
+    end,
+  }
 end
 
 return M

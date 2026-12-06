@@ -12,7 +12,10 @@ M.new = function(api, session, decide_again)
     ids[#ids + 1] = api.nvim_create_autocmd(events, options)
   end
 
-  on("BufWritePost", decide_again, { nested = true })
+  on("BufWritePost", function(buf)
+    decide_again(buf)
+    session.project_editor.saved(buf)
+  end, { nested = true })
   on("FileType", session.filetype_changed)
   on("OptionSet", session.option_changed, { pattern = "filetype" })
   on("BufWinEnter", session.option_changed)
