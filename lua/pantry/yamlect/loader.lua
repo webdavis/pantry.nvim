@@ -1,11 +1,12 @@
 local guard = require("pantry.yamlect.guard")
 local plain_list = require("pantry.yamlect.rule_list")
+local project_text = require("pantry.yamlect.project_text")
 
 local M = {}
 
 M.load = function(text, path, types, status)
-  if #text > 1024 * 1024 then
-    return nil, "project rules exceed 1 MiB"
+  if #text > project_text.limit then
+    return nil, project_text.too_large
   end
 
   local state, trust_problem = status(path, text)
