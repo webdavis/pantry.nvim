@@ -37,16 +37,66 @@ local missing = function(node, key)
   return ("unknown type field %q; %s"):format(tostring(key), choices(node))
 end
 
+local valid_segment = function(segment)
+  return segment:find("^[A-Za-z_][A-Za-z0-9_%-]*$") and not segment:find("%-$")
+end
+
 local add_type = function(root, name)
-  local node = root
-  for segment, next_byte in name:gmatch("([^.]+)()") do
+  local node, last_byte = root, 0
+  for segment in vim.gsplit(name, "%.") do
+    if not valid_segment(segment) then
+      return nil, ("invalid type segment %q"):format(segment)
+    end
+    if not node.children then
+      return nil, ("%q already names a type"):format(node.name)
+    end
+    last_byte = last_byte + #segment
     local child = node.children[segment]
     if not child then
-      child = { name = name:sub(1, next_byte - 1), parent = node, children = next_byte <= #name and {} or nil }
+      child = { name = name:sub(1, last_byte), parent = node, children = last_byte < #name and {} or nil }
       node.children[segment] = child
     end
-    node = child
+    node, last_byte = child, last_byte + 1
   end
+  if node.children then
+    return nil, ("%q already names a namespace"):format(node.name)
+  end
+  return true
+end
+
+local add_extra = function(root, extra)
+  if type(extra) ~= "table" then
+    return nil, ": expected a map of dotted type names to tables"
+  end
+  local filetypes = {}
+  for name, definition in pairs(extra) do
+    if type(name) ~= "string" then
+      return nil, ": expected a dotted type name as a key"
+    end
+    local path = ("[%q]"):format(name)
+    if name == "yaml" then
+      return nil, path .. ": yaml is reserved"
+    end
+    if type(definition) ~= "table" then
+      return nil, path .. ": expected a table"
+    end
+    for field in pairs(definition) do
+      if field ~= "filetype" then
+        return nil, path .. ": expected only filetype"
+      end
+    end
+
+    local filetype = rawget(definition, "filetype")
+    if filetype ~= nil and (type(filetype) ~= "string" or not filetype:match("^[A-Za-z0-9_.%-]+$")) then
+      return nil, path .. ".filetype: expected a non-empty Neovim filetype"
+    end
+    local added, problem = add_type(root, name)
+    if not added then
+      return nil, path .. ": " .. problem
+    end
+    filetypes[name] = filetype or "yaml"
+  end
+  return filetypes
 end
 
 local same_type = function(left, right)
@@ -98,10 +148,6 @@ local name_of = function(root, issued, value)
   return leaf_name(node)
 end
 
-local valid_segment = function(segment)
-  return segment:find("^[A-Za-z_][A-Za-z0-9_%-]*$") and not segment:find("%-$")
-end
-
 local find = function(root, text)
   if type(text) ~= "string" then
     return nil, "expected a dotted type name; " .. choices(root)
@@ -124,10 +170,18 @@ local find = function(root, text)
   return leaf_name(node)
 end
 
-M.new = function()
+M.new = function(extra)
   local root, issued = { children = {} }, {}
   for name in pairs(builtin) do
-    add_type(root, name)
+    assert(add_type(root, name))
+  end
+  local overrides
+  if extra ~= nil then
+    local problem
+    overrides, problem = add_extra(root, extra)
+    if not overrides then
+      return nil, problem
+    end
   end
   expose_tree(root, issued)
 
@@ -140,7 +194,7 @@ M.new = function()
       return find(root, text)
     end,
     filetype = function(_, name)
-      return builtin[name]
+      return overrides and overrides[name] or builtin[name]
     end,
   }
 end
