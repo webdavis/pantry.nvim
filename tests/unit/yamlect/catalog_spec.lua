@@ -37,4 +37,99 @@ t.describe("yamlect catalog", function()
       eq({ name, filetype }, { name, sut:filetype(name) })
     end
   end)
+
+  t.it("keeps a deep-copied leaf valid in its catalog", function()
+    local sut = make_sut()
+    local leaf = sut.types.ansible.playbook
+
+    local copy = vim.deepcopy({ type = leaf }).type
+
+    eq(true, leaf == copy)
+    eq("ansible.playbook", sut:name(copy))
+  end)
+
+  t.it("renders a leaf as its dotted name", function()
+    local sut = make_sut()
+
+    local text = tostring(sut.types.ansible.playbook)
+
+    eq("ansible.playbook", text)
+  end)
+
+  t.it("compares distinct leaves as unequal", function()
+    local sut = make_sut()
+
+    local same = sut.types.ansible.playbook == sut.types.ansible.tasks
+
+    eq(false, same)
+  end)
+
+  t.it("does not expose internal fields through pairs", function()
+    local sut = make_sut()
+    local keys = {}
+
+    for key in pairs(sut.types.yaml) do
+      keys[#keys + 1] = key
+    end
+
+    eq({}, keys)
+  end)
+
+  t.it("keeps inspected output stable when a leaf is copied", function()
+    local sut = make_sut()
+    local leaf = sut.types.yaml
+
+    local copied_output = vim.inspect(vim.deepcopy(leaf))
+
+    eq(vim.inspect(leaf), copied_output)
+  end)
+
+  t.it("lists a namespace's names when it is used as a leaf", function()
+    local sut = make_sut()
+
+    local name, message = sut:name(sut.types.ansible)
+
+    eq(nil, name)
+    eq("ansible: choose galaxy, handlers, inventory, meta, playbook, requirements, rulebook, tasks, vars", message)
+  end)
+
+  t.it("rejects values not issued by the catalog", function()
+    local sut = make_sut()
+    local foreign = make_sut()
+
+    for _, value in ipairs({ "ansible.playbook", foreign.types.ansible.playbook, {}, false }) do
+      local name, message = sut:name(value)
+
+      eq(nil, name)
+      eq(
+        "expected a yamlect type; choose ansible, cloudformation, docker-compose, github, gitlab, helm, kubernetes, openapi, yaml",
+        message
+      )
+    end
+  end)
+
+  t.it("lists the local choices for a misspelled Lua field", function()
+    local sut = make_sut()
+
+    local ok, message = pcall(function()
+      return sut.types.ansible.playbok
+    end)
+
+    eq(false, ok)
+    local choices = "ansible: choose galaxy, handlers, inventory, meta, playbook, requirements, rulebook, tasks, vars"
+    eq(true, message:find(choices, 1, true) ~= nil)
+  end)
+
+  t.it("lists the alternatives when a Lua field descends through a leaf", function()
+    local sut = make_sut()
+
+    local ok, message = pcall(function()
+      return sut.types.yaml.extra
+    end)
+
+    eq(false, ok)
+    local choices =
+      "yaml is a type; choose ansible, cloudformation, docker-compose, github, gitlab, helm, kubernetes, openapi, yaml"
+    eq(true, message:find(choices, 1, true) ~= nil)
+  end)
 end)
