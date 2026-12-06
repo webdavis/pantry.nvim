@@ -1,4 +1,5 @@
 local builtin = require("pantry.yamlect.builtin_types")
+local option_key = require("pantry.yamlect.option_key")
 
 local M = {}
 
@@ -48,10 +49,10 @@ local add_extra = function(root, extra)
   end
   local filetypes = {}
   for name, definition in pairs(extra) do
+    local path = option_key(name, true)
     if type(name) ~= "string" then
-      return nil, ": expected a dotted type name as a key"
+      return nil, path .. ": expected a dotted type name as a key"
     end
-    local path = ("[%q]"):format(name)
     if name == "yaml" then
       return nil, path .. ": yaml is reserved"
     end
@@ -60,7 +61,7 @@ local add_extra = function(root, extra)
     end
     for field in pairs(definition) do
       if field ~= "filetype" then
-        return nil, path .. ": expected only filetype"
+        return nil, path .. option_key(field) .. ": expected only filetype"
       end
     end
 
