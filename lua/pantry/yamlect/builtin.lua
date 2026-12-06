@@ -6,7 +6,14 @@ local M = {}
 
 M.detect = function(file)
   if yaml_path:match(file.path) then
-    return detect_path(file) or detect_content(file.lines)
+    local name, rule = detect_path(file)
+    if name then
+      return name, "path: " .. rule
+    end
+    name = detect_content(file.lines)
+    if name then
+      return name, "content: " .. name
+    end
   end
 end
 
