@@ -17,6 +17,8 @@ local watch = require("pantry.yamlect.watch")
 
 local M = {}
 local active
+local editor
+local missing_trusted_folders
 local detach
 local command_owner
 local sent_schema
@@ -33,12 +35,15 @@ M.health = function()
     health = vim.health,
     project = explanation.project,
     problem = explanation.problem,
-  })(active)
+    missing_trusted_folders = missing_trusted_folders,
+    display = vim.fn.strtrans,
+  })(active and active.get, editor and editor.info)
 end
 
 local function uninstall(keep_buffers)
   local remove = detach
   active, detach, command_owner = nil, nil, nil
+  editor, missing_trusted_folders = nil, nil
   sent_schema = nil
   if remove then
     return remove(keep_buffers)
@@ -87,11 +92,11 @@ M.reset = function(buf)
 end
 
 M.trust = function(buf)
-  return assert(active, "yamlect is disabled").project_editor.trust(buffer_number(buf))
+  return assert(editor, "yamlect is disabled").trust(buffer_number(buf))
 end
 
 M.deny = function(buf)
-  return assert(active, "yamlect is disabled").project_editor.deny(buffer_number(buf))
+  return assert(editor, "yamlect is disabled").deny(buffer_number(buf))
 end
 
 M.setup = function(opts)
@@ -136,7 +141,7 @@ M.setup = function(opts)
     decide = project.decide,
   })
   local decide_again = rechecker(current)
-  current.project_editor = project.attach(current.get, decide_again, prompted_roots)
+  local project_editor, prompt = project.new_editor(current.get, decide_again, prompted_roots)
   local uncommand, owner = command.new(vim.api, {
     deny = { run = M.deny },
     explain = { run = M.explain },
@@ -150,8 +155,9 @@ M.setup = function(opts)
     trust = { run = M.trust },
   })
   local unhook = hook.new(vim.filetype, current.detect)
-  local unwatch = watch.new(vim.api, current, decide_again)
+  local unwatch = watch.new(vim.api, current, decide_again, project_editor, prompt)
   active, command_owner = current, owner
+  editor, missing_trusted_folders = project_editor, cfg.missing_trusted_folders
   sent_schema = schemas.for_buffer
   detach = function(keep_buffers)
     uncommand()

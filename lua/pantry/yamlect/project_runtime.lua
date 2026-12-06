@@ -15,6 +15,9 @@ local M = {}
 
 M.new = function(nvim, cfg, read_file, decide)
   local api, bo, fn, fs, uv = nvim.api, nvim.bo, nvim.fn, nvim.fs, nvim.uv
+  local function canonical(path)
+    return project_path.canonical(fs, uv.fs_realpath, path)
+  end
   local locate_project = project_path.new({ fs = fs, realpath = uv.fs_realpath })
   local function find_project(path, facts)
     return locate_project(path, (facts or read_file(path)).root)
@@ -45,32 +48,31 @@ M.new = function(nvim, cfg, read_file, decide)
         rule_file = found and { path = found.relative, root = found.root, lines = facts.lines },
       })
     end,
-    attach = function(applied, decide_again, prompted_roots)
+    new_editor = function(applied, decide_again, prompted_roots)
       local editor = project_editor.new({
         api = api,
         bo = bo,
         fs = fs,
-        realpath = uv.fs_realpath,
+        canonical = canonical,
         find_project = find_project,
         read_buffer = buffer_text.new(api, bo, nvim.iconv),
         read_disk = read_disk,
         store = store,
         rules_name = project_path.name,
-        knows = project.knows,
         inspect = project.inspect,
         is_yaml = hook.is_yaml,
         applied = applied,
         decide_again = decide_again,
         notify = nvim.notify,
       })
-      editor.prompt = project_prompt.new({
+      local prompt = project_prompt.new({
         api = api,
         bo = bo,
         fn = fn,
         asked = prompted_roots,
         applied = applied,
         stat = uv.fs_stat,
-        realpath = uv.fs_realpath,
+        canonical = canonical,
         status = project.status,
         project_at = editor.project_at,
         deny = editor.deny_project,
@@ -78,7 +80,7 @@ M.new = function(nvim, cfg, read_file, decide)
           nvim.cmd.sview(fn.fnameescape(fs.joinpath(root, project_path.name)))
         end,
       })
-      return editor
+      return editor, prompt
     end,
   }
 end

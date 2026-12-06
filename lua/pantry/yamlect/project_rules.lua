@@ -83,9 +83,6 @@ M.new = function(deps)
     status = status,
     get = get,
     inspect = inspect,
-    knows = function(path)
-      return loaded[path] ~= nil
-    end,
   }
 end
 

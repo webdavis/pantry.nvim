@@ -1,6 +1,6 @@
 local M = {}
 
-M.new = function(api, session, decide_again)
+M.new = function(api, session, decide_again, project_editor, prompt)
   local group = api.nvim_create_augroup("pantry.yamlect", { clear = false })
   local ids = {}
   local function on(events, handle, options)
@@ -14,9 +14,9 @@ M.new = function(api, session, decide_again)
 
   on("BufWritePost", function(buf)
     decide_again(buf)
-    session.project_editor.saved(buf)
+    project_editor.saved(buf)
   end, { nested = true })
-  on("SafeState", session.project_editor.prompt, { nested = true })
+  on("SafeState", prompt, { nested = true })
   on("FileType", session.filetype_changed)
   on("OptionSet", session.option_changed, { pattern = "filetype" })
   on("BufWinEnter", session.option_changed)

@@ -1,12 +1,9 @@
+local project_path = require("pantry.yamlect.project_path")
+
 local M = {}
 
 M.new = function(deps)
-  local api, realpath, fs = deps.api, deps.realpath, deps.fs
-
-  local function canonical(path)
-    local resolved = realpath(path)
-    return resolved and fs.normalize(resolved, { expand_env = false })
-  end
+  local api, canonical, fs = deps.api, deps.canonical, deps.fs
 
   local function project_at(buf)
     if api.nvim_buf_is_loaded(buf) and deps.bo[buf].buftype == "" then
@@ -18,8 +15,7 @@ M.new = function(deps)
   end
 
   local function recheck(project)
-    local root = project.root and (canonical(project.root) or project.root)
-    local prefix = root and (root:gsub("/+$", "") .. "/")
+    local root = canonical(project.root) or project.root
     local buffers = {}
     for _, buf in ipairs(api.nvim_list_bufs()) do
       if api.nvim_buf_is_loaded(buf) and deps.bo[buf].buftype == "" then
@@ -29,8 +25,7 @@ M.new = function(deps)
           dir = canonical(dir) or dir
           local applied = deps.applied(buf)
           local previous = applied and applied.project
-          local same_root = root and (dir == root or vim.startswith(dir, prefix))
-          if same_root or (previous and previous.path == project.path) then
+          if project_path.is_under(dir, root) or (previous and previous.path == project.path) then
             buffers[#buffers + 1] = buf
           end
         end
@@ -39,9 +34,14 @@ M.new = function(deps)
     deps.decide_again(buffers)
   end
 
+  local function buffer_text(buf)
+    local text, problem = deps.read_buffer(buf)
+    return text, problem, deps.bo[buf].modified
+  end
+
   local function rules_text(path, preferred)
     if canonical(api.nvim_buf_get_name(preferred)) == path then
-      return deps.read_buffer(preferred)
+      return buffer_text(preferred)
     end
     for _, buf in ipairs(api.nvim_list_bufs()) do
       if
@@ -49,7 +49,7 @@ M.new = function(deps)
         and deps.bo[buf].buftype == ""
         and canonical(api.nvim_buf_get_name(buf)) == path
       then
-        return deps.read_buffer(buf)
+        return buffer_text(buf)
       end
     end
     return deps.read_disk(path)
@@ -61,13 +61,13 @@ M.new = function(deps)
       return
     end
     local problem = project.problem
-    local saved
+    local saved, modified
     if not problem then
       if action == "deny" then
         saved, problem = deps.store.deny(project.path)
       else
         local text
-        text, problem = rules_text(project.path, buf)
+        text, problem, modified = rules_text(project.path, buf)
         if text then
           saved, problem = deps.store.trust(project.path, text)
         end
@@ -79,7 +79,14 @@ M.new = function(deps)
     end
     recheck(project)
     local path = vim.fn.strtrans(project.path)
-    local message = action == "deny" and ("denied " .. path .. ". Undo with :Yamlect trust") or ("trusted " .. path)
+    local message
+    if action == "deny" then
+      message = "denied " .. path .. ". Undo with :Yamlect trust"
+    elseif modified then
+      message = "trusted buffer text for " .. path .. "; it takes effect once written"
+    else
+      message = "trusted " .. path
+    end
     deps.notify("yamlect: " .. message, vim.log.levels.INFO)
     return true
   end
@@ -89,11 +96,6 @@ M.new = function(deps)
     local project = fs.basename(name) == deps.rules_name and project_at(buf)
     if project then
       recheck(project)
-      return
-    end
-    local path = canonical(name)
-    if path and deps.knows(path) then
-      recheck({ path = path })
     end
   end
 

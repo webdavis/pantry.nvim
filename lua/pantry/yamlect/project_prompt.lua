@@ -39,7 +39,7 @@ M.new = function(deps)
     if not project then
       return
     end
-    local root = deps.realpath(project.root) or project.root
+    local root = deps.canonical(project.root) or project.root
     facts.asked = asked[root]
     facts.state = not facts.asked and deps.status(project) or nil
     if not M.should_ask(facts) then
