@@ -13,6 +13,11 @@ local cases = {
   { "names a Docker Compose override", "ops/docker-compose.override.yml", "docker-compose" },
   { "does not name a file with a similar prefix", "compose-other.yml" },
   { "does not name a file only because it has services", "services.yaml", nil, { "services:" } },
+  { "keeps kustomization files plain", "overlays/dev/kustomization.yaml", "yaml", {
+    "apiVersion: apps/v1",
+    "kind: Kustomization",
+    "metadata: {}",
+  } },
 }
 
 t.describe("yamlect built-in file names", function()

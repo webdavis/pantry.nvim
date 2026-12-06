@@ -33,6 +33,7 @@ local ansible_weak = {
 local file_names = {
   { glob("**/{.gitlab-ci,*.gitlab-ci}.{yml,yaml}") + glob(".gitlab/ci/*"), "gitlab" },
   { glob("**/{compose,docker-compose}{,.?*}.{yml,yaml}"), "docker-compose" },
+  { glob("**/kustomization.{yml,yaml}"), "yaml" },
 }
 
 local detect_github = function(path, lines)
