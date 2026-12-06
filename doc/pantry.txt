@@ -1723,7 +1723,8 @@ Buffers open before the first setup() are not named automatically.
 Reopen them or give them a type with :Yamlect set.
 
 The first match wins: a session override, a `# yamlect: <type>` comment,
-your `rules`, built-in path rules, built-in content rules, then `yaml`.
+trusted project rules, your `rules`, built-in path rules, built-in content
+rules, then `yaml`.
 Put the comment before the file's contents, among leading blank lines,
 comments or `---`, within the first 10,000 lines. An unknown name is ignored
 and shown by :Yamlect explain. Use `# yamlect: yaml` to keep a file plain YAML.
@@ -1782,6 +1783,41 @@ rules
       },
     })
 <
+trusted_folders
+    A list of folders, such as `{ "~/workspaces/mine" }`. The default is
+    empty. Missing folders are skipped and listed by :checkhealth pantry.
+    After resolving symlinks, the file must still be named `.yamlect.lua`
+    and be under a trusted folder. Those files run without asking, including
+    changes from a pull or a new clone. Only list folders you trust.
+    An explicit deny still wins.
+
+                                                      *pantry-yamlect-project*
+yamlect searches for `.yamlect.lua` upwards from the YAML file's folder,
+stopping at the project root. The folder containing the first match is
+the root for project and setup rule globs. The file returns a rule list:
+>lua
+    local is = ...
+    return {
+      { glob = "ops/*.yml", type = is.ansible.playbook },
+    }
+<
+Review project rules before trusting them. They run as Lua in your Neovim
+session. yamlect's step limit guards against accidental loops; it is not
+a sandbox, a timeout or a memory limit. Files over 1 MiB never run.
+
+yamlect keeps its own trust list in Neovim's state folder. It approves
+only the exact text for that real path, unless a trusted folder covers
+the file. Changed bytes must be approved separately; saving is not
+trusting. An unreadable trust list blocks project rules.
+
+When idle in Normal mode on a real YAML file with a UI attached and no
+macro recording, yamlect asks about untrusted rules once per session and
+root. Ignore is the default and stores nothing. View opens the rules for
+review. Deny blocks them and prevents further prompts for that path.
+
+Invalid rules are skipped. :Yamlect explain and :checkhealth pantry report
+the project rules state and any skipped rules.
+
                                                        *pantry-yamlect-schemas*
 When `yamlls` attaches to a buffer yamlect named, yamlect can supply one of
 these built-in schemas. yaml-language-server fetches them over the network.
@@ -1815,9 +1851,9 @@ To add a schema or replace or remove a built-in one, set `types`:
 
                                                                      *:Yamlect*
 :Yamlect explain
-    Shows the applied type, filetype, root, winning rule and any problems.
-    Shows the schema yamlect sent to `yamlls`, if any. It does not run the
-    rules again.
+    Shows the applied type, filetype, root, winning rule, project rules
+    path and trust state, and any problems. Shows the schema yamlect sent
+    to `yamlls`, if any. It does not run the rules again.
 
 :Yamlect set [type]
     Gives the buffer a session override, with completion for dotted type
@@ -1825,6 +1861,15 @@ To add a schema or replace or remove a built-in one, set `types`:
 
 :Yamlect reset
     Removes the session override and returns to the rules.
+
+:Yamlect trust
+    Approves the project's rules file and checks open YAML buffers again.
+    Uses the rules file's buffer text if loaded, otherwise the file on
+    disk. The disk bytes must match before the rules run.
+
+:Yamlect deny
+    Blocks the project's rules file by its real path and checks open YAML
+    buffers again. Use :Yamlect trust to override a deny.
 
                                                     *pantry.yamlect.explain()*
 pantry.yamlect.explain(buf)
@@ -1835,8 +1880,15 @@ pantry.yamlect.set(buf, name)
     Uses a dotted name, or asks you to choose one when name is omitted.
                                                       *pantry.yamlect.reset()*
 pantry.yamlect.reset(buf)
-    Removes the override and returns to the rules. Omit buf or use 0 to
-    target the current buffer for any of these three functions.
+    Removes the override and returns to the rules.
+                                                      *pantry.yamlect.trust()*
+pantry.yamlect.trust(buf)
+    Approves the project's rules, as with :Yamlect trust.
+                                                       *pantry.yamlect.deny()*
+pantry.yamlect.deny(buf)
+    Blocks the project's rules, as with :Yamlect deny.
+
+Omit buf or use 0 to target the current buffer for these functions.
 
                                                     *pantry.yamlect.disable()*
 pantry.yamlect.disable()

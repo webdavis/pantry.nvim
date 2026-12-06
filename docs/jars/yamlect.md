@@ -20,9 +20,10 @@ are Ansible.
 
 ## What names a file
 
-The first match wins: a session override, a `# yamlect:` comment, your rules, the built-in path
-rules, then the built-in content rules. An unmatched file is `yaml`. The content rules read the
-first 200 lines rather than parsing YAML, so they can miss unusual layouts.
+The first match wins: a session override, a `# yamlect:` comment, trusted project rules, your
+rules, the built-in path rules, then the built-in content rules. An unmatched file is `yaml`.
+The content rules read the first 200 lines rather than parsing YAML, so they can miss unusual
+layouts.
 
 The project root is the nearest folder with `.git`, `ansible.cfg` or `.ansible-lint`. A file without
 a root gets the file-name and content rules, and can still take a comment or a session override.
@@ -83,6 +84,43 @@ The `type` can also be a function that receives `{ path, root, lines }`. Its `pa
 the root, and `lines` holds up to 200 buffer lines. Return a catalog value to name the file or
 `nil` to try the next rule. A rule that fails is skipped and reported by `:Yamlect explain`.
 
+## Share project rules
+
+Put `.yamlect.lua` at the project root or in a folder below it. yamlect looks up from the YAML
+file's folder and stops at the nearest project root. It uses the first `.yamlect.lua` it finds.
+Its folder is the root for project and setup rule globs.
+
+```lua
+-- .yamlect.lua
+local is = ...
+return {
+  { glob = "ops/*.yml", type = is.ansible.playbook },
+  { glob = "docs/tasks/*.yml", type = is.yaml },
+}
+```
+
+The file returns the same kind of list as `rules`. If a rule is invalid, yamlect keeps the good
+rules and reports the bad one. `:Yamlect explain` shows the project rules path, its trust state,
+and any problems. `:checkhealth pantry` also reports the state and skipped rules.
+
+Project rules run as Lua in your Neovim session. Review them before trusting them. When Neovim is
+idle in Normal mode on a real YAML file, yamlect asks once per session and root, unless you are
+recording a macro or no UI is attached. **Ignore** is the default and stores nothing. **View**
+opens the file for review. **Deny** keeps that rules file from running or prompting again.
+
+After reviewing the file, run `:Yamlect trust`. yamlect keeps its own trust list in Neovim's
+state folder. It records the real path and a fingerprint of the text you approved. If the rules
+file is open, the command approves the buffer text. Only matching bytes on disk can run, unless
+the file is in a trusted folder. Saving changed text does not approve it. If yamlect cannot read
+the trust list, it does not run project rules. Files over 1 MiB do not run. The step limit guards
+against accidental loops. It is not a sandbox, a timeout or a memory limit.
+
+To allow project rules under a folder, set `trusted_folders = { "~/workspaces/mine" }`.
+The default is empty. Missing folders are skipped and listed by `:checkhealth pantry`. After
+resolving symlinks, only a file named `.yamlect.lua` under a trusted folder is approved by that
+setting. Only list folders you trust: **any `.yamlect.lua` that arrives there can run without
+asking**, including changes from a pull or a newly cloned repository. A deny still wins.
+
 ## YAML schemas
 
 When a client named `yamlls` attaches to a buffer yamlect named, yamlect can supply a schema for
@@ -123,9 +161,11 @@ require("pantry").setup({
 
 | Command | Lua mirror | What it does |
 | ------- | ---------- | ------------ |
-| `:Yamlect explain` | `explain(buf)` | Shows the applied type, filetype, root, winning rule and any problems. Returns the decision, or `nil` if yamlect did not name the buffer. It does not run the rules again. |
+| `:Yamlect explain` | `explain(buf)` | Shows the applied type, filetype, root, winning rule, project rules trust state and any problems. Returns the decision or `nil`. It does not run the rules again. |
 | `:Yamlect set [type]` | `set(buf, name)` | Picks a dotted type name for this buffer. Leave the name out to choose from the list. The override is kept in memory, never written to the file. |
 | `:Yamlect reset` | `reset(buf)` | Removes the override and goes back to the rules. |
+| `:Yamlect trust` | `trust(buf)` | Approves the project rules text and checks the open YAML buffers under that root again. |
+| `:Yamlect deny` | `deny(buf)` | Blocks the project rules file by path and checks the open YAML buffers under that root again. |
 
 Call the Lua functions from `require("pantry.yamlect")`. Omit `buf` or use `0` for the current
 buffer. `disable()` turns the jar off, gives Neovim back its earlier YAML detection, and clears
