@@ -171,6 +171,16 @@ M.new = function(extra)
     find = function(_, text)
       return find(root, text)
     end,
+    names = function()
+      local names = {}
+      for _, node in pairs(issued) do
+        if not node.children then
+          names[#names + 1] = node.name
+        end
+      end
+      table.sort(names)
+      return names
+    end,
     filetype = function(_, name)
       return overrides and overrides[name] or builtin[name]
     end,
