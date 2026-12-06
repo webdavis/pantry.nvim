@@ -1,7 +1,10 @@
 local M = {}
 
 local function read_entries(read)
-  local text, problem = read()
+  local ok, text, problem = pcall(read)
+  if not ok then
+    return nil, type(text) == "string" and text or "could not read trust store"
+  end
   if text == nil then
     return nil, problem
   end
