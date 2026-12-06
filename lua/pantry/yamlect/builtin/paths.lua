@@ -61,7 +61,7 @@ local detect_github = function(file)
   if match_dependabot:match(path) then
     return "github.dependabot", dependabot
   end
-  if match_action:match(path) then
+  if file.lines and match_action:match(path) then
     for _, line in ipairs(file.lines) do
       if line:find("^runs:") then
         return "github.action", action .. " with runs"

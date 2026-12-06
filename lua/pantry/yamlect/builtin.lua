@@ -10,7 +10,7 @@ M.detect = function(file)
     if name then
       return name, "path: " .. rule
     end
-    name = detect_content(file.lines)
+    name = file.lines and detect_content(file.lines)
     if name then
       return name, "content: " .. name
     end
