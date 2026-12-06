@@ -8,7 +8,16 @@ local function read_entries(read)
   if text == "" then
     return {}
   end
-  return vim.json.decode(text)
+  local decoded, entries = pcall(vim.json.decode, text)
+  if not decoded or type(entries) ~= "table" then
+    return {}
+  end
+  for path in pairs(entries) do
+    if type(path) ~= "string" then
+      return {}
+    end
+  end
+  return entries
 end
 
 M.new = function(opts)
