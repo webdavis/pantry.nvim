@@ -34,11 +34,15 @@ local function compile_rule(rule, index, resolve)
   return { index = index, pattern = pattern, name = name }
 end
 
-M.compile = function(list, resolve)
+M.compile = function(list, resolve, option_path)
   local entries, problems = {}, {}
   local compiled = { entries = entries }
 
   local function report(message, index, field)
+    if option_path then
+      local path = option_path .. (index and ("[%d]"):format(index) or "") .. (field and "." .. field or "")
+      error(path .. ": " .. message, 0)
+    end
     problems[#problems + 1] = { index = index, field = field, message = message }
   end
 
