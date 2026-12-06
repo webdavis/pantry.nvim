@@ -34,6 +34,13 @@ local function read_entries(read)
 end
 
 M.new = function(opts)
+  local folder_prefixes = {}
+  for _, folder in ipairs(opts.trusted_folders or {}) do
+    if vim.startswith(folder, "/") or folder:match("^%a:/") then
+      folder_prefixes[#folder_prefixes + 1] = folder:gsub("/+$", "") .. "/"
+    end
+  end
+
   local function save(path, value)
     local entries, problem = read_entries(opts.read)
     if not entries then
@@ -52,6 +59,11 @@ M.new = function(opts)
       local entry = entries[path]
       if entry == denied then
         return "denied"
+      end
+      for _, prefix in ipairs(folder_prefixes) do
+        if vim.startswith(path, prefix) then
+          return "trusted"
+        end
       end
       if entry and entry == vim.fn.sha256(text) then
         return "trusted"
