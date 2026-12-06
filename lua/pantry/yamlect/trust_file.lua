@@ -37,7 +37,7 @@ M.new = function(path, uv)
 
   return {
     read = function()
-      local fd, problem, code = uv.fs_open(path, "r", 0)
+      local fd, problem, code = uv.fs_open(path, uv.constants.O_NONBLOCK or "r", 0)
       if not fd then
         if code == "ENOENT" then
           return ""

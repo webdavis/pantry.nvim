@@ -21,13 +21,10 @@ local function read_entries(read)
   end
 
   local decoded, entries = pcall(vim.json.decode, text)
-  if not decoded or type(entries) ~= "table" then
-    return {}
+  if not decoded or type(entries) ~= "table" or vim.islist(entries) then
+    return nil, "expected a JSON object in the trust store"
   end
   for path, value in pairs(entries) do
-    if type(path) ~= "string" then
-      return {}
-    end
     if value ~= denied and not valid_hash(value) then
       entries[path] = denied
     end
