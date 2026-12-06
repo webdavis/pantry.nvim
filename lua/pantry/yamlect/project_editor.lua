@@ -106,6 +106,14 @@ M.new = function(deps)
     end,
     saved = saved,
     project_at = project_at,
+    info = function(buf)
+      local project = project_at(buf)
+      local state, _, problem = deps.status(project)
+      return {
+        project = { path = project and project.path, state = state },
+        problems = problem and { { source = "project", message = problem } } or {},
+      }
+    end,
     deny_project = function(project)
       return change(project, "deny")
     end,

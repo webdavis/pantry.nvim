@@ -7,6 +7,7 @@ local config = require("pantry.yamlect.config")
 local decision = require("pantry.yamlect.decision")
 local explanation = require("pantry.yamlect.explanation")
 local file = require("pantry.yamlect.file")
+local health = require("pantry.yamlect.health")
 local hook = require("pantry.yamlect.hook")
 local loader = require("pantry.yamlect.loader")
 local ownership = require("pantry.yamlect.ownership")
@@ -31,6 +32,16 @@ local prompted_roots = {}
 
 M.is_enabled = function()
   return active ~= nil
+end
+
+M.health = function()
+  health.new({
+    api = vim.api,
+    fn = vim.fn,
+    health = vim.health,
+    project = explanation.project,
+    problem = explanation.problem,
+  })(active)
 end
 
 local function uninstall(keep_buffers)
@@ -170,6 +181,7 @@ M.setup = function(opts)
     store = store,
     rules_name = project_path.name,
     knows = project.knows,
+    status = project.status,
     is_yaml = hook.is_yaml,
     applied = current.get,
     decide_again = decide_again,
