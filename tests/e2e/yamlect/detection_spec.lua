@@ -115,6 +115,46 @@ t.describe("yamlect file detection", function()
     t.eq({ { 1, 2 }, { 1, 0 } }, result)
   end)
 
+  t.it("redecides a hidden buffer it already named with the replacement setup", function()
+    local result = n.exec_lua(function()
+      local yamlect = require("pantry.yamlect")
+      local dir = vim.fn.tempname()
+      vim.fn.mkdir(dir, "p")
+      yamlect.setup()
+      vim.cmd.edit(vim.fn.fnameescape(dir .. "/compose.yml"))
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { "services: {}" })
+      local buf = vim.api.nvim_get_current_buf()
+      vim.cmd.enew({ mods = { hide = true } })
+
+      yamlect.setup({ types = { ["docker-compose"] = { filetype = "yaml.compose" } } })
+
+      return { vim.bo[buf].filetype, vim.b[buf].yamlect_type, vim.bo[buf].modified }
+    end)
+
+    t.eq({ "yaml.compose", "docker-compose", true }, result)
+  end)
+
+  t.it("does not load an unloaded buffer when replacing setup", function()
+    local result = n.exec_lua(function()
+      local yamlect = require("pantry.yamlect")
+      local dir = vim.fn.tempname()
+      vim.fn.mkdir(dir, "p")
+      local path = dir .. "/compose.yml"
+      vim.fn.writefile({ "services: {}" }, path)
+      yamlect.setup()
+      vim.cmd.edit(vim.fn.fnameescape(path))
+      local buf = vim.api.nvim_get_current_buf()
+      vim.cmd.enew()
+      vim.cmd.bunload(tostring(buf))
+
+      yamlect.setup({ types = { ["docker-compose"] = { filetype = "yaml.compose" } } })
+
+      return vim.api.nvim_buf_is_loaded(buf)
+    end)
+
+    t.eq(false, result)
+  end)
+
   t.it("keeps an extension mapping the user replaces while the jar is on", function()
     local result = n.exec_lua(function()
       local yamlect = require("pantry.yamlect")

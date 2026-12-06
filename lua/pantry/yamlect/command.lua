@@ -1,6 +1,22 @@
 local M = {}
 local name = "Yamlect"
 
+M.assert_available = function(api, owner)
+  local registered = api.nvim_get_commands({ builtin = false })[name]
+  if registered and (owner == nil or registered.callback ~= owner) then
+    error(":Yamlect already belongs to another command", 0)
+  end
+end
+
+M.pick = function(select_type, session, buf)
+  assert(session.can_set(buf), "yamlect: expected a loaded .yml or .yaml buffer")
+  select_type(session.names(), { prompt = "Yamlect type" }, function(choice)
+    if choice and session.can_set(buf) then
+      session.set(buf, choice)
+    end
+  end)
+end
+
 M.new = function(api, subcommands)
   local names = vim.tbl_keys(subcommands)
   table.sort(names)
@@ -36,12 +52,13 @@ M.new = function(api, subcommands)
     desc = "Explain or change the YAML type",
     force = false,
   })
-  return function()
+  local function unregister()
     local registered = api.nvim_get_commands({ builtin = false })[name]
     if registered and registered.callback == run then
       api.nvim_del_user_command(name)
     end
   end
+  return unregister, run
 end
 
 return M

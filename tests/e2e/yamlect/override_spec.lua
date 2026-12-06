@@ -61,7 +61,22 @@ t.describe("yamlect session overrides", function()
     t.eq("openapi", result[3])
   end)
 
-  t.it("offers registered types through the picker and completion", function()
+  t.it("lists usable dotted names when an unknown type is requested", function()
+    local problem = n.exec_lua(function()
+      local yamlect = require("pantry.yamlect")
+      yamlect.setup({ types = { ["acme.bundle"] = {} } })
+      vim.cmd.edit(vim.fn.fnameescape(vim.fn.tempname() .. ".yml"))
+
+      local _, message = pcall(yamlect.set, 0, "oops")
+
+      return message
+    end)
+
+    t.matches("acme%.bundle", problem)
+    t.matches("ansible%.playbook", problem)
+  end)
+
+  t.it("offers registered types through the picker", function()
     local result = n.exec_lua(function()
       local yamlect = require("pantry.yamlect")
       yamlect.setup({ types = { ["acme.bundle"] = {} } })
@@ -77,14 +92,41 @@ t.describe("yamlect session overrides", function()
 
       vim.cmd.Yamlect("set")
 
+      return vim.b.yamlect_type
+    end)
+
+    t.eq("acme.bundle", result)
+  end)
+
+  t.it("completes subcommands and registered dotted names", function()
+    local result = n.exec_lua(function()
+      require("pantry.yamlect").setup({ types = { ["acme.bundle"] = {} } })
+
       return {
-        vim.b.yamlect_type,
         vim.fn.getcompletion("Yamlect ", "cmdline"),
         vim.fn.getcompletion("Yamlect set acme.", "cmdline"),
       }
     end)
 
-    t.eq({ "acme.bundle", { "explain", "reset", "set" }, { "acme.bundle" } }, result)
+    t.eq({ { "explain", "reset", "set" }, { "acme.bundle" } }, result)
+  end)
+
+  t.it("leaves an existing selection alone when the picker is cancelled", function()
+    local result = n.exec_lua(function()
+      local yamlect = require("pantry.yamlect")
+      yamlect.setup()
+      vim.cmd.edit(vim.fn.fnameescape(vim.fn.tempname() .. ".yml"))
+      yamlect.set(0, "openapi")
+      vim.ui.select = function(_, _, on_choice)
+        on_choice(nil)
+      end
+
+      yamlect.set(0)
+
+      return vim.b.yamlect_type
+    end)
+
+    t.eq("openapi", result)
   end)
 
   t.it("does not apply a picker response to a replacement setup", function()

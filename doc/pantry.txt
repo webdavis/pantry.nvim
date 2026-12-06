@@ -1805,9 +1805,12 @@ pantry.yamlect.reset(buf)
                                                     *pantry.yamlect.disable()*
 pantry.yamlect.disable()
     Stops detection, gives Neovim back its earlier YAML detection and
-    clears yamlect's buffer variables.
+    clears yamlect's buffer variables without changing installed filetypes.
                                                  *pantry.yamlect.is_enabled()*
 pantry.yamlect.is_enabled()
     Returns true while the jar is on.
+
+Calling setup() again checks already named buffers with the new rules.
+Overrides stay in effect if their type is still registered.
 
  vim:tw=78:ts=8:ft=help:norl:

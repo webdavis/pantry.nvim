@@ -1,48 +1,16 @@
 local M = {}
 
 M.new = function(deps)
-  local api, b, bo, decide = deps.api, deps.b, deps.bo, deps.decide
-  local catalog, select_type = deps.catalog, deps.select_type
-  local applied, expecting_filetype, filetype_owner = {}, {}, {}
-  local overrides = {}
+  local api, decide = deps.api, deps.decide
+  local catalog = deps.catalog
+  local state = deps.state or { ownership = deps.new_ownership(), overrides = {} }
+  local ownership, overrides = state.ownership, state.overrides
+  for buf, name in pairs(overrides) do
+    if not catalog:filetype(name) then
+      overrides[buf] = nil
+    end
+  end
   local live = true
-
-  local function publish(buf, decision, will_set_filetype)
-    b[buf].yamlect_type = decision.type
-    applied[buf] = decision
-    expecting_filetype[buf] = will_set_filetype or nil
-  end
-
-  local function clear(buf)
-    applied[buf], expecting_filetype[buf], filetype_owner[buf] = nil, nil, nil
-    b[buf].yamlect_type = nil
-  end
-
-  local function filetype_info(buf)
-    return api.nvim_get_option_info2("filetype", { buf = buf })
-  end
-
-  local function discard_changed(buf)
-    local previous = applied[buf]
-    if not previous then
-      return
-    end
-    if bo[buf].filetype ~= previous.filetype then
-      clear(buf)
-      return
-    end
-    local owner = filetype_owner[buf]
-    if owner then
-      local now = filetype_info(buf)
-      if
-        now.last_set_sid ~= owner.last_set_sid
-        or now.last_set_linenr ~= owner.last_set_linenr
-        or now.last_set_chan ~= owner.last_set_chan
-      then
-        clear(buf)
-      end
-    end
-  end
 
   local function safe_decide(path, buf)
     local ok, decision = pcall(decide, path, buf, overrides[buf])
@@ -52,20 +20,10 @@ M.new = function(deps)
     local message = type(decision) == "string" and decision or "detection raised a non-string error"
     return {
       type = "yaml",
-      filetype = "yaml",
+      filetype = catalog:filetype("yaml"),
       source = "fallback",
       problems = { { source = "detection", message = message } },
     }
-  end
-
-  local function apply(buf, decision)
-    local changed = bo[buf].filetype ~= decision.filetype
-    publish(buf, decision, changed)
-    if changed then
-      bo[buf].filetype = decision.filetype
-    elseif not filetype_owner[buf] then
-      filetype_owner[buf] = filetype_info(buf)
-    end
   end
 
   local function yaml_path(buf)
@@ -81,92 +39,76 @@ M.new = function(deps)
     overrides[buf] = name
     local result = safe_decide(path, buf)
     if live and api.nvim_buf_is_loaded(buf) then
-      apply(buf, result)
+      ownership.apply(buf, result)
     end
   end
 
-  local function set_override(buf, path, name)
-    override(buf, path, assert(catalog:find(name)))
+  local function forget(buf)
+    overrides[buf] = nil
+    ownership.clear(buf)
   end
 
   return {
+    names = catalog.names,
+    can_set = function(buf)
+      return live and yaml_path(buf) ~= nil
+    end,
     detect = function(path, buf)
+      if buf and buf > 0 and not yaml_path(buf) then
+        return
+      end
       local decision = safe_decide(path, buf)
       if not buf or buf <= 0 then
         return decision.filetype
       end
       return decision.filetype,
         function(target)
-          if live and api.nvim_buf_is_valid(target) then
-            pcall(publish, target, decision, true)
+          if live and yaml_path(target) then
+            pcall(ownership.publish, target, decision, true)
           end
         end
     end,
-    get = function(buf)
-      discard_changed(buf)
-      return applied[buf]
-    end,
+    get = ownership.get,
     set = function(buf, name)
       local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
-      if name ~= nil then
-        set_override(buf, path, name)
-        return
+      local checked, problem = catalog:find(name)
+      if not checked then
+        error(problem .. "; valid types: " .. table.concat(catalog:names(), ", "), 0)
       end
-      select_type(catalog:names(), { prompt = "Yamlect type" }, function(choice)
-        local selected_path = choice and live and yaml_path(buf)
-        if selected_path then
-          set_override(buf, selected_path, choice)
-        end
-      end)
+      override(buf, path, checked)
     end,
     reset = function(buf)
       local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
       override(buf, path, nil)
     end,
-    filetype_changed = function(buf)
-      local ours = expecting_filetype[buf]
-      expecting_filetype[buf] = nil
-      if not applied[buf] then
-        return
-      end
-      if ours and bo[buf].filetype == applied[buf].filetype then
-        filetype_owner[buf] = filetype_info(buf)
-      else
-        clear(buf)
-      end
-    end,
-    option_changed = discard_changed,
-    forget = function(buf)
-      overrides[buf] = nil
-      if applied[buf] then
-        clear(buf)
+    filetype_changed = ownership.filetype_changed,
+    option_changed = ownership.get,
+    forget = forget,
+    name_changed = function(buf)
+      if not deps.is_yaml(api.nvim_buf_get_name(buf)) then
+        forget(buf)
       end
     end,
     redetect = function(buf)
-      if not applied[buf] or not api.nvim_buf_is_loaded(buf) then
-        return
-      end
-      discard_changed(buf)
-      if not applied[buf] then
+      if not ownership.owns(buf) or not api.nvim_buf_is_loaded(buf) or not ownership.get(buf) then
         return
       end
       local path = yaml_path(buf)
       if not path then
-        clear(buf)
+        forget(buf)
         return
       end
       local result = safe_decide(path, buf)
-      if live and api.nvim_buf_is_loaded(buf) and applied[buf] then
-        apply(buf, result)
+      if live and api.nvim_buf_is_loaded(buf) and ownership.owns(buf) then
+        ownership.apply(buf, result)
       end
     end,
-    disable = function()
+    disable = function(keep_buffers)
       live = false
-      for buf in pairs(applied) do
-        if api.nvim_buf_is_valid(buf) then
-          clear(buf)
-        end
+      if keep_buffers then
+        return state, ownership.named()
       end
+      ownership.clear_all()
     end,
   }
 end

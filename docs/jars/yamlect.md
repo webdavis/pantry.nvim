@@ -91,6 +91,9 @@ Call the Lua functions from `require("pantry.yamlect")`. Omit `buf` or use `0` f
 buffer. `disable()` turns the jar off, gives Neovim back its earlier YAML detection, and clears
 its buffer variables. `is_enabled()` says whether the jar is on.
 
+Calling `setup()` again replaces the options and checks already named buffers with the new
+rules. Overrides stay in effect if their type is still registered.
+
 ## Run a linter only for one type
 
 In your nvim-lint call, filter `actionlint` by the current buffer's type so it does not run on

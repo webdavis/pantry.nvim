@@ -1,41 +1,27 @@
 local M = {}
 
-M.new = function(api, session)
-  local group = api.nvim_create_augroup("pantry.yamlect", {})
-  api.nvim_create_autocmd("BufWritePost", {
-    group = group,
-    nested = true,
-    callback = function(event)
-      session.redetect(event.buf)
-    end,
-  })
-  api.nvim_create_autocmd("FileType", {
-    group = group,
-    callback = function(event)
-      session.filetype_changed(event.buf)
-    end,
-  })
-  api.nvim_create_autocmd("OptionSet", {
-    group = group,
-    pattern = "filetype",
-    callback = function(event)
-      session.option_changed(event.buf)
-    end,
-  })
-  api.nvim_create_autocmd("BufWinEnter", {
-    group = group,
-    callback = function(event)
-      session.option_changed(event.buf)
-    end,
-  })
-  api.nvim_create_autocmd("BufWipeout", {
-    group = group,
-    callback = function(event)
-      session.forget(event.buf)
-    end,
-  })
+M.new = function(api, session, decide_again)
+  local group = api.nvim_create_augroup("pantry.yamlect", { clear = false })
+  local ids = {}
+  local function on(events, handle, options)
+    options = options or {}
+    options.group = group
+    options.callback = function(event)
+      handle(event.buf)
+    end
+    ids[#ids + 1] = api.nvim_create_autocmd(events, options)
+  end
+
+  on("BufWritePost", decide_again, { nested = true })
+  on("FileType", session.filetype_changed)
+  on("OptionSet", session.option_changed, { pattern = "filetype" })
+  on("BufWinEnter", session.option_changed)
+  on("BufFilePost", session.name_changed)
+  on("BufWipeout", session.forget)
   return function()
-    api.nvim_del_augroup_by_id(group)
+    for _, id in ipairs(ids) do
+      pcall(api.nvim_del_autocmd, id)
+    end
   end
 end
 

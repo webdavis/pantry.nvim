@@ -7,6 +7,7 @@ local decision = require("pantry.yamlect.decision")
 local explanation = require("pantry.yamlect.explanation")
 local file = require("pantry.yamlect.file")
 local hook = require("pantry.yamlect.hook")
+local ownership = require("pantry.yamlect.ownership")
 local rules = require("pantry.yamlect.rules")
 local session = require("pantry.yamlect.session")
 local watch = require("pantry.yamlect.watch")
@@ -14,21 +15,30 @@ local watch = require("pantry.yamlect.watch")
 local M = {}
 local active
 local detach
+local command_owner
 
 M.is_enabled = function()
   return active ~= nil
 end
 
-M.disable = function()
-  if active then
-    detach()
-    active, detach = nil, nil
+local function uninstall(keep_buffers)
+  local remove = detach
+  active, detach, command_owner = nil, nil, nil
+  if remove then
+    return remove(keep_buffers)
   end
 end
 
-M._redetect = function(bufs)
-  local current = active
-  if current then
+M.disable = function()
+  uninstall()
+end
+
+local function rechecker(current)
+  return function(bufs)
+    if type(bufs) == "number" then
+      current.redetect(bufs)
+      return
+    end
     for _, buf in ipairs(bufs) do
       current.redetect(buf)
     end
@@ -46,7 +56,12 @@ M.explain = function(buf)
 end
 
 M.set = function(buf, name)
-  return assert(active, "yamlect is disabled").set(buffer_number(buf), name)
+  local current = assert(active, "yamlect is disabled")
+  buf = buffer_number(buf)
+  if name == nil then
+    return command.pick(vim.ui.select, current, buf)
+  end
+  return current.set(buf, name)
 end
 
 M.reset = function(buf)
@@ -56,6 +71,7 @@ end
 M.setup = function(opts)
   local configure = config.new({ new_catalog = catalog.new, compile_rules = rules.compile })
   local cfg = configure(opts)
+  command.assert_available(vim.api, command_owner)
   local decide = decision.new({
     catalog = cfg.catalog,
     read_comment = comment.read,
@@ -69,21 +85,21 @@ M.setup = function(opts)
     header_line = comment.is_header,
   })
   local sources = { user = cfg.rules }
-  M.disable()
+  local state, named_buffers = uninstall(true)
   local current = session.new({
+    state = state,
     api = vim.api,
-    b = vim.b,
-    bo = vim.bo,
+    new_ownership = function()
+      return ownership.new(vim.api, vim.b, vim.bo)
+    end,
     is_yaml = hook.is_yaml,
     catalog = cfg.catalog,
-    select_type = function(...)
-      return vim.ui.select(...)
-    end,
     decide = function(path, buf, override)
       return decide(read_file(path, buf), override and { override = override } or sources)
     end,
   })
-  local uncommand = command.new(vim.api, {
+  local decide_again = rechecker(current)
+  local uncommand, owner = command.new(vim.api, {
     explain = { run = M.explain },
     set = {
       run = function(name)
@@ -94,13 +110,16 @@ M.setup = function(opts)
     reset = { run = M.reset },
   })
   local unhook = hook.new(vim.filetype, current.detect)
-  local unwatch = watch.new(vim.api, current)
-  active = current
-  detach = function()
+  local unwatch = watch.new(vim.api, current, decide_again)
+  active, command_owner = current, owner
+  detach = function(keep_buffers)
     uncommand()
     unhook()
     unwatch()
-    current.disable()
+    return current.disable(keep_buffers)
+  end
+  if named_buffers then
+    decide_again(named_buffers)
   end
 end
 

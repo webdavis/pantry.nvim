@@ -99,7 +99,7 @@ t.describe("yamlect re-detection", function()
     t.eq({ "yaml" }, result)
   end)
 
-  t.it("can check an explicit set of buffers again without resetting an unchanged filetype", function()
+  t.it("updates the dotted type on save without resetting an unchanged filetype", function()
     local result = n.exec_lua(function()
       vim.cmd.edit(vim.fn.fnameescape(vim.fn.tempname() .. ".yml"))
       local buf = vim.api.nvim_get_current_buf()
@@ -111,11 +111,66 @@ t.describe("yamlect re-detection", function()
       })
       vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "apiVersion: v1", "kind: Pod", "metadata: {}" })
 
-      require("pantry.yamlect")._redetect({ buf })
+      vim.cmd.write()
 
       return { vim.bo.filetype, vim.b.yamlect_type, filetype_events }
     end)
 
     t.eq({ "yaml", "kubernetes", 0 }, result)
+  end)
+
+  t.it("keeps the user's same-group write handler through setup and disable", function()
+    local count = n.exec_lua(function()
+      local yamlect = require("pantry.yamlect")
+      local group = vim.api.nvim_create_augroup("pantry.yamlect", { clear = false })
+      local saves = 0
+      vim.api.nvim_create_autocmd("BufWritePost", {
+        group = group,
+        callback = function()
+          saves = saves + 1
+        end,
+      })
+      vim.cmd.edit(vim.fn.fnameescape(vim.fn.tempname() .. ".yml"))
+      yamlect.setup()
+      yamlect.disable()
+
+      vim.cmd.write()
+
+      return saves
+    end)
+
+    t.eq(1, count)
+  end)
+
+  t.it("uses the destination root when saving as a new name", function()
+    local named = n.exec_lua(function()
+      local root = vim.fn.tempname()
+      vim.fn.mkdir(root .. "/from/.git", "p")
+      vim.fn.mkdir(root .. "/to", "p")
+      vim.fn.writefile({}, root .. "/to/.ansible-lint")
+      root = vim.fn.resolve(root)
+      require("pantry.yamlect").setup({
+        rules = function(is)
+          return {
+            {
+              glob = "site.yml",
+              type = function(file)
+                if file.root == root .. "/to" then
+                  return is.ansible.playbook
+                end
+              end,
+            },
+          }
+        end,
+      })
+      vim.cmd.edit(vim.fn.fnameescape(root .. "/from/site.yml"))
+      assert(vim.b.yamlect_type == "yaml")
+
+      vim.cmd.saveas(vim.fn.fnameescape(root .. "/to/site.yml"))
+
+      return vim.b.yamlect_type
+    end)
+
+    t.eq("ansible.playbook", named)
   end)
 end)
