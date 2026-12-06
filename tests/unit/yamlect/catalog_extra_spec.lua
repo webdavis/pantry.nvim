@@ -55,7 +55,7 @@ t.describe("yamlect catalog extensions", function()
       { { {} }, "[1]: expected a dotted type name" },
       { { ["acme..bundle"] = {} }, '["acme..bundle"]: invalid type segment' },
       { { ["acme.bundle"] = false }, '["acme.bundle"]: expected a table' },
-      { { ["acme.bundle"] = { ft = "yaml" } }, '["acme.bundle"].ft: expected only filetype' },
+      { { ["acme.bundle"] = { ft = "yaml" } }, '["acme.bundle"].ft: expected only filetype or schema' },
       { { ["acme.bundle"] = { filetype = false } }, '["acme.bundle"].filetype:' },
       { { ["acme.bundle"] = { filetype = "" } }, '["acme.bundle"].filetype:' },
       { { ["acme.bundle"] = { filetype = "yaml/custom" } }, '["acme.bundle"].filetype:' },

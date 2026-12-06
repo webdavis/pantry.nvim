@@ -43,11 +43,15 @@ local add_type = function(root, name)
   return true
 end
 
+local function non_blank_schema(value)
+  return type(value) == "string" and value:find("%S") ~= nil
+end
+
 local add_extra = function(root, extra)
   if type(extra) ~= "table" then
     return nil, ": expected a map of dotted type names to tables"
   end
-  local filetypes = {}
+  local overrides = {}
   for name, definition in pairs(extra) do
     local path = option_key(name, true)
     if type(name) ~= "string" then
@@ -60,8 +64,8 @@ local add_extra = function(root, extra)
       return nil, path .. ": expected a table"
     end
     for field in pairs(definition) do
-      if field ~= "filetype" then
-        return nil, path .. option_key(field) .. ": expected only filetype"
+      if field ~= "filetype" and field ~= "schema" then
+        return nil, path .. option_key(field) .. ": expected only filetype or schema"
       end
     end
 
@@ -69,13 +73,20 @@ local add_extra = function(root, extra)
     if filetype ~= nil and (type(filetype) ~= "string" or not filetype:match("^[A-Za-z0-9_.%-]+$")) then
       return nil, path .. ".filetype: expected a non-empty Neovim filetype"
     end
+    local schema = rawget(definition, "schema")
+    if schema ~= nil then
+      local valid, problem = pcall(vim.validate, path .. ".schema", schema, non_blank_schema, "a non-blank string")
+      if not valid then
+        return nil, problem
+      end
+    end
     local added, problem = add_type(root, name)
     if not added then
       return nil, path .. ": " .. problem
     end
-    filetypes[name] = filetype or "yaml"
+    overrides[name] = { filetype = filetype or builtin[name] or "yaml", schema = schema }
   end
-  return filetypes
+  return overrides
 end
 
 local same_type = function(left, right)
@@ -183,7 +194,12 @@ M.new = function(extra)
       return names
     end,
     filetype = function(_, name)
-      return overrides and overrides[name] or builtin[name]
+      local override = overrides and overrides[name]
+      return override and override.filetype or builtin[name]
+    end,
+    schema = function(_, name)
+      local override = overrides and overrides[name]
+      return override and override.schema
     end,
   }
 end
