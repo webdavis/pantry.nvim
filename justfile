@@ -25,6 +25,10 @@ e2e *jars: _plugins _harness
 # Run every test and the format check, as CI does
 check: test e2e
     stylua --check lua tests scripts
+    just yamlect-types | diff -u lua/pantry/yamlect/types.lua -
+
+yamlect-types:
+    @nvim --clean -l scripts/yamlect_types.lua
 
 # Format the Lua files
 format:
