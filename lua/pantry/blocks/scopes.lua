@@ -124,10 +124,10 @@ M.chain = function(node, kind_of, source, with_path, row, column)
     row, column = node:start()
   end
   while node do
-    local kind, opener, alternative = kind_of(node, true)
+    local kind, opener, alternative, named = kind_of(node, true)
     local parent = node:parent()
     local index = (kind or path) and index_of(node, parent)
-    local name = kind and source and name_of(node, kind, source)
+    local name = kind and source and (named and text_of(named, source) or name_of(node, kind, source))
     if alternative then
       local first, start_column = alternative:start()
       if row > first or row == first and column >= start_column then
