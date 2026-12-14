@@ -1,3 +1,5 @@
+local files = require("pantry.packtools.adapters.files")
+
 local M = {}
 
 local source_all = function(root, folder)
@@ -8,13 +10,12 @@ end
 
 M.load = function(entry)
   local starting = vim.v.vim_did_init == 0
-  local root = entry.dir
-  if root then
-    vim.opt.runtimepath:append(root)
+  if entry.dir then
+    vim.opt.runtimepath:append(entry.dir)
   else
     vim.cmd.packadd({ entry.name, bang = starting })
-    root = vim.fn.globpath(vim.o.packpath, "pack/*/opt/" .. entry.name, false, true)[1]
   end
+  local root = files.root(entry)
   if starting or not root then
     return
   end
