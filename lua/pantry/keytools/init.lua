@@ -61,7 +61,7 @@ M.setup = function(opts)
     menu.start(options, counting)
   end
   if options.hints then
-    hint_line.watch(M.hint)
+    hint_line.watch(M.hint, vim.schedule)
   end
   enabled = true
 end

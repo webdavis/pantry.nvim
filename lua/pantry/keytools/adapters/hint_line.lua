@@ -2,8 +2,8 @@ local M = {}
 
 local group
 
--- The line waits for the command to run, so the command's own output cannot hide it.
-M.watch = function(hint_for)
+-- `later` runs the line after the command, so the command's own output cannot hide it.
+M.watch = function(hint_for, later)
   group = vim.api.nvim_create_augroup("pantry.keytools.hints", { clear = true })
   vim.api.nvim_create_autocmd("CmdlineLeave", {
     group = group,
@@ -13,7 +13,7 @@ M.watch = function(hint_for)
         return
       end
       local command = vim.fn.getcmdline()
-      vim.schedule(function()
+      later(function()
         local hint = hint_for(command)
         if hint then
           vim.api.nvim_echo({ { ("keytools: %s does this"):format(hint.keys), "Comment" } }, false, {})
