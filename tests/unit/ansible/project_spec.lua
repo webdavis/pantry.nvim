@@ -32,14 +32,11 @@ t.describe("ansible project", function()
     local unsynced = { root = "/lab", uv_lock = true, venv = false }
     local plain = { root = "/lab", uv_lock = false, venv = false }
 
-    eq(
-      { { "/lab/.venv/bin/ansible-doc" }, nil, { "ansible-doc" } },
-      {
-        project.query("ansible-doc", synced),
-        project.query("ansible-doc", unsynced),
-        project.query("ansible-doc", plain),
-      }
-    )
+    eq({ { "/lab/.venv/bin/ansible-doc" }, nil, { "ansible-doc" } }, {
+      project.query("ansible-doc", synced),
+      project.query("ansible-doc", unsynced),
+      project.query("ansible-doc", plain),
+    })
   end)
 
   t.it("the command option replaces the Ansible the project would use", function()

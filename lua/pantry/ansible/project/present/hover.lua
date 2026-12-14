@@ -1,3 +1,5 @@
+local value = require("pantry.ansible.project.present.value")
+
 local M = {}
 
 local PREVIEW = 10
@@ -76,6 +78,62 @@ M.handlers = function(root, name, handlers, lines_of)
   for _, handler in ipairs(handlers) do
     lines[#lines + 1] = ("%s:%d"):format(M.relative(root, handler.path), handler.row + 1)
     vim.list_extend(lines, fence(handler.path, task_lines(lines_of(handler.path), handler.row)))
+  end
+  return lines
+end
+
+local VAULT = "It comes from a vault, and the jar never decrypts a vault."
+
+M.final = function(result, encrypted)
+  if not result then
+    return { "Asking Ansible for the final value…" }
+  elseif not result.ok then
+    local problem = value.from_vault(result.problem) and VAULT or result.problem
+    if encrypted and problem:find("is undefined", 1, true) then
+      problem = problem .. ". It may come from a vault file, and the jar never decrypts a vault."
+    end
+    return { ("No final value for %s. %s"):format(result.host or "a host", problem) }
+  end
+  local shown = value.lines(result.value)
+  if #shown == 1 then
+    return { ("Final value for %s: `%s`"):format(result.host, shown[1]) }
+  end
+  local lines = { ("Final value for %s:"):format(result.host), "```yaml" }
+  vim.list_extend(lines, shown)
+  lines[#lines + 1] = "```"
+  return lines
+end
+
+M.variable = function(root, name, defs)
+  local lines = { ("**%s**"):format(name), "" }
+  if #defs == 0 then
+    lines[#lines + 1] = "Defined nowhere in the project."
+    return lines
+  end
+  lines[#lines + 1] = "Definitions, the one that wins first:"
+  for _, def in ipairs(defs) do
+    local shown = def.vault and "encrypted" or def.value
+    lines[#lines + 1] = ("- %s  %s:%d  %s"):format(def.level, M.relative(root, def.path), def.row + 1, shown)
+  end
+  return lines
+end
+
+M.hosts = function(pattern, matches, key)
+  local lines = { ("**hosts: %s**"):format(pattern) }
+  if pattern:find("{{", 1, true) then
+    lines[#lines + 1] = "The pattern uses Jinja, so Ansible picks its hosts only when the play runs."
+  elseif not matches then
+    lines[#lines + 1] = "The inventory is a script, which K never runs."
+    if key then
+      lines[#lines] = lines[#lines] .. (" `%s` lists its hosts."):format(key)
+    end
+  elseif #matches == 0 then
+    lines[#lines + 1] = "No host of the inventory matches."
+  else
+    lines[#lines + 1] = ("Matches %d %s:"):format(#matches, #matches == 1 and "host" or "hosts")
+    for _, host in ipairs(matches) do
+      lines[#lines + 1] = "- " .. host
+    end
   end
   return lines
 end

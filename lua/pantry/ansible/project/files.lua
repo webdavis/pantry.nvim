@@ -67,7 +67,11 @@ M.new = function(yaml)
       local path = vim.fs.joinpath(base, name)
       if kind == "directory" then
         found.dirs[#found.dirs + 1] = path
-      elseif #found.files + #found.templates < MAX_FILES and not found.seen[path] then
+      elseif
+        #found.files + #found.templates < MAX_FILES
+        and not found.seen[path]
+        and not vim.fs.basename(path):match("^%.pantry%-")
+      then
         found.seen[path] = true
         if path:match("%.j2$") then
           found.templates[#found.templates + 1] = path
