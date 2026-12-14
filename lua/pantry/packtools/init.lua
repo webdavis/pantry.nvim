@@ -32,13 +32,19 @@ local loads = loader.new({
   records = kept,
 })
 
+local stop = function()
+  searcher.remove()
+  events.clear()
+  moment.stop()
+end
+
 M.setup = function(written, opts)
   config.resolve(opts)
+  stop()
   local entries, problems = list.check(written)
   notice.problems(problems)
   pack.new(vim.pack, notice.problem).add(entries)
   local split = plan.split(entries)
-  events.clear()
   for _, entry in ipairs(split.startup) do
     loads.load(entry, "startup")
   end
@@ -52,6 +58,7 @@ M.setup = function(written, opts)
 end
 
 M.disable = function()
+  stop()
   enabled = false
 end
 

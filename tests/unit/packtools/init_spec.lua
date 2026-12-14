@@ -117,4 +117,17 @@ t.describe("packtools jar", function()
       { #package.loaders, #vim.api.nvim_get_autocmds({ event = "User", pattern = "PacktoolsTwice" }) }
     )
   end)
+
+  t.it("removes the wake-up step and the triggers on disable", function()
+    local packtools = make_sut()
+    local dir, name = plugin()
+    packtools.setup({})
+    local loaders = #package.loaders
+    packtools.setup({ { dir = dir, when = { event = "User", pattern = "PacktoolsDisabled" } } })
+
+    packtools.disable()
+    vim.api.nvim_exec_autocmds("User", { pattern = "PacktoolsDisabled" })
+
+    t.eq({ loaders - 1, nil }, { #package.loaders, vim.g[name] })
+  end)
 end)
