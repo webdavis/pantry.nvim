@@ -33,6 +33,9 @@ pantry.setup({config})
     options table for that jar. pantry never loads a jar that {config} does
     not name. A later call leaves a jar that it does not name as it is.
 
+    pantry sets up the `messages` jar first, so it records what the other
+    jars print. It sets up the other jars in alphabetical order by name.
+
     Each call sets up a named jar again from its defaults. An option you
     leave out goes back to its default. A jar with `enabled = false`
     stays off. When an earlier call set that jar up, pantry turns it off
