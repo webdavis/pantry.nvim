@@ -327,4 +327,20 @@ t.describe("keytools jar", function()
 
     t.eq({ "", "keytools prefix" }, { vim.fn.maparg("z", "n"), vim.fn.maparg("g", "n", false, true).desc })
   end)
+
+  t.it("makes a key a prefix one tick after a mapping that starts with it is added", function()
+    local keytools = make_sut()
+    keytools.setup({ menu = true })
+    vim.api.nvim_exec_autocmds("SafeState", {})
+
+    vim.keymap.set("n", "Qx", "x")
+    vim.api.nvim_exec_autocmds("User", { pattern = "LatePlugin" })
+    vim.wait(20, function()
+      return false
+    end)
+    local desc = vim.fn.maparg("Q", "n", false, true).desc
+    vim.keymap.del("n", "Qx")
+
+    t.eq("keytools prefix", desc)
+  end)
 end)

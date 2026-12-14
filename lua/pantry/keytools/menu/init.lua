@@ -1,3 +1,4 @@
+local changes = require("pantry.keytools.adapters.changes")
 local input = require("pantry.keytools.adapters.input")
 local key_table = require("pantry.keytools.key_table")
 local menu_keys = require("pantry.keytools.adapters.menu_keys")
@@ -36,8 +37,8 @@ local reader_for = function(options)
   })
 end
 
-M.start = function(options)
-  local follow, specs = reader_for(options).follow, {}
+local prefix_keys = function(options)
+  local specs = {}
   local exclude = vim.tbl_map(menu_keys.typed, options.exclude)
   for _, mode in ipairs(options.modes) do
     if mode == "n" or mode == "x" or mode == "o" then
@@ -46,12 +47,21 @@ M.start = function(options)
       end
     end
   end
-  prefix.enable(specs, function(mode, key)
+  return specs
+end
+
+M.start = function(options)
+  local follow = reader_for(options).follow
+  prefix.enable(prefix_keys(options), function(mode, key)
     follow(mode, key, vim.v.count, vim.v.register)
+  end)
+  changes.watch(function()
+    prefix.update(prefix_keys(options))
   end)
 end
 
 M.stop = function()
+  changes.stop()
   prefix.disable()
   runner.disable()
   popup.hide()
