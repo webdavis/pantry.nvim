@@ -2183,7 +2183,8 @@ folder loads the plugin, runs its `setup`, then returns the module.
 never at an ordinary startup. Text is a shell command run in the plugin's
 folder. A list is run there without a shell. A Lua function is called with
 `{ name = ..., path = ... }` after packtools loads the plugin. A step has no
-time limit. A failure shows a notice that names the plugin.
+time limit. With a screen, a line names the plugin when its step starts and
+another when it ends. A failure shows a notice that names the plugin.
 >lua
     { src = "linw1995/nvim-mcp", build = "cargo install --locked --path ." },
     { src = "saghen/blink.nvim", build = { "cargo", "build", "--release" } },

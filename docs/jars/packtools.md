@@ -178,7 +178,8 @@ startup. It can be:
 ```
 
 A step has no time limit. Its output and whether it worked are kept as rows that `builds()` gives.
-A step that fails shows a notice that names the plugin. `build(name)` runs one plugin's step again.
+With a screen, a line names the plugin when its step starts and another when it ends. A step that fails
+shows a notice that names the plugin. `build(name)` runs one plugin's step again.
 packtools records, under `stdpath("state")`, the revision each plugin's step last succeeded at. A step
 that has not succeeded at the installed revision, because it failed or Neovim quit while it ran, is
 due: `restore` runs every due step. A Neovim with no screen waits for running steps before it quits.
