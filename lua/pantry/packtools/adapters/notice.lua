@@ -10,24 +10,29 @@ local line_of = function(problem)
   return table.concat(parts, " ")
 end
 
-local shown = {}
+M.new = function()
+  local notice = {}
+  local shown = {}
 
-M.problems = function(problems)
-  local lines = {}
-  for _, problem in ipairs(problems) do
-    local line = line_of(problem)
-    if not shown[line] then
-      shown[line] = true
-      lines[#lines + 1] = line
+  notice.problems = function(problems)
+    local lines = {}
+    for _, problem in ipairs(problems) do
+      local line = line_of(problem)
+      if not shown[line] then
+        shown[line] = true
+        lines[#lines + 1] = line
+      end
+    end
+    if #lines > 0 then
+      vim.notify(table.concat(lines, "\n"), vim.log.levels.ERROR)
     end
   end
-  if #lines > 0 then
-    vim.notify(table.concat(lines, "\n"), vim.log.levels.ERROR)
-  end
-end
 
-M.problem = function(problem)
-  M.problems({ problem })
+  notice.problem = function(problem)
+    notice.problems({ problem })
+  end
+
+  return notice
 end
 
 return M

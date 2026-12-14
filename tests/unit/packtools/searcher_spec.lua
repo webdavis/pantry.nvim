@@ -1,13 +1,14 @@
 local t = require("test.testutil")
 
-local searcher = require("pantry.packtools.adapters.searcher")
+local make_sut = function()
+  local searcher = require("pantry.packtools.adapters.searcher").new()
+  t.finally(searcher.remove)
+  return searcher
+end
 
 t.describe("packtools searcher", function()
-  t.after_each(function()
-    searcher.remove()
-  end)
-
   t.it("keeps one wake-up step when it is added twice", function()
+    local searcher = make_sut()
     local before = #package.loaders
 
     searcher.add(function() end)
@@ -17,6 +18,7 @@ t.describe("packtools searcher", function()
   end)
 
   t.it("finds a module once the wake-up step has put its plugin on the path", function()
+    local searcher = make_sut()
     local plugin = vim.fn.tempname()
     vim.fn.mkdir(plugin .. "/lua", "p")
     vim.fn.writefile({ "return 'awake'" }, plugin .. "/lua/sleeper_mod.lua")

@@ -1,6 +1,8 @@
 local t = require("test.testutil")
 
-local notice = require("pantry.packtools.adapters.notice")
+local make_sut = function()
+  return require("pantry.packtools.adapters.notice").new()
+end
 
 local shown = function(run)
   local real = vim.notify
@@ -16,6 +18,7 @@ end
 
 t.describe("packtools notice", function()
   t.it("shows a problem as an error that names packtools and the plugin", function()
+    local notice = make_sut()
     local seen = shown(function()
       notice.problem({ plugin = "oil", field = "version", message = "must be text" })
     end)
@@ -24,6 +27,7 @@ t.describe("packtools notice", function()
   end)
 
   t.it("shows every problem of one check in one message", function()
+    local notice = make_sut()
     local seen = shown(function()
       notice.problems({
         { plugin = "flash", field = "src", message = "is missing, and so is dir" },
@@ -45,6 +49,7 @@ t.describe("packtools notice", function()
   end)
 
   t.it("shows a problem it has already shown no more", function()
+    local notice = make_sut()
     local problem = { plugin = "neogit", field = "when", message = "must be startup, late or an event description" }
 
     local seen = shown(function()
