@@ -68,4 +68,13 @@ t.describe("packtools moment", function()
 
     t.eq({ 1, 1 }, { at_screen, count.runs })
   end)
+
+  t.it("waits for SafeState when the screen opens with no message waiting", function()
+    local count = counter()
+
+    moment.arm(count.run, probe({ screen = true }))
+    vim.api.nvim_exec_autocmds("UIEnter", {})
+
+    t.eq(0, count.runs)
+  end)
 end)
