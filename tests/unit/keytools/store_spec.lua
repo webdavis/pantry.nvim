@@ -60,4 +60,15 @@ t.describe("keytools store", function()
 
     t.eq({ {}, {} }, { store.read(folder .. "/broken.json"), store.read(folder .. "/list.json") })
   end)
+
+  t.it("says it could not write, without raising, when the file cannot be written", function()
+    local store = make_sut()
+    vim.fn.mkdir(folder, "p")
+    vim.fn.writefile({}, folder .. "/plain")
+
+    local ok, written =
+      pcall(store.write, folder .. "/plain/usage.json", { ["n gx"] = { ["2026-12-14"] = 1 } }, "2026-12-14", 30)
+
+    t.eq({ true, false }, { ok, written })
+  end)
 end)
