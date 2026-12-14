@@ -53,12 +53,21 @@ t.describe("packtools entry", function()
     t.eq({ "flash.nvim", { problem } }, { checked[1].name, checked[2] })
   end)
 
+  t.it("keeps a version range for vim.pack to resolve", function()
+    local entry = make_sut()
+    local range = vim.version.range("1.*")
+
+    local checked = { entry.check({ src = "folke/flash.nvim", version = range }, 3) }
+
+    t.eq({ true, {} }, { checked[1].version == range, checked[2] })
+  end)
+
   t.it("reports a version that is not text and leaves the version out", function()
     local entry = make_sut()
 
     local checked = { entry.check({ src = "folke/flash.nvim", version = 42 }, 3) }
 
-    local problem = { plugin = "flash.nvim", field = "version", message = "must be text" }
+    local problem = { plugin = "flash.nvim", field = "version", message = "must be text or a version range" }
     t.eq({ vim.NIL, { problem } }, { checked[1].version or vim.NIL, checked[2] })
   end)
 

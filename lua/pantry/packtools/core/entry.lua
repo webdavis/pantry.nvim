@@ -48,6 +48,14 @@ local unknown = function(written, found)
   end
 end
 
+local version_of = function(written, found)
+  local version = written.version
+  if version == nil or type(version) == "string" or (type(version) == "table" and version.from) then
+    return version
+  end
+  found[#found + 1] = { field = "version", message = "must be text or a version range" }
+end
+
 local normal_of = function(written, origin, name, found)
   local loads, wrong = when.read(written.when)
   if wrong then
@@ -57,7 +65,7 @@ local normal_of = function(written, origin, name, found)
     name = name,
     src = origin.src,
     dir = origin.dir,
-    version = typed(written, "version", "string", found),
+    version = version_of(written, found),
     when = loads,
     setup = typed(written, "setup", "function", found),
     wake = typed(written, "wake", "boolean", found) ~= false,
