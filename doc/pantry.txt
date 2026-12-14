@@ -684,7 +684,7 @@ more`. When no name fits, it says only how many files reloaded, such as
 `reloaded 4 files`. Removed lines are counted. A reload that changed no
 line is left out. This happens for every reload: the jar's own, Neovim's,
 and one you ask for with |:checktime| or |:edit|. To compare, the jar
-keeps a copy of the lines of each file buffer, unless `highlight` and
+keeps a copy of the lines of each file buffer, unless `flash` and
 `notify` are both off.
 
 Newer versions of Neovim watch each file themselves and reload it when
@@ -700,7 +700,7 @@ loaded the change that someone else made on disk.
 
 Setting the jar up again replaces the earlier setup. An option of the wrong
 type stops setup with an error that names it, such as
-`pantry.autoreload.highlight`. A misspelled option stops setup the same
+`pantry.autoreload.flash`. A misspelled option stops setup the same
 way, such as `pantry.autoreload.notfy`.
 
                                              *pantry.autoreload.disable()*
@@ -713,7 +713,7 @@ pantry.autoreload.is_enabled()
     Returns whether the jar is set up and not disabled.
 
                                                 *pantry-autoreload-options*
-highlight
+flash
     A table with `timeout`, the milliseconds that changed lines stay
     highlighted. Set to `false` to turn the highlight off.
     Default: `{ timeout = 1500 }`.
@@ -723,7 +723,7 @@ notify
 >lua
     require("pantry").setup({
       autoreload = {
-        highlight = { timeout = 500 },
+        flash = { timeout = 500 },
         notify = false,
       },
     })

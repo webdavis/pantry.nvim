@@ -43,13 +43,13 @@ local check_known = function(path, values, known)
 end
 
 local validate = function(opts)
-  check_known("pantry.autoreload", opts, { enabled = true, highlight = true, notify = true })
-  vim.validate("pantry.autoreload.highlight", opts.highlight, function(value)
+  check_known("pantry.autoreload", opts, { enabled = true, flash = true, notify = true })
+  vim.validate("pantry.autoreload.flash", opts.flash, function(value)
     return value == false or type(value) == "table"
   end, true, "false or a table")
-  if type(opts.highlight) == "table" then
-    check_known("pantry.autoreload.highlight", opts.highlight, { timeout = true })
-    vim.validate("pantry.autoreload.highlight.timeout", opts.highlight.timeout, function(timeout)
+  if type(opts.flash) == "table" then
+    check_known("pantry.autoreload.flash", opts.flash, { timeout = true })
+    vim.validate("pantry.autoreload.flash.timeout", opts.flash.timeout, function(timeout)
       return type(timeout) == "number" and timeout >= 0 and timeout % 1 == 0
     end, true, "a whole number of milliseconds")
   end

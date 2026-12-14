@@ -56,7 +56,7 @@ of your own:
 vim.api.nvim_set_hl(0, "PantryAutoreloadChange", { link = "Visual" })
 ```
 
-To compare, the jar keeps a copy of the lines of each file buffer. With `highlight` and `notify`
+To compare, the jar keeps a copy of the lines of each file buffer. With `flash` and `notify`
 both off, it keeps none.
 
 ## What it leaves alone
@@ -93,18 +93,18 @@ made on disk. Once autoreload has loaded that change, your next edit saves as us
 
 ## Options
 
-| Option      | Default              | Meaning                                                                                     |
-| ----------- | -------------------- | ------------------------------------------------------------------------------------------- |
-| `highlight` | `{ timeout = 1500 }` | `timeout` is how many milliseconds the changed lines stay highlighted. `false` turns it off |
-| `notify`    | `true`               | Set to `false` to turn the notice off                                                       |
-| `enabled`   | `true`               | Set to `false` to leave the jar out                                                         |
+| Option    | Default              | Meaning                                                                                     |
+| --------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| `flash`   | `{ timeout = 1500 }` | `timeout` is how many milliseconds the changed lines stay highlighted. `false` turns it off |
+| `notify`  | `true`               | Set to `false` to turn the notice off                                                       |
+| `enabled` | `true`               | Set to `false` to leave the jar out                                                         |
 
 This keeps the highlight for half a second and shows no notice:
 
 ```lua
 require("pantry").setup({
   autoreload = {
-    highlight = { timeout = 500 },
+    flash = { timeout = 500 },
     notify = false,
   },
 })
@@ -114,7 +114,7 @@ require("pantry").setup({
 `:checkhealth pantry` does not list it.
 
 Setting the jar up again replaces the earlier setup, so changed options take full effect. An option
-of the wrong type stops setup with an error that names it, such as `pantry.autoreload.highlight`.
+of the wrong type stops setup with an error that names it, such as `pantry.autoreload.flash`.
 A misspelled option stops setup the same way, such as `pantry.autoreload.notfy`.
 
 ## Functions

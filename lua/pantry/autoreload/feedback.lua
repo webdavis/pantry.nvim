@@ -2,7 +2,7 @@ local changes = require("pantry.autoreload.changes")
 
 local M = {}
 
-local defaults = { highlight = { timeout = 1500 }, notify = true }
+local defaults = { flash = { timeout = 1500 }, notify = true }
 
 local collect_ms = 50
 
@@ -17,7 +17,7 @@ local collect_ms = 50
 ---@return { reload: fun(buf: integer, old: string[], new: string[]), stop: fun() }? feedback Nothing when every kind of feedback is off.
 M.new = function(opts, tools)
   local config = vim.tbl_deep_extend("force", defaults, opts)
-  if not config.highlight and not config.notify then
+  if not config.flash and not config.notify then
     return nil
   end
   local files, cancel = {}, nil
@@ -48,8 +48,8 @@ M.new = function(opts, tools)
 
   local reload = function(buf, old, new)
     local changed = changes.between(old, new)
-    if config.highlight then
-      tools.highlight(buf, changed.ranges, config.highlight.timeout)
+    if config.flash then
+      tools.highlight(buf, changed.ranges, config.flash.timeout)
     end
     if config.notify and changed.count > 0 then
       collect(buf, changed.count)

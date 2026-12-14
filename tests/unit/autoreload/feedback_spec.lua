@@ -41,16 +41,16 @@ t.describe("autoreload feedback", function()
     eq({ { buf = 7, ranges = { { 2, 3 } }, timeout = 1500 } }, seen.highlights)
   end)
 
-  t.it("highlight.timeout sets how long the highlight stays", function()
-    local sut, seen = make_sut({ highlight = { timeout = 200 } })
+  t.it("flash.timeout sets how long the highlight stays", function()
+    local sut, seen = make_sut({ flash = { timeout = 200 } })
 
     sut.reload(7, { "a" }, { "b" })
 
     eq(200, seen.highlights[1].timeout)
   end)
 
-  t.it("highlight = false highlights nothing", function()
-    local sut, seen = make_sut({ highlight = false })
+  t.it("flash = false highlights nothing", function()
+    local sut, seen = make_sut({ flash = false })
 
     sut.reload(7, { "a" }, { "b" })
 
@@ -108,8 +108,8 @@ t.describe("autoreload feedback", function()
     eq({}, seen.notices)
   end)
 
-  t.it("with highlight and notify both off there is nothing to do", function()
-    local sut = make_sut({ highlight = false, notify = false })
+  t.it("with flash and notify both off there is nothing to do", function()
+    local sut = make_sut({ flash = false, notify = false })
 
     eq(nil, sut)
   end)

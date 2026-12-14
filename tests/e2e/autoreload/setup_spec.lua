@@ -43,7 +43,7 @@ t.describe("autoreload setup", function()
 
   t.it("setting up again with every kind of feedback off reports nothing", function()
     r.setup({})
-    r.setup({ highlight = false, notify = false })
+    r.setup({ flash = false, notify = false })
     local path = r.file(r.folder(), "note.txt")
     r.open(path)
     r.file(vim.fs.dirname(path), "note.txt", { "two two" })
@@ -73,25 +73,25 @@ t.describe("autoreload setup", function()
       )
     end
     eq({
-      "pantry.autoreload.highlight",
-      "pantry.autoreload.highlight.timeout",
-      "pantry.autoreload.highlight.timeout",
+      "pantry.autoreload.flash",
+      "pantry.autoreload.flash.timeout",
+      "pantry.autoreload.flash.timeout",
       "pantry.autoreload.notify",
       "pantry.autoreload.notfy",
-      "pantry.autoreload.highlight.timout",
+      "pantry.autoreload.flash.timout",
     }, {
-      rejected({ highlight = true }),
-      rejected({ highlight = { timeout = "fast" } }),
-      rejected({ highlight = { timeout = -1 } }),
+      rejected({ flash = true }),
+      rejected({ flash = { timeout = "fast" } }),
+      rejected({ flash = { timeout = -1 } }),
       rejected({ notify = "yes" }),
       rejected({ notfy = false }),
-      rejected({ highlight = { timout = 5 } }),
+      rejected({ flash = { timout = 5 } }),
     })
     eq(false, is_enabled())
   end)
 
   t.it("rejecting false leaves the active setup in place", function()
-    r.setup({ highlight = false, notify = false })
+    r.setup({ flash = false, notify = false })
 
     local error_path = n.exec_lua([[
       local ok, err = pcall(require("pantry.autoreload").setup, false)
@@ -126,7 +126,7 @@ t.describe("autoreload setup", function()
   t.it("restarting the watcher does not make an outside change safe for manual sudo", function()
     local folder = r.folder()
     r.open(r.file(folder, "note.txt"))
-    r.setup({ highlight = false, notify = false })
+    r.setup({ flash = false, notify = false })
     n.exec_lua([[
       require("pantry.savetools").setup()
       vim.bo.autoread = false
@@ -147,7 +147,7 @@ t.describe("autoreload setup", function()
     r.file(folder, "note.txt", { "outside change" })
     n.exec_lua([[require("pantry.savetools").sudo()]])
     local before_restart = n.exec_lua("return _G.sudo_prompts")
-    r.setup({ highlight = false, notify = false })
+    r.setup({ flash = false, notify = false })
     n.exec_lua([[require("pantry.savetools").sudo()]])
 
     eq({ 1, 1, 1 }, { unchanged, before_restart, n.exec_lua("return _G.sudo_prompts") })
@@ -182,7 +182,7 @@ t.describe("autoreload setup", function()
 
   t.it("disable closes pending highlight timers", function()
     local timeout = 30000
-    r.setup({ highlight = { timeout = timeout }, notify = false })
+    r.setup({ flash = { timeout = timeout }, notify = false })
     n.exec_lua(
       [[
       local timeout = ...
