@@ -46,6 +46,7 @@ local reader_for = function(options, counts)
     settle = options.settle,
     used = counts.add,
     usage = counts.of,
+    order = options.order,
   })
 end
 

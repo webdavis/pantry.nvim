@@ -1,4 +1,5 @@
 local entries_of = require("pantry.keytools.entries")
+local order = require("pantry.keytools.order")
 local timing = require("pantry.keytools.timing")
 
 local M = {}
@@ -79,9 +80,12 @@ M.new = function(ports)
       local cancel = offer(
         mode,
         keys,
-        vim.tbl_map(function(entry)
-          return row(keys, entry)
-        end, entries)
+        order.rows(
+          vim.tbl_map(function(entry)
+            return row(keys, entry)
+          end, entries),
+          ports.order
+        )
       )
       local key = ports.read_key()
       if cancel then

@@ -57,6 +57,7 @@ local make_sut = function(records, typed, fields)
     end,
     pause = 300,
     settle = 0,
+    order = { groups = false, sort = "alpha" },
   }, fields or {})
   return require("pantry.keytools.reader").new(ports), log
 end
@@ -328,5 +329,23 @@ t.describe("keytools reader", function()
       { key = "a", kind = "mapping", group = "most", uses = 9 },
       { key = "b", kind = "group", count = 1, group = "never", uses = 0 },
     }, log[1].show)
+  end)
+
+  t.it("shows the rows in the order the options ask for", function()
+    local uses = { ["n <Space>a"] = { group = "never", uses = 0 }, ["n <Space>b"] = { group = "most", uses = 7 } }
+    local records = { mapping("n", { "<Space>", "a" }), mapping("n", { "<Space>", "b" }) }
+    local reader, log = make_sut(records, { "<Esc>" }, {
+      usage = function(record)
+        return uses[record.mode .. " " .. table.concat(record.keys)]
+      end,
+      order = { groups = true, sort = "alpha" },
+    })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ "b", "a" }, {
+      log[1].show[1].key,
+      log[1].show[2].key,
+    })
   end)
 end)
