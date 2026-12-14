@@ -1,6 +1,7 @@
 local context = require("pantry.clipboard.context")
 local copy = require("pantry.clipboard.copy")
 local flash = require("pantry.clipboard.flash")
+local health = require("pantry.clipboard.health")
 local keys = require("pantry.keys")
 local operator = require("pantry.clipboard.operator")
 local registry = require("pantry.clipboard.registry")
@@ -18,16 +19,43 @@ local read_highlight = function()
   return vim.api.nvim_get_hl(0, { name = flash_group, create = false })
 end
 
+-- Only a provider that runs a command sets v:shell_error, so a failure left by an earlier system() is cleared first.
+-- Looking for the provider can run a failing probe, so that happens before the clearing.
+local forget_failure = function()
+  vim.fn.has("clipboard")
+  if vim.v.shell_error ~= 0 then
+    vim.fn.system("")
+  end
+end
+
+local failure = function()
+  if vim.fn.has("clipboard") == 0 then
+    return "no clipboard provider"
+  elseif vim.v.shell_error ~= 0 then
+    return "the clipboard command failed"
+  end
+end
+
 local deps = {
   write = function(text, regtype)
-    vim.fn.setreg("+", text, regtype or "")
-    vim.fn.setreg('"', { points_to = "+" })
+    forget_failure()
+    if vim.fn.has("clipboard") == 1 then
+      vim.fn.setreg("+", text, regtype or "")
+    end
+    local failed = failure()
+    if not failed then
+      vim.fn.setreg('"', { points_to = "+" })
+    end
+    return failed
   end,
   notify = function(message, level)
     vim.notify(message, level)
   end,
   flash = function(buf, range)
     flasher.show(buf, range, config.flash)
+  end,
+  width = function()
+    return vim.v.echospace
   end,
 }
 
@@ -71,6 +99,9 @@ end
 
 local operator_deps = {
   notify = deps.notify,
+  width = deps.width,
+  forget_failure = forget_failure,
+  failure = failure,
   flash = function(buf, range)
     flasher.show(buf, range, flash.for_operator(config.flash))
   end,
@@ -101,6 +132,24 @@ local validate_fields = function(path, opts, allowed)
   end
 end
 
+local validate_copy = function(path, what)
+  vim.validate(path, what, function(value)
+    return type(value) == "table" or registry.has(value)
+  end, "the name of a copy, a table, or a list of them")
+  if type(what) == "table" then
+    validate_fields(path, what, { "text", "desc", "mode" })
+    vim.validate(path .. ".text", what.text, "function")
+    vim.validate(path .. ".desc", what.desc, "string", true)
+    vim.validate(
+      path .. ".mode",
+      what.mode,
+      are_modes,
+      true,
+      "a mapping mode such as n or x, or a nonempty list of them"
+    )
+  end
+end
+
 local validate = function(opts)
   vim.validate("pantry.clipboard", opts, "table")
   validate_fields("pantry.clipboard", opts, { "enabled", "keys", "flash" })
@@ -117,20 +166,17 @@ local validate = function(opts)
   for lhs, what in pairs(opts.keys or {}) do
     local path = ("pantry.clipboard.keys[%s]"):format(lhs)
     keys.validate_lhs(path, lhs)
-    vim.validate(path, what, function(value)
-      return type(value) == "table" or registry.has(value)
-    end, "the name of a copy, or a table")
-    if type(what) == "table" then
-      validate_fields(path, what, { "text", "desc", "mode" })
-      vim.validate(path .. ".text", what.text, "function")
-      vim.validate(path .. ".desc", what.desc, "string", true)
-      vim.validate(
-        path .. ".mode",
-        what.mode,
-        are_modes,
-        true,
-        "a mapping mode such as n or x, or a nonempty list of them"
-      )
+    local listed = registry.listed(what)
+    if listed ~= what then
+      validate_copy(path, what)
+    else
+      for index, each in ipairs(listed) do
+        validate_copy(("%s[%d]"):format(path, index), each)
+      end
+      local mode = registry.shared_mode(listed)
+      if mode then
+        error(("%s: two copies map in mode %s"):format(path, mode), 0)
+      end
     end
   end
 end
@@ -148,10 +194,17 @@ M.setup = function(opts)
     vim.api.nvim_set_hl(0, flash_group, default_highlight)
     owns_highlight = true
   end
-  for lhs, found in pairs(resolved) do
-    keymaps.map(found.mode or "n", lhs, function()
-      run(found)
-    end, { desc = found.desc and "clipboard: " .. found.desc })
+  for lhs, copies in pairs(resolved) do
+    for _, found in ipairs(copies) do
+      local desc = found.desc and "clipboard: " .. found.desc
+      if found.operator then
+        keymaps.map("n", lhs, M.operator, { expr = true, desc = desc })
+      else
+        keymaps.map(found.mode or "n", lhs, function()
+          run(found)
+        end, { desc = desc })
+      end
+    end
   end
   enabled = true
 end
@@ -170,6 +223,10 @@ end
 
 M.is_enabled = function()
   return enabled
+end
+
+M.health = function()
+  health.new({ health = vim.health, has = vim.fn.has })(enabled)
 end
 
 return M

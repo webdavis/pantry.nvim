@@ -98,6 +98,56 @@ t.describe("clipboard code", function()
     eq("second", name)
   end)
 
+  t.it("symbol copies the name a Lua function is assigned to", function()
+    local field = in_code("lua", { "M.run = function()", "  return 1", "end" }, { 2, 2 })
+    local variable = in_code("lua", { "local run = function()", "  return 1", "end" }, { 2, 2 })
+
+    eq({ "M.run", nil, { from = { 1, 0 }, to = { 1, 4 }, regtype = "v" } }, { copies.symbol.text(field) })
+    eq("run", (copies.symbol.text(variable)))
+  end)
+
+  t.it("symbol copies the key of a Lua table field that holds a function", function()
+    local ctx = in_code("lua", { "return {", "  run = function()", "    go()", "  end,", "}" }, { 3, 4 })
+
+    eq({ "run", nil, { from = { 2, 2 }, to = { 2, 4 }, regtype = "v" } }, { copies.symbol.text(ctx) })
+  end)
+
+  t.it("symbol copies the name a JavaScript or TypeScript function is assigned to", function()
+    for _, filetype in ipairs({ "javascript", "typescript" }) do
+      local arrow = in_code(filetype, { "const run = () => {", "  go();", "};" }, { 2, 2 })
+      local key = in_code(filetype, { "const jar = {", "  run: function() {", "    go();", "  },", "};" }, { 3, 4 })
+
+      eq({ "run", nil, { from = { 1, 6 }, to = { 1, 8 }, regtype = "v" } }, { copies.symbol.text(arrow) })
+      eq("run", (copies.symbol.text(key)))
+    end
+  end)
+
+  t.it("symbol copies a JavaScript or TypeScript class field, a property assignment, or a quoted key", function()
+    for _, filetype in ipairs({ "javascript", "typescript" }) do
+      local class_field = in_code(filetype, { "class Jar {", "  run = () => {", "    go();", "  };", "}" }, { 3, 4 })
+      local exported = in_code(filetype, { "module.exports.run = function() {", "  go();", "};" }, { 2, 2 })
+      local quoted = in_code(
+        filetype,
+        { "const jar = {", '  "run": function() {', "    go();", "  },", "};" },
+        { 3, 4 }
+      )
+
+      eq("run", (copies.symbol.text(class_field)))
+      eq("module.exports.run", (copies.symbol.text(exported)))
+      eq({ "run", nil, { from = { 2, 3 }, to = { 2, 5 }, regtype = "v" } }, { copies.symbol.text(quoted) })
+    end
+  end)
+
+  t.it("symbol skips a callback without a name and copies the function around it", function()
+    local ctx = in_code(
+      "lua",
+      { "M.run = function()", "  vim.schedule(function()", "    go()", "  end)", "end" },
+      { 3, 4 }
+    )
+
+    eq("M.run", (copies.symbol.text(ctx)))
+  end)
+
   t.it("symbol says when there is no parser, or no function or class around the cursor", function()
     local copy = copies.symbol
 

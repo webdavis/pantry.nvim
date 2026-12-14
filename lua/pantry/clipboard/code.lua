@@ -26,14 +26,42 @@ local is_definition = function(kind)
   return names_one and not kind:find("call")
 end
 
+local NAME_FIELDS = {
+  field = "name",
+  variable_declarator = "name",
+  pair = "key",
+  field_definition = "property",
+  public_field_definition = "name",
+  assignment_expression = "left",
+}
+
+local assigned_name = function(fn)
+  local values = fn:parent()
+  local field = values and NAME_FIELDS[values:type()]
+  local name = field and values:field(field)[1]
+  if name then
+    return name:type() == "string" and name:named_child(0) or name
+  end
+  local assignment = values and values:type() == "expression_list" and values:parent()
+  local names = assignment and assignment:named_child(0)
+  if
+    names
+    and names:type() == "variable_list"
+    and values:named_child_count() == 1
+    and names:named_child_count() == 1
+  then
+    return names:named_child(0)
+  end
+end
+
 local symbol = function(ctx)
   local node, has_parser = treesitter.node_at(ctx.buf, { ctx.cursor[1] - 1, ctx.cursor[2] })
   if not has_parser then
     return nil, "this buffer has no parser"
   end
   while node do
-    local name = node:field("name")[1]
-    if name and is_definition(node:type()) then
+    local name = is_definition(node:type()) and (node:field("name")[1] or assigned_name(node))
+    if name then
       local first_row, first_col, last_row, end_col = name:range()
       local range = { from = { first_row + 1, first_col }, to = { last_row + 1, end_col - 1 }, regtype = "v" }
       return vim.treesitter.get_node_text(name, ctx.buf), nil, range

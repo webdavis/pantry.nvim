@@ -1401,8 +1401,14 @@ suggests a key for |:Foyer|:
 CLIPBOARD                                                   *pantry-clipboard*
 
 pantry.clipboard copies things to the system clipboard by name. Each copy
-shows a one-line preview of what it took. When there is nothing to copy, it
-warns, says why, and leaves the clipboard as it was. The text goes to the
+says what it took, such as `Copied relative path`, and how many lines when
+there are several. The operator and a copy of your own say only how much,
+such as `Copied 3 lines`. The message never shows the copied text. When
+there is nothing to copy, it warns, says why, and leaves the clipboard as it
+was. When the clipboard command fails, it warns
+`Not copied: the clipboard command failed`. When Neovim has no |clipboard|
+provider, it warns `Not copied: no clipboard provider` and copies nothing.
+`:checkhealth pantry` warns when there is no provider. The text goes to the
 `+` register, and |p| pastes it too.
 
 Text that sits in the buffer flashes for a moment: a selection, a line, a
@@ -1429,7 +1435,7 @@ inside_brackets        normal   the text inside the nearest [ ] pair
 inside_double_quotes   normal   the text inside the nearest pair of "
 inside_single_quotes   normal   the text inside the nearest pair of '
 filename               normal   the file name
-path                   normal   the path from the git root, or from the
+relative_path          normal   the path from the git root, or from the
                                 working directory outside git
 absolute_path          normal   the absolute path
 folder                 normal   the absolute path of the file's folder
@@ -1439,7 +1445,10 @@ github_link            normal   a GitHub link to the line, built on the SHA
 commit                 normal   the SHA of the commit that last changed the
                                 line
 symbol                 normal   the name of the function or class around
-                                the cursor; needs a |treesitter| parser
+                                the cursor, or the name a function is
+                                assigned to, such as `M.run` in
+                                `M.run = function()`; needs a |treesitter|
+                                parser
 diagnostic             normal   the diagnostic messages on the line
 diagnostics            normal   every diagnostic in the buffer, each with
                                 its line and column
@@ -1462,8 +1471,11 @@ links, commit lookups and paths from the Git root use that target. File
 names, absolute paths, folders and paths from the working directory use
 the buffer's path. A file outside the working directory keeps its absolute
 path when there is no Git root. A GitHub link needs a file in the current
-commit. A terminal, scratch buffer or other buffer that is not a file has
-no file. The URL keeps a closing bracket only when the URL opens it.
+commit. When no remote branch has the commit, the link is still copied, and
+the message warns `the commit is not pushed yet`. When the buffer has unsaved
+changes, it warns `the buffer has unsaved changes`. A terminal, scratch
+buffer or other buffer that is not a file has no file. The URL keeps a
+closing bracket only when the URL opens it.
 
                                                     *pantry.clipboard.copy()*
 pantry.clipboard.copy({what})
@@ -1474,10 +1486,12 @@ pantry.clipboard.copy({what})
     A third value beside the text is the range it came from, and that range
     flashes. A range is `{ from = { line, column }, to = { line, column },
     regtype = "v" }`, with the line from 1 and the column from 0. `"V"` as
-    its `regtype` means whole lines.
+    its `regtype` means whole lines. A fourth value is a warning: the text
+    is still copied, and the message warns with it.
     The table has `buf`, `path`, `real_path`, `cursor`, `count`,
-    `first_line` and `last_line`. `real_path` is `path` with every symlink
-    followed. In visual mode it also has `selection`, `regtype` and `range`.
+    `modified`, `first_line` and `last_line`. `real_path` is `path` with
+    every symlink followed. `modified` is `true` when the buffer has unsaved
+    changes. In visual mode it also has `selection`, `regtype` and `range`.
     `object("ip")` gives the text of a text object and its range, and
     `git({ "rev-parse", "HEAD" })` gives what git printed, or `nil`.
 >lua
@@ -1488,8 +1502,9 @@ pantry.clipboard.copy({what})
                                                 *pantry.clipboard.operator()*
 pantry.clipboard.operator()
     Starts a copy of the motion or text object you type next. Map it with
-    `expr = true`. It runs Neovim's own `"+y`, so a count works and the dot
-    command keeps what it had.
+    `expr = true`, or give it a key in `keys` by the name `operator`. It
+    runs Neovim's own `"+y`, so a count works and the dot command keeps
+    what it had.
 >lua
     vim.keymap.set("n", "<leader>y", require("pantry.clipboard").operator, {
       expr = true,
@@ -1518,13 +1533,17 @@ keys
     with an error that names the option. Each setup starts from the
     defaults and removes the keys an earlier setup mapped that it leaves
     out. Default: `{}`.
+    A key can take a list of copies, one for each mode. Two copies in one
+    mode stop setup with an error. The name `operator` maps
+    |pantry.clipboard.operator()| in normal mode.
 >lua
     require("pantry").setup({
       clipboard = {
         keys = {
+          Y = { "line_end", "selected_lines" },
           ["<leader>yf"] = "filename",
           ["<leader>yL"] = "path_line",
-          ["<leader>y"] = "selection",
+          ["<leader>y"] = { "operator", "selection" },
           ["<leader>yt"] = {
             desc = "Copy the filetype",
             text = function(ctx)

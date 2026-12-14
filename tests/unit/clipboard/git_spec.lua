@@ -19,11 +19,13 @@ local github = function(remote)
     [tracked] = "100644 blob abcd\tlua/a.lua\0",
     ["rev-parse HEAD"] = "abc123",
     ["config --get remote.origin.url"] = remote,
+    ["branch -r --contains abc123"] = "origin/main",
   }
 end
 
-local blamed = function(output, fileformat, endofline)
-  local ctx = in_repo({ ["blame -L 3,3 --porcelain --contents - -- a.lua"] = output })
+local blamed = function(output, fileformat, endofline, answers)
+  answers = vim.tbl_extend("force", answers or {}, { ["blame -L 3,3 --porcelain --contents - -- a.lua"] = output })
+  local ctx = in_repo(answers)
   ctx.read_buffer = function()
     return { "one", "two", "three" }, fileformat or "unix", endofline ~= false
   end
@@ -35,6 +37,33 @@ t.describe("clipboard git", function()
     local link = copies.github_link.text(in_repo(github("git@github.com:owner/repo.git")))
 
     eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3", link)
+  end)
+
+  t.it("github_link copies the link to a commit no remote branch has, and warns it is not pushed yet", function()
+    local answers = github("git@github.com:owner/repo.git")
+    answers["branch -r --contains abc123"] = ""
+
+    local link, _, _, warning = copies.github_link.text(in_repo(answers))
+
+    eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3", link)
+    eq("the commit is not pushed yet", warning)
+  end)
+
+  t.it(
+    "github_link warns when the buffer has unsaved changes, after the warning that the commit is not pushed",
+    function()
+      local unpushed = github("git@github.com:owner/repo.git")
+      unpushed["branch -r --contains abc123"] = ""
+      local edited, both = in_repo(github("git@github.com:owner/repo.git")), in_repo(unpushed)
+      edited.modified, both.modified = true, true
+
+      eq("the buffer has unsaved changes", select(4, copies.github_link.text(edited)))
+      eq("the commit is not pushed yet, the buffer has unsaved changes", select(4, copies.github_link.text(both)))
+    end
+  )
+
+  t.it("github_link gives no warning for a pushed commit", function()
+    eq(nil, select(4, copies.github_link.text(in_repo(github("git@github.com:owner/repo.git")))))
   end)
 
   t.it("github_lines copies a GitHub link to the selected lines", function()
@@ -66,16 +95,26 @@ t.describe("clipboard git", function()
     end
   end)
 
-  t.it("a remote that is missing or not on GitHub is a miss", function()
-    for _, remote in ipairs({ "git@example.com:owner/repo.git", "git@notgithub.com:owner/repo.git", false }) do
-      local ctx = in_repo(github(remote or nil))
+  t.it("a remote that is not on GitHub is a miss", function()
+    for _, remote in ipairs({ "git@example.com:owner/repo.git", "git@notgithub.com:owner/repo.git" }) do
+      local ctx = in_repo(github(remote))
 
       eq({ nil, "the origin remote is not on GitHub" }, { copies.github_link.text(ctx) })
     end
   end)
 
+  t.it("a repository with no origin remote has no GitHub link, and says so", function()
+    eq({ nil, "the repository has no origin remote" }, { copies.github_link.text(in_repo(github(nil))) })
+  end)
+
   t.it("a file outside a git repository has no GitHub link", function()
     eq({ nil, "the file is not in a git repository" }, { copies.github_link.text(in_repo({})) })
+  end)
+
+  t.it("a repository with no commit has no GitHub link, and says so", function()
+    local ctx = in_repo({ ["rev-parse --git-dir"] = ".git" })
+
+    eq({ nil, "the repository has no commit yet" }, { copies.github_link.text(ctx) })
   end)
 
   t.it("a file absent from the linked commit has no GitHub link", function()
@@ -100,8 +139,17 @@ t.describe("clipboard git", function()
   t.it("a line that is not committed yet, or a file git does not know, has no SHA", function()
     local zeros = ("0"):rep(40) .. " 3 3 1"
 
+    local known = { ["rev-parse --git-dir"] = ".git", ["rev-parse --verify --quiet HEAD"] = "abc123" }
+
     eq({ nil, "the line is not committed yet" }, { copies.commit.text(blamed(zeros)) })
-    eq({ nil, "git has no commit for this line" }, { copies.commit.text(blamed(nil)) })
+    eq({ nil, "git has no commit for this line" }, { copies.commit.text(blamed(nil, nil, nil, known)) })
+  end)
+
+  t.it("commit says when the file is not in a git repository, or the repository has no commit", function()
+    local empty = { ["rev-parse --git-dir"] = ".git" }
+
+    eq({ nil, "the file is not in a git repository" }, { copies.commit.text(blamed(nil)) })
+    eq({ nil, "the repository has no commit yet" }, { copies.commit.text(blamed(nil, nil, nil, empty)) })
   end)
 
   t.it("the text sent to blame ends its lines the way the file does", function()

@@ -91,14 +91,24 @@ t.describe("clipboard setup", function()
     eq({ "two", "v" }, { c.text(), c.regtype() })
   end)
 
-  t.it("the operator announces the text it copied", function()
+  t.it("keys maps the operator by its name, beside a visual copy on the same key", function()
+    c.setup('{ keys = { gy = { "operator", "selection" } } }')
+    c.open({ "  two words" }, { 1, 2 })
+
+    c.press("gyiw")
+
+    eq({ "two", "v" }, { c.text(), c.regtype() })
+    eq("clipboard: Copy a motion", n.fn.maparg("gy", "n", false, true).desc)
+  end)
+
+  t.it("the operator says how much it copied", function()
     c.setup()
     c.map_operator("gy")
     c.open({ "  two words" }, { 1, 2 })
 
     c.press("gyiw")
 
-    eq({ { message = "Copied: two", level = vim.log.levels.INFO } }, c.notices())
+    eq({ { message = "Copied 3 characters", level = vim.log.levels.INFO } }, c.notices())
   end)
 
   t.it("the operator flashes the text selected by its motion", function()

@@ -11,10 +11,17 @@ local github_repository = function(remote)
   end
 end
 
+local without_head = function(ctx)
+  if ctx.git({ "rev-parse", "--git-dir" }) then
+    return "the repository has no commit yet"
+  end
+  return "the file is not in a git repository"
+end
+
 local permalink = function(ctx)
   local commit, reason = ctx.git({ "rev-parse", "HEAD" })
   if not commit then
-    return nil, reason or "the file is not in a git repository"
+    return nil, reason or without_head(ctx)
   end
   local name = vim.fs.basename(ctx.real_path)
   local entry, file_reason = ctx.git({ "--literal-pathspecs", "ls-tree", "-z", "--full-name", commit, "--", name })
@@ -23,17 +30,35 @@ local permalink = function(ctx)
     return nil, file_reason or "the file is not in this commit"
   end
   local remote, remote_reason = ctx.git({ "config", "--get", "remote.origin.url" })
-  local repository = remote and github_repository(remote)
+  if not remote then
+    return nil, remote_reason or "the repository has no origin remote"
+  end
+  local repository = github_repository(remote)
   if not repository then
-    return nil, remote_reason or "the origin remote is not on GitHub"
+    return nil, "the origin remote is not on GitHub"
   end
   local lines = location.lines(ctx):gsub("-", "-L")
-  return ("https://github.com/%s/blob/%s/%s#L%s"):format(
+  local link = ("https://github.com/%s/blob/%s/%s#L%s"):format(
     repository:gsub("%.git$", ""),
     commit,
     vim.uri_encode(file, "rfc3986"),
     lines
   )
+  local warnings = {}
+  if ctx.git({ "branch", "-r", "--contains", commit }) == "" then
+    table.insert(warnings, "the commit is not pushed yet")
+  end
+  if ctx.modified then
+    table.insert(warnings, "the buffer has unsaved changes")
+  end
+  return link, nil, nil, #warnings > 0 and table.concat(warnings, ", ") or nil
+end
+
+local why_no_blame = function(ctx)
+  if ctx.git({ "rev-parse", "--verify", "--quiet", "HEAD" }) then
+    return "git has no commit for this line"
+  end
+  return without_head(ctx)
 end
 
 local separators = { unix = "\n", dos = "\r\n", mac = "\r" }
@@ -51,7 +76,7 @@ local commit_of_line = function(ctx)
   local blame, reason = ctx.git({ "blame", "-L", line, "--porcelain", "--contents", "-", "--", file }, source)
   local sha = (blame or ""):match("^(%x+)%s")
   if not sha then
-    return nil, reason or "git has no commit for this line"
+    return nil, reason or why_no_blame(ctx)
   elseif sha:match("^0+$") then
     return nil, "the line is not committed yet"
   end

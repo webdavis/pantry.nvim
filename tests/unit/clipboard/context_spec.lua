@@ -27,6 +27,16 @@ t.describe("clipboard context", function()
     eq(nil, ctx.selection)
   end)
 
+  t.it("the context says whether the buffer has unsaved changes", function()
+    local buf = Clipboard.buffer({ "one" })
+    vim.bo[buf].modified = false
+    local saved = context.read().modified
+
+    vim.bo[buf].modified = true
+
+    eq({ false, true }, { saved, context.read().modified })
+  end)
+
   t.it("a buffer that is not a file, such as a scratch buffer or a terminal, has no path", function()
     local buf = Clipboard.buffer({ "one" })
     vim.api.nvim_buf_set_name(buf, "/pantry/scratch")

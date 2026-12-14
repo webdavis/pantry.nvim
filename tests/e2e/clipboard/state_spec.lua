@@ -18,7 +18,7 @@ t.describe("clipboard state", function()
 
     eq({
       { message = "Nothing to copy: no message yet", level = vim.log.levels.WARN },
-      { message = "Copied: jar sealed", level = vim.log.levels.INFO },
+      { message = "Copied message", level = vim.log.levels.INFO },
     }, c.notices())
     eq("jar sealed", c.text())
   end)

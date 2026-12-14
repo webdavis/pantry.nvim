@@ -1,9 +1,9 @@
 # clipboard
 
 The clipboard jar copies things to the system clipboard by name: the line, the path of the file, a
-GitHub link to the line, the diagnostic under the cursor, and more. Each copy shows a one-line
-preview of what it took, and text taken from the buffer flashes for a moment. When there is nothing
-to copy, it warns and leaves the clipboard as it was.
+GitHub link to the line, the diagnostic under the cursor, and more. Each copy says what it took and
+how much. It never shows the text. Text taken from the buffer flashes for a moment. When there is
+nothing to copy, it warns and leaves the clipboard as it was.
 
 ## Turn it on
 
@@ -20,11 +20,11 @@ The clipboard jar maps no key. Pick the copies you want and give each one a key,
 
 Every copy loads without these. A copy that needs one says so and copies nothing.
 
-| To get                                     | What you need                                   |
-| ------------------------------------------ | ----------------------------------------------- |
-| `path` and `path_line` from the git root   | git. Without it, they start from the cwd.       |
-| `github_link`, `github_lines` and `commit` | git, and a file inside a git repository.        |
-| `symbol`                                   | A tree-sitter parser for the buffer's language. |
+| To get                                            | What you need                                   |
+| ------------------------------------------------- | ----------------------------------------------- |
+| `relative_path` and `path_line` from the git root | git. Without it, they start from the cwd.       |
+| `github_link`, `github_lines` and `commit`        | git, and a file inside a git repository.        |
+| `symbol`                                          | A tree-sitter parser for the buffer's language. |
 
 ## Copies
 
@@ -44,7 +44,7 @@ Each copy has a name. The mode is the one that `keys` maps it in.
 | `inside_double_quotes` | Normal | The text inside the nearest pair of `"` quotes                          |
 | `inside_single_quotes` | Normal | The text inside the nearest pair of `'` quotes                          |
 | `filename`             | Normal | The file name, such as `init.lua`                                       |
-| `path`                 | Normal | The path from the project root, such as `lua/pantry/init.lua`           |
+| `relative_path`        | Normal | The path from the project root, such as `lua/pantry/init.lua`           |
 | `absolute_path`        | Normal | The absolute path                                                       |
 | `folder`               | Normal | The absolute path of the file's folder                                  |
 | `path_line`            | Normal | The path and the line number, such as `lua/pantry/init.lua:12`          |
@@ -81,7 +81,7 @@ The keys are suggestions. Paste the spec, then change or remove any line:
     -- Add your other jars here, such as rsi = {}.
     clipboard = {
       keys = {
-        Y = "line_end",
+        Y = { "line_end", "selected_lines" },
         ["<leader>yl"] = "line",
         ["<leader>yp"] = "paragraph",
         ["<leader>ya"] = "buffer",
@@ -96,7 +96,7 @@ The keys are suggestions. Paste the spec, then change or remove any line:
         ['<leader>y"'] = "inside_double_quotes",
         ["<leader>y'"] = "inside_single_quotes",
         ["<leader>yf"] = "filename",
-        ["<leader>yr"] = "path",
+        ["<leader>yr"] = "relative_path",
         ["<leader>yA"] = "absolute_path",
         ["<leader>yd"] = "folder",
         ["<leader>yL"] = "path_line",
@@ -110,7 +110,7 @@ The keys are suggestions. Paste the spec, then change or remove any line:
         ["<leader>ym"] = "message",
         ["<leader>y."] = "cwd",
         ["<leader>yu"] = "url",
-        ["<leader>y"] = "selection",
+        ["<leader>y"] = { "operator", "selection" },
         ["<leader>Yd"] = "dedented",
         ["<leader>YL"] = "path_lines",
         ["<leader>Yg"] = "github_lines",
@@ -118,26 +118,15 @@ The keys are suggestions. Paste the spec, then change or remove any line:
       },
     },
   },
-  config = function(_, opts)
-    require("pantry").setup(opts)
-    local clipboard = require("pantry.clipboard")
-    vim.keymap.set("n", "<leader>y", clipboard.operator, { expr = true, desc = "Copy a motion" })
-    vim.keymap.set("x", "Y", function()
-      clipboard.copy("selected_lines")
-    end, { desc = "Copy the whole selected lines" })
-  end,
 }
 ```
 
-`config` maps two keys by hand:
+A key can take a list of copies, one for each mode. `Y` above copies to the end of the line in
+normal mode, and the whole selected lines in visual mode. `<leader>y` is the
+[operator](#copy-a-motion) in normal mode, and copies the selection in visual mode. Two copies in
+one mode stop setup with an error.
 
-- `<leader>y` in normal mode is the [operator](#copy-a-motion), which is a function and not a copy.
-- `Y` in visual mode copies the whole selected lines. `keys` holds one copy for each key, and `Y`
-  already holds `line_end` there. To give one key a second copy in another mode, map it yourself
-  with `copy()`.
-
-With another plugin manager, give `require("pantry").setup()` the same `clipboard` table, and run
-the lines of `config` after it.
+With another plugin manager, give `require("pantry").setup()` the same `clipboard` table.
 
 If you already highlight every yank from a `TextYankPost` autocmd, add
 `flash = { operator = false }` beside `keys`, so the operator's text flashes once and not twice.
@@ -156,19 +145,30 @@ above:
 ## What every copy does
 
 - The text goes to the `+` register, which is the system clipboard. `p` pastes it too.
-- A message shows what was copied, such as `Copied: lua/pantry/init.lua:12`. A long line is cut at
-  60 characters. A copy of several lines shows the first line and the number of lines.
+- A message names the copy, such as `Copied relative path`. A copy of several lines also gives the
+  number of lines, such as `Copied paragraph (9 lines)`. A copy from selected lines counts those
+  lines, such as `Copied github lines (3 lines)`. The operator and a copy of your own give only the
+  amount, such as `Copied 3 lines` or `Copied 12 characters`. The message never shows the
+  copied text, so a secret does not go to `:messages`. It fits on one line, so it never asks you to
+  press Enter.
 - Text that sits in the buffer flashes for 200 milliseconds: a selection, a line, a word, a
   paragraph, the inside of a pair, a motion, the name that `symbol` took or the URL. A copy of
   anything else, such as a path, a link or a message, flashes nothing. The `flash` option turns this
   off or sets the time.
 - When there is nothing to copy, a warning says why, such as
   `Nothing to copy: the buffer has no file`. The clipboard keeps what it had.
+- When the clipboard command fails, a warning says `Not copied: the clipboard command failed`. The
+  copy does not flash. A clipboard that copies in the background, such as `xclip`, reports its own
+  failure later.
+- When Neovim has no clipboard provider, as often over SSH or in a container, a warning says
+  `Not copied: no clipboard provider`. The copy leaves every register as it was. `:h clipboard`
+  lists the providers. `:checkhealth pantry` warns when there is none.
 - A copy from visual mode leaves visual mode and keeps the cursor where it was.
 
 ## Copy a motion
 
-`operator()` copies any motion or text object. Map it with `expr = true`:
+`operator` copies any motion or text object. Give it a key in `keys`, as the spec above does with
+`<leader>y`. Its mode is normal. To map it yourself, map `operator()` with `expr = true`:
 
 ```lua
 vim.keymap.set("n", "<leader>y", require("pantry.clipboard").operator, { expr = true })
@@ -185,11 +185,14 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
   leave the cursor and your registers alone. An empty pair such as `()` has nothing to copy.
 - `selection` keeps the kind of the selection: charwise, linewise or blockwise. A block taken to the
   end of the line with `$` keeps each line whole.
-- `path`, `path_line` and `path_lines` start from the root of the file's git repository. Outside a
-  git repository, they start from the working directory. A file outside that directory keeps its
-  absolute path.
+- `relative_path`, `path_line` and `path_lines` start from the root of the file's git repository.
+  Outside a git repository, they start from the working directory. A file outside that directory
+  keeps its absolute path.
 - `github_link` and `github_lines` use the SHA of the current commit. They need a GitHub `origin`
-  remote and a file present in that commit. A staged new file has no link yet.
+  remote and a file present in that commit. A staged new file has no link yet. When no remote
+  branch has the commit, they still copy the link and warn `the commit is not pushed yet`. The link
+  works after you push. When the buffer has unsaved changes, they warn
+  `the buffer has unsaved changes`, because the lines on GitHub may differ.
 - `commit` blames the buffer as it is now, so it finds the right line when you have not saved. A
   line that is not committed yet has no SHA.
 - When the buffer's file is a symlink, git runs beside the target. GitHub links, `commit` and
@@ -198,7 +201,11 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
 - A terminal, a scratch buffer and every other buffer that is not a file has no file. The path
   copies and the git copies copy nothing there. A help buffer is a file.
 - `symbol` gives the name of the nearest function, method or class around the cursor. A function
-  that has no name of its own has none to copy, such as `M.run = function()` in Lua.
+  without a name of its own gives the name it is assigned to, such as `M.run` in
+  `M.run = function()`, and `run` in `local run = function()` and in the table field
+  `run = function()`. In JavaScript and TypeScript, `const run = () => {}`, `run: function() {}`,
+  `"run": function() {}` and the class field `run = () => {}` give `run`.
+  `module.exports.run = function() {}` gives `module.exports.run`.
 - `url` leaves out the punctuation that ends a sentence. It keeps a closing `)`, `]` or `}` only
   when the URL opens it, as in `https://en.wikipedia.org/wiki/Jar_(container)`.
 - `diagnostics` writes one line for each diagnostic, such as `12:5: unused variable`.
@@ -251,6 +258,7 @@ The function gets these fields:
 | `real_path`  | `path` with every symlink followed. The same as `path` for a file that is not on disk.                                  |
 | `cursor`     | The cursor as `{ line, column }`. The line starts at 1, the column at 0.                                                |
 | `count`      | The count typed before the key, or 0.                                                                                   |
+| `modified`   | `true` when the buffer has unsaved changes.                                                                             |
 | `first_line` | The first selected line. In normal mode, the cursor line.                                                               |
 | `last_line`  | The last selected line. In normal mode, the cursor line.                                                                |
 | `selection`  | The selected text. Only in visual mode.                                                                                 |
@@ -266,6 +274,8 @@ The function returns up to three values:
 - `nil` or `""` when there is nothing to copy. A second value says why, and the warning shows it.
 - A third value is the range in the buffer that the text came from, and that range flashes. Leave it
   out to flash nothing.
+- A fourth value is a warning. The text still goes to the clipboard, and the message warns, such
+  as `Copied github link: the commit is not pushed yet`.
 
 A range is a table with `from`, `to` and `regtype`:
 
@@ -288,7 +298,7 @@ The clipboard jar has two options.
 
 | Option  | Default | Meaning                                                                        |
 | ------- | ------- | ------------------------------------------------------------------------------ |
-| `keys`  | `{}`    | Maps a key to the name of a copy, or to a table with a copy of your own.       |
+| `keys`  | `{}`    | Maps a key to a copy's name, a table with a copy of your own, or a list.       |
 | `flash` | `true`  | `false` turns the flash off. A table sets how long it stays and who it is for. |
 
 A table in `keys` has `text`, and can have `desc` and `mode`. `mode` is one mapping mode, such as
