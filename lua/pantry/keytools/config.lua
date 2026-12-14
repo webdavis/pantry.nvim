@@ -12,6 +12,7 @@ local defaults = {
   order = { groups = true, sort = "alpha" },
   hints = true,
   symbols = true,
+  groups = {},
 }
 local readable = { n = true, x = true, o = true, i = true, t = true }
 local checks = { builtin = true, clash = true, replaced = true, undescribed = true, wait = true }
@@ -43,6 +44,10 @@ M.resolve = function(opts)
   end, true, "a boolean or a table of key names to text")
   for name, text in pairs(type(opts.symbols) == "table" and opts.symbols or {}) do
     vim.validate("pantry.keytools.symbols." .. name, text, "string")
+  end
+  vim.validate("pantry.keytools.groups", opts.groups, "table", true)
+  for prefix, name in pairs(opts.groups or {}) do
+    vim.validate("pantry.keytools.groups." .. prefix, name, "string")
   end
   whole("pantry.keytools.pause", opts.pause, 0, 5000)
   whole("pantry.keytools.settle", opts.settle, 0, 1000)

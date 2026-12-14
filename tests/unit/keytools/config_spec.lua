@@ -213,4 +213,16 @@ t.describe("keytools config", function()
     t.matches("pantry%.keytools%.symbols%.Space: expected string", problem({ Space = 1 }))
     t.eq(true, (pcall(config.resolve, { symbols = { Space = "SPC", ["C-"] = "^" } })))
   end)
+
+  t.it("names no group by default, and rejects groups that are not a table of prefixes to names", function()
+    local config = make_sut()
+    local problem = function(groups)
+      return select(2, pcall(config.resolve, { groups = groups }))
+    end
+
+    t.eq({}, config.resolve({}).groups)
+    t.matches("pantry%.keytools%.groups: expected table", problem("git"))
+    t.matches("pantry%.keytools%.groups%.<leader>g: expected string", problem({ ["<leader>g"] = 1 }))
+    t.eq(true, (pcall(config.resolve, { groups = { ["<leader>g"] = "git" } })))
+  end)
 end)
