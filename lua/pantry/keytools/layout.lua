@@ -1,38 +1,8 @@
+local row_fit = require("pantry.keytools.row_fit")
+
 local M = {}
 
 local FOLDER, MIN, MAX = "\u{f07b}", 30, 44
-
-local row_cells = function(row, cells)
-  local total = 0
-  for _, chunk in ipairs(row) do
-    total = total + cells(chunk[1])
-  end
-  return total
-end
-
-local cut = function(row, room, cells)
-  if row_cells(row, cells) <= room then
-    return row
-  end
-  local kept = {}
-  for _, chunk in ipairs(row) do
-    local size = cells(chunk[1])
-    if size >= room then
-      local start, used = "", cells("…")
-      for char in chunk[1]:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
-        used = used + cells(char)
-        if used > room then
-          break
-        end
-        start = start .. char
-      end
-      kept[#kept + 1] = { start .. "…", chunk[2] }
-      return kept
-    end
-    kept[#kept + 1] = chunk
-    room = room - size
-  end
-end
 
 local without_owner = function(text)
   return (text:gsub("^[^:]+: ", ""))
@@ -126,12 +96,12 @@ M.new = function(look)
     vim.list_extend(shown, { {}, legend(look.label) })
     local width = MIN
     for _, row in ipairs(shown) do
-      width = math.max(width, row_cells(row, look.cells) + 1)
+      width = math.max(width, row_fit.width(row, look.cells) + 1)
     end
     width = math.min(width, MAX)
     return {
       rows = vim.tbl_map(function(row)
-        return cut(row, width - 1, look.cells)
+        return row_fit.cut(row, width - 1, look.cells)
       end, shown),
       width = width,
     }
