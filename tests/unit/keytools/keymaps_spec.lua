@@ -38,4 +38,18 @@ t.describe("keytools keymaps adapter", function()
       find(records, "n", "<Space> k q")
     )
   end)
+
+  t.it("names a Lua callback by the file and line that defined it", function()
+    local keymaps = make_sut()
+    local line = debug.getinfo(1, "l").currentline + 1
+    vim.keymap.set("x", "<C-w>Q", function() end)
+
+    local records = keymaps.read({ "x" })
+    vim.keymap.del("x", "<C-w>Q")
+
+    t.eq(
+      { mode = "x", keys = { "<C-W>", "Q" }, id = here .. ":" .. line, source = here },
+      find(records, "x", "<C-W> Q")
+    )
+  end)
 end)
