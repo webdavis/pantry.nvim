@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.keytools.history")
+  return require("pantry.keytools.core.recent")
 end
 
 local typed = function(mode, keys)

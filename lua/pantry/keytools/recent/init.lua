@@ -1,4 +1,4 @@
-local history = require("pantry.keytools.history")
+local history = require("pantry.keytools.core.recent")
 local keys = require("pantry.keytools.core.keys")
 local menu_keys = require("pantry.keytools.adapters.menu_keys")
 local typed = require("pantry.keytools.adapters.typed")
