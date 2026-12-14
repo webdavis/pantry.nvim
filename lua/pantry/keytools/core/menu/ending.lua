@@ -16,8 +16,7 @@ M.new = function(ports)
     return ports.run(record, ...)
   end
 
-  ending.unknown = function(at, key)
-    ports.hide()
+  local typed_through = function(at, key)
     if not at.pending then
       return ports.pass(with(at.keys, key), at.count, at.register)
     end
@@ -27,6 +26,11 @@ M.new = function(ports)
       after[#after + 1] = key
     end
     return run(at.pending, at.count, at.register, typed_before, #after > 0 and after or nil)
+  end
+
+  ending.unknown = function(at, key)
+    ports.hide()
+    return typed_through(at, key)
   end
 
   ending.mapping = function(at, mapping, key)
