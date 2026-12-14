@@ -41,6 +41,7 @@ return require("pantry.ansible.project.part").new({
   float = require("pantry.ansible.project.float").new(),
   list = require("pantry.ansible.project.listview").new(),
   beside = require("pantry.ansible.project.beside").new(),
+  diagnostics = require("pantry.ansible.project.diagnostics").new({ defer = require("pantry.defer")(vim.defer_fn) }),
   terminal = function(lines)
     vim.cmd.tabnew()
     local buf = vim.api.nvim_get_current_buf()

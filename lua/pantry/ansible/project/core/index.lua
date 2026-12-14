@@ -79,6 +79,7 @@ local file_ref = function(idx, ctx, node, source, kind, optional)
     from = { path = ctx.path, playbook = ctx.playbook },
     templated = tree.templated(source),
     optional = optional,
+    handlers = ctx.handlers,
   }
   idx.refs[#idx.refs + 1] = ref
   spot(idx, ctx.path, node, { kind = "file", ref = ref })
@@ -165,6 +166,21 @@ local module_args = function(idx, ctx, module, key, args)
   end
 end
 
+local add_handler = function(idx, path, node)
+  local name = tree.get(node, "name")
+  local handler = { name = tree.text(name), path = path, row = node.row, col = node.col, listen = {} }
+  for _, listen in ipairs(tree.scalars(tree.get(node, "listen"))) do
+    handler.listen[#handler.listen + 1] = listen.text
+    spot(idx, path, listen, { kind = "handler_def", name = listen.text })
+  end
+  handler.end_col = name and name.end_col or node.end_col
+  handler.role = (search.role_of(idx.project, path) or {}).name
+  idx.handlers[#idx.handlers + 1] = handler
+  if name then
+    spot(idx, path, name, { kind = "handler_def", name = name.text })
+  end
+end
+
 local walk_tasks
 
 local walk_task = function(idx, ctx, node)
@@ -207,18 +223,7 @@ local walk_task = function(idx, ctx, node)
     spot(idx, ctx.path, notify, { kind = "handler", name = notify.text })
   end
   if ctx.handlers then
-    local name = tree.get(node, "name")
-    local handler = { name = tree.text(name), path = ctx.path, row = node.row, col = node.col, listen = {} }
-    for _, listen in ipairs(tree.scalars(tree.get(node, "listen"))) do
-      handler.listen[#handler.listen + 1] = listen.text
-      spot(idx, ctx.path, listen, { kind = "handler_def", name = listen.text })
-    end
-    handler.end_col = name and name.end_col or node.end_col
-    handler.role = (search.role_of(idx.project, ctx.path) or {}).name
-    idx.handlers[#idx.handlers + 1] = handler
-    if name then
-      spot(idx, ctx.path, name, { kind = "handler_def", name = name.text })
-    end
+    add_handler(idx, ctx.path, node)
   end
 end
 
@@ -439,6 +444,15 @@ M.build = function(project)
       referenced[ref.found] = "include_vars"
     elseif ref.found and ref.kind == "vars_files" then
       referenced[ref.found] = "play vars_files"
+    end
+  end
+  for _, ref in ipairs(idx.refs) do
+    if ref.handlers and ref.found and idx.kinds[ref.found] == "tasks" then
+      for _, item in ipairs(tree.items(idx.trees[ref.found])) do
+        if item.kind == "map" then
+          add_handler(idx, ref.found, item)
+        end
+      end
     end
   end
   for _, ref in ipairs(idx.roles) do
