@@ -46,6 +46,16 @@ local hint_watchers = function()
   return ok and #found or 0
 end
 
+local next_tick = function()
+  local ticked = false
+  vim.schedule(function()
+    ticked = true
+  end)
+  vim.wait(1000, function()
+    return ticked
+  end)
+end
+
 t.describe("keytools jar", function()
   t.after_each(function()
     make_sut().disable()
@@ -350,9 +360,7 @@ t.describe("keytools jar", function()
 
     vim.keymap.set("n", "Qx", "x")
     vim.api.nvim_exec_autocmds("User", { pattern = "LatePlugin" })
-    vim.wait(20, function()
-      return false
-    end)
+    next_tick()
     local desc = vim.fn.maparg("Q", "n", false, true).desc
     vim.keymap.del("n", "Qx")
 
@@ -386,9 +394,7 @@ t.describe("keytools jar", function()
       ran[#ran + 1] = "b"
     end)
     vim.api.nvim_exec_autocmds("CmdlineLeave", {})
-    vim.wait(20, function()
-      return false
-    end)
+    next_tick()
     press_prefix("<C-q>", "b")
     vim.keymap.del("n", "<C-q>a")
     vim.keymap.del("n", "<C-q>b")
