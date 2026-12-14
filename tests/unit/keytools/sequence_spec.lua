@@ -28,4 +28,12 @@ t.describe("keytools sequence", function()
 
     t.eq({ "<", "<Space>", "a", "<", " ", "b" }, keys)
   end)
+
+  t.it("gives no keys for an empty sequence", function()
+    local sequence = make_sut()
+
+    local keys = sequence.split("")
+
+    t.eq({}, keys)
+  end)
 end)
