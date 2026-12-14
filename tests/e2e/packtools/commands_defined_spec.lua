@@ -49,4 +49,28 @@ t.describe("packtools listed commands a plugin defines without a bang", function
 
     t.eq("Pa", n.exec_lua("return vim.g.ran"))
   end)
+
+  t.it("lets a plugin loaded at setup define a command another plugin also lists, and shows the problem", function()
+    local owner = repos.repository(home, "owner", { ["plugin/owner.vim"] = { "command PtG let g:ran = 'owner'" } })
+    local other = repos.repository(home, "other", { ["plugin/other.vim"] = { "let g:other = 1" } })
+
+    n.exec_lua([[require("pantry.packtools").setup({ plugins = ... })]], {
+      { src = owner, when = "startup", cmds = { "PtG" } },
+      { src = other, when = "used", cmds = { "PtG" } },
+    })
+    n.command("PtG")
+
+    local seen = n.exec_lua([[
+      local health = vim.tbl_map(function(problem)
+        return { plugin = problem.plugin, field = problem.field, message = problem.message }
+      end, require("pantry.packtools").actions().health())
+      return { vim.g.ran, vim.v.errmsg:find("E174") ~= nil, health }
+    ]])
+
+    t.eq({
+      "owner",
+      false,
+      { { plugin = "other", field = "cmds", message = "command PtG is already taken by owner" } },
+    }, seen)
+  end)
 end)
