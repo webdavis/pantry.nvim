@@ -1,6 +1,7 @@
 local entries_of = require("pantry.keytools.core.menu.entries")
 local menu_rows = require("pantry.keytools.core.menu.menu_rows")
 local menu_view = require("pantry.keytools.core.menu.menu_view")
+local names_of = require("pantry.keytools.core.menu.names")
 local offer_of = require("pantry.keytools.core.menu.offer")
 
 local M = {}
@@ -29,25 +30,8 @@ M.new = function(ports)
   end
 
   local offer = offer_of.new(ports)
-  local groups, icons = ports.groups or {}, ports.icons or {}
-
-  local icon_of = function(keys)
-    for last = #keys, 1, -1 do
-      local icon = icons[table.concat(keys, "", 1, last)]
-      if icon then
-        return icon
-      end
-    end
-  end
-
-  local named = function(keys, rows)
-    for _, row in ipairs(rows) do
-      local name = row.kind ~= "mapping" and groups[table.concat(keys) .. row.key]
-      row.desc = name or row.desc
-      row.icon = icon_of(with(keys, row.key))
-    end
-    return rows
-  end
+  local groups = ports.groups or {}
+  local named = names_of.new(groups, ports.icons or {})
 
   reader.follow = function(mode, first, count, register)
     if mode ~= "n" then
