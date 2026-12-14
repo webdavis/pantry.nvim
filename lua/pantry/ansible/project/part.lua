@@ -1,3 +1,4 @@
+local complete = require("pantry.ansible.project.core.complete")
 local doc = require("pantry.ansible.project.present.doc")
 local evaluate = require("pantry.ansible.project.core.evaluate")
 local hover = require("pantry.ansible.project.present.hover")
@@ -211,11 +212,30 @@ M.new = function(deps)
         end
       end)
     end
+    deps.omni.attach(buf)
   end
 
   part.detach = function(buf)
     attached[buf] = nil
     deps.diagnostics.clear(buf)
+    deps.omni.detach(buf)
+  end
+
+  local offer = function(buf)
+    local ready = attached[buf] and deps.indexes.ready(deps.root(vim.api.nvim_buf_get_name(buf)))
+    local idx = ready and read(buf)
+    if idx then
+      local row, col = cursor()
+      return complete.at(idx, vim.api.nvim_buf_get_lines(buf, 0, -1, false), row, col)
+    end
+  end
+
+  part.api.completions = function()
+    return offer(vim.api.nvim_get_current_buf())
+  end
+
+  part.api.omnifunc = function(findstart, base)
+    return deps.omni.complete(findstart, base, offer)
   end
 
   local evaluate_for_host = function(buf, expression)

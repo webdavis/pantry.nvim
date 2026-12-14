@@ -1,0 +1,60 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local ansible = require("tests.helpers.ansible")
+local n = Helpers.n
+local eq = t.eq
+
+local SITE = {
+  "- hosts: all",
+  "  tasks:",
+  '    - command: "true"',
+  "  handlers:",
+  "    - name: reload cache",
+  '      command: "true"',
+}
+
+local open = function()
+  local root = ansible.project({ ["site.yml"] = SITE })
+  ansible.setup()
+  n.command("edit " .. root .. "/site.yml")
+end
+
+t.describe("ansible completion", function()
+  Helpers.new_child()
+
+  t.it("Ctrl-x Ctrl-o after notify completes a handler name", function()
+    open()
+    n.fn.cursor(3, 1)
+
+    n.feed("o  notify: rel<C-x><C-o><Esc>")
+
+    eq("      notify: reload cache", n.api.nvim_get_current_line())
+  end)
+
+  t.it("completions() gives the start column and the items under the cursor for another plugin", function()
+    open()
+    n.api.nvim_buf_set_lines(0, 3, 3, false, { "      notify: " })
+    n.fn.cursor(4, 1)
+    n.feed("A")
+
+    local found = n.exec_lua("return require('pantry.ansible').completions()")
+
+    eq({ col = 14, items = { { word = "reload cache", menu = "handler" } } }, found)
+  end)
+
+  t.it("the omnifunc the buffer had comes back when the jar turns off", function()
+    local root = ansible.project({ ["site.yml"] = SITE })
+    n.exec_lua("require('pantry').setup({ yamlect = {} })")
+    n.command("edit " .. root .. "/site.yml")
+    n.api.nvim_set_option_value("omnifunc", "syntaxcomplete#Complete", { buf = 0 })
+    ansible.setup()
+    local on = n.api.nvim_get_option_value("omnifunc", { buf = 0 })
+
+    n.exec_lua("require('pantry.ansible').disable()")
+
+    eq(
+      { "v:lua.require'pantry.ansible'.omnifunc", "syntaxcomplete#Complete" },
+      { on, n.api.nvim_get_option_value("omnifunc", { buf = 0 }) }
+    )
+  end)
+end)

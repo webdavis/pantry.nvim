@@ -91,4 +91,22 @@ t.describe("ansible in a project of 231 files", function()
     below(BUSY_MS, opening)
     below(BUSY_MS, editing)
   end)
+
+  t.it("completion after an edit answers quickly", function()
+    local root = project.large()
+    ansible.setup()
+    n.command("edit " .. root .. "/roles/role1/tasks/t1.yml")
+    n.fn.cursor(6, 12)
+    n.exec_lua("vim.wait(10000, function() return require('pantry.ansible').completions() ~= nil end, 10)")
+
+    local ms = least(3, function()
+      return busiest([[
+        vim.api.nvim_buf_set_lines(0, 0, 0, false, { "- debug: msg=x" })
+        vim.api.nvim_win_set_cursor(0, { 7, 12 })
+        require("pantry.ansible").completions()
+      ]])
+    end)
+
+    below(BUSY_MS, ms)
+  end)
 end)
