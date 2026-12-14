@@ -47,6 +47,8 @@ fields:
 | `setup`   | none               | A function that runs once, right after the plugin's files load.                                                                 |
 | `wake`    | `true`             | `false` stops a `require` of the plugin's module from loading it.                                                               |
 | `build`   | none               | A step that runs after an install or a change. See [Build steps](#build-steps).                                                 |
+| `keys`    | none               | Keys that load the plugin when pressed. See [Keys](#keys).                                                                      |
+| `cmds`    | none               | Command names that load the plugin when used. See [Commands](#commands).                                                        |
 
 The list keeps its order. Plugins that load at the same moment load in list order. A plugin listed
 twice keeps its first entry.
@@ -77,6 +79,53 @@ With `wake = true`, the default, the first `require` of a module in the plugin's
 the plugin, runs its `setup`, then returns the module. A plugin that waits for an event therefore
 still works when other code needs it first. Set `wake = false` for a plugin that must only load on its
 `when`.
+
+## Keys
+
+`keys` is a list. Each key is `{ lhs, rhs }` with these optional fields: `desc`, `mode` (text or a
+list, `"n"` when left out), and `silent`, `nowait` and `expr` (true or false).
+
+```lua
+{
+  src = "gbprod/yanky.nvim",
+  when = { event = "User", pattern = "Never" },
+  keys = {
+    { "p", "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put after" },
+    { "P", "<Plug>(YankyPutBefore)", mode = { "n", "x" }, desc = "Put before" },
+    { "<c-p>", "<Plug>(YankyPreviousEntry)", desc = "Previous yank" },
+    { "<leader>yh", function() require("yanky").history() end, desc = "Yank history" },
+  },
+},
+```
+
+At setup each key becomes one real mapping, with its `desc`, that packtools never removes. Pressing
+it loads the plugin if it has not loaded, then runs `rhs`:
+
+- A function is called. With `expr = true`, what it returns runs as keys.
+- Text, such as `<cmd>Git<cr>` or `<Plug>(…)`, runs as keys, other mappings included, exactly as a
+  mapping to that text would. The mapping is an `expr` mapping that loads the plugin and returns the
+  text, so a count, a register, a visual selection, an operator waiting for its motion, and `.` all
+  work. Nothing you typed is typed again.
+
+Because the plugin loads while Neovim works out an `expr` mapping, its files and `setup` cannot change
+text or windows at that moment. A plugin whose `setup` does that should load on another trigger.
+
+A bad key is a problem that names the plugin and the key's place. The other keys still map.
+
+## Commands
+
+`cmds` is a list of command names. When one of them is used before the plugin has loaded, Neovim's
+`CmdUndefined` event loads the plugin, and Neovim then runs the command itself, with its range, count,
+bang, arguments and modifiers.
+
+```lua
+{ src = "tpope/vim-fugitive", when = { event = "User", pattern = "Never" }, cmds = { "Git", "G" } },
+```
+
+Command-line completion cannot offer these names before the plugin loads, because Neovim only
+completes commands that exist.
+
+A plugin with neither a Lua module nor an event can also be loaded with `load(name)`.
 
 ## Build steps
 
@@ -168,12 +217,13 @@ data folder installs everything at the lock file's revisions and runs every buil
 
 ## Functions
 
-| Function       | What it does                                                                                          |
-| -------------- | ----------------------------------------------------------------------------------------------------- |
-| `actions()`    | Gives the actions above.                                                                              |
-| `json(name)`   | Prints an action's rows as JSON, as above.                                                            |
-| `disable()`    | Removes the wake-up step, the event triggers, the late load and the build watch. Loaded plugins stay. |
-| `is_enabled()` | Says whether the jar is set up and not disabled.                                                      |
+| Function       | What it does                                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `actions()`    | Gives the actions above.                                                                                                   |
+| `json(name)`   | Prints an action's rows as JSON, as above.                                                                                 |
+| `load(name)`   | Loads a listed plugin now if it has not loaded. A name that is not listed is a problem notice.                             |
+| `disable()`    | Removes the wake-up step, the event and command triggers, the late load and the build watch. Keys and loaded plugins stay. |
+| `is_enabled()` | Says whether the jar is set up and not disabled.                                                                           |
 
 Each setup starts again from its options: a plugin left out of the list is no longer woken or
 loaded. Plugins already loaded stay loaded.
