@@ -81,4 +81,13 @@ t.describe("ansible status", function()
       status.text(runs, nil, 1016),
     })
   end)
+
+  t.it("a dry run says so in the segment", function()
+    local run = make_run(7, { mode = "check", state = events.new() })
+
+    eq({ "ansible #7 site.yml dry run  starting", "#7 dry site.yml starting" }, {
+      status.text({ run }, nil, 1000),
+      status.text({ run }, nil, 1000, 30),
+    })
+  end)
 end)
