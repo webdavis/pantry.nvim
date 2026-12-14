@@ -143,4 +143,14 @@ t.describe("keytools taken adapter", function()
 
     t.eq(("é"):rep(80), make_sut().of(own({ "i", "(" })))
   end)
+
+  t.it("answers nothing in a buffer over a mebibyte, without running the object", function()
+    local lines = { "f(a)" }
+    for index = 2, 1025 do
+      lines[index] = ("x"):rep(1023)
+    end
+    buffer = scratch(lines, { 1, 2 })
+
+    t.eq(nil, make_sut().of(own({ "i", "(" })))
+  end)
 end)

@@ -8,7 +8,7 @@ M.record = function(kind)
   found = { kind = kind, from = vim.api.nvim_buf_get_mark(0, "["), to = vim.api.nvim_buf_get_mark(0, "]") }
 end
 
-local TAKEN = 80
+local TAKEN, LARGEST = 80, 1024 * 1024
 
 local text_of = function(take)
   if take.to[1] > take.from[1] then
@@ -28,6 +28,9 @@ local quietly = function(command)
 end
 
 M.of = function(record)
+  if vim.api.nvim_buf_get_offset(0, vim.api.nvim_buf_line_count(0)) > LARGEST then
+    return nil
+  end
   local view, marks, operatorfunc = vim.fn.winsaveview(), {}, vim.go.operatorfunc
   for _, mark in ipairs(MARKS) do
     marks[mark] = vim.fn.getpos("'" .. mark)
