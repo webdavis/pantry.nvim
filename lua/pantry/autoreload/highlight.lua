@@ -2,8 +2,17 @@ local M = {}
 
 local namespace = vim.api.nvim_create_namespace("pantry.autoreload")
 
+local group, target = "PantryAutoreloadChange", "DiffChange"
+
 M.define = function()
-  vim.api.nvim_set_hl(0, "PantryAutoreloadChange", { link = "DiffChange", default = true })
+  vim.api.nvim_set_hl(0, group, { link = target, default = true })
+end
+
+M.undefine = function()
+  local current = vim.api.nvim_get_hl(0, { name = group })
+  if current.link == target and current.default then
+    vim.api.nvim_set_hl(0, group, {})
+  end
 end
 
 M.new = function(mark_range)

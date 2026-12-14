@@ -163,6 +163,23 @@ t.describe("autoreload setup", function()
     eq({ true, false }, { before, has_highlights() })
   end)
 
+  t.it("disable removes the highlight link that setup made", function()
+    r.setup({})
+
+    r.call("disable")
+
+    eq({}, n.api.nvim_get_hl(0, { name = "PantryAutoreloadChange" }))
+  end)
+
+  t.it("disable keeps a highlight that you set", function()
+    n.api.nvim_set_hl(0, "PantryAutoreloadChange", { link = "Visual" })
+    r.setup({})
+
+    r.call("disable")
+
+    eq({ link = "Visual" }, n.api.nvim_get_hl(0, { name = "PantryAutoreloadChange" }))
+  end)
+
   t.it("disable closes pending highlight timers", function()
     local timeout = 30000
     r.setup({ highlight = { timeout = timeout }, notify = false })

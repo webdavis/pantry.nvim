@@ -119,7 +119,7 @@ A misspelled option stops setup the same way, such as `pantry.autoreload.notfy`.
 
 ## Functions
 
-| Function       | What it does                                                      |
-| -------------- | ----------------------------------------------------------------- |
-| `disable()`    | Stops following files and stops the highlight and notice.         |
-| `is_enabled()` | Says whether the jar is set up and not disabled.                  |
+| Function       | What it does                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `disable()`    | Stops following files and stops the highlight and notice. It removes the `PantryAutoreloadChange` link, unless you set the group yourself. |
+| `is_enabled()` | Says whether the jar is set up and not disabled.                                                                                           |

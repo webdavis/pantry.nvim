@@ -25,6 +25,7 @@ M.disable = function()
   highlights = nil
   if notices then
     notices.stop()
+    highlight.undefine()
     notices = nil
   end
 end

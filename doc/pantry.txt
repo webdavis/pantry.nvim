@@ -706,7 +706,9 @@ way, such as `pantry.autoreload.notfy`.
                                              *pantry.autoreload.disable()*
                                           *pantry.autoreload.is_enabled()*
 pantry.autoreload.disable()
-    Stops following files and stops the highlight and the notice.
+    Stops following files and stops the highlight and the notice. It
+    removes the `PantryAutoreloadChange` link, unless you set the group
+    yourself.
 pantry.autoreload.is_enabled()
     Returns whether the jar is set up and not disabled.
 
