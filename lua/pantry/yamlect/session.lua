@@ -141,7 +141,7 @@ M.new = function(deps)
     forget = forget,
     name_changed = function(buf)
       if not deps.is_yaml(api.nvim_buf_get_name(buf)) then
-        forget(buf)
+        redetect(buf)
       end
     end,
     redetect = redetect,

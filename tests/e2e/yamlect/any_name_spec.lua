@@ -43,4 +43,10 @@ t.describe("yamlect files with any name", function()
 
     t.eq({ "yaml.ansible", "ansible.inventory", "user", 1 }, result)
   end)
+
+  t.it("keeps a type after a rename to another name a rule matches", function()
+    local result = open("inventory/production", { "[web]" }, "file %:h/staging")
+
+    t.eq({ "yaml.ansible", "ansible.inventory", "user", 1 }, result)
+  end)
 end)
