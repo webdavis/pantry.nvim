@@ -8,6 +8,8 @@ local with = function(keys, key)
   return longer
 end
 
+local UNTYPABLE = { ["<Plug>"] = true, ["<SNR>"] = true }
+
 M.of = function(keys, entries, follow, usage, row_order)
   local function reached(below_keys, entry, found)
     found[#found + 1] = entry.mapping
@@ -23,7 +25,7 @@ M.of = function(keys, entries, follow, usage, row_order)
       return record.buffer ~= nil
     end)
     local yours = vim.iter(records):any(function(record)
-      return record.id ~= nil and record.buffer == nil
+      return record.id ~= nil and record.buffer == nil and record.owner ~= "neovim"
     end)
     return only_here and "file" or yours and "yours" or "neovim"
   end
@@ -45,7 +47,10 @@ M.of = function(keys, entries, follow, usage, row_order)
     }
   end
 
-  return order.rows(vim.tbl_map(row, entries), row_order)
+  local typable = vim.tbl_filter(function(entry)
+    return #keys > 0 or not UNTYPABLE[entry.key]
+  end, entries)
+  return order.rows(vim.tbl_map(row, typable), row_order)
 end
 
 return M

@@ -64,4 +64,23 @@ t.describe("keytools reader for every key", function()
 
     t.eq({ "<C-k> file", "<Space> yours", "g neovim", "x neovim" }, shown)
   end)
+
+  t.it("counts the mappings Neovim sets by default as its own, and leaves out keys nobody can type", function()
+    local shown
+    local reader = make_sut(
+      { mapping("n", { "Y" }, { owner = "neovim" }), mapping("n", { "<Plug>", "x" }) },
+      { "<Esc>" },
+      {
+        show = function(rows)
+          shown = vim.tbl_map(function(row)
+            return row.key .. " " .. row.part
+          end, rows)
+        end,
+      }
+    )
+
+    reader.follow("n", nil)
+
+    t.eq({ "Y neovim" }, shown)
+  end)
 end)
