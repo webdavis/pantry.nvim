@@ -22,4 +22,13 @@ t.describe("keytools store", function()
 
     t.eq({}, counts)
   end)
+
+  t.it("writes the counts to a file in a new folder and reads them back", function()
+    local store = make_sut()
+    local path = folder .. "/state/usage.json"
+
+    store.write(path, { ["n gx"] = { ["2026-12-14"] = 2 } }, "2026-12-14", 30)
+
+    t.eq({ ["n gx"] = { ["2026-12-14"] = 2 } }, store.read(path))
+  end)
 end)

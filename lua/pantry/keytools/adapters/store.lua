@@ -10,4 +10,14 @@ M.read = function(path)
   return vim.json.decode(text)
 end
 
+-- A rename replaces the file whole, so a reader never sees half of it.
+M.write = function(path, fresh)
+  vim.fn.mkdir(vim.fs.dirname(path), "p")
+  local temporary = ("%s.%d.tmp"):format(path, vim.uv.os_getpid())
+  local file = assert(io.open(temporary, "w"))
+  file:write(vim.json.encode(fresh))
+  file:close()
+  assert(vim.uv.fs_rename(temporary, path))
+end
+
 return M
