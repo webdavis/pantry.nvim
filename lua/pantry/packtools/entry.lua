@@ -10,28 +10,26 @@ local origin_of = function(written)
   return source.read(written.src)
 end
 
+local typed = function(written, field, kind, found)
+  local value = written[field]
+  if value == nil or type(value) == kind then
+    return value
+  end
+  found[#found + 1] = { field = field, message = "must be text" }
+end
+
 M.check = function(written, _)
   if type(written) == "string" then
     written = { src = written }
   end
   local origin = origin_of(written)
   local found = {}
-  local name = origin.name
-  if type(written.name) == "string" then
-    name = written.name
-  elseif written.name ~= nil then
-    found[#found + 1] = { field = "name", message = "must be text" }
-  end
-  local version = written.version
-  if version ~= nil and type(version) ~= "string" then
-    version = nil
-    found[#found + 1] = { field = "version", message = "must be text" }
-  end
+  local name = typed(written, "name", "string", found) or origin.name
   local normal = {
     name = name,
     src = origin.src,
     dir = origin.dir,
-    version = version,
+    version = typed(written, "version", "string", found),
     when = when.read(written.when),
     setup = written.setup,
     wake = written.wake ~= false,
