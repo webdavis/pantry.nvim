@@ -101,6 +101,9 @@ M.new = function(ports)
     for _, entry in ipairs(entries) do
       if entry.cmds then
         ports.events.once({ event = "CmdUndefined", pattern = entry.cmds }, function()
+          if loads.loaded(entry) and not early[entry.name] then
+            return ports.packadd(entry, "files")
+          end
           loads.load(entry, "command")
         end)
       end

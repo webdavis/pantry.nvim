@@ -19,4 +19,13 @@ t.describe("packtools loading on a command", function()
       loading.records.slowest()[1].why,
     })
   end)
+
+  t.it("reads the files of a plugin loaded at startup when one of its commands is used", function()
+    local loading, seen = make_sut()
+    loading.start({ { src = "tpope/vim-fugitive", when = "startup", cmds = { "Git" } } })
+
+    seen.armed[#seen.armed]({ event = "CmdUndefined", buf = 1 })
+
+    t.eq({ "packadd", "vim-fugitive" }, seen.steps[#seen.steps])
+  end)
 end)
