@@ -56,6 +56,7 @@ local function make_sut(opts)
     applied = function(buf)
       return named[buf]
     end,
+    forget_projects = function() end,
     decide_again = function(buffers)
       rechecked = buffers
     end,

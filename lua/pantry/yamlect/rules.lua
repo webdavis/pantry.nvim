@@ -118,4 +118,13 @@ M.match = function(compiled, file)
   return nil, nil, problems
 end
 
+M.names_other = function(compiled)
+  for _, rule in ipairs(compiled and compiled.entries or {}) do
+    if rule.any_name then
+      return true
+    end
+  end
+  return false
+end
+
 return M

@@ -15,6 +15,7 @@ M.new = function(deps)
   end
 
   local function recheck(project)
+    deps.forget_projects()
     local root = canonical(project.root) or project.root
     local buffers = {}
     for _, buf in ipairs(api.nvim_list_bufs()) do
