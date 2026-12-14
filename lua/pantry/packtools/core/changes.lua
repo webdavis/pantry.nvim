@@ -37,29 +37,32 @@ M.new = function(ports, plugins)
   end
 
   local off_lock = function()
-    local disk, names = plugins.revisions(), {}
+    local disk, rows = plugins.revisions(), {}
     for name, rev in vim.spairs(plugins.locked()) do
       if disk[name] ~= nil and disk[name] ~= rev then
-        names[#names + 1] = name
+        rows[#rows + 1] = { plugin = name, message = ("is at %s, but the lock file says %s"):format(disk[name], rev) }
       end
     end
-    return names
+    return rows
   end
 
   changes.restore = function()
     local rows = changed(function()
       ports.pack.update(nil, { force = true, offline = true, target = "lockfile" })
     end)
-    local unfetched = off_lock()
+    local unfetched = vim.tbl_map(function(row)
+      return row.plugin
+    end, off_lock())
     if #unfetched == 0 then
       return rows
     end
-    return vim.list_extend(
+    vim.list_extend(
       rows,
       changed(function()
         ports.pack.update(unfetched, { force = true, target = "lockfile" })
       end)
     )
+    return vim.list_extend(rows, off_lock())
   end
 
   changes.delete = function()

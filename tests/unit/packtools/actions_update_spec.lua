@@ -56,6 +56,13 @@ t.describe("packtools update and restore actions", function()
     }, calls)
   end)
 
+  t.it("gives a row for a plugin still off its lock revision after the fetch", function()
+    local actions, pack = make_sut({ installed = { flash = { rev = "bbb", lock = "ddd" } } })
+    pack.update = function() end
+
+    t.eq({ { plugin = "flash", message = "is at bbb, but the lock file says ddd" } }, actions.restore())
+  end)
+
   t.it("gives a restore failure that names no plugin as a row for all plugins with its message", function()
     local actions, pack = make_sut({ installed = { oil = { rev = "ccc" } } })
     pack.fail = "No `git` executable"
