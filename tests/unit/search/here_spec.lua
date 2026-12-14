@@ -21,7 +21,9 @@ t.describe("search here", function()
 
   t.it("around() finds the function or block the cursor is in", function()
     local buf = buffer({ "local x = 1", "local function f()", "  if x then", "    print(x)", "  end", "end" })
-    vim.bo[buf].filetype = "lua"
+    vim.api.nvim_buf_call(buf, function()
+      vim.cmd("noautocmd setlocal filetype=lua")
+    end)
     eq({ 2, 2, 4, 5 }, here.around(buf, { row = 3, col = 4 }))
     eq({ 1, 0, 5, 3 }, here.around(buf, { row = 1, col = 6 }))
     eq(nil, here.around(buf, { row = 0, col = 0 }))

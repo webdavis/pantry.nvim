@@ -74,7 +74,8 @@ if [ "$kind" = unit ]; then
     esac
   done
   exec "${NVIM_PRG:-nvim}" --clean --cmd 'lua vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/deps/parsers")' \
-    -l scripts/shuffle.lua "$seed" "$harness/test/runner.lua" -X"$PWD/deps/runs/unit/xdg" "${paths[@]}"
+    -l scripts/shuffle.lua "$seed" "$harness/test/runner.lua" -X"$PWD/deps/runs/unit/xdg" \
+    --helper="$PWD/tests/helpers/unit.lua" "${paths[@]}"
 fi
 
 find "${paths[@]}" -name '*_spec.lua' | sort | perl -MList::Util=shuffle -e 'srand(shift); print shuffle <STDIN>' "$seed" |

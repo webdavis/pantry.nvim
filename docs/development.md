@@ -31,6 +31,8 @@ just e2e tests/e2e/rsi/insert_spec.lua
 ```
 
 An isolated test calls the code directly. All isolated tests run in one Neovim process.
+A test file must remove the buffers, windows, autocommands, user commands, keymaps and `g:` variables
+it adds. If it leaves one behind, the file fails and names what is left.
 
 An end-to-end test gets a fresh child Neovim. Each end-to-end file runs in its own process, all at
 once. Shared helpers for them are in `tests/helpers.lua`; require it as `tests.helpers`. Each run
