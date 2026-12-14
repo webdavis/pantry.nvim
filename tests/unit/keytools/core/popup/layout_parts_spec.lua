@@ -45,4 +45,12 @@ t.describe("keytools popup layout parts", function()
 
     t.eq({ { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } }, shown.rows[4])
   end)
+
+  t.it("starts the header with the filter when no key was typed", function()
+    local layout = make_sut()
+
+    local shown = layout.of({}, {}, "all keys", { page = 0, filter = "wri" })
+
+    t.eq({ { " " }, { "/wri", "KeytoolsKey" } }, { shown.rows[1][1], shown.rows[1][2] })
+  end)
 end)
