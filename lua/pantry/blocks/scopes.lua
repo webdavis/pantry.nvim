@@ -64,18 +64,40 @@ local named_field = function(node, field)
   return value and value:named() and value or nil
 end
 
+local unbraced = function(text)
+  return (text:match("^{?(.-)}?$"))
+end
+
+local title_of = function(node, source)
+  local heading = node:named_child(0)
+  local markdown = heading and named_field(heading, "heading_content")
+  if markdown then
+    local text = text_of(markdown, source)
+    return heading:type() == "atx_heading" and text:gsub("%s+#+%s*$", "") or text
+  end
+  local latex = named_field(node, "text")
+  if latex then
+    return unbraced(text_of(latex, source))
+  end
+  if heading and heading:type() == "heading" then
+    local text = text_of(heading, source)
+    local label = heading:named_child(heading:named_child_count() - 1)
+    if label and label:type() == "label" then
+      text = text:sub(1, select(2, label:start()) - select(2, heading:start()))
+    end
+    return (text:gsub("^=+", ""))
+  end
+end
+
 local name_of = function(node, kind, source)
   if kind == "section" then
-    local heading = node:named_child(0)
-    local title = heading and named_field(heading, "heading_content")
-    if title then
-      local text = text_of(title, source)
-      if heading:type() == "atx_heading" then
-        text = text:gsub("%s+#+%s*$", "")
-      end
-      return vim.trim(text)
-    end
-    return nil
+    local title = title_of(node, source)
+    return title and vim.trim(title)
+  end
+  local environment = named_field(node, "begin")
+  if environment then
+    local name = named_field(environment, "name")
+    return name and unbraced(text_of(name, source))
   end
   local named = named_field(node, "name") or named_field(node, "key") or kind == "key" and node:named_child(0)
   return named and text_of(named, source) or nil
@@ -102,10 +124,10 @@ M.chain = function(node, kind_of, source, with_path, row, column)
     row, column = node:start()
   end
   while node do
-    local kind, opener, alternative = kind_of(node, true)
+    local kind, opener, alternative, named = kind_of(node, true)
     local parent = node:parent()
     local index = (kind or path) and index_of(node, parent)
-    local name = kind and source and name_of(node, kind, source)
+    local name = kind and source and (named and text_of(named, source) or name_of(node, kind, source))
     if alternative then
       local first, start_column = alternative:start()
       if row > first or row == first and column >= start_column then

@@ -25,13 +25,6 @@ language of the file.
 require("pantry").setup({ ["sticky-context"] = {} })
 ```
 
-PowerShell buffers with filetype `ps1` need the `powershell` parser registered for that filetype.
-If your parser setup does not register it, add this line to your config:
-
-```lua
-vim.treesitter.language.register("powershell", "ps1")
-```
-
 ## What it pins
 
 The jar reads the blocks around the cursor from the file's tree-sitter tree.
@@ -185,7 +178,7 @@ goes back to its usual height when the cursor moves.
 - In code, the names of the blocks: `Parser > run > for`.
 - In JSON and YAML, a `jq` path: `.servers[2].tls`. A key that is not a plain name is quoted:
   `."a.b"`.
-- In Markdown, the headings: `Install > With lazy.nvim`.
+- In Markdown, LaTeX and Typst, the section titles: `Install > With lazy.nvim`.
 
 ## Focus
 

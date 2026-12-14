@@ -258,10 +258,6 @@ Without folding rules, every node that spans lines is a block.
 File and hunk blocks need a `diff` command line in the patch, as in Git
 patches. A plain `diff -u` patch has no file or hunk blocks.
 
-PowerShell buffers with filetype ps1 need the powershell parser registered
-for that filetype. If your parser setup does not register it, use
-`vim.treesitter.language.register("powershell", "ps1")`.
-
                                                      *pantry-jumps-siblings*
 ]j and [j skip over anything nested and stop at the ends of the block. In
 JSON, YAML and TOML they move between keys at one level and between the
@@ -1573,7 +1569,7 @@ jar does not replace a key that you mapped before setup.
 
 The path goes to the |quoteplus| register. In code it names the blocks, such
 as `Parser > run > for`. In JSON and YAML it is a `jq` path, such as
-`.servers[2].tls`. In Markdown it names the headings.
+`.servers[2].tls`. In Markdown, LaTeX and Typst it names the section titles.
 
 When |pantry-focus| is on, the number of the pinned line that opens the lit
 block has its own colour.

@@ -1,5 +1,6 @@
 local Kinds = require("pantry.blocks.kinds")
 local scopes = require("pantry.blocks.scopes")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 
@@ -15,7 +16,7 @@ local kinds = Kinds.new({
 })
 
 M.tree = function(buf)
-  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
+  local parser = treesitter.parser(buf)
   if not parser then
     return nil
   end
@@ -43,14 +44,14 @@ M.ranges = function(buf)
 end
 
 M.chain = function(buf, cursor, with_path)
-  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
+  local parser = treesitter.parser(buf)
   if not parser then
     return {}
   end
   local row = cursor[1] - 1
   local root = parser:parse({ row, row + 1 })[1]:root()
-  local node = vim.treesitter.get_node({ bufnr = buf, pos = { row, cursor[2] } })
   local language = parser:lang()
+  local node = vim.treesitter.get_node({ bufnr = buf, pos = { row, cursor[2] }, lang = language })
   local data = language == "json" or language == "yaml"
   return scopes.chain(node, kinds.at(language, root, buf, row), buf, with_path and data, row, cursor[2])
 end

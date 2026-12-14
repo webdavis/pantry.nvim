@@ -194,6 +194,27 @@ t.describe("blocks names", function()
     t.eq({ "servers", "[0]", "tls", "list", "[0]" }, names)
   end)
 
+  t.it("names LaTeX environments and sections by their titles", function()
+    local names = names_at("latex", "sample.tex", 10)
+
+    t.eq({
+      "document",
+      "Field Guide",
+      "Measurements",
+      "Distances",
+      "Triangles",
+      "Right triangles",
+      "Theorem",
+      "Formula",
+    }, names)
+  end)
+
+  t.it("names Typst sections by their headings", function()
+    local names = names_at("typst", "sample.typ", 5)
+
+    t.eq({ "Field Guide", "Catalog", "Entries" }, names)
+  end)
+
   t.it("names the tables and keys of TOML", function()
     local names = names_at("toml", "sample.toml", 7)
 
@@ -206,11 +227,21 @@ t.describe("blocks names", function()
     t.eq({ "A", "run", "-", "-", "-", "-" }, names)
   end)
 
-  t.it("leaves R function blocks unnamed rather than using the function keyword", function()
-    local assigned = names_at("r", "sample.R", 8)
+  t.it("names R functions by the name they are assigned to", function()
+    local arrows = names_at("r", "sample.R", 8)
+    local unspaced = names_at("r", "sample.R", 25)
+    local equals = names_at("r", "sample.R", 28)
+    local rightwards = names_at("r", "sample.R", 31)
+
+    t.eq({ "greet", "greet_name", "-", "-", "-", "-" }, arrows)
+    t.eq({ "shout" }, unspaced)
+    t.eq({ "whisper" }, equals)
+    t.eq({ "echo" }, rightwards)
+  end)
+
+  t.it("leaves R functions that are not assigned unnamed rather than using the function keyword", function()
     local callback = names_at("r", "sample.R", 21)
 
-    t.eq({ "-", "-", "-", "-", "-", "-" }, assigned)
-    t.eq({ "-", "-" }, callback)
+    t.eq({ "greet", "-" }, callback)
   end)
 end)

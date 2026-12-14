@@ -2,7 +2,7 @@
 
 == Catalog
 
-=== Entries
+=== Entries <entries>
 
 #let render = entries => {
   for entry in entries {

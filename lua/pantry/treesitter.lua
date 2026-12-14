@@ -1,19 +1,40 @@
 local M = {}
 
+local LANGUAGES = {
+  ps1 = "powershell",
+  tex = "latex",
+  plaintex = "latex",
+  typescriptreact = "tsx",
+  javascriptreact = "javascript",
+  sh = "bash",
+  cs = "c_sharp",
+  gitconfig = "git_config",
+  dosini = "ini",
+  jsonc = "json",
+}
+
+M.language = function(filetype)
+  return LANGUAGES[filetype] or vim.treesitter.language.get_lang(filetype)
+end
+
+M.parser = function(buf)
+  return vim.treesitter.get_parser(buf, M.language(vim.bo[buf].filetype), { error = false })
+end
+
 M.root = function(buf)
-  local ok, parser = pcall(vim.treesitter.get_parser, buf)
-  if ok and parser then
+  local parser = M.parser(buf)
+  if parser then
     return parser:parse()[1]:root(), parser:lang()
   end
 end
 
 M.node_at = function(buf, pos)
-  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
+  local parser = M.parser(buf)
   if not parser then
     return nil, false
   end
   parser:parse()
-  return vim.treesitter.get_node({ bufnr = buf, pos = pos }), true
+  return vim.treesitter.get_node({ bufnr = buf, pos = pos, lang = parser:lang() }), true
 end
 
 M.ancestor_ranges = function(parser, read_position, include_root)

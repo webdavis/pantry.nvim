@@ -13,12 +13,17 @@ local function assigned_function(node)
   while value and value:type() == "parenthesized_expression" do
     value = value:field("body")[1]
   end
-  return value and value:type() == "function_definition" and value or nil
+  if value and value:type() == "function_definition" then
+    return value, node:field(side == "rhs" and "lhs" or "rhs")[1]
+  end
 end
 
 return {
   binary_operator = function(node)
-    return assigned_function(node) and "function" or nil
+    local value, name = assigned_function(node)
+    if value then
+      return "function", nil, nil, name
+    end
   end,
   function_definition = function(node)
     local parent = node:parent()

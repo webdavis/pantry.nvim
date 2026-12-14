@@ -1,4 +1,5 @@
 local Lsp = require("pantry.sticky-context.read.lsp")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 
@@ -149,7 +150,7 @@ M.new = function(deps)
       return done(root and buffer_document(buf, file, root, kind_of, language))
     end
     local filetype = vim.filetype.match({ filename = file })
-    local language = filetype and vim.treesitter.language.get_lang(filetype)
+    local language = filetype and treesitter.language(filetype)
     if not language or not vim.treesitter.language.add(language) then
       return done(nil)
     end

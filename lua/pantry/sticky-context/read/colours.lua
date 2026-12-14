@@ -1,7 +1,9 @@
+local treesitter = require("pantry.treesitter")
+
 local M = {}
 
 M.of_line = function(buf, line)
-  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
+  local parser = treesitter.parser(buf)
   local spans = {}
   if not parser then
     return spans

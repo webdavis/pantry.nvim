@@ -21,3 +21,12 @@ greet <- function(names) {
     print(name)
   })
 }
+shout<-function(word) {
+  toupper(word)
+}
+whisper = function(word) {
+  tolower(word)
+}
+(function(word) {
+  word
+}) -> echo

@@ -18,7 +18,7 @@ M.inside = function(matches, range)
 end
 
 M.around = function(buf, cursor)
-  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
+  local parser = treesitter.parser(buf)
   if not parser then
     return nil
   end
