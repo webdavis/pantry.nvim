@@ -195,7 +195,7 @@ t.describe("clipboard context", function()
     }
 
     local commit = context.read(host).git({ "rev-parse", "HEAD" })
-    vim.api.nvim_buf_set_name(buf, "/missing/note.txt")
+    vim.api.nvim_buf_set_name(Clipboard.buffer({ "one" }), "/missing/note.txt")
     local missing = context.read(host).git({ "rev-parse", "HEAD" })
 
     eq("abc123", commit)
