@@ -20,9 +20,18 @@ local template = function(desc, part)
   return found
 end
 
+local part_of = function(key)
+  local before, number, after = key:match("^(%D*)(%d+)(%D*)$")
+  if number then
+    return number, before .. "\0" .. after
+  end
+  return key, "\0"
+end
+
 local id_of = function(row)
-  local desc = row.kind == "mapping" and row.desc and template(row.desc, row.key)
-  return desc and table.concat({ row.group or "most", row.owner or "", desc }, "\1")
+  local part, shape = part_of(row.key)
+  local desc = row.kind == "mapping" and row.desc and template(row.desc, part)
+  return desc and table.concat({ row.group or "most", row.owner or "", shape, desc }, "\1")
 end
 
 local named = function(parts)
@@ -54,9 +63,9 @@ M.rows = function(rows)
       shown[#shown + 1] = row
     elseif fold[1] == row then
       local parts = vim.tbl_map(function(member)
-        return member.key
+        return (part_of(member.key))
       end, fold)
-      local desc = template(row.desc, row.key):gsub("%z", function()
+      local desc = template(row.desc, (part_of(row.key))):gsub("%z", function()
         return named(parts)
       end)
       shown[#shown + 1] = vim.tbl_extend("force", row, { desc = desc, folded = true })

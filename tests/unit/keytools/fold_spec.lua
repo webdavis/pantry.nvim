@@ -37,4 +37,16 @@ t.describe("keytools folded rows", function()
 
     t.eq({ "1", "Harpoon: jump to file 1 to 3" }, { rows[1].key, rows[1].desc })
   end)
+
+  t.it("folds keys that differ only by a number when the description names that number", function()
+    local fold = make_sut()
+
+    local rows = fold.rows({
+      mapping("<M-1>", "go to tab 1"),
+      mapping("<M-2>", "go to tab 2"),
+      mapping("<M-3>", "go to tab 3"),
+    })
+
+    t.eq({ { key = "<M-1>", desc = "go to tab 1 to 3", kind = "mapping", group = "most", folded = true } }, rows)
+  end)
 end)
