@@ -50,6 +50,12 @@ t.describe("ansible notices", function()
     eq("ansible #7 site.yml done · exit 0  1:02:03", text)
   end)
 
+  t.it("a run that waits for a password names itself and the key that shows it", function()
+    local text = notices.waiting(make_run({}), "<leader>av")
+
+    eq("ansible #7 site.yml waits for a password. <leader>av shows it.", text)
+  end)
+
   t.it("a notice is cut to the width of the message line, so it never asks for Enter", function()
     local run = make_run({ name = "a-very-long-playbook-name.yml", result = "done", exit = 0, duration = 5 })
 

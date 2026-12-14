@@ -68,6 +68,22 @@ M.interrupt = function(term)
   end, STOP_AFTER)
 end
 
+local SCREEN_ROWS = 200
+
+M.last_line = function(term)
+  if not vim.api.nvim_buf_is_valid(term.buf) then
+    return ""
+  end
+  local count = vim.api.nvim_buf_line_count(term.buf)
+  local lines = vim.api.nvim_buf_get_lines(term.buf, math.max(0, count - SCREEN_ROWS), count, false)
+  for index = #lines, 1, -1 do
+    if lines[index]:match("%S") then
+      return lines[index]
+    end
+  end
+  return ""
+end
+
 M.close = function(term)
   if vim.api.nvim_buf_is_valid(term.buf) then
     vim.api.nvim_buf_delete(term.buf, { force = true })

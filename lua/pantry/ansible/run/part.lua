@@ -4,6 +4,7 @@ local launch = require("pantry.ansible.core.launch")
 local ledger = require("pantry.ansible.core.ledger")
 local notices = require("pantry.ansible.present.notices")
 local project = require("pantry.ansible.core.project")
+local prompt = require("pantry.ansible.core.prompt")
 local screen = require("pantry.ansible.core.screen")
 local target = require("pantry.ansible.core.target")
 local is_argv = require("pantry.validate").argv
@@ -18,7 +19,7 @@ M.new = function(deps)
   local part = { options = { "command" }, defaults = {}, actions = {}, api = {} }
   local config = {}
   local runs = {}
-  local selected, group, view
+  local selected, group, view, watch
 
   local program = function(root)
     local command = config.command
@@ -48,6 +49,7 @@ M.new = function(deps)
     run.exit = run.code
     run.duration = deps.now() - run.started
     run.result = run.stopping and "stopped" or (run.code == 0 and "done" or "failed")
+    run.waiting = false
     forget_playbook(run)
     changed(run)
     notify(notices.ended(run))
@@ -99,6 +101,7 @@ M.new = function(deps)
     end
     local id = ledger.next_id(runs)
     local run = vim.tbl_extend("force", spec, { id = id, started = deps.now(), state = events.new() })
+    run.typed = deps.typing.count()
     run.playbook = spec.path
     if spec.kind == "role" then
       run.playbook = launch.role_playbook_path(spec, id)
@@ -112,10 +115,12 @@ M.new = function(deps)
         exited(run, code)
       end,
       on_output = function(lines)
-        if not run.saw_play and screen.shows_play(lines) then
-          run.saw_play = true
+        run.saw_play = run.saw_play or screen.shows_play(lines)
+        if not run.watching then
+          run.watching = true
           vim.schedule(function()
-            changed(run)
+            run.watching = false
+            watch(run)
           end)
         end
       end,
@@ -145,6 +150,36 @@ M.new = function(deps)
   local show = function(run)
     selected = run.id
     view.show(run)
+  end
+
+  local view_key = function()
+    for lhs, name in pairs(config.keys or {}) do
+      if name == "view" then
+        return lhs
+      end
+    end
+    return ":Ansible view"
+  end
+
+  watch = function(run)
+    if not vim.tbl_contains(runs, run) then
+      return
+    end
+    local waiting = not run.result and screen.asks_password(deps.terminal.last_line(run.term))
+    local showing = view.showing()
+    local decision = prompt.decide({
+      asks = waiting and not run.waiting,
+      shown = showing == run and "this" or showing and "other" or nil,
+      before_play = not events.task(run.state) and not run.saw_play,
+      quiet = deps.typing.count() == run.typed and deps.idle(),
+    })
+    run.waiting = waiting
+    changed(run)
+    if decision == "open" then
+      show(run)
+    elseif decision == "notify" then
+      notify(notices.waiting(run, view_key()), vim.log.levels.WARN)
+    end
   end
 
   view = deps.view.new({
@@ -267,6 +302,7 @@ M.new = function(deps)
 
   part.setup = function(next_config)
     config = next_config
+    deps.typing.start()
     group = vim.api.nvim_create_augroup("pantry.ansible.run", {})
     vim.api.nvim_create_autocmd("VimLeavePre", {
       group = group,
@@ -281,6 +317,7 @@ M.new = function(deps)
       vim.api.nvim_del_augroup_by_id(group)
       group = nil
     end
+    deps.typing.stop()
     view.hide()
     if carry then
       return

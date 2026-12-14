@@ -9,4 +9,8 @@ M.shows_play = function(lines)
   return false
 end
 
+M.asks_password = function(line)
+  return line:lower():match("pass[a-z]*[^:]*:%s*$") ~= nil
+end
+
 return M

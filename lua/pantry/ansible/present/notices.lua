@@ -8,6 +8,10 @@ M.ended = function(run)
   return text, run.result == "done" and vim.log.levels.INFO or vim.log.levels.WARN
 end
 
+M.waiting = function(run, key)
+  return ("ansible %s waits for a password. %s shows it."):format(words.title(run), key)
+end
+
 M.still_going = function(run)
   return ("ansible: #%d %s is still going."):format(run.id, run.name)
 end

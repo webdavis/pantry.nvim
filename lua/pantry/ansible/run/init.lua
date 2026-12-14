@@ -34,6 +34,10 @@ return require("pantry.ansible.run.part").new({
   width = function()
     return vim.v.echospace
   end,
+  typing = require("pantry.ansible.run.typing"),
+  idle = function()
+    return vim.api.nvim_get_mode().mode == "n" and vim.fn.getchar(1) == 0
+  end,
   runnable = function(path)
     local ran, process = pcall(vim.system, { path, "--version" })
     return ran and process:wait(30000).code == 0

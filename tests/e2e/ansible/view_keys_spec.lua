@@ -62,4 +62,13 @@ t.describe("ansible run view keys", function()
     ansible.wait_notice("ansible #1")
     eq(true, vim.fn.strdisplaywidth(ansible.notices()[1]) <= n.eval("v:echospace"))
   end)
+
+  t.it("keys typed right after the launch stay in the file, and the prompt sends a notice", function()
+    start({ "sh", "-c", "sleep 1; printf 'Deploy password: '; read x" })
+
+    n.api.nvim_input("Gothe quick brown fox<Esc>")
+
+    ansible.wait_notice("ansible #1 site.yml waits for a password")
+    eq({ 0, "the quick brown fox" }, { floats(), n.fn.getline("$") })
+  end)
 end)
