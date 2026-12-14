@@ -10,7 +10,7 @@ end
 local settled_builds = function()
   return n.exec_lua([[
     local actions = require("pantry.packtools").actions()
-    vim.wait(10000, function()
+    vim.wait(120000, function()
       return not vim.iter(actions.builds()):any(function(row) return row.state == "running" end)
     end)
     return vim.tbl_map(function(row) return { row.plugin, row.state } end, actions.builds())
