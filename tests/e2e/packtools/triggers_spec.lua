@@ -65,6 +65,21 @@ t.describe("packtools loading on demand through the real vim.pack", function()
     t.eq({ "status | echo 1", false }, n.exec_lua("return { vim.g.ran, vim.g.wrong ~= nil }"))
   end)
 
+  t.it("completes a command's arguments before its plugin is loaded", function()
+    local repo = repos.repository(home, "completed", {
+      ["plugin/completed.lua"] = {
+        "vim.api.nvim_create_user_command('Pt', function() end, { nargs = 1, complete = function(lead)",
+        "  return vim.tbl_filter(function(word) return vim.startswith(word, lead) end, { 'alpha', 'beta' })",
+        "end })",
+      },
+    })
+    setup({ { src = repo, when = never, cmds = { "Pt" } } })
+
+    n.feed(":Pt a<Tab>")
+
+    t.eq("Pt alpha", n.exec_lua("return vim.fn.getcmdline()"))
+  end)
+
   t.it("leaves a used plugin unloaded after the late batch until it is used", function()
     local repo = repos.repository(home, "used", { ["plugin/used.lua"] = { "vim.g.used = true" } })
     setup({
