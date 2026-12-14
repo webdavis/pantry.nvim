@@ -57,8 +57,8 @@ t.describe("foyer tools", function()
     end)
 
     eq({
-      { path = root .. "/new/one.txt", status = "??", word = "new" },
-      { path = root .. "/new/two.txt", status = "??", word = "new" },
+      { path = root .. "/new/one.txt", status = "?" },
+      { path = root .. "/new/two.txt", status = "?" },
     }, changed.files(answer, root))
   end)
 

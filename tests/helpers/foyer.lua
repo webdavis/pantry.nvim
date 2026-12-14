@@ -6,9 +6,6 @@ M.make_tools = function(overrides)
     root = function()
       return "/work/pantry"
     end,
-    display_path = function(path)
-      return path
-    end,
     recent = function()
       return {}
     end,
@@ -18,10 +15,6 @@ M.make_tools = function(overrides)
     end,
     realpath = function(path)
       return path
-    end,
-    mtime = function() end,
-    now = function()
-      return 0
     end,
   }
   fake.asked = {}

@@ -10,7 +10,7 @@ t.describe("foyer screen", function()
   end
 
   t.before_each(function()
-    window = vim.api.nvim_open_win(0, true, { relative = "editor", row = 0, col = 0, width = 40, height = 22 })
+    window = vim.api.nvim_open_win(0, true, { relative = "editor", row = 0, col = 0, width = 46, height = 22 })
   end)
   t.after_each(function()
     if vim.api.nvim_win_is_valid(window) then
@@ -42,7 +42,12 @@ t.describe("foyer screen", function()
     while drawn[1] == "" do
       table.remove(drawn, 1)
     end
-    return drawn
+    while drawn[#drawn] == "" do
+      table.remove(drawn)
+    end
+    return vim.tbl_map(function(line)
+      return (line:gsub("^   ", ""))
+    end, drawn)
   end
 
   local press = function(keys)
@@ -65,40 +70,22 @@ t.describe("foyer screen", function()
 
   t.it("the screen is drawn at once in a scratch buffer, before git answers", function()
     show()
-    eq({ "  pantry   /work/pantry" }, lines())
+    eq({ "pantry" }, lines())
     eq("nofile", vim.bo.buftype)
   end)
 
   t.it("the branch and the changed files appear when git answers", function()
     local fake = show()
     fake.answer("## main\0 M lua/one.lua\0")
-    eq({
-      "  pantry   /work/pantry",
-      "   main ",
-      "",
-      "╭─ Work in progress ────────── 1 file ─╮",
-      "│  1  ● modified  lua/one.lua          │",
-      "╰" .. string.rep("─", 38) .. "╯",
-    }, lines())
+    eq({ "pantry   main", "", "Changed (1)", "1  M  lua/one.lua" }, lines())
   end)
 
-  t.it("the lines of each change and the last commit appear when git answers", function()
-    resize(40, 8)
-    local fake = show(
-      {},
-      tools({
-        now = function()
-          return 1600
-        end,
-      })
-    )
+  t.it("the lines of each change appear when git answers", function()
+    local fake = show()
     fake.answer("## main\0MM lua/one.lua\0")
     fake.asked.diff("4\t1\tlua/one.lua\0")
     fake.asked["diff --cached"]("1\t0\tlua/one.lua\0")
-    fake.asked.log("1000\0Fix the exit\n")
-    eq("   main    last commit 10 min ago · Fix…", lines()[2])
-    eq("╭─ Work in progress ── 1 file · +5 −1 ─╮", lines()[4])
-    eq("│  1  ● modified  …ne.lua +5 −1  ▰▱▱▱▱ │", lines()[5])
+    eq("1  M  lua/one.lua                  +5 −1", lines()[4])
   end)
 
   t.it("the screen is the buffer foyer, of filetype pantry-foyer, set once it is drawn", function()
@@ -198,7 +185,7 @@ t.describe("foyer screen", function()
     fake.answer("## main\0 M one.lua\0 M two.lua\0")
     local row_of = function()
       local line = vim.api.nvim_get_current_line()
-      return { line:match("│  (%d)  "), vim.api.nvim_win_get_cursor(0)[2] }
+      return { line:match("^%s*(%d)  "), vim.api.nvim_win_get_cursor(0)[2] }
     end
 
     local visited = { row_of() }
@@ -207,39 +194,34 @@ t.describe("foyer screen", function()
       table.insert(visited, row_of())
     end
 
-    eq({ { "1", 5 }, { "2", 5 }, { "3", 5 }, { "2", 5 }, { "3", 5 }, { "1", 5 }, { "1", 5 } }, visited)
+    eq({ { "1", 3 }, { "2", 3 }, { "3", 3 }, { "2", 3 }, { "3", 3 }, { "1", 3 }, { "1", 3 } }, visited)
   end)
 
   local current_marks = function()
-    local marks = {}
-    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+    local namespace = vim.api.nvim_get_namespaces()["pantry.foyer.current"]
+    return vim.tbl_map(function(mark)
       local details = mark[4]
-      local group = details.hl_group or (details.virt_text and details.virt_text[1][2])
-      if vim.tbl_contains({ "PantryFoyerCursorRow", "PantryFoyerCursorBar", "PantryFoyerKeyCurrent" }, group) then
-        table.insert(marks, { mark[2], mark[3], details.end_col, details.hl_group, details.virt_text })
-      end
-    end
-    return marks
+      return { mark[2], mark[3], details.end_col, details.hl_group, details.virt_text, details.virt_text_win_col }
+    end, vim.api.nvim_buf_get_extmarks(0, namespace, 0, -1, { details = true }))
   end
 
-  t.it("the row under the cursor gets the current keycap, the bar and the cursor-row highlight", function()
+  t.it("the row under the cursor is lit across the width of the screen", function()
     local fake = show()
     fake.answer("## main\0 M one.lua\0 M two.lua\0")
     local line = vim.api.nvim_win_get_cursor(0)[1] - 1
-    local inside = #vim.api.nvim_get_current_line() - #"│"
+    local length = #vim.api.nvim_get_current_line()
+
     eq({
-      { line, 3, inside, "PantryFoyerCursorRow" },
-      { line, 3, nil, nil, { { "▌", "PantryFoyerCursorBar" } } },
-      { line, 4, 7, "PantryFoyerKeyCurrent" },
+      { line, 0, nil, nil, { { string.rep(" ", 43 - length), "PantryFoyerCursorRow" } }, length },
+      { line, 3, length, "PantryFoyerCursorRow" },
     }, current_marks())
     move("j")
     eq(line + 1, current_marks()[1][1])
-    eq(3, #current_marks())
   end)
 
   t.it("the open tasks of the task file are drawn", function()
     show({}, with_tasks())
-    eq("│  1  ☐ Write the docs" .. string.rep(" ", 17) .. "│", lines()[4])
+    eq({ "Tasks  TASKS.md", "1  Write the docs" }, vim.list_slice(lines(), 3))
   end)
 
   t.it("choosing a task opens the task file at its line", function()
@@ -335,9 +317,9 @@ t.describe("foyer screen", function()
         end,
       },
     }, fake)
-    eq({ "  pantry   /work/pantry" }, lines())
+    eq({ "pantry" }, lines())
     fake.finish()
-    eq("╭─ Tasks ─────── from chores · 1 open ─╮", lines()[3])
+    eq("Tasks  chores", lines()[3])
     press("<CR>")
     eq({ { 7, "/work/pantry" } }, opened)
   end)
@@ -347,14 +329,7 @@ t.describe("foyer screen", function()
     show({ tasks = { limit = 3, title = "Tasks", source = { "chores", "list" } } }, fake)
     fake.finish()
     fake.answer("## main\0")
-    eq({
-      "  pantry   /work/pantry",
-      "   main ",
-      "",
-      "╭─ Tasks ──────────────── from chores ─╮",
-      "│     chores failed with exit code 2:… │",
-      "╰" .. string.rep("─", 38) .. "╯",
-    }, lines())
+    eq({ "pantry   main", "", "Tasks  chores", "   chores failed with exit code 2: no s…" }, lines())
   end)
 
   t.it(
@@ -371,12 +346,11 @@ t.describe("foyer screen", function()
       end
       show({ ignored = false }, fake)
       eq({ "/work/pantry", { "/work/pantry/build.log", "/work/pantry/one.lua" } }, fake.asked_ignored)
-      eq({ "  pantry   /work/pantry" }, lines())
+      eq({ "pantry" }, lines())
       fake.say_ignored({ ["/work/pantry/build.log"] = true })
-      eq("│  1  one.lua" .. string.rep(" ", 25) .. " │", lines()[4])
-      eq(5, #lines())
+      eq({ "Recent", "1  one.lua" }, vim.list_slice(lines(), 3))
       fake.say_ignored(nil)
-      eq(6, #lines())
+      eq({ "Recent", "1  build.log", "2  one.lua" }, vim.list_slice(lines(), 3))
     end
   )
 
@@ -407,7 +381,7 @@ t.describe("foyer screen", function()
 
   t.it("tasks = false reads no task file", function()
     show({ tasks = false }, with_tasks())
-    eq({ "  pantry   /work/pantry" }, lines())
+    eq({ "pantry" }, lines())
   end)
 
   t.it("a pin letter opens its file", function()
@@ -523,7 +497,7 @@ t.describe("foyer screen", function()
     local fake = show()
     eq(false, vim.bo.modifiable)
     fake.answer("## main\0")
-    eq({ "  pantry   /work/pantry", "   main " }, lines())
+    eq({ "pantry   main" }, lines())
     eq(false, vim.bo.modifiable)
   end)
 
@@ -533,17 +507,14 @@ t.describe("foyer screen", function()
     end, vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true }))
   end
 
-  t.it("the highlights of the layout reach the buffer", function()
-    resize(40, 1)
-    show()
-    eq({ { 0, 2, 8, "PantryFoyerTitle" }, { 0, 11, 23, "PantryFoyerPath" } }, marks())
-  end)
-
-  t.it("a redraw replaces the highlights of the draw before", function()
-    resize(40, 2)
+  t.it("the highlights of the layout reach the buffer, and a redraw replaces them", function()
     local fake = show()
+    local first = marks()
+
     fake.answer("## main\0")
-    eq({ { 0, 2, 8, "PantryFoyerTitle" }, { 0, 11, 23, "PantryFoyerPath" }, { 1, 2, 8, "PantryFoyerBranch" } }, marks())
+
+    eq({ { 1, 3, 9, "PantryFoyerTitle" } }, first)
+    eq({ { 1, 3, 9, "PantryFoyerTitle" }, { 1, 12, 16, "PantryFoyerContext" } }, marks())
   end)
 
   local gutter = function()
@@ -595,22 +566,22 @@ t.describe("foyer screen", function()
     eq(own, settings())
   end)
 
-  t.it("the screen is centred in its window", function()
-    resize(40, 10)
-    show({ width = 30 })
-    local height = vim.api.nvim_win_get_height(0)
-    local above = math.floor((height - 1) / 2)
-    local drawn = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-    eq(above + 1, #drawn)
-    eq("       pantry   /work/pantry", drawn[#drawn])
+  t.it("the screen starts near the top, in the middle of a wide window", function()
+    resize(70, 30)
+
+    show()
+
+    eq({ "", string.rep(" ", 15) .. "pantry" }, vim.api.nvim_buf_get_lines(0, 0, 2, false))
   end)
 
-  t.it("the screen is centred again when its window changes size", function()
-    resize(40, 10)
-    show({ width = 30 })
-    resize(50, 1)
+  t.it("the screen moves to the middle again when its window changes size", function()
+    resize(70, 30)
+    show()
+
+    resize(60, 30)
     vim.cmd("doautocmd WinResized")
-    eq({ "            pantry   /work/pantry" }, vim.api.nvim_buf_get_lines(0, 0, -1, false))
+
+    eq(string.rep(" ", 10) .. "pantry", vim.api.nvim_buf_get_lines(0, 1, 2, false)[1])
   end)
 
   t.it("a git answer and a resize while the screen is in another tab raise no error and are drawn", function()
@@ -621,18 +592,17 @@ t.describe("foyer screen", function()
     vim.cmd("doautocmd WinResized")
     vim.cmd.tabprevious()
     eq(screen, vim.api.nvim_get_current_buf())
-    eq({ "  pantry   /work/pantry", "   main " }, lines())
+    eq({ "pantry   main" }, lines())
   end)
 
   t.it("the cursor sits on the first row when the screen opens and after a redraw", function()
-    resize(40, 1)
     local fake = show({}, with_tasks())
-    eq({ 4, 5 }, vim.api.nvim_win_get_cursor(0))
+    eq({ 5, 3 }, vim.api.nvim_win_get_cursor(0))
     fake.answer("## main\0 M one.lua\0")
     eq(true, vim.api.nvim_buf_get_lines(0, 4, 5, false)[1]:match("one%.lua") ~= nil)
-    eq({ 5, 5 }, vim.api.nvim_win_get_cursor(0))
+    eq({ 5, 3 }, vim.api.nvim_win_get_cursor(0))
     vim.api.nvim_win_set_cursor(0, { 1, 0 })
     vim.cmd("doautocmd WinResized")
-    eq({ 5, 5 }, vim.api.nvim_win_get_cursor(0))
+    eq({ 5, 3 }, vim.api.nvim_win_get_cursor(0))
   end)
 end)

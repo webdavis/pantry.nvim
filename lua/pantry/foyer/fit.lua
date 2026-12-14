@@ -1,6 +1,6 @@
 local M = {}
 
-local cells = vim.fn.strdisplaywidth
+local cells = vim.api.nvim_strwidth
 
 local tail = function(text, room)
   local kept = text
@@ -32,19 +32,20 @@ M.right = function(text, room)
   return kept .. "…"
 end
 
-M.path = function(directory, name, room)
-  if cells(directory .. name) <= room then
-    return directory, name
-  elseif room < 1 then
-    return "", ""
+M.path = function(path, room)
+  if cells(path) <= room then
+    return path
   end
-  local left = room - cells(name)
-  if directory == "" then
-    return "", M.left(name, room)
-  elseif left < 1 then
-    return "…", tail(name, room - 1)
+  local rest = path
+  local shorter = rest:match("^[^/]*/(.+)$")
+  while shorter do
+    rest = shorter
+    if cells("…/" .. rest) <= room then
+      return "…/" .. rest
+    end
+    shorter = rest:match("^[^/]*/(.+)$")
   end
-  return M.left(directory, left), name
+  return M.left(rest, room)
 end
 
 M.segments = function(segments, room)

@@ -29,7 +29,7 @@ local BARE = {
 
 local NAME = "pantry://foyer"
 
-local QUESTIONS = { status = git.status, unstaged = git.unstaged, staged = git.staged, commit = git.log }
+local QUESTIONS = { status = git.status, unstaged = git.unstaged, staged = git.staged }
 
 local map = function(buf, key, run)
   vim.keymap.set("n", key, run, { buffer = buf, nowait = true })
@@ -60,34 +60,24 @@ local paint = function(buf, drawn)
   end
 end
 
-local map_rows = function(buf, mappings, drawn, open)
+local map_rows = function(buf, mappings, placed, open)
   mappings.unmap()
-  local occupied = {}
-  for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
-    occupied[vim.keycode(mapping.lhs)] = true
-  end
   local bind = function(key, run)
-    if not occupied[vim.keycode(key)] then
-      occupied[vim.keycode(key)] = true
-      mappings.map("n", key, run, { buffer = buf, nowait = true })
+    mappings.map("n", key, run, { buffer = buf, nowait = true })
+  end
+  local bound = {}
+  for _, row in ipairs(placed) do
+    if row.key then
+      bound[row.key] = true
+      bind(row.key, function()
+        open(row.row)
+      end)
     end
   end
-  local bind_file = function(row)
-    bind(row.key, function()
-      open(row)
-    end)
-  end
-  for _, action in ipairs(drawn.actions) do
-    bind(action.key, action.action)
-  end
-  for _, placed in ipairs(drawn.rows) do
-    bind_file(placed.row)
-  end
-  for _, pin in ipairs(drawn.pins) do
-    bind_file(pin)
-  end
   for digit = 0, 9 do
-    bind(tostring(digit), function() end)
+    if not bound[tostring(digit)] then
+      bind(tostring(digit), function() end)
+    end
   end
 end
 
@@ -120,22 +110,17 @@ M.show = function(config, tools)
   local before = vim.api.nvim_get_current_buf()
   M.close()
   local buf = open_buffer(before)
-  local root = tools.root()
-  local project = project_files.new(root, tools)
-  local recent = tools.recent()
-  local facts = {
-    root = root,
-    path = project.path,
-    project = project.root,
-    changed = {},
-    now = tools.now(),
-  }
+  local project = project_files.new(tools.root(), tools)
+  local oldfiles = tools.recent()
+  local facts = { root = project.root, files = {} }
   local open_task = config.tasks and config.tasks.open or function(item, root)
     source.open(item, root, tools)
   end
   local open = function(row)
     if row.item then
       open_task(row.item, facts.root)
+    elseif row.action then
+      row.action()
     else
       tools.open(row.path)
     end
@@ -144,22 +129,27 @@ M.show = function(config, tools)
   local mappings = keys.new()
 
   local draw = function()
-    facts.recent = project.recent(recent)
+    facts.recent = project.recent(oldfiles)
     facts.pins = project.pins(config.pins)
     local built = model.build(config, facts)
-    project.date(built, facts.now)
     local win = vim.fn.win_findbuf(buf)[1]
     local window = { width = vim.api.nvim_win_get_width(win), height = vim.api.nvim_win_get_height(win) }
-    local drawn = layout.draw(built, config, window)
+    local plan = {
+      gaps = true,
+      shown = vim.tbl_map(function(section)
+        return math.min(#section.rows, section.cap or #section.rows)
+      end, built.sections),
+    }
+    local drawn = layout.draw(built, config, window, plan, {})
     paint(buf, drawn)
-    state.rows = drawn.rows
-    if #drawn.rows > 0 then
-      state.index = math.min(state.index, #drawn.rows)
-      current.place(buf, win, drawn.rows, state.index)
-    else
-      vim.api.nvim_win_set_cursor(win, drawn.cursor)
+    state.rows = vim.tbl_filter(function(placed)
+      return placed.row.key == nil and placed.row.more == nil
+    end, drawn.rows)
+    if #state.rows > 0 then
+      state.index = math.min(state.index, #state.rows)
+      current.place(buf, win, state.rows[state.index])
     end
-    map_rows(buf, mappings, drawn, open)
+    map_rows(buf, mappings, drawn.rows, open)
   end
 
   local jobs = {}
@@ -205,7 +195,8 @@ M.show = function(config, tools)
     return while_open(function(answer)
       facts[field] = answer
       if field == "status" then
-        facts.changed = project.changed(changed.files(answer, root))
+        facts.files = changed.files(answer, facts.root)
+        facts.branch = changed.branch(answer)
       end
       draw()
     end)
@@ -239,7 +230,7 @@ M.show = function(config, tools)
   end
   if config.ignored == false and not closed then
     local learn_ignored = learn("ignored")
-    track(tools.ignored(root, facts.recent, function(ignored)
+    track(tools.ignored(facts.root, facts.recent, function(ignored)
       learn_ignored(ignored or {})
     end))
   end

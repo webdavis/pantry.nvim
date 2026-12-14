@@ -32,7 +32,7 @@ t.describe("foyer setup", function()
       end
       vim.uv.sleep(20)
     end
-    error("foyer did not show the changed file and last commit")
+    error("foyer did not show the changed file and its line count")
   end
 
   t.it("a bare start in a repository shows its branch, changed file and task, and a key opens the task", function()
@@ -50,27 +50,19 @@ t.describe("foyer setup", function()
       local drawn = vim.tbl_filter(function(line)
         return line ~= ""
       end, vim.tbl_map(vim.trim, n.api.nvim_buf_get_lines(0, 0, -1, false)))
-      local commit = drawn[2] and drawn[2]:match("^trunk%s+last commit .*· first$")
-      local change = vim.iter(drawn):any(function(line)
-        return line:match("│%s+1%s+● modified%s+committed%.txt%s+%+1%s") ~= nil
+      local counted = vim.iter(drawn):any(function(line)
+        return line:match("^1  M  committed%.txt%s+%+1$") ~= nil
       end)
-      return commit and change and drawn
+      return counted and drawn
     end)
 
-    local folder = vim.fs.basename(root)
-    eq(folder, drawn[1]:match("^(%S+)%s+"))
-    local path = drawn[1]:sub(#folder + 4)
-    local expected = vim.fn.fnamemodify(root, ":~")
-    if vim.startswith(path, "…") then
-      local visible = path:sub(#"…" + 1)
-      eq(true, visible ~= "" and vim.endswith(expected, visible))
-    else
-      eq(expected, path)
-    end
-    local task = vim.iter(drawn):any(function(line)
-      return line:match("│%s+2%s+☐ Write the docs%s+│") ~= nil
-    end)
-    eq(true, task)
+    eq({
+      vim.fs.basename(root) .. "   trunk",
+      "Changed (1)",
+      "Tasks  TASKS.md",
+      "2  Write the docs",
+      "q close   Enter open   j/k select",
+    }, { drawn[1], drawn[2], drawn[4], drawn[5], drawn[#drawn] })
 
     local screen = n.api.nvim_get_current_buf()
 
@@ -93,8 +85,8 @@ t.describe("foyer setup", function()
     n.command("checkhealth pantry")
 
     local report = table.concat(n.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
-    local warning = "git is not installed. The foyer screen shows no branch, no commits and no Work in progress card. "
-      .. "Recent in this project lists files that git ignores."
+    local warning = "git is not installed. The foyer screen shows no branch and no Changed section. "
+      .. "Recent lists files that git ignores."
     eq(true, report:find(warning, 1, true) ~= nil)
   end)
 end)

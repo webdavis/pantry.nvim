@@ -37,13 +37,13 @@ t.describe("foyer lifecycle", function()
     return {
       sut.is_enabled(),
       vim.fn.exists(":Foyer") == 2,
-      vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }).link,
+      vim.api.nvim_get_hl(0, { name = "PantryFoyerContext" }).link,
     }
   end
 
   t.it("disable undoes everything setup installed, and is_enabled reports it", function()
     sut.setup({})
-    eq({ true, true, "Pmenu" }, installed())
+    eq({ true, true, "Comment" }, installed())
 
     sut.disable()
     vim.api.nvim_exec_autocmds("VimEnter", { modeline = false })
@@ -86,13 +86,16 @@ t.describe("foyer lifecycle", function()
   end)
 
   t.it("setup and disable keep a color that the user set", function()
-    vim.api.nvim_set_hl(0, "PantryFoyerKey", { fg = "#ff0000" })
+    vim.api.nvim_set_hl(0, "PantryFoyerContext", { fg = "#ff0000" })
 
     sut.setup({})
-    local after_setup = vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" })
+    local after_setup = vim.api.nvim_get_hl(0, { name = "PantryFoyerContext" })
     sut.disable()
 
-    eq({ { fg = 0xff0000 }, { fg = 0xff0000 } }, { after_setup, vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }) })
+    eq(
+      { { fg = 0xff0000 }, { fg = 0xff0000 } },
+      { after_setup, vim.api.nvim_get_hl(0, { name = "PantryFoyerContext" }) }
+    )
   end)
 
   local problem = function(opts)
@@ -131,7 +134,7 @@ t.describe("foyer lifecycle", function()
   t.it("a bad option leaves the setup before it in place", function()
     sut.setup({})
     problem({ width = "wide" })
-    eq({ true, true, "Pmenu" }, installed())
+    eq({ true, true, "Comment" }, installed())
   end)
 
   t.it("setup(false) is invalid and leaves the active setup in place", function()

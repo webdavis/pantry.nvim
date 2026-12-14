@@ -1,18 +1,11 @@
 local M = {}
 
-local word = function(status)
+local letter = function(status)
   if status == "??" then
-    return "new"
-  elseif status:find("[RC]") then
-    return "renamed"
-  elseif status:find("D") then
-    return "deleted"
-  elseif status:sub(1, 1) == "A" then
-    return "new"
-  elseif status:sub(2, 2) == " " then
-    return "staged"
+    return "?"
   end
-  return "modified"
+  local staged = status:sub(1, 1)
+  return staged ~= " " and staged or status:sub(2, 2)
 end
 
 M.files = function(output, root)
@@ -23,41 +16,22 @@ M.files = function(output, root)
     if is_old_name then
       is_old_name = false
     elseif status ~= "##" then
-      table.insert(files, { path = root .. "/" .. entry:sub(4), status = vim.trim(status), word = word(status) })
+      table.insert(files, { path = root .. "/" .. entry:sub(4), status = letter(status) })
       is_old_name = status:find("[RC]") ~= nil
     end
   end
   return files
 end
 
-local branch_line = function(output)
-  return (output or ""):match("^## ([^%z]+)")
-end
-
 M.branch = function(output)
-  local line = branch_line(output)
-  if line then
-    line = line:gsub("^No commits yet on ", "")
-    return line:match("^(.-)%.%.%.") or line
+  local line = (output or ""):match("^## ([^%z]+)")
+  if not line then
+    return nil
   end
-end
-
-M.tracking = function(output)
-  local line = branch_line(output)
-  if line and line:find("%.%.%.") and not line:find("%[gone%]$") then
-    return { ahead = tonumber(line:match("ahead (%d+)")) or 0, behind = tonumber(line:match("behind (%d+)")) or 0 }
-  end
-end
-
-M.ordered = function(files, with_untracked)
-  local is_untracked = function(file)
-    return file.status == "??"
-  end
-  local is_tracked = function(file)
-    return not is_untracked(file)
-  end
-  local tracked = vim.tbl_filter(is_tracked, files)
-  return with_untracked and vim.list_extend(tracked, vim.tbl_filter(is_untracked, files)) or tracked
+  line = line:gsub("^No commits yet on ", "")
+  local text = line:match("^(.-)%.%.%.") or line
+  local ahead, behind = tonumber(line:match("ahead (%d+)")), tonumber(line:match("behind (%d+)"))
+  return text .. (ahead and (" ↑" .. ahead) or "") .. (behind and (" ↓" .. behind) or "")
 end
 
 return M

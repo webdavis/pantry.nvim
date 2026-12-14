@@ -30,8 +30,7 @@ M.new = function(screen, tools, highlights, report_health)
     report_health(
       "foyer",
       enabled,
-      "The foyer screen shows no branch, no commits and no Work in progress card. "
-        .. "Recent in this project lists files that git ignores."
+      "The foyer screen shows no branch and no Changed section. Recent lists files that git ignores."
     )
   end
 
