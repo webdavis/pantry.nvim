@@ -34,4 +34,13 @@ t.describe("keytools cli adapter", function()
 
     t.eq({ 1, { "/p/b.lua:7: clash: n gx: gx was set twice" } }, { count, lines })
   end)
+
+  t.it("writes a dash for a finding whose source is not known", function()
+    local cli = make_sut()
+    local lines, write = writer()
+
+    cli.print({ { check = "wait", mode = "n", keys = "g", message = "g waits" } }, { "wait" }, write)
+
+    t.eq({ "-: wait: n g: g waits" }, lines)
+  end)
 end)
