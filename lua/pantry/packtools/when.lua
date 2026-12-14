@@ -18,7 +18,10 @@ M.read = function(value)
   if type(value) == "table" then
     return { event = copy(value.event), pattern = copy(value.pattern) }
   end
-  return "late"
+  if value == nil or value == "late" then
+    return "late"
+  end
+  return "late", "must be startup, late or an event description"
 end
 
 return M
