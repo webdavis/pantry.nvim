@@ -77,6 +77,13 @@ M.new = function(deps)
     end
   end
 
+  local forget = function(buf)
+    vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
+    vim.b[buf].pantry_ansible_vault = nil
+    allow_keys(buf)
+    open[buf] = nil
+  end
+
   local guard = function(buf)
     vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
     vim.bo[buf].swapfile = false
@@ -91,11 +98,11 @@ M.new = function(deps)
         deps.notify(words.no_append())
       end,
     })
-    vim.api.nvim_create_autocmd("BufWipeout", {
+    vim.api.nvim_create_autocmd("BufUnload", {
       group = group,
       buffer = buf,
       callback = function()
-        open[buf] = nil
+        forget(buf)
       end,
     })
   end

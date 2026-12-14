@@ -26,4 +26,22 @@ t.describe("ansible vault buffers", function()
     v.wait_notice("gf follows only vault_ variables")
     eq({}, v.leaks())
   end)
+
+  t.it("a vault reopened after :bdelete that stays encrypted saves as a plain file", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+    v.setup()
+    open(root)
+    n.command("bdelete")
+    vim.fn.writefile({ "wrong-password" }, root .. "/pw.txt")
+    n.command("edit " .. root .. "/vault.yml")
+    v.wait_notice("stays encrypted")
+
+    n.command("write")
+
+    eq({ v.VAULTS.default, { "ansible: vault.yml stays encrypted: wrong vault password" } }, {
+      vim.fn.readfile(root .. "/vault.yml"),
+      v.notices(),
+    })
+  end)
 end)
