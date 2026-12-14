@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function(symbols)
-  return require("pantry.keytools.label").new(symbols)
+  return require("pantry.keytools.core.popup.label").new(symbols)
 end
 
 t.describe("keytools key label", function()

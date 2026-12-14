@@ -1,10 +1,10 @@
-local fold = require("pantry.keytools.fold")
-local filter = require("pantry.keytools.popup_filter")
-local header = require("pantry.keytools.popup_header")
-local legend = require("pantry.keytools.popup_legend")
-local row_fit = require("pantry.keytools.row_fit")
-local scroll = require("pantry.keytools.popup_scroll")
-local sections = require("pantry.keytools.popup_sections")
+local fold = require("pantry.keytools.core.popup.fold")
+local filter = require("pantry.keytools.core.popup.popup_filter")
+local header = require("pantry.keytools.core.popup.popup_header")
+local legend = require("pantry.keytools.core.popup.popup_legend")
+local row_fit = require("pantry.keytools.core.popup.row_fit")
+local scroll = require("pantry.keytools.core.popup.popup_scroll")
+local sections = require("pantry.keytools.core.popup.popup_sections")
 
 local M = {}
 

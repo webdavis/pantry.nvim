@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.keytools.fold")
+  return require("pantry.keytools.core.popup.fold")
 end
 
 local mapping = function(key, desc, group)

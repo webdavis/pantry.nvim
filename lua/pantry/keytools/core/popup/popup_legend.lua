@@ -1,4 +1,4 @@
-local row_fit = require("pantry.keytools.row_fit")
+local row_fit = require("pantry.keytools.core.popup.row_fit")
 
 local M = {}
 

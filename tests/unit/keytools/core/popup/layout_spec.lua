@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function(label)
-  return require("pantry.keytools.layout").new({
+  return require("pantry.keytools.core.popup.layout").new({
     cells = vim.fn.strdisplaywidth,
     label = label or function(key)
       return key
@@ -231,7 +231,7 @@ t.describe("keytools popup layout", function()
   end)
 
   t.it("is as wide as its longest row with a column to spare, and never under 30 columns", function()
-    local layout = make_sut(require("pantry.keytools.label").new(true))
+    local layout = make_sut(require("pantry.keytools.core.popup.label").new(true))
 
     local narrow = layout.of({ { key = "a", desc = "Add", kind = "mapping" } }, { "<Space>" })
     local wide = layout.of({ { key = "a", desc = ("x"):rep(35), kind = "mapping" } }, { "<Space>" })
@@ -270,7 +270,7 @@ t.describe("keytools popup layout", function()
   end)
 
   t.it("draws key names through the label in the rows, the trail and the legend", function()
-    local layout = make_sut(require("pantry.keytools.label").new(true))
+    local layout = make_sut(require("pantry.keytools.core.popup.label").new(true))
 
     local shown = layout.of({
       { key = "<CR>", desc = "Run", kind = "mapping" },
@@ -331,9 +331,9 @@ t.describe("keytools popup layout", function()
   end)
 
   t.it("keeps the header and the legend in place and shows the rows that fit from the page asked for", function()
-    local layout = require("pantry.keytools.layout").new({
+    local layout = require("pantry.keytools.core.popup.layout").new({
       cells = vim.fn.strdisplaywidth,
-      label = require("pantry.keytools.label").new(true),
+      label = require("pantry.keytools.core.popup.label").new(true),
       room = function()
         return 8
       end,

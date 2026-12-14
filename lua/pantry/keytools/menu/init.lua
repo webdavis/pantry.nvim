@@ -1,8 +1,7 @@
 local changes = require("pantry.keytools.adapters.changes")
 local input = require("pantry.keytools.adapters.input")
 local keys = require("pantry.keytools.core.keys")
-local label = require("pantry.keytools.label")
-local layout = require("pantry.keytools.layout")
+local core_popup = require("pantry.keytools.core.popup")
 local menu_keys = require("pantry.keytools.adapters.menu_keys")
 local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
@@ -30,9 +29,9 @@ local by_typed_keys = function(written)
 end
 
 local reader_for = function(options, counts)
-  local popup_layout = layout.new({
+  local popup_layout = core_popup.layout({
     cells = vim.fn.strdisplaywidth,
-    label = label.new(options.symbols),
+    symbols = options.symbols,
     room = function()
       return math.floor(vim.o.lines * 9 / 10) - 2
     end,
