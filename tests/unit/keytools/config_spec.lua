@@ -41,6 +41,14 @@ t.describe("keytools config", function()
     t.eq({ { days = 30, rarely = 5 }, { groups = true, sort = "alpha" } }, { options.usage, options.order })
   end)
 
+  t.it("shows shorter-way hints by default", function()
+    local config = make_sut()
+
+    local options = config.resolve(nil)
+
+    t.eq(true, options.hints)
+  end)
+
   t.it("checks only the modes given", function()
     local config = make_sut()
 

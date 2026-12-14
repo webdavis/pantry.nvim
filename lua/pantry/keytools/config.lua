@@ -10,6 +10,7 @@ local defaults = {
   exclude = {},
   usage = { days = 30, rarely = 5 },
   order = { groups = true, sort = "alpha" },
+  hints = true,
 }
 local readable = { n = true, x = true, o = true, i = true, t = true }
 local checks = { builtin = true, clash = true, replaced = true, undescribed = true, wait = true }
