@@ -146,4 +146,15 @@ t.describe("ansible run view keys", function()
 
     eq({ "ansible: #1 site.yml is still going." }, ansible.notices())
   end)
+
+  t.it("a second setup keeps a run that is going", function()
+    start({ "sh", "-c", "sleep 30" })
+
+    n.exec_lua("require('pantry.ansible').setup(...)", { command = { "sh", "-c", "sleep 30" } })
+
+    eq({ {}, "ansible #1 site.yml  running" }, {
+      ansible.notices(),
+      (n.exec_lua("return require('pantry.ansible').status()"):gsub("starting", "running")),
+    })
+  end)
 end)
