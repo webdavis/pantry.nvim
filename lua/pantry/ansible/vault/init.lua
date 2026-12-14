@@ -19,6 +19,7 @@ end
 return require("pantry.ansible.vault.part").new({
   script = vim.fs.joinpath(here, "password"),
   read = read,
+  encrypted = starts_as_vault,
   vault_files = function(root)
     local found = {}
     local visible = function(dir)

@@ -24,6 +24,7 @@ M.new = function(deps)
     lock = lock,
     notify = notify,
     project = deps.project,
+    encrypted = deps.encrypted,
     replace = deps.replace,
     hash = deps.hash,
   })
