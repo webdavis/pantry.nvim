@@ -139,6 +139,16 @@ t.describe("packtools jar", function()
     t.eq({ loaders - 1, nil }, { #package.loaders, vim.g[name] })
   end)
 
+  t.it("leaves no autocommand group behind on disable", function()
+    local packtools = make_sut()
+    local dir = plugin()
+    packtools.setup({ plugins = { { dir = dir, when = { event = "User", pattern = "PacktoolsGone" } } } })
+
+    packtools.disable()
+
+    t.eq({ 0, 0 }, { vim.fn.exists("#packtools_triggers"), vim.fn.exists("#packtools_moment") })
+  end)
+
   t.it("loads no action, window or command-line code during setup", function()
     local packtools = make_sut()
     local dir = plugin()

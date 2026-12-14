@@ -16,7 +16,7 @@ M.once = function(when, run)
 end
 
 M.clear = function()
-  vim.api.nvim_create_augroup(group, { clear = true })
+  pcall(vim.api.nvim_del_augroup_by_name, group)
 end
 
 return M

@@ -15,7 +15,7 @@ local real = {
 }
 
 M.stop = function()
-  vim.api.nvim_create_augroup(group, { clear = true })
+  pcall(vim.api.nvim_del_augroup_by_name, group)
 end
 
 M.arm = function(run, probe)
@@ -28,6 +28,7 @@ M.arm = function(run, probe)
     M.stop()
     run()
   end
+  vim.api.nvim_create_augroup(group, {})
   vim.api.nvim_create_autocmd("UIEnter", {
     group = group,
     nested = true,
