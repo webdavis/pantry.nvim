@@ -23,6 +23,7 @@ M.new = function(builtins)
           check = "builtin",
           mode = mode,
           keys = written,
+          source = record.source,
           message = ("%s takes over Neovim's own key: %s"):format(written, desc),
         }
       end

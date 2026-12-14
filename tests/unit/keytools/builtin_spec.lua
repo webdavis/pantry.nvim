@@ -12,10 +12,10 @@ local make_sut = function()
 end
 
 t.describe("keytools builtin check", function()
-  t.it("finds a mapping that takes over one of Neovim's own keys in its mode", function()
+  t.it("finds a mapping that takes over one of Neovim's own keys in its mode, with its source", function()
     local builtin = make_sut()
     local keys = key_table.new({
-      { mode = "n", keys = { "g", "g" } },
+      { mode = "n", keys = { "g", "g" }, source = "/p/a.lua" },
       { mode = "n", keys = { "i", "w" } },
       { mode = "n", keys = { "g", "x" } },
     })
@@ -27,6 +27,7 @@ t.describe("keytools builtin check", function()
         check = "builtin",
         mode = "n",
         keys = "gg",
+        source = "/p/a.lua",
         message = "gg takes over Neovim's own key: cursor to line N, default first line",
       },
     }, findings)
