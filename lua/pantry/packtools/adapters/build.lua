@@ -9,6 +9,17 @@ local finish = function(done)
   end
 end
 
+-- vim.pack waits for installs inside the init file, where scheduled work runs before plugin files are read.
+M.after_init = function(run)
+  if vim.v.vim_did_init == 1 then
+    vim.schedule(run)
+    return
+  end
+  vim.defer_fn(function()
+    M.after_init(run)
+  end, 10)
+end
+
 M.run = function(build, plugin, done)
   if type(build) == "function" then
     local ok, wrong = pcall(build, plugin)

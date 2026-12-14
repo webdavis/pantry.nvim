@@ -39,7 +39,9 @@ local jar = loading.new({
       end
     end,
   },
-  later = vim.schedule,
+  later = function(run)
+    require("pantry.packtools.adapters.build").after_init(run)
+  end,
   build = function(...)
     require("pantry.packtools.adapters.build").run(...)
   end,
