@@ -115,4 +115,12 @@ t.describe("keytools popup layout", function()
       { shown.width, shown.rows[3] }
     )
   end)
+
+  t.it("leaves the owner out of the front of the group's name in the trail", function()
+    local layout = make_sut()
+
+    local shown = layout.of({}, { "<Space>", "g" }, "Snacks (Git): git")
+
+    t.eq({ "git", "KeytoolsGroup" }, shown.rows[1][6])
+  end)
 end)

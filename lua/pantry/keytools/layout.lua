@@ -31,6 +31,10 @@ local cut = function(row, room)
   end
 end
 
+local without_owner = function(text)
+  return (text:gsub("^[^:]+: ", ""))
+end
+
 local trail = function(keys, name)
   local chunks = { { " " } }
   for index, key in ipairs(keys) do
@@ -41,13 +45,13 @@ local trail = function(keys, name)
   end
   if name then
     chunks[#chunks + 1] = { "   ", "KeytoolsFaint" }
-    chunks[#chunks + 1] = { name, "KeytoolsGroup" }
+    chunks[#chunks + 1] = { without_owner(name), "KeytoolsGroup" }
   end
   return chunks
 end
 
 local text_of = function(row, faded)
-  local desc = (row.desc or ""):gsub("^[^:]+: ", "")
+  local desc = without_owner(row.desc or "")
   if row.kind == "mapping" then
     return { "  " .. desc, faded or "KeytoolsText" }
   end
