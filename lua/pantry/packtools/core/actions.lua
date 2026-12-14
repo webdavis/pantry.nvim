@@ -23,6 +23,9 @@ M.new = function(ports)
     builds = building.builds,
     build = building.build,
     bootstrap = bootstrap.new(ports, changing, reading, building),
+    build_due = function()
+      return bootstrap.due(ports, building)
+    end,
   }
 end
 

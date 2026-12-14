@@ -9,6 +9,21 @@ local row_of = function(build)
   return { plugin = build.plugin, build = build.state }
 end
 
+M.due = function(ports, building)
+  local started = {}
+  for _, row in ipairs(building.due()) do
+    started[row.plugin] = true
+  end
+  ports.settle(ports.builds.busy)
+  local rows = {}
+  for _, build in ipairs(ports.builds.rows()) do
+    if started[build.plugin] then
+      rows[#rows + 1] = row_of(build)
+    end
+  end
+  return rows, worked(rows)
+end
+
 M.new = function(ports, changing, reading, building)
   return function()
     local rows = changing.restore()
