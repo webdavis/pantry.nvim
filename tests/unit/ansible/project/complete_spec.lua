@@ -80,6 +80,30 @@ t.describe("ansible completion", function()
     }, found)
   end)
 
+  t.it("after hosts:, a host or group of the inventory, also after a : ! or & of a pattern", function()
+    local files = { ["hosts.ini"] = "[web]\nweb1\nbob\n[db]\ndb1\n" }
+
+    local found = {
+      offered({ "- hosts: w" }, files),
+      offered({ "- hosts: web:!b" }, files),
+      offered({ '- hosts: "db:&' }, files),
+    }
+
+    eq({
+      { 9, { "web group", "web1 host" } },
+      { 14, { "bob host" } },
+      { 14, { "all group", "bob host", "db group", "db1 host", "web group", "web1 host" } },
+    }, found)
+  end)
+
+  t.it("the hosts Ansible listed for a dynamic inventory complete too", function()
+    local idx = p.index({})
+
+    local found = complete.at(idx, { "- hosts: e" }, 0, 10, { hosts = { "ec2-1" }, groups = { "aws_ec2" } })
+
+    eq({ { word = "ec2-1", menu = "host" } }, found.items)
+  end)
+
   t.it("a line with no key it knows offers nothing", function()
     eq(nil, offered({ "- name: Install", "  debug: msg=hi" }))
   end)

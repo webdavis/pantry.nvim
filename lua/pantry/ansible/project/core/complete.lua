@@ -3,7 +3,7 @@ local tree = require("pantry.ansible.project.core.tree")
 
 local M = {}
 
-local KINDS = { notify = "handler", roles = "role", role = "role", dependencies = "role", tags = "tag" }
+local KINDS = { notify = "handler", roles = "role", role = "role", dependencies = "role", tags = "tag", hosts = "host" }
 local ROLE_INCLUDES = { include_role = true, import_role = true }
 
 local OWNER = "^%s*%-?%s*([%w_.]+):%s*$"
@@ -36,28 +36,40 @@ local owner = function(lines, row, before)
   end
 end
 
-local start_of = function(before, from)
+local SEPARATORS = { host = { "()[%[,:]", "^[%s\"'!&]*()" } }
+local LIST = { "()[%[,]", "^[%s\"']*()" }
+
+local start_of = function(before, from, kind)
+  local separator, skip = unpack(SEPARATORS[kind] or LIST)
   local value = before:sub(from + 1)
   local last = 0
-  for at in value:gmatch("()[%[,]") do
+  for at in value:gmatch(separator) do
     last = at
   end
-  local skipped = value:match("^[%s\"']*()", last + 1)
+  local skipped = value:match(skip, last + 1)
   return from + skipped - 1
 end
 
-local unique = function(names, label, base)
-  local items, seen = {}, {}
+local add = function(items, seen, names, label, base)
   for _, name in ipairs(names) do
     if not seen[name] and vim.startswith(name, base) then
       seen[name] = true
       items[#items + 1] = { word = name, menu = label }
     end
   end
+end
+
+local sorted = function(items)
   table.sort(items, function(a, b)
     return a.word < b.word
   end)
   return items
+end
+
+local unique = function(names, label, base)
+  local items = {}
+  add(items, {}, names, label, base)
+  return sorted(items)
 end
 
 local candidates = {
@@ -75,17 +87,26 @@ local candidates = {
   tag = function(idx, base)
     return unique(vim.list_extend({ "always", "never" }, vim.tbl_keys(idx.tags)), "tag", base)
   end,
+  host = function(idx, base, known)
+    local items, seen = {}, {}
+    add(items, seen, idx.inventory.hosts, "host", base)
+    add(items, seen, known and known.hosts or {}, "host", base)
+    add(items, seen, { "all" }, "group", base)
+    add(items, seen, idx.inventory.groups, "group", base)
+    add(items, seen, known and known.groups or {}, "group", base)
+    return sorted(items)
+  end,
 }
 
-M.at = function(idx, lines, row, col)
+M.at = function(idx, lines, row, col, known)
   local before = lines[row + 1]:sub(1, col)
   local key, from = owner(lines, row, before)
   local kind = key and KINDS[key]
   if not kind then
     return nil
   end
-  local start = start_of(before, from)
-  return { col = start, items = candidates[kind](idx, before:sub(start + 1)) }
+  local start = start_of(before, from, kind)
+  return { col = start, items = candidates[kind](idx, before:sub(start + 1), known) }
 end
 
 return M
