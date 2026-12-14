@@ -6,7 +6,7 @@ local make_sut = function(failure)
     add = function(specs, opts)
       seen.specs, seen.opts = specs, opts
       if failure then
-        error(failure, 0)
+        error(failure)
       end
     end,
   }

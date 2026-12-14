@@ -9,7 +9,8 @@ local problem_of = function(block)
   return { plugin = name, field = "install", message = message }
 end
 
-local problems_of = function(failure)
+local problems_of = function(raised)
+  local failure = raised:gsub("^[^\n]-:%d+: ", "", 1)
   local blocks = failure:match("^vim%.pack:\n\n(`.*)$")
   if not blocks then
     return { { plugin = "vim.pack", field = "install", message = failure } }
