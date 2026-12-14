@@ -31,9 +31,13 @@ M.setup = function(opts)
   vim.validate("pantry.parsers", opts, "table", true)
   opts = opts or {}
   validate(opts)
-  local treesitter = require("nvim-treesitter")
-  local config = require("nvim-treesitter.config")
   M.disable()
+  local found, config = pcall(require, "nvim-treesitter.config")
+  if not found then
+    vim.notify("pantry.parsers needs the main branch of nvim-treesitter", vim.log.levels.ERROR)
+    return
+  end
+  local treesitter = require("nvim-treesitter")
   local progress = Progress.new({ echo = vim.api.nvim_echo, enabled = opts.progress })
   local batch
   if opts.ensure_installed then

@@ -18,6 +18,9 @@ The jar needs the `main` branch of
 parser on your machine. See
 [what it requires](https://github.com/nvim-treesitter/nvim-treesitter#requirements).
 
+Without nvim-treesitter, setup says `pantry.parsers needs the main branch of nvim-treesitter`. The
+jar then stays off.
+
 ## What it turns on
 
 Setup does this for each buffer that is open and has a filetype. After that, the jar does it

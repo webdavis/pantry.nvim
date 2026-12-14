@@ -157,19 +157,22 @@ t.describe("parsers setup", function()
     eq(false, p.highlighted(buf))
   end)
 
-  t.it("setup without nvim-treesitter fails and keeps the earlier setup", function()
-    p.setup({}, {})
-    n.exec_lua([[
-      package.loaded["nvim-treesitter"] = nil
-      package.preload["nvim-treesitter"] = function()
-        error("nvim-treesitter is missing")
+  t.it("setup without nvim-treesitter says what it needs in one line and stays off", function()
+    local notified = n.exec_lua([[
+      package.loaded["nvim-treesitter.config"] = nil
+      package.preload["nvim-treesitter.config"] = function()
+        error("module 'nvim-treesitter.config' not found")
       end
+      local notified = {}
+      vim.notify = function(message, level)
+        table.insert(notified, { message, level })
+      end
+      require("pantry.parsers").setup()
+      return notified
     ]])
-
-    local message = t.pcall_err(n.exec_lua, "require('pantry.parsers').setup()")
     local buf = p.open("c", "int main(void) {}")
 
-    t.matches("nvim%-treesitter is missing", message)
-    eq({ true, true }, { p.is_enabled(), p.highlighted(buf) })
+    eq({ { "pantry.parsers needs the main branch of nvim-treesitter", vim.log.levels.ERROR } }, notified)
+    eq({ false, false }, { p.is_enabled(), p.highlighted(buf) })
   end)
 end)

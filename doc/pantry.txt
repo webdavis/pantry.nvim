@@ -816,6 +816,9 @@ pantry.parsers turns tree-sitter on for each buffer that gets a filetype. It
 needs the `main` branch of nvim-treesitter. Setup also turns it on in each
 buffer that is open and has a filetype.
 
+Without nvim-treesitter, setup says `pantry.parsers needs the main branch of
+nvim-treesitter`. The jar then stays off.
+
 For each buffer, the jar starts tree-sitter highlighting and sets
 'indentexpr' to nvim-treesitter's indent. In each window that shows the
 buffer, it sets 'foldmethod' to `expr` and 'foldexpr' to tree-sitter folds.
