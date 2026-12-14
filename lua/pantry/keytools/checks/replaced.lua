@@ -23,6 +23,7 @@ M.findings = function(earlier, later, mode, buffer)
         check = "replaced",
         mode = mode,
         keys = written,
+        source = record.source,
         message = ("%s was %s, now %s"):format(written, origin(old), origin(record)),
       }
     end

@@ -6,7 +6,7 @@ local make_sut = function()
 end
 
 t.describe("keytools replaced check", function()
-  t.it("finds keys in both tables whose mapping or source changed", function()
+  t.it("finds keys in both tables whose mapping or source changed, with the new source", function()
     local replaced = make_sut()
     local earlier = key_table.new({
       { mode = "n", keys = { "g", "a" }, id = "a.lua:1", source = "a.lua" },
@@ -23,8 +23,20 @@ t.describe("keytools replaced check", function()
     local findings = replaced.findings(earlier, later, "n")
 
     t.eq({
-      { check = "replaced", mode = "n", keys = "ga", message = "ga was a.lua:1 from a.lua, now z.lua:9 from z.lua" },
-      { check = "replaced", mode = "n", keys = "gb", message = "gb was :B<CR> from b.lua, now :B<CR> from y.lua" },
+      {
+        check = "replaced",
+        mode = "n",
+        keys = "ga",
+        source = "z.lua",
+        message = "ga was a.lua:1 from a.lua, now z.lua:9 from z.lua",
+      },
+      {
+        check = "replaced",
+        mode = "n",
+        keys = "gb",
+        source = "y.lua",
+        message = "gb was :B<CR> from b.lua, now :B<CR> from y.lua",
+      },
     }, findings)
   end)
 end)
