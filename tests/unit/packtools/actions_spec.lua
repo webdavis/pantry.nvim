@@ -146,4 +146,15 @@ t.describe("packtools actions", function()
     t.eq({ { plugin = "oil", from = "aaa", to = "ccc" } }, changed)
   end)
 
+
+  t.it("restores every plugin to the revision in the lock file", function()
+    local actions, pack = make_sut({ installed = { oil = { rev = "ccc" } } })
+    pack.after = { oil = "aaa" }
+
+    local changed = actions.restore()
+
+    t.eq({ "update", nil, { force = true, target = "lockfile" } }, pack.calls[2])
+    t.eq({ { plugin = "oil", from = "ccc", to = "aaa" } }, changed)
+  end)
+
 end)

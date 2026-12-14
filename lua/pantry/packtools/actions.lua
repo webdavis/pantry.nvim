@@ -107,6 +107,12 @@ M.new = function(ports)
     end)
   end
 
+  actions.restore = function()
+    return changed(function()
+      ports.pack.update(nil, { force = true, target = "lockfile" })
+    end)
+  end
+
   return actions
 end
 
