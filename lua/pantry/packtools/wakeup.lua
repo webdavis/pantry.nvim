@@ -11,6 +11,9 @@ M.new = function(ports, entries)
 
   wakeup.find = function(name)
     local entry = named[modules.owner(modules.index(ports.listing()), name)]
+    if not entry then
+      return false
+    end
     ports.loader.load(entry, "wake")
     return true
   end

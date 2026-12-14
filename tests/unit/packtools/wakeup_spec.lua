@@ -28,4 +28,13 @@ t.describe("packtools wakeup", function()
     t.eq(true, woke)
     t.eq({ { "oil", "wake" } }, seen.loads)
   end)
+
+  t.it("loads nothing for a module no listed plugin holds", function()
+    local wakeup, seen = make_sut({ { name = "oil" } })
+
+    local woke = wakeup.find("telescope")
+
+    t.eq(false, woke)
+    t.eq({}, seen.loads)
+  end)
 end)
