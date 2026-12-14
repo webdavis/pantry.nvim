@@ -29,6 +29,9 @@ local fake_pack = function(installed)
     for _, name in ipairs(names) do
       installed[name] = nil
     end
+    if pack.fail then
+      error(pack.fail, 0)
+    end
   end
   return pack
 end
@@ -196,6 +199,13 @@ t.describe("packtools actions", function()
     local deleted = actions.delete()
 
     t.eq({ { "old" }, { { plugin = "old" } } }, { pack.calls[2][2], deleted })
+  end)
+
+  t.it("gives the plugins deleted before vim.pack failed, then the failure as a row", function()
+    local actions, pack = make_sut({ installed = { old = { rev = "bbb" } } })
+    pack.fail = "boom"
+
+    t.eq({ { plugin = "old" }, { plugin = "all plugins", message = "boom" } }, actions.delete())
   end)
 
   t.it("leaves vim.pack alone when no plugin is left to delete", function()

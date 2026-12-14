@@ -49,12 +49,18 @@ M.new = function(ports, plugins)
     local gone = vim.tbl_map(function(plugin)
       return plugin.spec.name
     end, inactive)
-    if #gone > 0 then
-      ports.pack.del(gone)
+    if #gone == 0 then
+      return {}
     end
-    return vim.tbl_map(function(name)
-      return { plugin = name }
-    end, gone)
+    local ok, failure = pcall(ports.pack.del, gone)
+    local left = ok and {} or plugins.installed()
+    local rows = {}
+    for _, name in ipairs(gone) do
+      if not left[name] then
+        rows[#rows + 1] = { plugin = name }
+      end
+    end
+    return failed(rows, ok, failure)
   end
 
   return changes
