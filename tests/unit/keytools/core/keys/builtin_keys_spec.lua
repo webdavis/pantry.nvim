@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.keytools.builtin_keys")
+  return require("pantry.keytools.core.keys.builtin_keys")
 end
 
 local normal = "2. Normal mode\t\t\t\t\t\t*normal-index*"

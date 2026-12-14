@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local key_table = require("pantry.keytools.key_table")
+local key_table = require("pantry.keytools.core.keys.key_table")
 
 local builtins = {
   { mode = "n", keys = { "g", "g" }, desc = "cursor to line N, default first line" },
@@ -8,7 +8,7 @@ local builtins = {
 }
 
 local make_sut = function()
-  return require("pantry.keytools.checks.builtin").new(builtins, "/nvim/runtime")
+  return require("pantry.keytools.core.keys.checks.builtin").new(builtins, "/nvim/runtime")
 end
 
 t.describe("keytools builtin check", function()

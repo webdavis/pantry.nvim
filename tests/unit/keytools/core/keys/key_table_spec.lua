@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function(records)
-  return require("pantry.keytools.key_table").new(records)
+  return require("pantry.keytools.core.keys.key_table").new(records)
 end
 
 local record = function(mode, keys, fields)

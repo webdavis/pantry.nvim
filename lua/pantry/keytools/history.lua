@@ -1,4 +1,4 @@
-local sequence = require("pantry.keytools.sequence")
+local keys = require("pantry.keytools.core.keys")
 
 local M = {}
 
@@ -6,7 +6,7 @@ local longest_in = function(lookup)
   local longest = 1
   for _, records in pairs(lookup) do
     for written in pairs(records) do
-      longest = math.max(longest, #sequence.split(written))
+      longest = math.max(longest, #keys.split(written))
     end
   end
   return longest

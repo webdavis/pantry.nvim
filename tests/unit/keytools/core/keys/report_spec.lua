@@ -1,10 +1,10 @@
 local t = require("test.testutil")
-local key_table = require("pantry.keytools.key_table")
-local undescribed = require("pantry.keytools.checks.undescribed")
-local wait = require("pantry.keytools.checks.wait")
+local key_table = require("pantry.keytools.core.keys.key_table")
+local undescribed = require("pantry.keytools.core.keys.checks.undescribed")
+local wait = require("pantry.keytools.core.keys.checks.wait")
 
 local make_sut = function(records)
-  return require("pantry.keytools.report").new(function()
+  return require("pantry.keytools.core.keys.report").new(function()
     return key_table.new(records)
   end, { undescribed, wait })
 end
@@ -34,7 +34,7 @@ t.describe("keytools report", function()
   end)
 
   t.it("leaves out a recorded clash on a key the allow list names", function()
-    local report = require("pantry.keytools.report")
+    local report = require("pantry.keytools.core.keys.report")
 
     local findings = report.all({
       now = key_table.new({}),

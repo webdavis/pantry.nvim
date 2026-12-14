@@ -1,4 +1,4 @@
-local sequence = require("pantry.keytools.sequence")
+local keys = require("pantry.keytools.core.keys")
 
 local M = {}
 
@@ -25,7 +25,7 @@ local record = function(mode, map)
   local id, source = origin(map)
   return {
     mode = mode,
-    keys = sequence.split(vim.fn.keytrans(map.lhsraw)),
+    keys = keys.split(vim.fn.keytrans(map.lhsraw)),
     desc = map.desc,
     id = id,
     source = source,

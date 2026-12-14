@@ -1,5 +1,5 @@
 local history = require("pantry.keytools.history")
-local key_table = require("pantry.keytools.key_table")
+local keys = require("pantry.keytools.core.keys")
 local menu_keys = require("pantry.keytools.adapters.menu_keys")
 local typed = require("pantry.keytools.adapters.typed")
 
@@ -13,7 +13,7 @@ M.stop = typed.stop
 M.entries = function(buffer)
   local lookup = {}
   for _, mode in ipairs(modes) do
-    lookup[mode] = history.lookup(key_table.new(menu_keys.read(mode, buffer)).records(mode, buffer))
+    lookup[mode] = history.lookup(keys.table(menu_keys.read(mode, buffer)).records(mode, buffer))
   end
   return history.of(typed.list(), lookup)
 end

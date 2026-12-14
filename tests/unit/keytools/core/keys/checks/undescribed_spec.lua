@@ -1,8 +1,8 @@
 local t = require("test.testutil")
-local key_table = require("pantry.keytools.key_table")
+local key_table = require("pantry.keytools.core.keys.key_table")
 
 local make_sut = function()
-  return require("pantry.keytools.checks.undescribed")
+  return require("pantry.keytools.core.keys.checks.undescribed")
 end
 
 t.describe("keytools undescribed check", function()

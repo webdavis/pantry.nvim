@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local key_table = require("pantry.keytools.key_table")
+local core_keys = require("pantry.keytools.core.keys")
 
 local make_sut = function()
   return require("pantry.keytools.prefixes")
@@ -12,7 +12,7 @@ end
 t.describe("keytools prefixes", function()
   t.it("lists every first key that has something after it in one mode", function()
     local prefixes = make_sut()
-    local keys = key_table.new({
+    local keys = core_keys.table({
       record("n", { "<Space>", "a" }, { id = "a" }),
       record("n", { "g", "g" }),
       record("n", { "x" }),
@@ -26,7 +26,7 @@ t.describe("keytools prefixes", function()
 
   t.it("skips Neovim's own keys that take any character, and keeps the groups Neovim writes as taking one", function()
     local prefixes = make_sut()
-    local keys = key_table.new({
+    local keys = core_keys.table({
       record("n", { "q" }, { arg = "0-9a-zA-Z" }),
       record("n", { "q", ":" }),
       record("n", { "g" }, { arg = "char" }),
@@ -42,7 +42,7 @@ t.describe("keytools prefixes", function()
 
   t.it("skips the keys the user excludes and keys nobody can type", function()
     local prefixes = make_sut()
-    local keys = key_table.new({
+    local keys = core_keys.table({
       record("n", { "g", "g" }),
       record("n", { "z", "z" }),
       record("n", { "<Plug>", "(", "a", ")" }, { id = "p" }),

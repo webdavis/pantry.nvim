@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.keytools.checks.clash")
+  return require("pantry.keytools.core.keys.checks.clash")
 end
 
 t.describe("keytools clash check", function()

@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local key_table = require("pantry.keytools.key_table")
+local core_keys = require("pantry.keytools.core.keys")
 
 local mapping = function(mode, keys, fields)
   return vim.tbl_extend("force", { mode = mode, keys = keys, id = table.concat(keys) }, fields or {})
@@ -11,7 +11,7 @@ end
 
 local make_sut = function(records, typed, fields)
   local log = {}
-  local keys = key_table.new(records)
+  local keys = core_keys.table(records)
   local ports = vim.tbl_extend("force", {
     key_table = function(mode)
       return {

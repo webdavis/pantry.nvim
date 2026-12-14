@@ -1,26 +1,16 @@
-local Report = require("pantry.keytools.report")
-local builtin = require("pantry.keytools.checks.builtin")
-local builtin_keys = require("pantry.keytools.builtin_keys")
 local cli = require("pantry.keytools.adapters.cli")
 local config = require("pantry.keytools.config")
 local counting = require("pantry.keytools.counting")
-local free = require("pantry.keytools.checks.free")
-local health = require("pantry.keytools.health")
 local index = require("pantry.keytools.adapters.index")
 local hints = require("pantry.keytools.hints")
 local hint_line = require("pantry.keytools.adapters.hint_line")
-local key_table = require("pantry.keytools.key_table")
+local keys = require("pantry.keytools.core.keys")
 local keymaps = require("pantry.keytools.adapters.keymaps")
 local menu = require("pantry.keytools.menu")
 local menu_keys = require("pantry.keytools.adapters.menu_keys")
-local owner = require("pantry.keytools.owner")
 local plugins = require("pantry.keytools.adapters.plugins")
 local recent = require("pantry.keytools.recent")
 local recorder = require("pantry.keytools.adapters.recorder")
-local sequence = require("pantry.keytools.sequence")
-local sets = require("pantry.keytools.sets")
-local undescribed = require("pantry.keytools.checks.undescribed")
-local wait = require("pantry.keytools.checks.wait")
 
 local M = {}
 
@@ -29,20 +19,20 @@ local enabled = false
 local snapshot, builtins
 
 local current = function(buffer)
-  return key_table.new(keymaps.read(options.modes, buffer))
+  return keys.table(keymaps.read(options.modes, buffer))
 end
 
 local findings = function(buffer)
-  builtins = builtins or builtin_keys.read(index.lines())
-  return Report.all({
+  builtins = builtins or keys.builtins(index.lines())
+  return keys.report({
     now = current(buffer),
     earlier = snapshot,
     modes = options.modes,
     buffer = buffer,
-    checks = { builtin.new(builtins, plugins.roots().runtime), undescribed, wait },
+    checks = keys.checks(builtins, plugins.roots().runtime),
     sets = options.record and recorder.sets() or nil,
-    allowed = vim.iter(options.allow):fold({}, function(allowed, keys)
-      allowed[menu_keys.typed(keys)] = true
+    allowed = vim.iter(options.allow):fold({}, function(allowed, written)
+      allowed[menu_keys.typed(written)] = true
       return allowed
     end),
   })
@@ -55,9 +45,9 @@ M.setup = function(opts)
   counting.stop()
   hint_line.stop()
   local existing = keymaps.read(options.modes)
-  snapshot = key_table.new(existing)
+  snapshot = keys.table(existing)
   if options.record then
-    recorder.start(sets.of(existing))
+    recorder.start(keys.first_sets(existing))
   end
   counting.start(options.usage)
   recent.start()
@@ -98,7 +88,7 @@ M.is_enabled = function()
 end
 
 M.keys = function(buffer)
-  return owner.named(keymaps.read(options.modes, buffer), plugins.roots())
+  return keys.named(keymaps.read(options.modes, buffer), plugins.roots())
 end
 
 M.usage = function(buffer)
@@ -109,8 +99,7 @@ M.findings = findings
 
 M.free = function(mode, prefix)
   local buffer = vim.api.nvim_get_current_buf()
-  local keys = key_table.new(keymaps.read({ mode }, buffer))
-  return free.keys(keys, mode, sequence.split(prefix), free.candidates, buffer)
+  return keys.free(keys.table(keymaps.read({ mode }, buffer)), mode, prefix, buffer)
 end
 
 M.lint = function()
@@ -121,7 +110,7 @@ end
 
 M.health = function()
   local found = enabled and findings(vim.api.nvim_get_current_buf()) or nil
-  health.write(vim.health, Report.names(options.record), found)
+  keys.write_health(vim.health, keys.check_names(options.record), found)
 end
 
 return M

@@ -1,4 +1,4 @@
-local sequence = require("pantry.keytools.sequence")
+local sequence = require("pantry.keytools.core.keys.sequence")
 
 local M = {}
 

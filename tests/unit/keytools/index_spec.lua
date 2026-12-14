@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local builtin_keys = require("pantry.keytools.builtin_keys")
+local keys = require("pantry.keytools.core.keys")
 
 local make_sut = function()
   return require("pantry.keytools.adapters.index")
@@ -17,7 +17,7 @@ t.describe("keytools index adapter", function()
   t.it("reads the running Neovim's key index, which holds gg and the iw text object", function()
     local index = make_sut()
 
-    local records = builtin_keys.read(index.lines())
+    local records = keys.builtins(index.lines())
 
     t.matches("%S", find(records, "n", "gg").desc)
     t.matches("%S", find(records, "o", "iw").desc)

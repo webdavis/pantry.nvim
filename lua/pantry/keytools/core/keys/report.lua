@@ -1,5 +1,5 @@
-local clash = require("pantry.keytools.checks.clash")
-local replaced = require("pantry.keytools.checks.replaced")
+local clash = require("pantry.keytools.core.keys.checks.clash")
+local replaced = require("pantry.keytools.core.keys.checks.replaced")
 
 local M = {}
 
