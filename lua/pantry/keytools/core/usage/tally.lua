@@ -6,7 +6,7 @@ M.key = function(record)
   return record.mode .. " " .. table.concat(record.keys)
 end
 
-M.new = function(ports)
+M.new = function(ports, days_kept)
   local saved, fresh = nil, {}
   local tally = {}
 
@@ -41,7 +41,7 @@ M.new = function(ports)
   end
 
   tally.save = function()
-    if next(fresh) and ports.write(fresh) then
+    if next(fresh) and ports.write(usage.trimmed(usage.merged(ports.read(), fresh), ports.today(), days_kept)) then
       saved = saved and usage.merged(saved, fresh)
       fresh = {}
     end

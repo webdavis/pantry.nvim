@@ -1,5 +1,3 @@
-local usage = require("pantry.keytools.core.usage")
-
 local M = {}
 
 M.read = function(path)
@@ -14,14 +12,14 @@ M.read = function(path)
 end
 
 -- A rename replaces the file whole, so a reader never sees half of it.
-M.write = function(path, fresh, today, days)
+M.write = function(path, counts)
   pcall(vim.fn.mkdir, vim.fs.dirname(path), "p")
   local temporary = ("%s.%d.tmp"):format(path, vim.uv.os_getpid())
   local file = io.open(temporary, "w")
   if not file then
     return false
   end
-  local written = file:write(vim.json.encode(usage.trimmed(usage.merged(M.read(path), fresh), today, days)))
+  local written = file:write(vim.json.encode(counts))
   file:close()
   if written and vim.uv.fs_rename(temporary, path) then
     return true

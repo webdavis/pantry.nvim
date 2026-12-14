@@ -18,10 +18,10 @@ M.start = function(usage_options)
     read = function()
       return store.read(file)
     end,
-    write = function(fresh)
-      return store.write(file, fresh, today(), options.days)
+    write = function(counts)
+      return store.write(file, counts)
     end,
-  })
+  }, options.days)
 end
 
 M.watch = function()

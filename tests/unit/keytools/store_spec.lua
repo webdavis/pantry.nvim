@@ -27,29 +27,9 @@ t.describe("keytools store", function()
     local store = make_sut()
     local path = folder .. "/state/usage.json"
 
-    store.write(path, { ["n gx"] = { ["2026-12-14"] = 2 } }, "2026-12-14", 30)
+    store.write(path, { ["n gx"] = { ["2026-12-14"] = 2 } })
 
     t.eq({ ["n gx"] = { ["2026-12-14"] = 2 } }, store.read(path))
-  end)
-
-  t.it("adds the new uses to what another session wrote since", function()
-    local store = make_sut()
-    local path = folder .. "/usage.json"
-    store.write(path, { ["n gx"] = { ["2026-12-14"] = 2 } }, "2026-12-14", 30)
-
-    store.write(path, { ["n gx"] = { ["2026-12-14"] = 1 }, ["n gc"] = { ["2026-12-14"] = 1 } }, "2026-12-14", 30)
-
-    t.eq({ ["n gx"] = { ["2026-12-14"] = 3 }, ["n gc"] = { ["2026-12-14"] = 1 } }, store.read(path))
-  end)
-
-  t.it("drops the uses older than the last days when it writes", function()
-    local store = make_sut()
-    local path = folder .. "/usage.json"
-    store.write(path, { ["n gx"] = { ["2026-10-01"] = 2 } }, "2026-10-01", 30)
-
-    store.write(path, { ["n gc"] = { ["2026-12-14"] = 1 } }, "2026-12-14", 30)
-
-    t.eq({ ["n gc"] = { ["2026-12-14"] = 1 } }, store.read(path))
   end)
 
   t.it("reads a file that is not a table of counts as no counts", function()
@@ -66,8 +46,7 @@ t.describe("keytools store", function()
     vim.fn.mkdir(folder, "p")
     vim.fn.writefile({}, folder .. "/plain")
 
-    local ok, written =
-      pcall(store.write, folder .. "/plain/usage.json", { ["n gx"] = { ["2026-12-14"] = 1 } }, "2026-12-14", 30)
+    local ok, written = pcall(store.write, folder .. "/plain/usage.json", { ["n gx"] = { ["2026-12-14"] = 1 } })
 
     t.eq({ true, false }, { ok, written })
   end)
