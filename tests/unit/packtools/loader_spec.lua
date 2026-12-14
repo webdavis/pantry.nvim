@@ -1,0 +1,38 @@
+local t = require("test.testutil")
+
+local make_sut = function()
+  local seen = { added = {}, problems = {} }
+  local now = 10
+  local ports = {
+    packadd = function(entry)
+      seen.added[#seen.added + 1] = entry.name
+      now = now + 2
+    end,
+    clock = function()
+      return now
+    end,
+    notice = function(problem)
+      seen.problems[#seen.problems + 1] = problem
+    end,
+    records = require("pantry.packtools.records").new(),
+  }
+  return require("pantry.packtools.loader").new(ports), seen, ports.records
+end
+
+t.describe("packtools loader", function()
+  t.it("loads a plugin's files and its setup, and keeps when, how long and why", function()
+    local loader, seen, records = make_sut()
+    local ran = 0
+
+    loader.load({
+      name = "oil",
+      setup = function()
+        ran = ran + 1
+      end,
+    }, "late")
+
+    t.eq({ "oil" }, seen.added)
+    t.eq(1, ran)
+    t.eq({ { plugin = "oil", at = 10, took = 2, why = "late" } }, records.slowest())
+  end)
+end)
