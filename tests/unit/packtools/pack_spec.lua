@@ -57,4 +57,12 @@ t.describe("packtools pack", function()
 
     t.eq({ { plugin = "vim.pack", field = "install", message = "vim.pack: git is not installed" } }, seen.problems)
   end)
+
+  t.it("leaves vim.pack alone when every plugin is a local folder", function()
+    local pack, seen = make_sut()
+
+    pack.add({ { name = "mine", dir = "/code/mine" } })
+
+    t.eq(nil, seen.specs)
+  end)
 end)
