@@ -79,4 +79,20 @@ t.describe("keytools recorder", function()
       end, recorder.sets())
     )
   end)
+
+  t.it("records a visual, insert-and-command-line or language set once per mode it covers", function()
+    local recorder = make_sut()
+    recorder.start({})
+
+    vim.api.nvim_set_keymap("v", "<C-q>r", "r", {})
+    vim.api.nvim_set_keymap("!", "<C-q>r", "r", {})
+    vim.api.nvim_set_keymap("l", "<C-q>r", "r", {})
+
+    t.eq(
+      { "x", "s", "i", "c", "i", "c", "l" },
+      vim.tbl_map(function(set)
+        return set.mode
+      end, recorder.sets())
+    )
+  end)
 end)

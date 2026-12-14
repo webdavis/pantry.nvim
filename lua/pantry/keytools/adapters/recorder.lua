@@ -2,7 +2,7 @@ local M = {}
 
 local here = debug.getinfo(1, "S").source
 local originals, sets = nil, {}
-local covered = { [""] = { "n", "x", "s", "o" } }
+local covered = { [""] = { "n", "x", "s", "o" }, v = { "x", "s" }, ["!"] = { "i", "c" }, l = { "i", "c", "l" } }
 
 local skipped = function(info)
   local file = info.source:gsub("^@", "")
