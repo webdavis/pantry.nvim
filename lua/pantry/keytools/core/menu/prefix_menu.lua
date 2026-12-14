@@ -1,4 +1,5 @@
 local keys = require("pantry.keytools.core.keys")
+local labels = require("pantry.keytools.core.menu.labels")
 local prefixes = require("pantry.keytools.core.menu.prefixes")
 local reader = require("pantry.keytools.core.menu.reader")
 
@@ -10,10 +11,11 @@ M.new = function(ports, options)
   local menu = {}
   local tables = {}
   local due
+  local labelled = labels.new(options.labels, ports.typed)
 
   local table_for = function(mode, buffer)
     local id = mode .. buffer
-    tables[id] = tables[id] or keys.table(ports.records(mode, buffer))
+    tables[id] = tables[id] or keys.table(labelled(mode, ports.records(mode, buffer)))
     return tables[id]
   end
 
@@ -93,7 +95,7 @@ M.new = function(ports, options)
     local exclude = vim.tbl_map(ports.typed, options.exclude)
     for _, mode in ipairs(options.modes) do
       if MENU_MODES[mode] then
-        for _, key in ipairs(prefixes.of(keys.table(ports.records(mode)), mode, exclude)) do
+        for _, key in ipairs(prefixes.of(keys.table(labelled(mode, ports.records(mode))), mode, exclude)) do
           specs[#specs + 1] = { mode = mode, key = key }
         end
       end

@@ -16,6 +16,7 @@ local defaults = {
   groups = {},
   icons = {},
   toggles = {},
+  labels = {},
   sticky = {},
   lists = {},
   allow = {},
@@ -58,6 +59,16 @@ M.resolve = function(opts)
   for prefix, name in pairs(opts.groups or {}) do
     vim.validate("pantry.keytools.groups." .. prefix, name, "string")
   end
+  vim.validate("pantry.keytools.labels", opts.labels, "table", true)
+  for modes, labels in pairs(opts.labels or {}) do
+    vim.validate("pantry.keytools.labels." .. modes, modes, function(given)
+      return type(given) == "string" and given:match("^[nxo]+$") ~= nil
+    end, 'modes from "n", "x", "o"')
+    vim.validate("pantry.keytools.labels." .. modes, labels, "table")
+    for keys, desc in pairs(labels) do
+      vim.validate(("pantry.keytools.labels.%s.%s"):format(modes, keys), desc, "string")
+    end
+  end
   vim.validate("pantry.keytools.toggles", opts.toggles, "table", true)
   for keys, state in pairs(opts.toggles or {}) do
     vim.validate("pantry.keytools.toggles." .. keys, state, "function")
@@ -96,6 +107,11 @@ M.resolve = function(opts)
     return sort == "alpha" or sort == "use"
   end, true, '"alpha" or "use"')
   return vim.tbl_deep_extend("force", defaults, opts)
+end
+
+M.toggle = function(keys, state)
+  vim.validate("pantry.keytools.toggle", keys, "string")
+  vim.validate("pantry.keytools.toggles." .. keys, state, "function")
 end
 
 return M

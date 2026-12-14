@@ -17,6 +17,7 @@ local M = {}
 
 local options = config.resolve({})
 local enabled = false
+local added = {}
 
 local checker = keys.checker({
   read = keymaps.read,
@@ -39,8 +40,15 @@ local findings = function(buffer)
   return checker.findings(options, buffer)
 end
 
+M.toggle = function(written, state)
+  config.toggle(written, state)
+  added[written] = state
+  options.toggles[written] = state
+end
+
 M.setup = function(opts)
   options = config.resolve(opts)
+  options.toggles = vim.tbl_extend("force", added, options.toggles)
   recorder.stop()
   menu.stop()
   counting.stop()

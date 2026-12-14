@@ -24,4 +24,15 @@ t.describe("keytools toggle values", function()
 
     t.eq({ { key = "s", value = "off" }, { key = "w", value = "on" }, { key = "x" } }, rows)
   end)
+
+  t.it("shows a toggle added after the values were made", function()
+    local toggles = {}
+    local values = make_sut(toggles)
+
+    toggles["<leader>uw"] = function()
+      return true
+    end
+
+    t.eq({ { key = "w", value = "on" } }, values.rows("n", { "<Space>", "u" }, { { key = "w" } }))
+  end)
 end)

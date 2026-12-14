@@ -119,6 +119,26 @@ such as `{ ["<leader>b"] = "buffers", ["<c-w>l"] = "windows" }`. The first nine 
 `[+]` when it has changes; choosing it switches to that buffer, and choosing a window row goes to
 that window. keytools reads the buffers and windows only when the prefix is typed.
 
+### Labels for keys without a mapping
+
+Some plugins read the keys after their own key, as mini.ai does after `i` and `a`, so `ib` or `iq`
+has no mapping and no description. `labels` names such keys by mode, then written keys, then
+description:
+
+```lua
+labels = {
+  xo = { ib = "balanced ( [ {", iq = "quote" },
+  n = { ["<leader>z"] = "zen" },
+}
+```
+
+The modes are `n`, `x` and `o`, and a mode name may join several, such as `xo`, to give them one
+table. A labelled key shows in its mode's menu at its place, with its label, and in the `yours`
+part of the menu of every key. Choosing it types its keys, through the plugin's own key when one
+comes before it. After an operator, a labelled text object shows the text it would take, typed the
+same way. A label on a key with a mapping shows only when the mapping has no description of its
+own.
+
 ## Usage counts
 
 Each time the menu runs a mapping, keytools counts one use of it for the day. It keeps the counts
@@ -162,6 +182,7 @@ keys. A cancelled command line shows nothing. `hints = false` turns it off.
 | `icons`   | `{}`                | Gives a written key or prefix an icon and an optional highlight group, such as `{ ["<leader>gb"] = { "󰊢", "Special" } }`. The keys under a prefix take its icon unless they have their own. The icon sits between key and text and fades with its row. |
 | `allow`   | `{}`                | Written keys whose clash is deliberate, such as `{ "<leader>x" }`. The `clash` check and `lint()` leave them out. |
 | `toggles` | `{}`                | Marks a written key as a toggle with a function that returns its state, such as `{ ["<leader>uw"] = function() return vim.wo.wrap end }`. Its row shows `on` or `off`. |
+| `labels`  | `{}`                | Describes written keys that have no mapping, by mode, such as `{ xo = { ib = "balanced ( [ {" } }`. See [Labels for keys without a mapping](#labels-for-keys-without-a-mapping). |
 | `sticky`  | `{}`                | Written prefixes whose list stays open after a key under it runs, such as `{ "<c-w>" }`. |
 | `lists`   | `{}`                | Written prefixes that list `"buffers"` or `"windows"` in place of their keys, such as `{ ["<leader>b"] = "buffers" }`. |
 
@@ -178,6 +199,7 @@ changes since the last setup.
 | -------------------- | ----------------------------------------------------------------------------- |
 | `disable()`          | Turns the jar off, stops recording and removes the prefix mappings. Your mappings stay as they are. |
 | `is_enabled()`       | Says whether the jar is set up and not disabled.                              |
+| `toggle(keys, state)` | Marks a written key as a toggle, as `toggles` does, at any time: before setup, after it, or while the jar is off. For plugins that make their toggles late. |
 | `keys(buffer)`       | Lists every mapping, with `owner`: the plugin, `config` or `neovim`.          |
 | `findings(buffer)`   | Lists the findings of every check, each with `check`, `mode`, `keys`, `message` and `source` when known. |
 | `free(mode, prefix)` | Lists the letters and digits still free after a prefix such as `"<Space>"`.   |

@@ -25,7 +25,7 @@ M.of = function(keys, entries, follow, usage, row_order, parts)
       return record.buffer ~= nil
     end)
     local yours = vim.iter(records):any(function(record)
-      return record.id ~= nil and not record.from_neovim and record.owner ~= "neovim"
+      return record.label or record.id ~= nil and not record.from_neovim and record.owner ~= "neovim"
     end)
     return only_here and "file" or yours and "yours" or "neovim"
   end
