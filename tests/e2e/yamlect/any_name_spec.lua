@@ -1,0 +1,39 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+
+t.describe("yamlect files with any name", function()
+  Helpers.new_child([[
+    vim.cmd.filetype("on")
+    require("pantry.yamlect").setup({
+      rules = function(is)
+        return { { glob = "inventory/*", type = is.ansible.inventory, any_name = true } }
+      end,
+    })
+  ]])
+
+  local function open(relative, lines)
+    return n.exec_lua(function()
+      local root = vim.fn.tempname()
+      local path = root .. "/" .. relative
+      vim.fn.mkdir(vim.fs.dirname(path), "p")
+      vim.fn.mkdir(root .. "/.git", "p")
+      vim.fn.writefile(lines, path)
+      vim.cmd.edit(vim.fn.fnameescape(path))
+      local decision = require("pantry.yamlect").explain()
+      return { vim.bo.filetype, vim.b.yamlect_type, decision and decision.source, decision and decision.rule }
+    end)
+  end
+
+  t.it("names a file that a rule's glob matches", function()
+    local result = open("inventory/production", { "[web]", "host1" })
+
+    t.eq({ "yaml.ansible", "ansible.inventory", "user", 1 }, result)
+  end)
+
+  t.it("leaves Neovim's filetype on a file that no rule names", function()
+    local result = open("init.lua", { "# yamlect: kubernetes" })
+
+    t.eq({ "lua" }, result)
+  end)
+end)

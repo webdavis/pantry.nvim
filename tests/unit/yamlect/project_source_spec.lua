@@ -44,11 +44,11 @@ t.describe("yamlect project rules source", function()
     assert(store.trust(project.path, text))
     local file = { path = "deploy.yml" }
 
-    local first = rules.match(source.get(project), file)
-    local second = rules.match(source.get(project), file)
+    local first = rules.match(source.get(project, "deploy.yml"), file)
+    local second = rules.match(source.get(project, "deploy.yml"), file)
     text = text .. "-- change\n"
     assert(store.trust(project.path, text))
-    local third = rules.match(source.get(project), file)
+    local third = rules.match(source.get(project, "deploy.yml"), file)
 
     t.eq({ "gitlab", "kubernetes", "gitlab" }, { first, second, third })
   end)
@@ -60,10 +60,10 @@ t.describe("yamlect project rules source", function()
       return text
     end)
     assert(store.trust(project.path, text))
-    local before = rules.match(source.get(project), { path = "deploy.yml" })
+    local before = rules.match(source.get(project, "deploy.yml"), { path = "deploy.yml" })
 
     text = "local is = ...; return {{ type = is.kubernetes }}"
-    local compiled, state = source.get(project)
+    local compiled, state = source.get(project, "deploy.yml")
 
     t.eq("gitlab", before)
     t.eq("untrusted", state)
@@ -81,8 +81,8 @@ t.describe("yamlect project rules source", function()
     end)
     assert(store.trust(project.path, text))
 
-    local compiled, _, problems = source.get(project)
-    source.get(project)
+    local compiled, _, problems = source.get(project, "deploy.yml")
+    source.get(project, "deploy.yml")
 
     t.eq("gitlab", rules.match(compiled, { path = "deploy.yml" }))
     t.matches("expected a yamlect type", problems[1].message)
@@ -106,13 +106,40 @@ t.describe("yamlect project rules source", function()
       end,
     })
 
-    local compiled, state, problems = source.get({ path = "/repo/.yamlect.lua" })
+    local compiled, state, problems = source.get({ path = "/repo/.yamlect.lua" }, "deploy.yml")
 
     t.eq(nil, compiled)
     t.eq("blocked", state)
     t.matches("could not read yamlect trust store: permission denied", problems[1].message)
     t.eq(problems[1].message, notice)
   end)
+
+  local broken = {
+    { "a project file that cannot be read", nil },
+    { "skipped project rules", 'local is = ...; return {{ type = "typo" }}' },
+  }
+  for _, example in ipairs(broken) do
+    t.it("gives no notice about " .. example[1] .. " for README.md, then one for a.yml", function()
+      local project = { path = "/repo/.yamlect.lua" }
+      local text = example[2]
+      local notices = {}
+      local source, store = make_sut(function()
+        return text, "is a directory"
+      end, function(path)
+        notices[#notices + 1] = path
+      end)
+      if text then
+        assert(store.trust(project.path, text))
+      end
+
+      source.get(project, "/repo/README.md")
+      local quiet = #notices
+      source.get(project, "/repo/a.yml")
+      source.get(project, "/repo/b.yml")
+
+      t.eq({ 0, { project.path } }, { quiet, notices })
+    end)
+  end
 
   t.it("keeps one project's modifications to the types argument out of other projects", function()
     local first = { path = "/first/.yamlect.lua" }
@@ -127,8 +154,8 @@ t.describe("yamlect project rules source", function()
     assert(store.trust(first.path, texts[first.path]))
     assert(store.trust(second.path, texts[second.path]))
 
-    source.get(first)
-    local compiled = source.get(second)
+    source.get(first, "deploy.yml")
+    local compiled = source.get(second, "deploy.yml")
 
     t.eq("kubernetes", rules.match(compiled, { path = "deploy.yml" }))
   end)

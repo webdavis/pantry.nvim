@@ -18,6 +18,9 @@ M.new = function(deps)
     if ok then
       return decision
     end
+    if not deps.is_yaml(path) then
+      return
+    end
     local message = type(decision) == "string" and decision or "detection raised a non-string error"
     return {
       type = "yaml",
@@ -27,12 +30,19 @@ M.new = function(deps)
     }
   end
 
-  local function yaml_path(buf)
+  local function loaded_path(buf)
     if api.nvim_buf_is_loaded(buf) then
       local path = api.nvim_buf_get_name(buf)
-      if deps.is_yaml(path) then
+      if path ~= "" then
         return path
       end
+    end
+  end
+
+  local function yaml_path(buf)
+    local path = loaded_path(buf)
+    if path and deps.is_yaml(path) then
+      return path
     end
   end
 
@@ -73,16 +83,23 @@ M.new = function(deps)
       return live and yaml_path(buf) ~= nil
     end,
     detect = function(path, buf)
-      if buf and buf > 0 and not yaml_path(buf) then
-        return
+      if buf and buf > 0 then
+        local name = loaded_path(buf)
+        -- Neovim looks up a backup file again under its name without the suffix.
+        if not name or deps.is_yaml(name) ~= deps.is_yaml(path) then
+          return
+        end
       end
       local decision = safe_decide(path, buf)
+      if not decision then
+        return
+      end
       if not buf or buf <= 0 then
         return decision.filetype
       end
       return decision.filetype,
         function(target)
-          if live and yaml_path(target) then
+          if live and loaded_path(target) then
             if pcall(ownership.publish, target, decision, true) then
               changed(target)
             end

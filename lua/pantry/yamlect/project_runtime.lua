@@ -13,6 +13,10 @@ local trust_file = require("pantry.yamlect.trust_file")
 
 local M = {}
 
+local function may_name_other(path, buf)
+  return buf ~= nil and buf > 0 and not path:find("^%a[%w+.-]*://") and vim.fs.basename(path) ~= project_path.name
+end
+
 M.new = function(nvim, cfg, read_file, decide)
   local api, bo, fn, fs, uv = nvim.api, nvim.bo, nvim.fn, nvim.fs, nvim.uv
   local function canonical(path)
@@ -36,9 +40,12 @@ M.new = function(nvim, cfg, read_file, decide)
 
   return {
     decide = function(path, buf, override)
+      if not hook.is_yaml(path) and not may_name_other(path, buf) then
+        return
+      end
       local facts = read_file(path, buf)
       local found = facts.lines and bo[buf].buftype == "" and find_project(path, facts) or nil
-      local compiled, status, problems = project.get(found)
+      local compiled, status, problems = project.get(found, path)
       return decide(facts, {
         override = override,
         user = cfg.rules,

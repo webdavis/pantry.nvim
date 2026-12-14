@@ -1,4 +1,5 @@
 local guard = require("pantry.yamlect.guard")
+local hook = require("pantry.yamlect.hook")
 local plain_list = require("pantry.yamlect.rule_list")
 
 local M = {}
@@ -100,9 +101,10 @@ end
 
 M.match = function(compiled, file)
   local path = file.path
+  local yaml = hook.is_yaml(path)
   local problems
   for _, rule in ipairs(compiled.entries) do
-    if not rule.pattern or rule.pattern:match(path) then
+    if (yaml or rule.any_name) and (not rule.pattern or rule.pattern:match(path)) then
       local name, message = match_type(rule, file, path, compiled.resolve)
       if name then
         return name, rule.index, problems

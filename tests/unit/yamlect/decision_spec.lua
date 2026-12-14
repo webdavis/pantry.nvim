@@ -104,4 +104,33 @@ t.describe("yamlect decision", function()
 
     t.eq("ansible.playbook", decision.type)
   end)
+
+  t.it("names a file of any name that a rule's glob matches", function()
+    local decide, compile = make_sut()
+    local user = compile(function(is)
+      return { { glob = "inventory/*", type = is.ansible.inventory, any_name = true } }
+    end)
+    local file = { path = "inventory/production", root = "/project", lines = { "[web]" } }
+
+    local decision = decide(file, { user = user })
+
+    t.eq({ "ansible.inventory", "yaml.ansible", "user", 1 }, {
+      decision.type,
+      decision.filetype,
+      decision.source,
+      decision.rule,
+    })
+  end)
+
+  t.it("leaves a file that is not YAML alone unless a rule names it", function()
+    local decide, compile = make_sut()
+    local user = compile(function(is)
+      return { { glob = "inventory/*", type = is.ansible.inventory, any_name = true } }
+    end)
+    local file = { path = "init.lua", root = "/project", lines = { "# yamlect: kubernetes" } }
+
+    local decision = decide(file, { user = user, override = "gitlab" })
+
+    t.eq(nil, decision)
+  end)
 end)
