@@ -39,11 +39,15 @@ local copy_of = function(mapping)
   return copy.lhs
 end
 
-M.run = function(record, count, register, before, after)
+M.copy = function(record)
   local mapping = vim.fn.maparg(table.concat(record.keys), record.mode, false, true)
   mapping.mode = record.mode
+  return copy_of(mapping)
+end
+
+M.run = function(record, count, register, before, after)
   feed(table.concat(after or {}), "mi")
-  feed(copy_of(mapping), "mi")
+  feed(M.copy(record), "mi")
   feed(typed_before(count, register) .. table.concat(before or {}), "ni")
 end
 
