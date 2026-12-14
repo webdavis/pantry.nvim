@@ -34,7 +34,7 @@ M.attach = function()
 end
 
 M.detach = function()
-  vim.api.nvim_create_augroup(group, {})
+  pcall(vim.api.nvim_del_augroup_by_name, group)
   for name, target in pairs(links) do
     if vim.api.nvim_get_hl(0, { name = name, link = true }).link == target then
       vim.api.nvim_set_hl(0, name, {})

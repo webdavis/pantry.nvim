@@ -60,7 +60,7 @@ t.describe("search setup", function()
 
   local installed = function()
     local count = function(group)
-      return #n.api.nvim_get_autocmds({ group = group })
+      return n.fn.exists("#" .. group) == 1 and #n.api.nvim_get_autocmds({ group = group }) or 0
     end
     local floats = vim.tbl_filter(function(win)
       return n.api.nvim_win_get_config(win).relative ~= ""
@@ -133,6 +133,17 @@ t.describe("search setup", function()
     eq(0, #vim.tbl_filter(function(info)
       return n.api.nvim_get_option_value("filetype", { buf = info.bufnr }) == "pantry-search"
     end, n.fn.getbufinfo()))
+  end)
+
+  t.it("disable() leaves no autocommand group behind", function()
+    n.exec_lua([[require("pantry.search").setup({ complete = true })]])
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    local groups = vim.tbl_map(function(group)
+      return n.fn.exists("#" .. group)
+    end, { "pantry.search", "pantry.search.cache", "pantry.search.complete", "pantry.search.highlights" })
+    eq({ 0, 0, 0, 0 }, groups)
   end)
 
   t.it("rejects false without replacing the live setup", function()

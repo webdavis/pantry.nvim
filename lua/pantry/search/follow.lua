@@ -82,7 +82,7 @@ M.new = function(view_of, redraw, wrap, invalidate_native, dialect)
 
   follow.detach = function()
     vim.on_key(nil, ns)
-    vim.api.nvim_create_augroup(group, {})
+    pcall(vim.api.nvim_del_augroup_by_name, group)
     last_key, attached = nil, false
   end
 

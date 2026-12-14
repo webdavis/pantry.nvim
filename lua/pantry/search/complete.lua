@@ -58,7 +58,7 @@ M.new = function()
   end
 
   completion.detach = function()
-    vim.api.nvim_create_augroup(group, {})
+    pcall(vim.api.nvim_del_augroup_by_name, group)
     restore(false)
   end
 
@@ -67,6 +67,7 @@ M.new = function()
     if opts.complete == false then
       return
     end
+    vim.api.nvim_create_augroup(group, {})
     vim.api.nvim_create_autocmd("CmdlineEnter", {
       group = group,
       callback = function(event)
