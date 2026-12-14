@@ -88,4 +88,12 @@ t.describe("packtools entry", function()
     local problem = { plugin = "flash.nvim", field = "when", message = "must be startup, late or an event description" }
     t.eq({ "late", { problem } }, { checked[1].when, checked[2] })
   end)
+
+  t.it("reports each unknown field", function()
+    local entry = make_sut()
+
+    local _, problems = entry.check({ src = "folke/flash.nvim", event = "VeryLazy" }, 3)
+
+    t.eq({ { plugin = "flash.nvim", field = "event", message = "is not a field packtools knows" } }, problems)
+  end)
 end)
