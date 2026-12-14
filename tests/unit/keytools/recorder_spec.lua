@@ -53,4 +53,14 @@ t.describe("keytools recorder", function()
 
     t.eq({ seed, "<C-Q>r" }, { recorder.sets()[1], recorder.sets()[2].keys })
   end)
+
+  t.it("puts the original API functions back when it stops", function()
+    local recorder = make_sut()
+    local global, buffer = vim.api.nvim_set_keymap, vim.api.nvim_buf_set_keymap
+    recorder.start({})
+
+    recorder.stop()
+
+    t.eq({ true, true }, { vim.api.nvim_set_keymap == global, vim.api.nvim_buf_set_keymap == buffer })
+  end)
 end)
