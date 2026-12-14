@@ -55,7 +55,6 @@ return require("pantry.ansible.project.part").new({
     end
   end,
   yaml = yaml.available,
-  keys = require("pantry.keys"),
   root = function(path)
     return vim.fs.root(path, "ansible.cfg") or vim.fs.dirname(path)
   end,

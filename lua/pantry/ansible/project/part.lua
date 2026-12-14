@@ -16,12 +16,10 @@ local M = {}
 
 M.new = function(deps)
   local part = { options = {}, defaults = {}, actions = {}, api = {} }
-  local attached = {}
   local chosen = {}
   local terminals = {}
   local trusted = {}
   local keys = {}
-  local config = {}
   local pick_host
 
   local notify = function(message, level)
@@ -98,14 +96,14 @@ M.new = function(deps)
     vim.cmd("botright copen")
   end
 
-  local go = function(buf, fallback)
+  local go = function(buf)
     local idx, path = read(buf)
     if not idx then
-      return fallback()
+      return false
     end
     local targets, what = lookup.targets(idx, path, cursor())
     if #targets == 0 then
-      return fallback()
+      return false
     end
     local found = vim.tbl_filter(function(target)
       return target.missing == nil
@@ -117,6 +115,7 @@ M.new = function(deps)
     else
       to_quickfix(messages.list_title(what), found, messages.target_text)
     end
+    return true
   end
 
   local answer = function(start, format)
@@ -175,44 +174,21 @@ M.new = function(deps)
     end
   end
 
-  local look = function(buf, fallback)
+  local look = function(buf)
     local idx, path = read(buf)
     local row, col = cursor()
     local what = idx and lookup.at(idx, path, row, col)
     local lines = what and describe(idx, path, row, what)
     if not lines then
-      return fallback()
+      return false
     end
     if #lines > 0 then
       deps.float.show(lines)
     end
+    return true
   end
 
-  local fallback = function(buf, previous, lhs)
-    return function()
-      if previous.callback then
-        previous.callback()
-      elseif previous.rhs then
-        vim.api.nvim_feedkeys(vim.keycode(previous.rhs), previous.noremap == 1 and "n" or "m", false)
-      elseif lhs == "K" and #vim.lsp.get_clients({ bufnr = buf, method = "textDocument/hover" }) > 0 then
-        vim.lsp.buf.hover()
-      else
-        local ran, problem = pcall(vim.cmd.normal, { vim.v.count1 .. lhs, bang = true })
-        if not ran then
-          notify(problem:gsub("^Vim:", ""), vim.log.levels.ERROR)
-        end
-      end
-    end
-  end
-
-  local map = function(keymaps, buf, lhs, run, desc)
-    local previous = vim.api.nvim_buf_call(buf, function()
-      return vim.fn.maparg(lhs, "n", false, true)
-    end)
-    keymaps.map("n", lhs, function()
-      run(buf, fallback(buf, previous, lhs))
-    end, { buffer = buf, desc = "ansible: " .. desc })
-  end
+  part.lookups = { K = look, gf = go }
 
   local evaluate_for_host = function(buf, expression)
     local path = vim.api.nvim_buf_get_name(buf)
@@ -244,34 +220,19 @@ M.new = function(deps)
 
   part.actions.evaluate = {
     desc = "Evaluate the Jinja expression here for a host",
+    modes = { "n", "x" },
     run = function(buf)
+      local mode = vim.fn.mode()
+      if mode:match("^[vV\22]") then
+        local region = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = mode })
+        vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+        evaluate_for_host(buf, table.concat(region, "\n"))
+        return
+      end
       local _, col = cursor()
       evaluate_for_host(buf, jinja.at(vim.api.nvim_get_current_line(), col + 1))
     end,
   }
-
-  part.attach = function(buf)
-    local keymaps = deps.keys.new()
-    map(keymaps, buf, "gf", go, "Go to the file, role, handler or variable on this line")
-    map(keymaps, buf, "K", look, "Describe the file, role, handler, module or variable here")
-    for lhs, name in pairs(config.keys or {}) do
-      if name == "evaluate" then
-        keymaps.map("x", lhs, function()
-          local region = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
-          vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
-          evaluate_for_host(buf, table.concat(region, "\n"))
-        end, { buffer = buf, desc = "ansible: " .. part.actions.evaluate.desc })
-      end
-    end
-    attached[buf] = keymaps
-  end
-
-  part.detach = function(buf)
-    if attached[buf] then
-      attached[buf].unmap()
-      attached[buf] = nil
-    end
-  end
 
   local reading = function(run)
     return function(buf)
@@ -390,8 +351,7 @@ M.new = function(deps)
 
   local group
 
-  part.setup = function(next_config)
-    config = next_config
+  part.setup = function(config)
     keys = config.keys or {}
     deps.sweep()
     group = vim.api.nvim_create_augroup("pantry.ansible.project", {})
@@ -408,9 +368,6 @@ M.new = function(deps)
     if group then
       vim.api.nvim_del_augroup_by_id(group)
       group = nil
-    end
-    for buf in pairs(attached) do
-      part.detach(buf)
     end
     deps.ask.stop()
     deps.list.close()

@@ -1,9 +1,20 @@
+local fallback = require("pantry.ansible.fallback")
 local keys = require("pantry.keys")
 local target = require("pantry.ansible.core.target")
+local text = require("pantry.ansible.present.text")
 
 local M = {}
 
 local NAME = "pantry.ansible"
+
+local LOOKUPS = {
+  K = "Describe what is under the cursor",
+  gf = "Go to the file, role, handler or variable on this line",
+}
+
+local notify = function(message)
+  vim.notify(text.clip(message, vim.v.echospace), vim.log.levels.ERROR)
+end
 
 M.new = function(parts)
   local jar = {}
@@ -102,6 +113,24 @@ M.new = function(parts)
         perform(name)
       end, { buffer = buf, desc = "ansible: " .. actions[name].desc })
     end
+    for lhs, desc in pairs(LOOKUPS) do
+      local answers = {}
+      for _, part in ipairs(parts) do
+        answers[#answers + 1] = part.lookups and part.lookups[lhs]
+      end
+      if #answers > 0 then
+        local otherwise = fallback(buf, lhs, notify)
+        keymaps.map("n", lhs, function()
+          for _, answer in ipairs(answers) do
+            if answer(buf) then
+              return
+            end
+          end
+          otherwise()
+        end, { buffer = buf, desc = "ansible: " .. desc })
+      end
+    end
+    -- A part's attach maps K over the lookups, so the result card answers first and falls back to them.
     for _, part in ipairs(parts) do
       if part.attach then
         part.attach(buf, keymaps)
