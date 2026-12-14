@@ -20,4 +20,12 @@ t.describe("packtools source", function()
 
     t.eq({ src = "https://codeberg.org/someone/tool.nvim.git", name = "tool.nvim" }, read)
   end)
+
+  t.it("names a plugin whose address ends in a slash", function()
+    local source = make_sut()
+
+    local read = source.read("https://github.com/folke/flash.nvim/")
+
+    t.eq("flash.nvim", read.name)
+  end)
 end)
