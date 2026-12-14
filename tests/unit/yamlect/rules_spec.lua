@@ -60,4 +60,17 @@ t.describe("yamlect rules", function()
     eq("kubernetes", name)
     eq(1, index)
   end)
+
+  t.it("matches a file of another name only with a rule that has any_name", function()
+    local compiled = make_sut({
+      { type = yaml },
+      { glob = "inventory/*", type = yaml },
+      { glob = "inventory/*", type = kubernetes, any_name = true },
+    })
+
+    local name, index = rules.match(compiled, { path = "inventory/production" })
+
+    eq("kubernetes", name)
+    eq(3, index)
+  end)
 end)

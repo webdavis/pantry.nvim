@@ -136,6 +136,9 @@ M.setup = function(opts)
       return ownership.new(vim.api, vim.b, vim.bo)
     end,
     is_yaml = hook.is_yaml,
+    own_filetype = function(buf)
+      return (vim.filetype.match({ buf = buf }))
+    end,
     catalog = cfg.catalog,
     changed = schemas.refresh,
     decide = project.decide,

@@ -18,6 +18,9 @@ M.new = function(deps)
     if ok then
       return decision
     end
+    if not deps.is_yaml(path) then
+      return
+    end
     local message = type(decision) == "string" and decision or "detection raised a non-string error"
     return {
       type = "yaml",
@@ -27,12 +30,19 @@ M.new = function(deps)
     }
   end
 
-  local function yaml_path(buf)
+  local function loaded_path(buf)
     if api.nvim_buf_is_loaded(buf) then
       local path = api.nvim_buf_get_name(buf)
-      if deps.is_yaml(path) then
+      if path ~= "" then
         return path
       end
+    end
+  end
+
+  local function settable_path(buf)
+    local path = loaded_path(buf)
+    if path and (deps.is_yaml(path) or ownership.owns(buf)) then
+      return path
     end
   end
 
@@ -54,35 +64,68 @@ M.new = function(deps)
     return observe_ownership(buf, ownership.get)
   end
 
-  local function override(buf, path, name)
-    overrides[buf] = name
-    local result = safe_decide(path, buf)
-    if live and api.nvim_buf_is_loaded(buf) then
-      apply(buf, result)
-    end
-  end
-
   local function forget(buf)
     overrides[buf] = nil
     observe_ownership(buf, ownership.clear)
   end
 
+  local function give_back(buf)
+    api.nvim_set_option_value("filetype", deps.own_filetype(buf) or "", { buf = buf })
+  end
+
+  local function release(buf)
+    forget(buf)
+    give_back(buf)
+  end
+
+  local function override(buf, path, name)
+    overrides[buf] = name
+    local result = safe_decide(path, buf)
+    if not result then
+      release(buf)
+    elseif live and api.nvim_buf_is_loaded(buf) then
+      apply(buf, result)
+    end
+  end
+
+  local function recheck(buf, unnamed)
+    if not api.nvim_buf_is_loaded(buf) or not get(buf) then
+      return
+    end
+    local path = loaded_path(buf)
+    local result = path and safe_decide(path, buf)
+    if not result then
+      unnamed(buf)
+      return
+    end
+    if live and api.nvim_buf_is_loaded(buf) and ownership.owns(buf) then
+      apply(buf, result)
+    end
+  end
+
   return {
     names = catalog.names,
     can_set = function(buf)
-      return live and yaml_path(buf) ~= nil
+      return live and settable_path(buf) ~= nil
     end,
     detect = function(path, buf)
-      if buf and buf > 0 and not yaml_path(buf) then
-        return
+      if buf and buf > 0 then
+        local name = loaded_path(buf)
+        -- Neovim looks up a backup file again under its name without the suffix.
+        if not name or deps.is_yaml(name) ~= deps.is_yaml(path) then
+          return
+        end
       end
       local decision = safe_decide(path, buf)
+      if not decision then
+        return
+      end
       if not buf or buf <= 0 then
         return decision.filetype
       end
       return decision.filetype,
         function(target)
-          if live and yaml_path(target) then
+          if live and loaded_path(target) then
             if pcall(ownership.publish, target, decision, true) then
               changed(target)
             end
@@ -91,7 +134,7 @@ M.new = function(deps)
     end,
     get = get,
     set = function(buf, name)
-      local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
+      local path = assert(settable_path(buf), "yamlect: expected a loaded YAML buffer or one yamlect named")
       local checked, problem = catalog:find(name)
       if not checked then
         error(problem .. "; valid types: " .. table.concat(catalog:names(), ", "), 0)
@@ -99,7 +142,7 @@ M.new = function(deps)
       override(buf, path, checked)
     end,
     reset = function(buf)
-      local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
+      local path = assert(settable_path(buf), "yamlect: expected a loaded YAML buffer or one yamlect named")
       override(buf, path, nil)
     end,
     filetype_changed = function(buf)
@@ -109,29 +152,27 @@ M.new = function(deps)
     forget = forget,
     name_changed = function(buf)
       if not deps.is_yaml(api.nvim_buf_get_name(buf)) then
-        forget(buf)
+        recheck(buf, forget)
       end
     end,
     redetect = function(buf)
-      if not api.nvim_buf_is_loaded(buf) or not get(buf) then
-        return
-      end
-      local path = yaml_path(buf)
-      if not path then
-        forget(buf)
-        return
-      end
-      local result = safe_decide(path, buf)
-      if live and api.nvim_buf_is_loaded(buf) and ownership.owns(buf) then
-        apply(buf, result)
-      end
+      recheck(buf, release)
     end,
     disable = function(keep_buffers)
       live = false
       if keep_buffers then
         return state, ownership.named()
       end
+      local other_names = {}
+      for _, buf in ipairs(ownership.named()) do
+        if api.nvim_buf_is_valid(buf) and not deps.is_yaml(api.nvim_buf_get_name(buf)) and ownership.get(buf) then
+          other_names[#other_names + 1] = buf
+        end
+      end
       ownership.clear_all()
+      for _, buf in ipairs(other_names) do
+        give_back(buf)
+      end
     end,
   }
 end

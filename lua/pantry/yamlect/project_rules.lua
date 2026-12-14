@@ -1,3 +1,5 @@
+local hook = require("pantry.yamlect.hook")
+
 local M = {}
 
 local function project_problem(message)
@@ -26,7 +28,7 @@ M.new = function(deps)
     return state, text
   end
 
-  local function get(project)
+  local function get(project, filename)
     if not project then
       return nil, "absent"
     end
@@ -36,10 +38,11 @@ M.new = function(deps)
       cached = {}
       loaded[path] = cached
     end
+    local loud = hook.is_yaml(filename)
     local state, text, problem = status(project)
     if state == "blocked" then
       local problems = project_problem(problem)
-      if cached.blocked ~= problem then
+      if loud and cached.blocked ~= problem then
         cached.blocked = problem
         deps.notice(path, problems)
       end
@@ -63,9 +66,10 @@ M.new = function(deps)
         end
       end
       cached.text, cached.compiled, cached.problems = text, compiled, problems
-      if #problems > 0 then
-        deps.notice(path, problems)
-      end
+    end
+    if loud and cached.noticed ~= text and #cached.problems > 0 then
+      cached.noticed = text
+      deps.notice(path, cached.problems)
     end
     return cached.compiled, state, cached.problems
   end

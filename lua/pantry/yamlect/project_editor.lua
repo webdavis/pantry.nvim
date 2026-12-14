@@ -15,16 +15,16 @@ M.new = function(deps)
   end
 
   local function recheck(project)
+    deps.forget_projects()
     local root = canonical(project.root) or project.root
     local buffers = {}
     for _, buf in ipairs(api.nvim_list_bufs()) do
       if api.nvim_buf_is_loaded(buf) and deps.bo[buf].buftype == "" then
-        local path = api.nvim_buf_get_name(buf)
-        if deps.is_yaml(path) then
-          local dir = fs.dirname(path)
+        local applied = deps.applied(buf)
+        if applied then
+          local dir = fs.dirname(api.nvim_buf_get_name(buf))
           dir = canonical(dir) or dir
-          local applied = deps.applied(buf)
-          local previous = applied and applied.project
+          local previous = applied.project
           if project_path.is_under(dir, root) or (previous and previous.path == project.path) then
             buffers[#buffers + 1] = buf
           end

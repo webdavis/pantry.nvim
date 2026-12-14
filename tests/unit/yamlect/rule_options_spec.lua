@@ -40,4 +40,19 @@ t.describe("yamlect rules", function()
     eq(false, ok)
     eq("pantry.yamlect.rules[2].glob: Invalid glob: [", problem)
   end)
+
+  t.it("reports the full option path of an invalid any_name in strict mode", function()
+    local list = { { type = yaml }, { glob = "inventory/*", type = kubernetes, any_name = "yes" } }
+
+    local ok, problem = pcall(make_sut, list, "pantry.yamlect.rules")
+
+    eq(false, ok)
+    eq("pantry.yamlect.rules[2].any_name: expected a boolean", problem)
+  end)
+
+  t.it("accepts any_name on a rule with a glob", function()
+    local _, problems = make_sut({ { glob = "inventory/*", type = kubernetes, any_name = false } })
+
+    eq({}, problems)
+  end)
 end)

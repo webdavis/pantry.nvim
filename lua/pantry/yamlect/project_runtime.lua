@@ -13,6 +13,10 @@ local trust_file = require("pantry.yamlect.trust_file")
 
 local M = {}
 
+local function may_name_other(path, buf)
+  return buf ~= nil and buf > 0 and not path:find("^%a[%w+.-]*://") and vim.fs.basename(path) ~= project_path.name
+end
+
 M.new = function(nvim, cfg, read_file, decide)
   local api, bo, fn, fs, uv = nvim.api, nvim.bo, nvim.fn, nvim.fs, nvim.uv
   local function canonical(path)
@@ -33,12 +37,29 @@ M.new = function(nvim, cfg, read_file, decide)
     compile = rules.compile,
     notice = explanation.notice,
   })
+  local setup_names_other = rules.names_other(cfg.rules)
+  local folders_with_project = {}
+  local function project_near(path)
+    local folder = fs.dirname(path)
+    local near = folders_with_project[folder]
+    if near == nil then
+      near = find_project(path) ~= nil
+      folders_with_project[folder] = near
+    end
+    return near
+  end
+  local function may_name(path, buf)
+    return hook.is_yaml(path) or may_name_other(path, buf) and (setup_names_other or project_near(path))
+  end
 
   return {
     decide = function(path, buf, override)
+      if not may_name(path, buf) then
+        return
+      end
       local facts = read_file(path, buf)
       local found = facts.lines and bo[buf].buftype == "" and find_project(path, facts) or nil
-      local compiled, status, problems = project.get(found)
+      local compiled, status, problems = project.get(found, path)
       return decide(facts, {
         override = override,
         user = cfg.rules,
@@ -60,9 +81,11 @@ M.new = function(nvim, cfg, read_file, decide)
         store = store,
         rules_name = project_path.name,
         inspect = project.inspect,
-        is_yaml = hook.is_yaml,
         applied = applied,
         decide_again = decide_again,
+        forget_projects = function()
+          folders_with_project = {}
+        end,
         notify = nvim.notify,
       })
       local prompt = project_prompt.new({

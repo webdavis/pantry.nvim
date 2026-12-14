@@ -3,8 +3,16 @@ local editor = require("pantry.yamlect.project_editor")
 local trust = require("pantry.yamlect.trust")
 
 local function make_sut(opts)
-  local names = { "/repo/deploy.yml", "/repo/ops/backup.yaml", "/other/deploy.yml", "/repo/.yamlect.lua" }
-  local bo = { { buftype = "" }, { buftype = "" }, { buftype = "" }, { buftype = "", modified = opts.modified } }
+  local names =
+    { "/repo/deploy.yml", "/repo/ops/backup.yaml", "/other/deploy.yml", "/repo/.yamlect.lua", "/repo/inventory/hosts" }
+  local bo = {
+    { buftype = "" },
+    { buftype = "" },
+    { buftype = "" },
+    { buftype = "", modified = opts.modified },
+    { buftype = "" },
+  }
+  local named = { [1] = {}, [2] = {}, [3] = {}, [5] = {} }
   local project = { root = "/repo", path = names[4] }
   local saved = ""
   local store = trust.new({
@@ -30,7 +38,7 @@ local function make_sut(opts)
         return true
       end,
       nvim_list_bufs = function()
-        return { 1, 2, 3, 4 }
+        return { 1, 2, 3, 4, 5 }
       end,
     },
     bo = bo,
@@ -45,10 +53,10 @@ local function make_sut(opts)
       return "return {}"
     end,
     store = store,
-    is_yaml = function(path)
-      return path:match("%.ya?ml$") ~= nil
+    applied = function(buf)
+      return named[buf]
     end,
-    applied = function() end,
+    forget_projects = function() end,
     decide_again = function(buffers)
       rechecked = buffers
     end,
@@ -62,12 +70,12 @@ local function make_sut(opts)
 end
 
 t.describe("yamlect project trust actions", function()
-  t.it("rechecks only loaded YAML in the affected project", function()
+  t.it("rechecks the buffers it named in the affected project", function()
     local sut, _, rechecked = make_sut({})
 
     assert(sut.trust(1))
 
-    t.eq({ 1, 2 }, rechecked())
+    t.eq({ 1, 2, 5 }, rechecked())
   end)
 
   t.it("records a deny that overrides folder trust", function()
