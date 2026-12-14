@@ -10,7 +10,39 @@ M.new = function(deps)
   local lists = {}
   local group
 
+  local launch = function(target, options)
+    deps.remember.set(target, options)
+    local hosts = target.kind == "role" and table.concat(options.limit, ",") or nil
+    deps.runner.start(options_core.apply({
+      root = target.root,
+      kind = target.kind,
+      path = target.path,
+      name = target.name,
+      hosts = hosts,
+      mode = "run",
+    }, options))
+  end
+
+  local open_form = function(target, check)
+    local options = deps.remember.get(target)
+    options.check = options.check or check
+    target = vim.tbl_extend("force", target, { source = results.relative(target.root, target.path) })
+    deps.form.open(target, options, launch)
+  end
+
   deps.runner.listen({
+    prepare = function(spec)
+      if not enabled then
+        return spec
+      end
+      local options = deps.remember.get(spec)
+      if options_core.missing(options) then
+        open_form(spec, spec.mode == "check")
+        return nil
+      end
+      options.check = spec.mode == "check"
+      return options_core.apply(spec, options)
+    end,
     started = function(run)
       if enabled then
         current = run
@@ -50,25 +82,12 @@ M.new = function(deps)
     end,
   }
 
-  local launch = function(target, options)
-    local hosts = target.kind == "role" and table.concat(options.limit, ",") or nil
-    deps.runner.start(options_core.apply({
-      root = target.root,
-      kind = target.kind,
-      path = target.path,
-      name = target.name,
-      hosts = hosts,
-      mode = "run",
-    }, options))
-  end
-
   part.actions.options = {
     desc = "Choose the hosts, tags, extra vars, verbosity and dry run of a run",
     run = function(buf)
       local target = deps.runner.scope(buf)
       if target then
-        target.source = results.relative(target.root, target.path)
-        deps.form.open(target, options_core.new(), launch)
+        open_form(target)
       end
     end,
   }

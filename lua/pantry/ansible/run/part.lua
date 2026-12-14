@@ -288,6 +288,14 @@ M.new = function(deps)
       return
     end
     spec.mode = mode
+    for _, listener in ipairs(listeners) do
+      if listener.prepare then
+        spec = listener.prepare(spec)
+      end
+      if not spec then
+        return
+      end
+    end
     if spec.kind == "playbook" then
       start(spec)
       return

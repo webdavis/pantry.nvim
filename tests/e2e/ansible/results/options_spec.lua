@@ -38,6 +38,7 @@ end
 
 local open = function(command)
   local root = ansible.project({ ["site.yml"] = PLAYBOOK })
+  n.exec_lua([[os.remove(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "ansible-options.json"))]])
   ansible.setup({ command = command })
   n.exec_lua([[
     require("pantry.ansible.run").runner.listen({ finished = function(run) _G.ansible_last_run = run end })
