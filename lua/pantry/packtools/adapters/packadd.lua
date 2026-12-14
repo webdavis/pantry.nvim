@@ -8,14 +8,21 @@ end
 
 M.load = function(entry)
   local starting = vim.v.vim_did_init == 0
-  if not entry.dir then
+  local root = entry.dir
+  if root then
+    vim.opt.runtimepath:append(root)
+  else
     vim.cmd.packadd({ entry.name, bang = starting })
+    root = vim.fn.globpath(vim.o.packpath, "pack/*/opt/" .. entry.name, false, true)[1]
+  end
+  if starting or not root then
     return
   end
-  vim.opt.runtimepath:append(entry.dir)
-  if not starting then
-    source_all(entry.dir, "plugin")
+  if entry.dir then
+    source_all(root, "plugin")
   end
+  source_all(root, "after/plugin")
+  source_all(root, "ftdetect")
 end
 
 return M

@@ -31,4 +31,22 @@ t.describe("packtools packadd", function()
     t.eq("local", vim.g.packadd_seen)
     t.eq(true, vim.tbl_contains(vim.opt.runtimepath:get(), dir))
   end)
+
+  t.it("sources the after/plugin and ftdetect files a late load would skip", function()
+    local pack = vim.fn.tempname()
+    local root = pack .. "/pack/core/opt/latecomer"
+    vim.fn.mkdir(root .. "/after/plugin", "p")
+    vim.fn.mkdir(root .. "/ftdetect", "p")
+    vim.fn.writefile({ "vim.g.packadd_after = true" }, root .. "/after/plugin/late.lua")
+    vim.fn.writefile({ "vim.g.packadd_ftdetect = true" }, root .. "/ftdetect/late.lua")
+    vim.opt.packpath:prepend(pack)
+    t.finally(function()
+      vim.g.packadd_after = nil
+      vim.g.packadd_ftdetect = nil
+    end)
+
+    packadd.load({ name = "latecomer", src = "https://example.com/latecomer" })
+
+    t.eq({ true, true }, { vim.g.packadd_after, vim.g.packadd_ftdetect })
+  end)
 end)
