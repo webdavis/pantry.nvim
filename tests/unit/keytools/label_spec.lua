@@ -13,4 +13,13 @@ t.describe("keytools key label", function()
       vim.tbl_map(label, { "<Space>", "<CR>", "<Tab>", "<BS>", "<Esc>", "a" })
     )
   end)
+
+  t.it("writes control, alt, shift and command chords with symbols, and keeps a name with no symbol", function()
+    local label = make_sut(true)
+
+    t.eq(
+      { "⌃X", "⌥x", "⌥x", "⇧⇥", "⌃⇧↵", "⌘s", "⌃F5", "<F5>" },
+      vim.tbl_map(label, { "<C-X>", "<M-x>", "<A-x>", "<S-Tab>", "<C-S-CR>", "<D-s>", "<C-F5>", "<F5>" })
+    )
+  end)
 end)

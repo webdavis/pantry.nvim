@@ -1,11 +1,32 @@
 local M = {}
 
-local symbols = { space = "␣", cr = "↵", tab = "⇥", bs = "⌫", esc = "⎋" }
+local symbols = {
+  space = "␣",
+  cr = "↵",
+  tab = "⇥",
+  bs = "⌫",
+  esc = "⎋",
+  ["c-"] = "⌃",
+  ["m-"] = "⌥",
+  ["a-"] = "⌥",
+  ["s-"] = "⇧",
+  ["d-"] = "⌘",
+}
 
 M.new = function()
   return function(key)
     local name = key:match("^<(.+)>$")
-    return name and symbols[name:lower()] or key
+    if not name then
+      return key
+    end
+    local chord = ""
+    local modifier, rest = name:match("^(%a%-)(.+)$")
+    while modifier and symbols[modifier:lower()] do
+      chord, name = chord .. symbols[modifier:lower()], rest
+      modifier, rest = name:match("^(%a%-)(.+)$")
+    end
+    local shown = symbols[name:lower()] or (chord ~= "" and name)
+    return shown and chord .. shown or key
   end
 end
 
