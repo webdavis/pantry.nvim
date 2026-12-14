@@ -6,7 +6,7 @@ return function(on_path)
     end
   end
   local ports = {
-    notice = { problems = step("problems"), problem = step("problem") },
+    notice = { problems = step("problems"), problem = step("problem"), progress = step("progress") },
     pack = {
       add = function(entries)
         step("add")(vim.tbl_map(function(entry)

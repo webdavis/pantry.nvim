@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function(entries, outcome)
-  local seen = { runs = {}, loads = {}, notices = {} }
+  local seen = { runs = {}, loads = {}, notices = {}, progress = {} }
   local builds = require("pantry.packtools.core.builds").new({
     later = function(run)
       seen.later = run
@@ -16,6 +16,9 @@ local make_sut = function(entries, outcome)
     succeeded = function() end,
     notice = function(problem)
       seen.notices[#seen.notices + 1] = problem
+    end,
+    progress = function(step)
+      seen.progress[#seen.progress + 1] = step
     end,
   })
   builds.watch(entries)
@@ -67,6 +70,18 @@ t.describe("packtools builds", function()
     seen.later()
 
     t.eq({ { plugin = "nvim-mcp", field = "build", message = "failed: cargo: not found" } }, seen.notices)
+  end)
+
+  t.it("names the plugin when its build starts and when it ends", function()
+    local builds, seen = make_sut({ mcp })
+    builds.changed({ name = "nvim-mcp", path = "/pack/nvim-mcp", kind = "install" })
+
+    seen.later()
+
+    t.eq({
+      { plugin = "nvim-mcp", field = "build", message = "started" },
+      { plugin = "nvim-mcp", field = "build", message = "done" },
+    }, seen.progress)
   end)
 
   t.it("loads a plugin before its Lua build runs", function()

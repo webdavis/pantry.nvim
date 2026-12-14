@@ -59,6 +59,13 @@ M.new = function()
     notice.problems({ problem })
   end
 
+  -- Without a screen the progress would only add lines to the output that scripts read.
+  notice.progress = function(step)
+    if #vim.api.nvim_list_uis() > 0 then
+      vim.notify(line_of(step), vim.log.levels.INFO)
+    end
+  end
+
   return notice
 end
 

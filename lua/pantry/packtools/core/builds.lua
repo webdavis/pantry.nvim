@@ -19,9 +19,11 @@ M.new = function(ports)
       if type(entry.build) == "function" then
         ports.load(entry)
       end
+      ports.progress({ plugin = entry.name, field = "build", message = "started" })
       ports.run(entry.build, { name = entry.name, path = path }, function(ok, output)
         row.state, row.output = ok and "done" or "failed", output
         if ok then
+          ports.progress({ plugin = entry.name, field = "build", message = "done" })
           ports.succeeded(entry.name, path)
         else
           ports.notice({ plugin = entry.name, field = "build", message = "failed: " .. output })
