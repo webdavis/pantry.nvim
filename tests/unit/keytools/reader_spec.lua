@@ -398,4 +398,21 @@ t.describe("keytools reader", function()
 
     t.eq({ { 0, 1, 2, 1 }, { { hide = true } } }, { pages, log })
   end)
+
+  t.it(
+    "filters with what is typed after /, and leaves the filter on escape or on backspace once it is empty",
+    function()
+      local filters = {}
+      local typed = { "/", "a", "d", "<BS>", "<BS>", "<BS>", "/", "x", "<Esc>", "<Esc>" }
+      local reader, log = make_sut({ mapping("n", { "<Space>", "a" }, { desc = "Add" }) }, typed, {
+        show = function(_, _, _, view)
+          filters[#filters + 1] = view.filter or false
+        end,
+      })
+
+      reader.follow("n", "<Space>")
+
+      t.eq({ { false, "", "a", "ad", "a", "", false, "", "x", false }, { { hide = true } } }, { filters, log })
+    end
+  )
 end)
