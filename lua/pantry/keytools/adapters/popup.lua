@@ -3,6 +3,25 @@ local M = {}
 local namespace = vim.api.nvim_create_namespace("pantry.keytools.popup")
 local buffer, window
 
+local links = {
+  KeytoolsNormal = "NormalFloat",
+  KeytoolsBorder = "FloatBorder",
+  KeytoolsKey = "Identifier",
+  KeytoolsText = "NormalFloat",
+  KeytoolsGroup = "Keyword",
+  KeytoolsRare = "Comment",
+  KeytoolsFaint = "NonText",
+  KeytoolsTaken = "String",
+}
+
+local colours = function()
+  for name, link in pairs(links) do
+    vim.api.nvim_set_hl(0, name, { link = link, default = true })
+  end
+  local faint = vim.api.nvim_get_hl(0, { name = "NonText", link = false })
+  vim.api.nvim_set_hl(0, "KeytoolsTitle", { fg = faint.fg, ctermfg = faint.ctermfg, italic = true, default = true })
+end
+
 local text_of = function(row)
   local text = ""
   for _, chunk in ipairs(row) do
@@ -36,6 +55,7 @@ M.show = function(layout)
     buffer = vim.api.nvim_create_buf(false, true)
   end
   vim.api.nvim_buf_set_lines(buffer, 0, -1, false, lines)
+  colours()
   paint(layout.rows)
   local config = {
     relative = "editor",
@@ -45,7 +65,7 @@ M.show = function(layout)
     width = math.min(layout.width, vim.o.columns - 2),
     height = math.max(1, math.min(#lines, vim.o.lines - vim.o.cmdheight - 3)),
     style = "minimal",
-    border = "single",
+    border = "rounded",
     focusable = false,
     zindex = 200,
   }
@@ -54,6 +74,7 @@ M.show = function(layout)
   else
     config.noautocmd = true
     window = vim.api.nvim_open_win(buffer, false, config)
+    vim.wo[window].winhighlight = "Normal:KeytoolsNormal,FloatBorder:KeytoolsBorder"
   end
   vim.cmd.redraw()
 end

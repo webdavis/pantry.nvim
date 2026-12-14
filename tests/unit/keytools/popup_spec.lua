@@ -62,6 +62,28 @@ t.describe("keytools popup adapter", function()
     t.eq({ vim.o.lines - vim.o.cmdheight - 2, vim.o.columns - 1 }, { config.row, config.col })
   end)
 
+  t.it("draws a rounded border in the colour scheme's float colours, unless the colours are set already", function()
+    local popup = make_sut()
+    vim.api.nvim_set_hl(0, "KeytoolsKey", { link = "Title" })
+
+    popup.show(layout)
+
+    local window = floats()[1]
+    local linked = function(name)
+      return vim.api.nvim_get_hl(0, { name = name }).link
+    end
+    t.eq("╭", vim.api.nvim_win_get_config(window).border[1])
+    t.eq("Normal:KeytoolsNormal,FloatBorder:KeytoolsBorder", vim.wo[window].winhighlight)
+    t.eq(
+      { "NormalFloat", "FloatBorder", "Title", "Comment", "NonText", "String" },
+      vim.tbl_map(
+        linked,
+        { "KeytoolsNormal", "KeytoolsBorder", "KeytoolsKey", "KeytoolsRare", "KeytoolsFaint", "KeytoolsTaken" }
+      )
+    )
+    vim.api.nvim_set_hl(0, "KeytoolsKey", {})
+  end)
+
   t.it("shows the rows only after the given time, unless cancelled first", function()
     local popup = make_sut()
 
