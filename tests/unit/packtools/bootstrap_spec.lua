@@ -59,15 +59,12 @@ t.describe("packtools bootstrap of builds", function()
     t.eq({ { "nvim-mcp", "/pack/nvim-mcp" }, builds.busy }, { settled[2], settled[3] })
   end)
 
-  t.it("runs only the due builds when asked, waits for them and gives their rows", function()
+  t.it("runs the due builds when asked, waits for them and gives the rows of this run's builds", function()
     local actions = make_sut({
       entries = { { name = "nvim-mcp", src = "file:///repos/nvim-mcp", build = "make" } },
       installed = { { spec = { name = "nvim-mcp" }, path = "/pack/nvim-mcp" } },
       heads = { ["/pack/nvim-mcp"] = "bbb" },
-      builds = {
-        { plugin = "nvim-mcp", state = "done", output = "" },
-        { plugin = "other", state = "done", output = "" },
-      },
+      builds = { { plugin = "nvim-mcp", state = "done", output = "" } },
     })
 
     local rows, ok = actions.build_due()
@@ -85,6 +82,19 @@ t.describe("packtools bootstrap of builds", function()
     actions.build_due()
 
     t.eq(builds.busy, settled[1])
+  end)
+
+  t.it("leaves a build that already ran during the install, so a failing one runs once and shows once", function()
+    local actions, settled, builds = make_sut({
+      entries = { { name = "nvim-mcp", src = "file:///repos/nvim-mcp", build = "make" } },
+      installed = { { spec = { name = "nvim-mcp" }, path = "/pack/nvim-mcp" } },
+      heads = { ["/pack/nvim-mcp"] = "bbb" },
+      builds = { { plugin = "nvim-mcp", state = "failed", output = "make: not found" } },
+    })
+
+    local rows = actions.build_due()
+
+    t.eq({ { builds.busy, builds.busy }, 1 }, { settled, #rows })
   end)
 end)
 
