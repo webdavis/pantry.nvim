@@ -6,6 +6,7 @@ local TEXT = {
   no_file = "No file %s where Ansible looks",
   no_template = "No template %s where Ansible looks",
   undefined = "%s is defined nowhere in the project",
+  unnotified = "No task notifies the handler %s",
 }
 
 M.message = function(warning)
