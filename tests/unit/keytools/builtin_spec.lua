@@ -8,7 +8,7 @@ local builtins = {
 }
 
 local make_sut = function()
-  return require("pantry.keytools.checks.builtin").new(builtins)
+  return require("pantry.keytools.checks.builtin").new(builtins, "/nvim/runtime")
 end
 
 t.describe("keytools builtin check", function()
@@ -45,5 +45,15 @@ t.describe("keytools builtin check", function()
         return finding.keys
       end, findings)
     )
+  end)
+
+  t.it("skips Neovim's own default mappings, set from its runtime", function()
+    local builtin = make_sut()
+    local keys =
+      key_table.new({ { mode = "n", keys = { "g", "g" }, source = "/nvim/runtime/lua/vim/_core/defaults.lua" } })
+
+    local findings = builtin.findings(keys, "n")
+
+    t.eq({}, findings)
   end)
 end)

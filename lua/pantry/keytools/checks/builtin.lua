@@ -4,7 +4,11 @@ local named = function(keys)
   return (table.concat(keys, "\0"):gsub("<[^>]+>", string.lower))
 end
 
-M.new = function(builtins)
+local under = function(root, source)
+  return root ~= nil and source ~= nil and source:sub(1, #root + 1) == root .. "/"
+end
+
+M.new = function(builtins, runtime)
   local check = {}
 
   check.findings = function(key_table, mode, buffer)
@@ -18,7 +22,7 @@ M.new = function(builtins)
     for _, record in ipairs(key_table.records(mode, buffer)) do
       local written = table.concat(record.keys)
       local desc = own[named(record.keys)]
-      if desc then
+      if desc and not under(runtime, record.source) then
         findings[#findings + 1] = {
           check = "builtin",
           mode = mode,

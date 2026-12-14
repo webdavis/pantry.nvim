@@ -37,7 +37,7 @@ local findings = function(buffer)
   local now = current(buffer)
   local report = Report.new(function()
     return now
-  end, { builtin.new(builtins), undescribed, wait })
+  end, { builtin.new(builtins, plugins.roots().runtime), undescribed, wait })
   local found = report(options.modes, buffer)
   for _, mode in ipairs(snapshot and options.modes or {}) do
     vim.list_extend(found, replaced.findings(snapshot, now, mode))
