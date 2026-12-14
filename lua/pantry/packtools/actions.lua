@@ -88,6 +88,25 @@ M.new = function(ports)
     end, ports.records.slowest())
   end
 
+  local changed = function(run)
+    local before = revisions()
+    run()
+    local after = revisions()
+    local rows = {}
+    for name, rev in vim.spairs(after) do
+      if before[name] and before[name] ~= rev then
+        rows[#rows + 1] = { plugin = name, from = before[name], to = rev }
+      end
+    end
+    return rows
+  end
+
+  actions.update = function(wanted)
+    return changed(function()
+      ports.pack.update(wanted, { force = true })
+    end)
+  end
+
   return actions
 end
 

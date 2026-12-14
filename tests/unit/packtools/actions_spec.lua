@@ -133,4 +133,17 @@ t.describe("packtools actions", function()
     )
   end)
 
+
+  t.it("updates the named plugins at once and gives each revision that changed", function()
+    local actions, pack = make_sut({
+      installed = { oil = { rev = "aaa" }, flash = { rev = "bbb" } },
+    })
+    pack.after = { oil = "ccc" }
+
+    local changed = actions.update({ "oil", "flash" })
+
+    t.eq({ "update", { "oil", "flash" }, { force = true } }, pack.calls[2])
+    t.eq({ { plugin = "oil", from = "aaa", to = "ccc" } }, changed)
+  end)
+
 end)
