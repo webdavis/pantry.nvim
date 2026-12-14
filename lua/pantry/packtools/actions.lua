@@ -137,6 +137,8 @@ M.new = function(ports)
     return rows
   end
 
+  actions.log = ports.log
+
   return actions
 end
 

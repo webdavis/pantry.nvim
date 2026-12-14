@@ -193,4 +193,10 @@ t.describe("packtools actions", function()
     }, actions.health())
   end)
 
+
+  t.it("gives the update log's lines", function()
+    local actions = make_sut({ log = { "# Update 2026-12-14", "oil: aaa -> ccc" } })
+
+    t.eq({ "# Update 2026-12-14", "oil: aaa -> ccc" }, actions.log())
+  end)
 end)
