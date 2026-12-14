@@ -61,10 +61,19 @@ M.new = function(parts)
     actions[name].run(vim.api.nvim_get_current_buf())
   end
 
+  local each_part = function(hook, buf)
+    for _, part in ipairs(parts) do
+      if part[hook] then
+        part[hook](buf)
+      end
+    end
+  end
+
   local detach = function(buf)
     if attached[buf] then
       attached[buf].unmap()
       attached[buf] = nil
+      each_part("detach", buf)
     end
   end
 

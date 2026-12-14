@@ -1,0 +1,74 @@
+local index = require("pantry.ansible.project.core.index")
+local yaml = require("pantry.ansible.project.yaml")
+
+local M = {}
+
+M.ROOT = "/lab"
+
+M.needs_yaml = function()
+  assert(yaml.available(), "The yaml tree-sitter parser is not built: just t ansible builds it")
+end
+
+local lines = function(text)
+  return vim.split(text, "\n")
+end
+
+M.project = function(files, opts)
+  opts = opts or {}
+  local project = {
+    root = M.ROOT,
+    roles_path = opts.roles_path or { "/home/.ansible/roles" },
+    collections_path = {},
+    dirs = {},
+    files = {},
+    templates = {},
+    inventory = {},
+  }
+  local exists = {}
+  for name, body in pairs(files) do
+    local path = name:sub(1, 1) == "/" and name or M.ROOT .. "/" .. name
+    exists[path] = true
+    local dir = vim.fs.dirname(path)
+    while dir ~= "/" and not exists[dir] do
+      exists[dir] = true
+      project.dirs[#project.dirs + 1] = dir
+      dir = vim.fs.dirname(dir)
+    end
+    if path:match("%.j2$") then
+      project.templates[#project.templates + 1] = { path = path, lines = lines(body) }
+    elseif path:match("%.ini$") then
+      project.inventory[#project.inventory + 1] = { path = path, lines = lines(body) }
+    elseif body:match("^%$ANSIBLE_VAULT") then
+      project.files[#project.files + 1] = { path = path, encrypted = true }
+    elseif path:match("%.ya?ml$") or path:match("_vars/") then
+      local file = { path = path, tree = yaml.read(body) }
+      project.files[#project.files + 1] = file
+      if vim.tbl_contains(opts.inventory or {}, name) then
+        project.inventory[#project.inventory + 1] = { path = path, tree = file.tree }
+      end
+    end
+  end
+  table.sort(project.files, function(a, b)
+    return a.path < b.path
+  end)
+  project.exists = function(path)
+    return exists[path] == true
+  end
+  return project
+end
+
+M.index = function(files, opts)
+  return index.build(M.project(files, opts))
+end
+
+M.path = function(name)
+  return M.ROOT .. "/" .. name
+end
+
+M.where = function(list)
+  return vim.tbl_map(function(item)
+    return ("%s:%d"):format(item.path:sub(#M.ROOT + 2), item.row + 1)
+  end, list)
+end
+
+return M
