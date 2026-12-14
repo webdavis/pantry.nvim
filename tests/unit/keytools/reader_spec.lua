@@ -411,6 +411,20 @@ t.describe("keytools reader", function()
     t.eq({ { "<Space>", "leader" }, { "<Space> h", "Harpoon" }, { "<Space>", "leader" } }, trail)
   end)
 
+  t.it("names a group as the groups option names its prefix, in the header and in its row above", function()
+    local shown = {}
+    local reader = make_sut({ mapping("n", { "<Space>", "g", "b" }) }, { "g", "<Esc>" }, {
+      groups = { ["<Space>g"] = "git" },
+      show = function(rows, _, name)
+        shown[#shown + 1] = { rows[1].desc, name }
+      end,
+    })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { "git", "leader" }, { nil, "git" } }, shown)
+  end)
+
   t.it("scrolls the rows a page down with <C-D> and up with <C-U>, and passes neither on", function()
     local pages = {}
     local reader, log = make_sut({ mapping("n", { "<Space>", "a" }) }, { "<C-D>", "<C-D>", "<C-U>", "<Esc>" }, {

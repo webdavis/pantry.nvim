@@ -29,6 +29,15 @@ M.new = function(ports)
   end
 
   local offer = offer_of.new(ports)
+  local groups = ports.groups or {}
+
+  local named = function(keys, rows)
+    for _, row in ipairs(rows) do
+      local name = row.kind ~= "mapping" and groups[table.concat(keys) .. row.key]
+      row.desc = name or row.desc
+    end
+    return rows
+  end
 
   reader.follow = function(mode, first, count, register)
     if mode ~= "n" then
@@ -47,7 +56,7 @@ M.new = function(ports)
     end
 
     local keys, pending, view = { first }, nil, menu_view.new()
-    local names = { first == ports.leader() and "leader" or nil }
+    local names = { groups[first] or first == ports.leader() and "leader" or nil }
 
     local before = function(record)
       if after_operator and record.mode ~= mode then
@@ -58,7 +67,7 @@ M.new = function(ports)
     after_operator = entries_of.operator(entries_of.find(key_table.follow({}), first)) and 1 or nil
     while true do
       local entries = follow(keys)
-      local rows = menu_rows.of(keys, entries, follow, ports.usage, ports.order)
+      local rows = named(keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order))
       if after_operator and #keys == after_operator + 1 and OBJECTS[keys[#keys]] then
         with_objects(rows, entries)
       end
@@ -99,7 +108,7 @@ M.new = function(ports)
         return run(entry.mapping, count, register, before(entry.mapping))
       else
         keys, view = with(keys, key), menu_view.new()
-        names[#keys] = entry.mapping and entry.mapping.desc
+        names[#keys] = groups[table.concat(keys)] or entry.mapping and entry.mapping.desc
         if entries_of.operator(entry) then
           after_operator = #keys
         end
