@@ -12,16 +12,23 @@ end
 M.eol = function(row, view, opts, room)
   local first = vim.list.bisect(view.matches, { row = row }, { key = row_of })
   local match = view.matches[first]
-  if not match or match.row ~= row then
+  local matched = match ~= nil and match.row == row
+  local current = view.matches[view.place.current]
+  local here
+  if view.beyond then
+    here = row == view.cursor_row
+  else
+    here = current ~= nil and current.row == row
+  end
+  if not (matched or here) then
     return nil
   end
   local chunks = {}
-  local current = view.matches[view.place.current]
   local count = " " .. status.text(view)
-  if opts.position ~= false and current and current.row == row and vim.api.nvim_strwidth(count) <= room then
+  if opts.position ~= false and here and vim.api.nvim_strwidth(count) <= room then
     table.insert(chunks, { count, "PantrySearchPosition" })
   end
-  local hint = opts.hints ~= false and hints.text(first, view.place, view.forward)
+  local hint = matched and opts.hints ~= false and hints.text(first, view.place, view.forward)
   if hint then
     table.insert(chunks, { (chunks[1] and "  " or " ") .. hint, "PantrySearchHint" })
   end

@@ -133,7 +133,7 @@ t.describe("search setup", function()
   end)
 
   t.it("does not raise 'maxsearchcount' after a status listener disables search", function()
-    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo foo\n"):rep(600), "\n"))
     n.exec_lua([[
       local search = require("pantry.search")
       search.setup({ scrollbar = false })
@@ -147,7 +147,7 @@ t.describe("search setup", function()
   end)
 
   t.it("does not reopen the scrollbar after a count limit listener disables search", function()
-    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo foo\n"):rep(600), "\n"))
     n.exec_lua([[
       local search = require("pantry.search")
       search.setup({ scrollbar = { min_width = 0, min_height = 0 } })
@@ -206,7 +206,7 @@ t.describe("search setup", function()
   end)
 
   t.it("disable() puts 'maxsearchcount' back after a search raised it", function()
-    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo foo\n"):rep(600), "\n"))
     n.exec_lua([[require("pantry.search").setup({ scrollbar = false })]])
     Helpers.type_keys("/foo<CR>")
     n.command("redraw")

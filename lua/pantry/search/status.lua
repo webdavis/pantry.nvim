@@ -1,7 +1,14 @@
 local M = {}
 
 M.text = function(view)
-  return view and (view.notice or ("%d/%d"):format(view.place.current, #view.matches)) or ""
+  if not view then
+    return ""
+  end
+  if view.notice then
+    return view.notice
+  end
+  local total = (view.partial and ">" or "") .. #view.matches
+  return (view.beyond and total or view.place.current) .. "/" .. total
 end
 
 M.new = function(notify)

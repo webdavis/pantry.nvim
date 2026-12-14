@@ -9,6 +9,12 @@ t.describe("search status", function()
     eq("", status.text(nil))
   end)
 
+  t.it("a count stopped early shows its total as at least, and the index too past the rows it read", function()
+    local view = { matches = { {}, {}, {} }, place = { current = 2 }, partial = true }
+    eq("2/>3", status.text(view))
+    eq(">3/>3", status.text(vim.tbl_extend("force", view, { beyond = true })))
+  end)
+
   t.it("publishes only when the status text changes", function()
     local fired = 0
     local publish = status.new(function()

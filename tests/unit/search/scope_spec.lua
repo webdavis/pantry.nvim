@@ -59,4 +59,15 @@ t.describe("search scope", function()
 
     eq({}, kept)
   end)
+
+  t.it("apply() keeps how many rows a stopped count read", function()
+    local scope = make_sut()
+    local buf = lua_buffer({ "local foo = 'foo' -- foo" })
+    local found = { at(0, 6), at(0, 13), at(0, 21), scanned = 1 }
+    scope.syntax("comments")
+
+    local kept = scope.apply(buf, found)
+
+    eq(1, kept.scanned)
+  end)
 end)

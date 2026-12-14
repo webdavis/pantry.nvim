@@ -4,14 +4,20 @@ local probe = require("pantry.search.probe")
 local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
-local make_sut = function(read)
+local spent_at_once = function()
+  return function()
+    return true
+  end
+end
+
+local make_sut = function(read, start)
   local prepare = matches.new({}, read, function(_, found)
     return found
   end, function()
     return true, 0, false
-  end)
-  return function(buf, pattern)
-    return prepare(pattern)(buf)
+  end, start or function() end)
+  return function(buf, pattern, whole)
+    return prepare(pattern)(buf, whole)
   end
 end
 
@@ -84,5 +90,49 @@ t.describe("search matches", function()
     local found = find(buf, "foo")
 
     eq({ { row = 0, col = 2, end_col = 5 }, { row = 1, col = 0, end_col = 3 } }, found)
+  end)
+
+  t.it("stops at the first block of lines past the time budget and says how many rows it read", function()
+    local buf = buffer(vim.split(("foo\n"):rep(2500), "\n", { trimempty = true }))
+    local find = make_sut(probe, spent_at_once)
+
+    local found = find(buf, "foo")
+
+    eq({ 1000, 1000 }, { #found, found.scanned })
+  end)
+
+  t.it("a whole count reads every line, even after a partial one", function()
+    local buf = buffer(vim.split(("foo\n"):rep(2500), "\n", { trimempty = true }))
+    local find = make_sut(probe, spent_at_once)
+    find(buf, "foo")
+
+    local found = find(buf, "foo", true)
+
+    eq({ 2500, nil }, { #found, found.scanned })
+  end)
+
+  t.it("a stopped count keeps case when native search counts the whole buffer", function()
+    local upper = { row = 0, col = 4, end_col = 7 }
+    local lower = { row = 0, col = 0, end_col = 3 }
+    local partial = { upper, scanned = 1000 }
+    local find = make_sut(case_probe({ ["\\CFoo"] = partial, ["\\cFoo"] = { lower, upper }, native_total = 9 }))
+
+    local found = find(1, "Foo")
+
+    eq(partial, found)
+  end)
+
+  t.it("a budgeted count leaves out a line over 100000 bytes and says it did", function()
+    local buf = buffer({ "foo", ("x"):rep(100001) .. "foo", "foo" })
+    local find = make_sut(probe, function()
+      return function()
+        return false
+      end
+    end)
+
+    local found = find(buf, "foo")
+    local whole = find(buf, "foo", true)
+
+    eq({ 2, true, 3 }, { #found, found.skipped, #whole })
   end)
 end)

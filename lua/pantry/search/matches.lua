@@ -10,20 +10,20 @@ local with_flags = function(regex, prefix, flags)
   return regex:sub(1, prefix) .. flags .. regex:sub(prefix + 1)
 end
 
-local scan = function(probe, buf, pattern, regex, prefix, use_smartcase)
+local scan = function(probe, buf, pattern, regex, prefix, use_smartcase, spent)
   if not use_smartcase then
-    return probe.find(buf, regex)
+    return probe.find(buf, regex, spent)
   end
-  local found = probe.find(buf, with_flags(regex, prefix, "\\C"))
+  local found = probe.find(buf, with_flags(regex, prefix, "\\C"), spent)
   -- Neovim drops 'smartcase' for a pattern that * or # made, and only its own count of the last pattern shows that.
   local native = probe.native_total(buf, pattern)
-  if native and native ~= #found then
-    return probe.find(buf, with_flags(regex, prefix, "\\c"))
+  if native and not found.scanned and native ~= #found then
+    return probe.find(buf, with_flags(regex, prefix, "\\c"), spent)
   end
   return found
 end
 
-M.new = function(scans, probe, scope, dialect)
+M.new = function(scans, probe, scope, dialect, start)
   local native_search = 0
   local last_pattern, last_magic, last_engine, last_literals, find
 
@@ -36,7 +36,7 @@ M.new = function(scans, probe, scope, dialect)
       regex = with_flags(regex, prefix, "\\M")
     end
 
-    return function(buf)
+    return function(buf, whole)
       local cached = scans[buf]
       local tick = probe.tick(buf)
       local ignorecase, smartcase = probe.case()
@@ -49,6 +49,7 @@ M.new = function(scans, probe, scope, dialect)
         or cached.ignorecase ~= ignorecase
         or cached.smartcase ~= smartcase
         or (cached.native_search and cached.native_search ~= native_search)
+        or (whole and (cached.found.scanned or cached.found.skipped))
       then
         local use_smartcase = smartcase_applies(pattern, ignorecase, smartcase)
         cached = {
@@ -59,7 +60,7 @@ M.new = function(scans, probe, scope, dialect)
           ignorecase = ignorecase,
           smartcase = smartcase,
           native_search = use_smartcase and native_search or nil,
-          found = scan(probe, buf, pattern, regex, prefix, use_smartcase),
+          found = scan(probe, buf, pattern, regex, prefix, use_smartcase, not whole and start() or nil),
         }
         scans[buf] = cached
       end

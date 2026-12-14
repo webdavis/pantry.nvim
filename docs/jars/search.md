@@ -43,6 +43,13 @@ The jar draws the position, the badge, the hints, the numbers and the fold count
 on screen. It scans again when the pattern, buffer text or case settings change. When the cursor
 moves or the window scrolls, the jar redraws only the rows whose labels change.
 
+In a large buffer the jar stops counting after about 20 milliseconds, from the top of the buffer
+down. The total then shows as at least that many, such as `3/>2400`. Neovim's own count does the
+same, such as `[>99/>99]`. When the cursor is past the lines it read, the cursor line ends with
+`>2400/>2400`. The count also leaves out a line over 100 000 bytes and shows its total as `>N`.
+The jar labels only the matches it has found. `next()`, `prev()`, `go()`, `list()` and
+`quickfix()` always count every match.
+
 The jar checks one line at a time. If a pattern can span lines, such as `foo\nbar`, the badge and
 `status()` show `spans lines, not counted`. The jar hides the labels and scrollbar. It does not open
 a match list or quickfix list for that pattern. Use Neovim's `n` and `N` to jump to the matches.
@@ -187,8 +194,8 @@ vim.api.nvim_create_autocmd("User", {
 })
 ```
 
-`status()` does not stop counting at `'maxsearchcount'`. The jar raises the option if its total is
-larger but no more than 9999. `disable()` restores your last value unless you changed it again.
+`status()` does not stop counting at `'maxsearchcount'`. The jar raises the option if its full total
+is larger but no more than 9999. `disable()` restores your last value unless you changed it again.
 
 ## Colors
 

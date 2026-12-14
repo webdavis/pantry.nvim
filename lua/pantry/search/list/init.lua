@@ -31,7 +31,7 @@ M.new = function(prepare)
 
   local current_match = function(win, find)
     local buf = vim.api.nvim_win_get_buf(win)
-    local found = find(buf)
+    local found = find(buf, true)
     local place = locate(found, cursor_of(win))
     return buf, place and found[place.current]
   end

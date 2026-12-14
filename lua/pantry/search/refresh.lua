@@ -19,7 +19,7 @@ return function(view_of, scrollbar, number, limit, publish, is_running)
   return function(opts)
     local current = vim.api.nvim_get_current_win()
     local seen = view_of(current, opts)
-    limit.raise(seen and seen.matches and #seen.matches or 0)
+    limit.raise(seen and seen.matches and not seen.partial and #seen.matches or 0)
     if not is_running() then
       return
     end

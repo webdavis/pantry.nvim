@@ -25,9 +25,13 @@ M.keep = function(buf, matches, setting)
     return matches
   end
   treesitter.root(buf)
-  return vim.tbl_filter(function(match)
-    return M.kind(captures_at(buf, match)) == setting
-  end, matches)
+  local kept = {}
+  for _, match in ipairs(matches) do
+    if M.kind(captures_at(buf, match)) == setting then
+      table.insert(kept, match)
+    end
+  end
+  return kept
 end
 
 local order = { all = "code", code = "comments", comments = "strings", strings = "all" }

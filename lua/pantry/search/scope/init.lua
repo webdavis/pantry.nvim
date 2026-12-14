@@ -56,6 +56,8 @@ M.new = function(marks, applied)
     local highlighter = kind ~= "all" and vim.treesitter.highlighter.active[buf]
     if not cached or cached.matches ~= matches or cached.key ~= key or cached.highlighter ~= highlighter then
       local kept = syntax.keep(buf, block and here.inside(matches, block) or matches, kind)
+      kept.scanned = matches.scanned
+      kept.skipped = matches.skipped
       cached = { matches = matches, key = key, highlighter = highlighter, kept = kept }
       applied[buf] = cached
     end

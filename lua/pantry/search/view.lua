@@ -33,8 +33,17 @@ M.new = function(prepare)
       return uncounted
     end
     local found = find(buf)
-    local place = locate(found, cursor_of(win), typing)
-    return place and { matches = found, place = place, forward = vim.v.searchforward == 1 }
+    local cursor = cursor_of(win)
+    local place = locate(found, cursor, typing)
+    return place
+      and {
+        matches = found,
+        place = place,
+        forward = vim.v.searchforward == 1,
+        partial = found.scanned ~= nil or found.skipped == true,
+        cursor_row = cursor.row,
+        beyond = found.scanned ~= nil and cursor.row >= found.scanned,
+      }
   end
 end
 

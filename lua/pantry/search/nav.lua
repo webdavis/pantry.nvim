@@ -57,7 +57,7 @@ M.new = function(prepare, wrap)
       return
     end
     local buf = vim.api.nvim_win_get_buf(win)
-    local landed, wrapped = M.go(win, find(buf), steps * (vim.v.searchforward == 1 and 1 or -1))
+    local landed, wrapped = M.go(win, find(buf, true), steps * (vim.v.searchforward == 1 and 1 or -1))
     if wrapped and opts.wrap_notice ~= false then
       wrap.announce(buf, landed, wrapped)
     end
@@ -72,7 +72,7 @@ M.new = function(prepare, wrap)
     if not find then
       return
     end
-    local matches = find(vim.api.nvim_win_get_buf(win))
+    local matches = find(vim.api.nvim_win_get_buf(win), true)
     local match = matches[M.pick(matches, n)]
     if not match then
       return vim.notify(('No matches for "%s"'):format(pattern))

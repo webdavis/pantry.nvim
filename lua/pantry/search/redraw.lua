@@ -16,7 +16,7 @@ M.rows = function(old, new, opts)
     return shown and { shown.top, shown.bottom + 1 }
   end
   local rows = {}
-  local moved = old.current ~= new.current
+  local moved = old.current ~= new.current or old.row ~= new.row
   local hinted = opts.hints ~= false and (moved or old.before ~= new.before)
   if hinted or not rawequal(old.matches, new.matches) then
     return { new.top, new.bottom + 1 }
@@ -41,7 +41,7 @@ local snapshot = function(win, seen)
     matches = seen.matches,
     current = place and place.current,
     before = place and place.before,
-    row = current and current.row,
+    row = seen.beyond and seen.cursor_row or current and current.row,
     top = vim.fn.line("w0", win) - 1,
     bottom = vim.fn.line("w$", win) - 1,
   }
