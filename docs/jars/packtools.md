@@ -201,7 +201,8 @@ startup. It can be:
 
 A step has no time limit. Its output and whether it worked are kept as rows that `builds()` gives.
 With a screen, a line names the plugin when its step starts and another when it ends. A step that fails
-shows a notice that names the plugin. `build(name)` runs one plugin's step again.
+shows a notice that names the plugin. A step stopped by a signal has failed, and its output says so.
+`build(name)` runs one plugin's step again.
 packtools records, under `stdpath("state")`, the revision each plugin's step last succeeded at. A step
 that has not succeeded at the installed revision, because it failed or Neovim quit while it ran, is
 due: `restore` runs every due step. A Neovim with no screen waits for running steps before it quits.
@@ -270,6 +271,9 @@ nvim --headless "+lua require('pantry.packtools').json('restore')" +qa
 
 Neovim exits with 1 when the name is not one of these, or when a `restore`, `build` or `clean` row
 failed.
+While `restore` or `build` waits for build steps, a line on stderr names each step still running and
+for how long, such as `packtools: still building avante.nvim (4m30s)`; stdout holds only the JSON. The
+line comes every 30 seconds, or every `n` seconds with `json(name, { progress_seconds = n })`.
 Setup itself installs any plugin from the lock file that is not on disk yet, so `restore` on an empty
 data folder installs everything at the lock file's revisions and runs every build step once; `restore`
 does not run again a step that failed during that install.

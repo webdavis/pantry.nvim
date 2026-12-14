@@ -67,7 +67,7 @@ end
 
 M.load = jar.load
 
-M.actions = function()
+local actions_with = function(progress_ms)
   return require("pantry.packtools.core.actions").new({
     pack = vim.pack,
     heads = require("pantry.packtools.adapters.heads"),
@@ -75,7 +75,9 @@ M.actions = function()
     entries = jar.entries,
     problems = jar.problems,
     builds = jar.builds,
-    settle = require("pantry.packtools.adapters.settle"),
+    settle = function(busy)
+      require("pantry.packtools.adapters.settle")(busy, jar.builds.rows, progress_ms)
+    end,
     exists = files.exists,
     succeeded = require("pantry.packtools.adapters.built").read,
     lock = require("pantry.packtools.adapters.lock"),
@@ -86,9 +88,14 @@ M.actions = function()
   })
 end
 
-M.json = function(name)
+M.actions = function()
+  return actions_with()
+end
+
+M.json = function(name, opts)
   local cli = require("pantry.packtools.adapters.cli")
-  cli.exit(cli.print(M.actions(), name, cli.stdout))
+  local seconds = (opts or {}).progress_seconds
+  cli.exit(cli.print(actions_with(seconds and seconds * 1000), name, cli.stdout))
 end
 
 M.is_enabled = function()

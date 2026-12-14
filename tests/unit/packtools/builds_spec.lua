@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function(entries, outcome)
-  local seen = { runs = {}, loads = {}, notices = {}, progress = {} }
+  local seen = { runs = {}, loads = {}, notices = {}, progress = {}, succeeded = {} }
   local builds = require("pantry.packtools.core.builds").new({
     later = function(run)
       seen.later = run
@@ -11,9 +11,11 @@ local make_sut = function(entries, outcome)
     end,
     run = function(build, plugin, done)
       seen.runs[#seen.runs + 1] = { build, plugin }
-      done(outcome == nil or outcome.ok, outcome and outcome.output or "built")
+      done(outcome or { code = 0, output = "built" })
     end,
-    succeeded = function() end,
+    succeeded = function(name)
+      seen.succeeded[#seen.succeeded + 1] = name
+    end,
     notice = function(problem)
       seen.notices[#seen.notices + 1] = problem
     end,
@@ -64,12 +66,24 @@ t.describe("packtools builds", function()
   end)
 
   t.it("names the plugin whose build failed in a notice", function()
-    local builds, seen = make_sut({ mcp }, { ok = false, output = "cargo: not found" })
+    local builds, seen = make_sut({ mcp }, { code = 1, output = "cargo: not found" })
     builds.changed({ name = "nvim-mcp", path = "/pack/nvim-mcp", kind = "install" })
 
     seen.later()
 
     t.eq({ { plugin = "nvim-mcp", field = "build", message = "failed: cargo: not found" } }, seen.notices)
+  end)
+
+  t.it("fails a build stopped by a signal, says so and records nothing", function()
+    local builds, seen = make_sut({ mcp }, { code = 0, signal = 15, output = "" })
+    builds.changed({ name = "nvim-mcp", path = "/pack/nvim-mcp", kind = "install" })
+
+    seen.later()
+
+    t.eq(
+      { { { plugin = "nvim-mcp", state = "failed", output = "stopped by signal 15" } }, {} },
+      { builds.rows(), seen.succeeded }
+    )
   end)
 
   t.it("names the plugin when its build starts and when it ends", function()

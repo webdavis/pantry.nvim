@@ -1,5 +1,12 @@
 local M = {}
 
+local outcome_of = function(result)
+  if (result.signal or 0) ~= 0 then
+    return false, ("stopped by signal %d"):format(result.signal)
+  end
+  return result.code == 0, result.output
+end
+
 M.new = function(ports)
   local builds = {}
   local rows, by_name = {}, {}
@@ -20,7 +27,8 @@ M.new = function(ports)
         ports.load(entry)
       end
       ports.progress({ plugin = entry.name, field = "build", message = "started" })
-      ports.run(entry.build, { name = entry.name, path = path }, function(ok, output)
+      ports.run(entry.build, { name = entry.name, path = path }, function(result)
+        local ok, output = outcome_of(result)
         row.state, row.output = ok and "done" or "failed", output
         if ok then
           ports.progress({ plugin = entry.name, field = "build", message = "done" })
