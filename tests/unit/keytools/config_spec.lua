@@ -165,4 +165,16 @@ t.describe("keytools config", function()
       t.eq(true, (pcall(config.resolve, { usage = { days = 365, rarely = 1, file = "/u.json" } })))
     end
   )
+
+  t.it("rejects an order that is not a table of a groups boolean and a sort name, naming the option", function()
+    local config = make_sut()
+    local problem = function(order)
+      return select(2, pcall(config.resolve, { order = order }))
+    end
+
+    t.matches("pantry%.keytools%.order: expected table", problem("use"))
+    t.matches("pantry%.keytools%.order%.groups: expected boolean", problem({ groups = 1 }))
+    t.matches('pantry%.keytools%.order%.sort: expected "alpha" or "use"', problem({ sort = "time" }))
+    t.eq(true, (pcall(config.resolve, { order = { groups = false, sort = "use" } })))
+  end)
 end)

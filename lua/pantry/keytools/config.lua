@@ -48,6 +48,12 @@ M.resolve = function(opts)
   whole("pantry.keytools.usage.days", usage.days, 1, 365)
   whole("pantry.keytools.usage.rarely", usage.rarely, 1, 1000)
   vim.validate("pantry.keytools.usage.file", usage.file, "string", true)
+  vim.validate("pantry.keytools.order", opts.order, "table", true)
+  local order = opts.order or {}
+  vim.validate("pantry.keytools.order.groups", order.groups, "boolean", true)
+  vim.validate("pantry.keytools.order.sort", order.sort, function(sort)
+    return sort == "alpha" or sort == "use"
+  end, true, '"alpha" or "use"')
   return vim.tbl_deep_extend("force", defaults, opts)
 end
 
