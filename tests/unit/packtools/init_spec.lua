@@ -80,4 +80,24 @@ t.describe("packtools jar", function()
 
     t.eq({ "awake", true }, { require(name), vim.g[name] })
   end)
+
+  t.it("shows the list's problems and still loads the good plugins", function()
+    local packtools = make_sut()
+    local dir, name = plugin()
+    local real, seen = vim.notify, {}
+    vim.notify = function(message)
+      seen[#seen + 1] = message
+    end
+
+    local ok, wrong = pcall(packtools.setup, { { dir = dir, when = "startup" }, { dir = dir .. "-other", wake = "no" } })
+    vim.notify = real
+
+    assert(ok, wrong)
+    t.eq({ { name .. "-other: wake must be true or false" }, true }, {
+      vim.tbl_map(function(message)
+        return message:gsub("^packtools: ", "")
+      end, seen),
+      vim.g[name],
+    })
+  end)
 end)

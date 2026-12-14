@@ -34,7 +34,8 @@ local loads = loader.new({
 
 M.setup = function(written, opts)
   config.resolve(opts)
-  local entries = list.check(written)
+  local entries, problems = list.check(written)
+  notice.problems(problems)
   pack.new(vim.pack, notice.problem).add(entries)
   local split = plan.split(entries)
   for _, entry in ipairs(split.startup) do
