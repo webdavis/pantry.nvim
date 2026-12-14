@@ -19,18 +19,18 @@ t.describe("search labels", function()
     eq(nil, labels.eol(3, view, {}))
   end)
 
-  t.it("the line of the current match gets the position, two spaces before its hint", function()
-    eq({ { " 4/5 · ↑3 ↓1", "PantrySearchPosition" } }, labels.eol(5, view, {}))
+  t.it("the line of the current match ends with the index and the total, two spaces before its hint", function()
+    eq({ { " 4/5", "PantrySearchPosition" } }, labels.eol(5, view, {}))
     local second = vim.tbl_extend("force", view, { place = { current = 3, before = 2, upto = 3 } })
     eq(
-      { { " 3/5 · ↑2 ↓2", "PantrySearchPosition" }, { "  ↑ 1N", "PantrySearchHint" } },
+      { { " 3/5", "PantrySearchPosition" }, { "  ↑ 1N", "PantrySearchHint" } },
       labels.eol(2, second, {})
     )
   end)
 
   t.it("hints = false leaves only the position", function()
     eq(nil, labels.eol(9, view, { hints = false }))
-    eq({ { " 4/5 · ↑3 ↓1", "PantrySearchPosition" } }, labels.eol(5, view, { hints = false }))
+    eq({ { " 4/5", "PantrySearchPosition" } }, labels.eol(5, view, { hints = false }))
   end)
 
   t.it("position = false leaves only the hints", function()
