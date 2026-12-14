@@ -1,6 +1,7 @@
 local complete = require("pantry.ansible.project.core.complete")
 local doc = require("pantry.ansible.project.present.doc")
 local evaluate = require("pantry.ansible.project.core.evaluate")
+local health = require("pantry.ansible.project.present.health")
 local hover = require("pantry.ansible.project.present.hover")
 local jinja = require("pantry.ansible.project.core.jinja")
 local inventory = require("pantry.ansible.project.core.inventory")
@@ -488,7 +489,10 @@ M.new = function(deps)
     terminals, chosen, trusted, keys = {}, {}, {}, {}
   end
 
-  part.health = function() end
+  part.health = function(report)
+    local line = health.parser(deps.yaml())
+    report[line[1]](line[2])
+  end
 
   return part
 end
