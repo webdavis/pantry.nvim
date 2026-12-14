@@ -91,13 +91,23 @@ local section_rows = function(rows, section, key_width)
   return shown
 end
 
+local only_section = function(rows)
+  local group = rows[1] and (rows[1].group or "most")
+  for _, row in ipairs(rows) do
+    if (row.group or "most") ~= group then
+      return nil
+    end
+  end
+  return group and { { group = group } }
+end
+
 M.of = function(rows, keys, name)
   local key_width = 0
   for _, row in ipairs(rows) do
     key_width = math.max(key_width, cells(row.key))
   end
   local shown = { trail(keys, name), {} }
-  for _, section in ipairs(sections) do
+  for _, section in ipairs(only_section(rows) or sections) do
     vim.list_extend(shown, section_rows(rows, section, key_width))
   end
   vim.list_extend(shown, { {}, legend })

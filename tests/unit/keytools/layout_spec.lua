@@ -79,6 +79,21 @@ t.describe("keytools popup layout", function()
     }, { unpack(shown.rows, 3, 8) })
   end)
 
+  t.it("shows no title and full colour when every row falls in one section", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = "a", desc = "Add", kind = "mapping", group = "never" },
+      { key = "g", desc = "Git", kind = "group", group = "never" },
+    }, { "<Space>" })
+
+    t.eq({
+      { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+      { { " " }, { "g", "KeytoolsKey" }, { "  \u{f07b} Git", "KeytoolsGroup" } },
+      {},
+    }, { unpack(shown.rows, 3, 5) })
+  end)
+
   t.it("ends with a blank row and the keys that close the popup and go back", function()
     local layout = make_sut()
 
