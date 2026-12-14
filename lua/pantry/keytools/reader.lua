@@ -10,6 +10,10 @@ local find = function(entries, key)
   end
 end
 
+local neovims_own = function(record)
+  return record.id == nil
+end
+
 local with = function(keys, key)
   local longer = { unpack(keys) }
   longer[#longer + 1] = key
@@ -72,6 +76,9 @@ M.new = function(ports)
         return ports.run(pending, count, register, nil, #after > 0 and after or nil)
       elseif entry.mapping and not entry.longer then
         ports.hide()
+        if neovims_own(entry.mapping) then
+          return ports.pass(with(keys, key), count, register)
+        end
         return ports.run(entry.mapping, count, register)
       else
         keys, pending = with(keys, key), entry.mapping or pending

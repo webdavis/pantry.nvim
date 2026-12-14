@@ -5,6 +5,10 @@ local mapping = function(mode, keys, fields)
   return vim.tbl_extend("force", { mode = mode, keys = keys, id = table.concat(keys) }, fields or {})
 end
 
+local own = function(mode, keys, fields)
+  return vim.tbl_extend("force", { mode = mode, keys = keys }, fields or {})
+end
+
 local make_sut = function(records, typed, fields)
   local log = {}
   local keys = key_table.new(records)
@@ -148,5 +152,16 @@ t.describe("keytools reader", function()
     reader.follow("n", "<Space>")
 
     t.eq({ { hide = true } }, actions(log))
+  end)
+
+  t.it("passes one of Neovim's own keys on to Neovim when a key completes it", function()
+    local reader, log = make_sut(
+      { own("n", { "g", "g" }, { desc = "first line" }), mapping("n", { "g", "x" }) },
+      { "g" }
+    )
+
+    reader.follow("n", "g", 3, "a")
+
+    t.eq({ { hide = true }, { pass = "gg", count = 3, register = "a" } }, actions(log))
   end)
 end)
