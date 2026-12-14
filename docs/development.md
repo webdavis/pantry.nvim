@@ -35,16 +35,40 @@ An end-to-end test gets a fresh child Neovim. Each end-to-end file runs in its o
 once. Shared helpers for them are in `tests/helpers.lua`; require it as `tests.helpers`. Each run
 keeps its output, Neovim log and data directory in `deps/runs/e2e/<jar>/<file>/`.
 
+The test files run in a random order, so a test cannot depend on the tests before it. Each run
+prints its seed. Set `TEST_SEED` to that seed to run the isolated tests in the same order again. The
+end-to-end files run at the same time, so for them the seed repeats only the order in which they
+start:
+
+```bash
+TEST_SEED=1234 just t
+```
+
 The first run sets up `deps/`:
 
-- It downloads the harness files from Neovim at the commit pinned in the `justfile`. Move that pin
-  by hand.
+- It downloads the harness files from Neovim at the commit pinned in the `justfile`.
+  `just bump-harness` moves that pin to the newest commit on Neovim's master branch.
 - It clones nvim-treesitter and nvim-treesitter-textobjects.
 - It builds the tree-sitter parsers the tests use. This is what needs the tree-sitter CLI and the C
   compiler.
 
 The tests use their own Neovim data directories under `deps/`, so they never touch your own
 parsers and plugins.
+
+## Measure the coverage
+
+Show which part of each jar's code the tests run:
+
+```bash
+just cover
+```
+
+It runs the isolated and the end-to-end tests with [LuaCov](https://github.com/lunarmodules/luacov)
+and prints the line coverage of each jar and of all of pantry. The row `pantry` is the shared code
+directly in `lua/pantry/`. The first run downloads LuaCov into `deps/`. An end-to-end file that runs
+for more than three minutes stops, its name is printed, and the other files go on. Each run puts the
+test output and the lines that no test runs in `deps/runs/coverage/`. `just check` does not measure
+the coverage, so it does not get slower.
 
 ## Test against the newest plugins
 
