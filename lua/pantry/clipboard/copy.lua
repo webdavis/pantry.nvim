@@ -28,7 +28,11 @@ M.run = function(found, ctx, deps)
     deps.notify("Nothing to copy" .. (detail and ": " .. detail or ""), vim.log.levels.WARN)
     return
   end
-  deps.write(text, detail)
+  local failure = deps.write(text, detail)
+  if failure then
+    deps.notify("Not copied: " .. failure, vim.log.levels.WARN)
+    return
+  end
   local lines = found.label and ctx.last_line and ctx.last_line - ctx.first_line + 1
   local copied = { label = found.label, text = text, regtype = detail, lines = lines }
   deps.notify(M.notice(copied, deps.width()), vim.log.levels.INFO)

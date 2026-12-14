@@ -7,12 +7,15 @@ local into_clipboard = function(event)
   return event.operator == "y" and event.regname == "+"
 end
 
-M.announce = function(event, notify, width)
-  if into_clipboard(event) then
-    notify(
-      copy.notice({ text = table.concat(event.regcontents, "\n"), regtype = event.regtype }, width),
-      vim.log.levels.INFO
-    )
+M.announce = function(event, notify, width, failure)
+  if not into_clipboard(event) then
+    return
+  end
+  if failure then
+    notify("Not copied: " .. failure, vim.log.levels.WARN)
+  else
+    local copied = { text = table.concat(event.regcontents, "\n"), regtype = event.regtype }
+    notify(copy.notice(copied, width), vim.log.levels.INFO)
   end
 end
 
@@ -44,10 +47,14 @@ M.start = function(deps)
     callback = function(args)
       M.cancel()
       local event = vim.v.event
-      M.announce(event, deps.notify, deps.width())
-      deps.flash(args.buf, M.range(event, vim.fn.getpos("'["), vim.fn.getpos("']")))
+      local failure = deps.failure()
+      M.announce(event, deps.notify, deps.width(), failure)
+      if not failure then
+        deps.flash(args.buf, M.range(event, vim.fn.getpos("'["), vim.fn.getpos("']")))
+      end
     end,
   })
+  deps.forget_failure()
   return '"+y'
 end
 

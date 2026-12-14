@@ -18,10 +18,28 @@ local read_highlight = function()
   return vim.api.nvim_get_hl(0, { name = flash_group, create = false })
 end
 
+-- Only a provider that runs a command sets v:shell_error, so a failure left by an earlier system() is cleared first.
+local forget_failure = function()
+  if vim.v.shell_error ~= 0 then
+    vim.fn.system("")
+  end
+end
+
+local failure = function()
+  if vim.v.shell_error ~= 0 then
+    return "the clipboard command failed"
+  end
+end
+
 local deps = {
   write = function(text, regtype)
+    forget_failure()
     vim.fn.setreg("+", text, regtype or "")
-    vim.fn.setreg('"', { points_to = "+" })
+    local failed = failure()
+    if not failed then
+      vim.fn.setreg('"', { points_to = "+" })
+    end
+    return failed
   end,
   notify = function(message, level)
     vim.notify(message, level)
@@ -75,6 +93,8 @@ end
 local operator_deps = {
   notify = deps.notify,
   width = deps.width,
+  forget_failure = forget_failure,
+  failure = failure,
   flash = function(buf, range)
     flasher.show(buf, range, flash.for_operator(config.flash))
   end,

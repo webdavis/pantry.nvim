@@ -2,11 +2,12 @@ local t = require("test.testutil")
 local copy = require("pantry.clipboard.copy")
 local eq = t.eq
 
-local fakes = function()
+local fakes = function(failure)
   local seen = { written = {}, notices = {}, flashed = {} }
   seen.deps = {
     write = function(text, regtype)
       table.insert(seen.written, { text = text, regtype = regtype })
+      return failure
     end,
     notify = function(message, level)
       table.insert(seen.notices, { message = message, level = level })
@@ -131,5 +132,15 @@ t.describe("clipboard copy", function()
     copy.run(returning(nil, "no ( ) pair here"), {}, seen.deps)
 
     eq("Nothing to copy: no ( ) pair here", seen.notices[1].message)
+  end)
+
+  t.it("a copy the clipboard refuses warns with the reason in place of Copied, and flashes nothing", function()
+    local seen = fakes("the clipboard command failed")
+    local range = { from = { 1, 0 }, to = { 1, 4 }, regtype = "v" }
+
+    copy.run(returning("inner", "v", range), { buf = 7 }, seen.deps)
+
+    eq({ { message = "Not copied: the clipboard command failed", level = vim.log.levels.WARN } }, seen.notices)
+    eq({}, seen.flashed)
   end)
 end)

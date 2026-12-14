@@ -168,6 +168,9 @@ above:
   off or sets the time.
 - When there is nothing to copy, a warning says why, such as
   `Nothing to copy: the buffer has no file`. The clipboard keeps what it had.
+- When the clipboard command fails, a warning says `Not copied: the clipboard command failed`. The
+  copy does not flash. A clipboard that copies in the background, such as `xclip`, reports its own
+  failure later.
 - A copy from visual mode leaves visual mode and keeps the cursor where it was.
 
 ## Copy a motion
