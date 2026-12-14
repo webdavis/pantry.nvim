@@ -24,13 +24,17 @@ local record = function(mode, map)
     desc = map.desc,
     id = id,
     source = source,
+    buffer = map.buffer ~= 0 and map.buffer or nil,
   }
 end
 
-M.read = function(modes)
+M.read = function(modes, buffer)
   local records = {}
   for _, mode in ipairs(modes) do
     for _, map in ipairs(vim.api.nvim_get_keymap(mode)) do
+      records[#records + 1] = record(mode, map)
+    end
+    for _, map in ipairs(buffer and vim.api.nvim_buf_get_keymap(buffer, mode) or {}) do
       records[#records + 1] = record(mode, map)
     end
   end

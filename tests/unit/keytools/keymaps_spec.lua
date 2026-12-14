@@ -52,4 +52,18 @@ t.describe("keytools keymaps adapter", function()
       find(records, "x", "<C-W> Q")
     )
   end)
+
+  t.it("reads one buffer's file-local mappings with the buffer number", function()
+    local keymaps = make_sut()
+    local buffer = vim.api.nvim_create_buf(false, true)
+    vim.keymap.set("o", "<leader>kw", "iw", { buffer = buffer, desc = "Word" })
+
+    local records = keymaps.read({ "o" }, buffer)
+    vim.api.nvim_buf_delete(buffer, { force = true })
+
+    t.eq(
+      { mode = "o", keys = { "<Space>", "k", "w" }, desc = "Word", id = "iw", source = here, buffer = buffer },
+      find(records, "o", "<Space> k w")
+    )
+  end)
 end)
