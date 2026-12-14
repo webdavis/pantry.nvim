@@ -1,0 +1,16 @@
+local t = require("test.testutil")
+
+local make_sut = function()
+  return require("pantry.packtools.config")
+end
+
+t.describe("packtools config", function()
+  t.it("rejects options that are not a table, naming the option path", function()
+    local config = make_sut()
+
+    local ok, wrong = pcall(config.resolve, "fast")
+
+    t.eq(false, ok)
+    t.matches("pantry.packtools: expected table", wrong)
+  end)
+end)
