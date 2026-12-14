@@ -1,6 +1,7 @@
 local changes = require("pantry.packtools.core.changes")
 local health = require("pantry.packtools.core.health")
 local plugins = require("pantry.packtools.core.plugins")
+local rebuild = require("pantry.packtools.core.rebuild")
 local report = require("pantry.packtools.core.report")
 
 local M = {}
@@ -9,6 +10,7 @@ M.new = function(ports)
   local installed = plugins.new(ports)
   local reading = report.new(ports, installed)
   local changing = changes.new(ports, installed)
+  local building = rebuild.new(ports, installed)
   return {
     list = reading.list,
     times = reading.times,
@@ -17,6 +19,8 @@ M.new = function(ports)
     restore = changing.restore,
     delete = changing.delete,
     health = health.new(ports, reading, installed).health,
+    builds = building.builds,
+    build = building.build,
   }
 end
 
