@@ -29,6 +29,26 @@ check: test e2e
     nvim --clean -l scripts/pure_core.lua
     just yamlect-types | diff -u lua/pantry/yamlect/types.lua -
 
+# Open Neovim without your config, with the jars you name or every jar. Files go after --
+[no-exit-message]
+[positional-arguments]
+try *jars: _plugins
+    #!/usr/bin/env bash
+    set -euo pipefail
+    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+    export XDG_CACHE_HOME="$XDG_DATA_HOME"
+    known="$(cd docs/jars && ls -- *.md | sed 's/\.md$//' | paste -sd' ' -)"
+    jars=()
+    while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
+      [ -f "docs/jars/$1.md" ] || { echo "No jar named '$1'. The jars are: $known" >&2; exit 1; }
+      jars+=("$1")
+      shift
+    done
+    [ "$#" -eq 0 ] || shift
+    export TRY_JARS="${jars[*]:-$known}"
+    cd "{{ invocation_directory() }}"
+    exec nvim --clean -u "{{ justfile_directory() }}/scripts/try.lua" "$@"
+
 # Report the line coverage of each jar from the isolated and end-to-end tests
 cover: _plugins _harness _luacov
     #!/usr/bin/env bash
