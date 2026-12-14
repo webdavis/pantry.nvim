@@ -12,6 +12,7 @@ local keymaps = require("pantry.keytools.adapters.keymaps")
 local menu = require("pantry.keytools.menu")
 local owner = require("pantry.keytools.owner")
 local plugins = require("pantry.keytools.adapters.plugins")
+local recent = require("pantry.keytools.recent")
 local recorder = require("pantry.keytools.adapters.recorder")
 local sequence = require("pantry.keytools.sequence")
 local sets = require("pantry.keytools.sets")
@@ -51,6 +52,7 @@ M.setup = function(opts)
     recorder.start(sets.of(existing))
   end
   counting.start(options.usage)
+  recent.start()
   if options.menu then
     counting.watch()
     menu.start(options, counting)
@@ -62,12 +64,17 @@ M.disable = function()
   recorder.stop()
   menu.stop()
   counting.stop()
+  recent.stop()
   snapshot = nil
   enabled = false
 end
 
 M.refresh = function()
   menu.refresh()
+end
+
+M.history = function()
+  return recent.entries(vim.api.nvim_get_current_buf())
 end
 
 M.is_enabled = function()

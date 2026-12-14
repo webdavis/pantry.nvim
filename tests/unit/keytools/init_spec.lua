@@ -435,4 +435,19 @@ t.describe("keytools jar", function()
       { mode = "t", keys = "<C-Q>u", desc = "Used", group = "most", uses = 6 },
     }, found)
   end)
+
+  t.it("lists what the typed keys ran, newest first", function()
+    local keytools = make_sut()
+    vim.keymap.set("n", "<C-q>h", function() end, { desc = "History" })
+    keytools.setup({})
+
+    vim.api.nvim_feedkeys(vim.keycode("<C-q>hj"), "xt", false)
+
+    local entries = keytools.history()
+    vim.keymap.del("n", "<C-q>h")
+    t.eq(
+      { { "j", true }, { "<C-Q>h", true, "History" } },
+      { { entries[1].keys, entries[1].matched }, { entries[2].keys, entries[2].matched, entries[2].desc } }
+    )
+  end)
 end)

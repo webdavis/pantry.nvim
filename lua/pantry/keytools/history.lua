@@ -49,4 +49,12 @@ M.of = function(typed, lookup)
   return entries
 end
 
+M.lookup = function(records)
+  local lookup = {}
+  for _, record in ipairs(records) do
+    lookup[table.concat(record.keys)] = record
+  end
+  return lookup
+end
+
 return M
