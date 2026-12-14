@@ -9,8 +9,8 @@ return require("pantry.ansible.run.part").new({
   ),
   callbacks = vim.fs.normalize(vim.fs.joinpath(here, "..", "callback")),
   tempname = vim.fn.tempname,
-  later = function(work)
-    vim.defer_fn(work, 2000)
+  later = function(work, delay)
+    vim.defer_fn(work, delay)
   end,
   redraw = function()
     vim.cmd.redrawstatus({ bang = true })

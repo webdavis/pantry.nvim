@@ -6,12 +6,14 @@ local notices = require("pantry.ansible.present.notices")
 local project = require("pantry.ansible.core.project")
 local prompt = require("pantry.ansible.core.prompt")
 local screen = require("pantry.ansible.core.screen")
+local status = require("pantry.ansible.present.status")
 local target = require("pantry.ansible.core.target")
 local is_argv = require("pantry.validate").argv
 
 local M = {}
 
 local KEEP_FINISHED = 20
+local FEED_GRACE = 2000
 
 local spec_of = function(run)
   return { root = run.root, kind = run.kind, path = run.path, name = run.name, hosts = run.hosts, mode = run.mode }
@@ -22,6 +24,10 @@ M.new = function(deps)
   local config = {}
   local runs = {}
   local selected, group, view, watch
+
+  part.api.status = function(width)
+    return status.text(runs, selected, deps.now(), width)
+  end
 
   local program = function(root)
     local command = config.command
@@ -51,6 +57,7 @@ M.new = function(deps)
   local changed = function(run)
     run.terminal_only = not run.state.callback and (run.saw_play or run.code ~= nil)
     view.refresh()
+    deps.redraw()
   end
 
   local finish = function(run)
@@ -65,6 +72,7 @@ M.new = function(deps)
     forget_playbook(run)
     changed(run)
     notify(notices.ended(run))
+    deps.later(deps.redraw, (status.LINGER + 1) * 1000)
     local shown = view.showing()
     local past = ledger.past(runs, KEEP_FINISHED, shown and shown.id)
     for _, old in ipairs(past) do
@@ -88,7 +96,7 @@ M.new = function(deps)
       deps.later(function()
         run.fed = true
         finish(run)
-      end)
+      end, FEED_GRACE)
     end
     finish(run)
   end
@@ -157,6 +165,7 @@ M.new = function(deps)
     runs[#runs + 1] = run
     remember(runs)
     view.refresh()
+    deps.redraw()
     return run
   end
 
