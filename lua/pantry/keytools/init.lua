@@ -1,6 +1,7 @@
 local Report = require("pantry.keytools.report")
 local builtin = require("pantry.keytools.checks.builtin")
 local builtin_keys = require("pantry.keytools.builtin_keys")
+local clash = require("pantry.keytools.checks.clash")
 local config = require("pantry.keytools.config")
 local health = require("pantry.keytools.health")
 local index = require("pantry.keytools.adapters.index")
@@ -37,7 +38,7 @@ local findings = function(buffer)
   for _, mode in ipairs(snapshot and options.modes or {}) do
     vim.list_extend(found, replaced.findings(snapshot, now, mode))
   end
-  return found
+  return vim.list_extend(found, options.record and clash.findings(recorder.sets()) or {})
 end
 
 M.setup = function(opts)

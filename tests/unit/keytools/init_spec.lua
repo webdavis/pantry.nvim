@@ -204,4 +204,25 @@ t.describe("keytools jar", function()
       )
     )
   end)
+
+  t.it("lists clashes among the findings while it records", function()
+    local keytools = make_sut()
+    keytools.setup({ modes = { "t" }, record = true })
+    map("<C-q>c", "a", "Clash")
+    vim.keymap.set("t", "<C-q>c", "b", { desc = "Clash" })
+
+    local findings = keytools.findings()
+
+    t.eq(
+      { "<C-Q>c" },
+      vim.tbl_map(
+        function(finding)
+          return finding.keys
+        end,
+        vim.tbl_filter(function(finding)
+          return finding.check == "clash"
+        end, findings)
+      )
+    )
+  end)
 end)
