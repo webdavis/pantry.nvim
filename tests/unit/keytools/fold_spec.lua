@@ -49,4 +49,22 @@ t.describe("keytools folded rows", function()
 
     t.eq({ { key = "<M-1>", desc = "go to tab 1 to 3", kind = "mapping", group = "most", folded = true } }, rows)
   end)
+
+  t.it("never folds rows that differ in another way, or whose description names the key twice or not at all", function()
+    local fold = make_sut()
+    local rows = {
+      mapping("1", "jump to file 1", "most"),
+      mapping("2", "jump to file 2", "rarely"),
+      { key = "3", desc = "go 3", kind = "mapping", group = "most", owner = "A" },
+      { key = "4", desc = "go 4", kind = "mapping", group = "most", owner = "B" },
+      { key = "5", desc = "menu 5", kind = "both", group = "most" },
+      { key = "6", desc = "menu 6", kind = "both", group = "most" },
+      mapping("x", "swap x with x"),
+      mapping("y", "swap y with y"),
+      mapping("a", "Add"),
+      mapping("b", "Add"),
+    }
+
+    t.eq(rows, fold.rows(rows))
+  end)
 end)
