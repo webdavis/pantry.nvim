@@ -13,8 +13,11 @@ M.decrypt = function(label, password, script)
   return args
 end
 
-M.encrypt = function(label, password, script)
+M.encrypt = function(label, password, script, file)
   local args = with_password({ "encrypt", "--output", "-", "--encrypt-vault-id", label }, label, password, script)
+  if file then
+    vim.list_extend(args, { "--vault-id", label .. "@" .. file })
+  end
   args[#args + 1] = "-"
   return args
 end

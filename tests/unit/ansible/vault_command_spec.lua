@@ -5,6 +5,13 @@ local eq = t.eq
 local SCRIPT = "/jar/vault/password"
 
 t.describe("ansible vault command", function()
+  t.it("encrypting under a vault ID the project does not name adds that ID with the project's password file", function()
+    eq(
+      { "encrypt", "--output", "-", "--encrypt-vault-id", "dev", "--vault-id", "dev@/p/pw.txt", "-" },
+      command.encrypt("dev", nil, SCRIPT, "/p/pw.txt")
+    )
+  end)
+
   t.it("with a password file, ansible-vault reads stdin and writes stdout, and finds its own password", function()
     eq({
       { "decrypt", "--output", "-", "-" },
