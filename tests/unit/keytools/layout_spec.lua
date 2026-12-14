@@ -35,14 +35,14 @@ t.describe("keytools popup layout", function()
     local layout = make_sut()
 
     local shown = layout.of({
-      { key = "<CR>", desc = "Run", kind = "mapping" },
+      { key = "]]", desc = "Run", kind = "mapping" },
       { key = "a", desc = "Add", kind = "mapping" },
     }, { "<Space>" })
 
     t.eq({
       { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
-      { { " " }, { "<CR>", "KeytoolsKey" }, { "  Run", "KeytoolsText" } },
-      { { "    " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+      { { " " }, { "]]", "KeytoolsKey" }, { "  Run", "KeytoolsText" } },
+      { { "  " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
     }, { shown.rows[2], shown.rows[3], shown.rows[4] })
   end)
 
@@ -69,7 +69,7 @@ t.describe("keytools popup layout", function()
     local texts = vim.tbl_map(function(row)
       return row[3] and row[3][1]
     end, { shown.rows[3], shown.rows[4], shown.rows[5] })
-    t.eq({ "  Toggle at end-of-line", "  jump to file 1", "  Toggle : at line start" }, texts)
+    t.eq({ " Toggle at end-of-line", "  jump to file 1", "  Toggle : at line start" }, texts)
   end)
 
   t.it("counts a single key of a nameless group as one key", function()
@@ -226,9 +226,28 @@ t.describe("keytools popup layout", function()
     }, { "<Space>" })
 
     t.eq({
-      { { " " }, { "1-3", "KeytoolsKey" }, { "  jump to file", "KeytoolsText" } },
-      { { "   " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+      { { "" }, { "1-3", "KeytoolsKey" }, { " jump to file", "KeytoolsText" } },
+      { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
       { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
+    }, { unpack(shown.rows, 3, 5) })
+  end)
+
+  t.it("sizes the key column by keys of one or two cells, and starts a wider key in the padding", function()
+    local layout = make_sut()
+    local rows = { { key = "a", desc = "Add", kind = "mapping" } }
+    for number = 1, 5 do
+      rows[#rows + 1] = { key = tostring(number), desc = "jump to file " .. number, kind = "mapping" }
+    end
+    for _, key in ipairs({ ",", ".", ":", ";" }) do
+      rows[#rows + 1] = { key = key, desc = "Toggle " .. key .. " at end-of-line", kind = "mapping" }
+    end
+
+    local shown = layout.of(rows, { "<Space>" })
+
+    t.eq({
+      { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+      { { "" }, { "1-5", "KeytoolsKey" }, { " jump to file", "KeytoolsText" } },
+      { { "" }, { ",.:;", "KeytoolsKey" }, { " Toggle at end-of-line", "KeytoolsText" } },
     }, { unpack(shown.rows, 3, 5) })
   end)
 end)
