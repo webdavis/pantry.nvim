@@ -4,8 +4,12 @@ local failed = function(rows, ok, failure)
   if ok then
     return rows
   end
+  local before = #rows
   for plugin, message in tostring(failure):gmatch("`([^`\n]+)`:\n([^\n]+)") do
     rows[#rows + 1] = { plugin = plugin, message = message }
+  end
+  if #rows == before then
+    rows[#rows + 1] = { plugin = "all plugins", message = tostring(failure) }
   end
   return rows
 end

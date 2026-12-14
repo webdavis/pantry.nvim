@@ -169,6 +169,13 @@ t.describe("packtools actions", function()
     t.eq({ { plugin = "oil", from = "ccc", to = "aaa" } }, changed)
   end)
 
+  t.it("gives a restore failure that names no plugin as a row for all plugins with its message", function()
+    local actions, pack = make_sut({ installed = { oil = { rev = "ccc" } } })
+    pack.fail = "No `git` executable"
+
+    t.eq({ { plugin = "all plugins", message = "No `git` executable" } }, actions.restore())
+  end)
+
   t.it("deletes only the plugins no longer in the list and gives their names", function()
     local actions, pack = make_sut({
       entries = { oil },
