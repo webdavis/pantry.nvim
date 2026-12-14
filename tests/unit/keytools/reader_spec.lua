@@ -245,4 +245,24 @@ t.describe("keytools reader", function()
 
     t.eq({ { hide = true }, { run = "<Space>a" } }, log)
   end)
+
+  t.it("goes back to the keys after an operator on <BS>, and cancels on a second one", function()
+    local reader, log = make_sut({
+      own("n", { "d" }, { arg = "motion" }),
+      own("n", { "d", "d" }),
+      own("o", { "i", "w" }),
+    }, { "i", "<BS>", "<BS>" })
+
+    reader.follow("n", "d")
+
+    local after_operator = { { key = "d", kind = "mapping" }, { key = "i", kind = "group", count = 1 } }
+    t.eq({
+      { show_after = 300, rows = after_operator },
+      { cancel = true },
+      { show = { { key = "w", kind = "mapping" } } },
+      { show_after = 300, rows = after_operator },
+      { cancel = true },
+      { hide = true },
+    }, log)
+  end)
 end)
