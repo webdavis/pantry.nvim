@@ -63,4 +63,16 @@ t.describe("keytools reader with live values", function()
 
     t.eq({ { hide = true } }, actions(log))
   end)
+
+  t.it("lists the choices of keys that the key table does not hold, such as z= in visual mode", function()
+    local reader, log = make_sut({}, { "=", "1" }, {
+      choices = function(_, keys)
+        return table.concat(keys) == "z=" and SUGGESTIONS or nil
+      end,
+    })
+
+    reader.follow("x", "z")
+
+    t.eq({ { hide = true }, { pass = "1z=" } }, actions(log))
+  end)
 end)
