@@ -96,4 +96,13 @@ t.describe("packtools entry", function()
 
     t.eq({ { plugin = "flash.nvim", field = "event", message = "is not a field packtools knows" } }, problems)
   end)
+
+  t.it("gives no entry for a source it cannot read and names the problem by the entry's place", function()
+    local entry = make_sut()
+
+    local checked = { entry.check({ src = "flash.nvim" }, 3) }
+
+    local problem = { plugin = 3, field = "src", message = "is neither owner/repo nor an address" }
+    t.eq({ nil, { problem } }, checked)
+  end)
 end)
