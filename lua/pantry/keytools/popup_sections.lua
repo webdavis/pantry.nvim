@@ -24,17 +24,23 @@ local sections = {
   { group = "never", title = "NOT USED YET", strength = "42" },
 }
 
-local section_rows = function(rows, section, key_width, look)
+local taken_of = function(row, desc_width, strength, look)
+  local taken = type(row.taken) == "number" and row.taken .. " lines" or row.taken
+  return { (" "):rep(desc_width - look.cells(row.desc or "") + 2) .. taken, "KeytoolsTaken" .. strength }
+end
+
+local section_rows = function(rows, section, widths, look)
   local shown = {}
   for _, groups in ipairs({ false, true }) do
     for _, row in ipairs(rows) do
       if (row.group or "most") == section.group and (row.kind ~= "mapping") == groups then
         local key = M.key_of(row, look.label)
-        local start = 1 + key_width - look.cells(key)
+        local start = 1 + widths.key - look.cells(key)
         shown[#shown + 1] = {
           { (" "):rep(math.max(0, start)) },
           { key, "KeytoolsKey" .. (section.strength or "") },
           text_of(row, section.strength or "", (" "):rep(math.max(1, math.min(2, 2 + start)))),
+          row.taken and taken_of(row, widths.desc, section.strength or "", look) or nil,
         }
       end
     end
@@ -59,14 +65,15 @@ local only_section = function(rows)
 end
 
 M.of = function(rows, look)
-  local key_width = 0
+  local widths = { key = 0, desc = 0 }
   for _, row in ipairs(rows) do
     local size = look.cells(M.key_of(row, look.label))
-    key_width = size <= 2 and math.max(key_width, size) or key_width
+    widths.key = size <= 2 and math.max(widths.key, size) or widths.key
+    widths.desc = row.taken and math.max(widths.desc, look.cells(row.desc or "")) or widths.desc
   end
   local shown = {}
   for _, section in ipairs(only_section(rows) or sections) do
-    vim.list_extend(shown, section_rows(rows, section, key_width, look))
+    vim.list_extend(shown, section_rows(rows, section, widths, look))
   end
   return shown
 end

@@ -136,6 +136,23 @@ t.describe("keytools popup layout", function()
     }, { unpack(shown.rows, 3, 5) })
   end)
 
+  t.it(
+    "shows what each object would take two spaces after the longest description, as a count of lines when longer",
+    function()
+      local layout = make_sut()
+
+      local shown = layout.of({
+        { key = "p", desc = "paragraph", kind = "mapping", object = {}, taken = 6 },
+        { key = "w", desc = "word", kind = "mapping", object = {}, taken = "harpoon" },
+      }, { "y", "i" })
+
+      t.eq({
+        { { " " }, { "p", "KeytoolsKey" }, { "  paragraph", "KeytoolsText" }, { "  6 lines", "KeytoolsTaken" } },
+        { { " " }, { "w", "KeytoolsKey" }, { "  word", "KeytoolsText" }, { "       harpoon", "KeytoolsTaken" } },
+      }, { unpack(shown.rows, 3, 4) })
+    end
+  )
+
   t.it("ends with a thin line and the keys that close the popup, go back and filter, centred", function()
     local layout = make_sut()
 
