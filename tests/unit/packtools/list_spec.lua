@@ -30,4 +30,13 @@ t.describe("packtools list", function()
 
     t.eq({ { "one.nvim", "three.nvim" }, {} }, { names(entries), problems })
   end)
+
+  t.it("reports an entry under a named key and keeps it after the listed entries", function()
+    local list = make_sut()
+
+    local entries, problems = list.check({ "a/one.nvim", flash = "folke/flash.nvim", "a/two.nvim" })
+
+    t.eq({ "one.nvim", "two.nvim", "flash.nvim" }, names(entries))
+    t.eq({ { plugin = "flash.nvim", message = "sits under the key flash; list it without a key" } }, problems)
+  end)
 end)

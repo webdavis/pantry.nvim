@@ -2,18 +2,42 @@ local entry = require("pantry.packtools.entry")
 
 local M = {}
 
-M.check = function(written)
-  local entries, problems = {}, {}
-  for place = 1, table.maxn(written) do
-    if written[place] ~= nil then
-      local normal, found = entry.check(written[place], place)
-      entries[#entries + 1] = normal
-      for _, problem in ipairs(found) do
-        problems[#problems + 1] = problem
-      end
+local keyed = function(written, last)
+  local keys = {}
+  for key in pairs(written) do
+    if type(key) ~= "number" or key < 1 or key > last or key % 1 ~= 0 then
+      keys[#keys + 1] = key
     end
   end
-  return entries, problems
+  table.sort(keys, function(a, b)
+    return tostring(a) < tostring(b)
+  end)
+  return keys
+end
+
+local add = function(checked, item, place)
+  local normal, found = entry.check(item, place)
+  checked.entries[#checked.entries + 1] = normal
+  for _, problem in ipairs(found) do
+    checked.problems[#checked.problems + 1] = problem
+  end
+  return normal
+end
+
+M.check = function(written)
+  local checked = { entries = {}, problems = {} }
+  local last = table.maxn(written)
+  for place = 1, last do
+    if written[place] ~= nil then
+      add(checked, written[place], place)
+    end
+  end
+  for _, key in ipairs(keyed(written, last)) do
+    local normal = add(checked, written[key], tostring(key))
+    local message = "sits under the key " .. tostring(key) .. "; list it without a key"
+    checked.problems[#checked.problems + 1] = { plugin = normal and normal.name or tostring(key), message = message }
+  end
+  return checked.entries, checked.problems
 end
 
 return M
