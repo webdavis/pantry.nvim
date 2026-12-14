@@ -14,4 +14,11 @@ t.describe("packtools files", function()
     table.sort(listing[1].modules)
     t.eq({ { plugin = "oil", modules = { "oil", "oil.actions.open" } } }, listing)
   end)
+
+  t.it("tells a folder that exists from one that does not", function()
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+
+    t.eq({ true, false }, { files.exists(dir), files.exists(dir .. "-gone") })
+  end)
 end)

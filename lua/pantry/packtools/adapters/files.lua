@@ -4,6 +4,10 @@ M.root = function(entry)
   return entry.dir or vim.fn.globpath(vim.o.packpath, "pack/*/opt/" .. entry.name, false, true)[1]
 end
 
+M.exists = function(path)
+  return vim.fn.isdirectory(path) == 1
+end
+
 M.listing = function(entries)
   local listing = {}
   for _, entry in ipairs(entries) do
