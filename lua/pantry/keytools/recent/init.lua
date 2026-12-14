@@ -2,7 +2,7 @@ local history = require("pantry.keytools.core.recent")
 local index = require("pantry.keytools.adapters.index")
 local keymaps = require("pantry.keytools.adapters.keymaps")
 local keys = require("pantry.keytools.core.keys")
-local menu_keys = require("pantry.keytools.adapters.menu_keys")
+local notation = require("pantry.keytools.adapters.notation")
 local plugins = require("pantry.keytools.adapters.plugins")
 local prefix = require("pantry.keytools.adapters.prefix")
 local typed = require("pantry.keytools.adapters.typed")
@@ -13,7 +13,7 @@ local records = keys.menu_records({
   read = keymaps.read,
   roots = plugins.roots,
   index_lines = index.lines,
-  typed = menu_keys.typed,
+  typed = notation.typed,
   prefix_desc = prefix.desc,
 })
 

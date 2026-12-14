@@ -7,7 +7,7 @@ local hint_line = require("pantry.keytools.adapters.hint_line")
 local keys = require("pantry.keytools.core.keys")
 local keymaps = require("pantry.keytools.adapters.keymaps")
 local menu = require("pantry.keytools.menu")
-local menu_keys = require("pantry.keytools.adapters.menu_keys")
+local notation = require("pantry.keytools.adapters.notation")
 local plugins = require("pantry.keytools.adapters.plugins")
 local recent = require("pantry.keytools.recent")
 local recorder = require("pantry.keytools.adapters.recorder")
@@ -23,7 +23,7 @@ local checker = keys.checker({
   roots = plugins.roots,
   record = recorder.start,
   recorded = recorder.sets,
-  typed = menu_keys.typed,
+  typed = notation.typed,
 })
 
 local findings = function(buffer)
