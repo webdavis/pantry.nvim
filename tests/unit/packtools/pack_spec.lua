@@ -49,4 +49,12 @@ t.describe("packtools pack", function()
       { plugin = "oil", field = "version", message = "no-such-tag is not a branch, tag or commit" },
     }, seen.problems)
   end)
+
+  t.it("reports any other install failure as it came", function()
+    local pack, seen = make_sut("vim.pack: git is not installed")
+
+    pack.add({ { name = "oil", src = "https://github.com/stevearc/oil.nvim" } })
+
+    t.eq({ { plugin = "vim.pack", field = "install", message = "vim.pack: git is not installed" } }, seen.problems)
+  end)
 end)

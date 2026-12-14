@@ -14,8 +14,13 @@ M.new = function(pack, notice)
     if ok then
       return
     end
+    local reported = false
     for name, version in tostring(failure):gmatch("`([^`\n]+)`:\n[^\n]*`([^`\n]+)` is not a branch/tag/commit") do
       notice({ plugin = name, field = "version", message = version .. " is not a branch, tag or commit" })
+      reported = true
+    end
+    if not reported then
+      notice({ plugin = "vim.pack", field = "install", message = tostring(failure) })
     end
   end
 
