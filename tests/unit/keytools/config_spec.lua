@@ -98,4 +98,16 @@ t.describe("keytools config", function()
     t.eq(false, ok)
     t.matches("pantry%.keytools%.menu: expected boolean", problem)
   end)
+
+  t.it("rejects a pause that is not a whole number of milliseconds from 0 to 5000, naming the option", function()
+    local config = make_sut()
+
+    local results = vim.tbl_map(function(pause)
+      local ok, problem = pcall(config.resolve, { pause = pause })
+      return ok or problem:match("pantry%.keytools%.pause: expected a whole number from 0 to 5000") ~= nil
+    end, { 0, 5000, -1, 5001, 1.5, "300" })
+
+    t.eq({ true, true, true, true, true, true }, results)
+    t.eq(false, (pcall(config.resolve, { pause = 5001 })))
+  end)
 end)
