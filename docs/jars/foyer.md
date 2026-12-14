@@ -22,6 +22,7 @@ The screen shows when Neovim starts with nothing to edit:
 - No file arguments.
 - An empty buffer with no name.
 - No piped input.
+- No command to run, such as `+cmd`, `-c cmd` or `-S`.
 
 File arguments are the ones Neovim was started with. A file that a plugin adds to the argument list
 later does not count.

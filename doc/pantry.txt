@@ -1158,9 +1158,10 @@ last call set up. A wrong option is an error that names it, such as
 ==============================================================================
 FOYER                                                           *pantry-foyer*
 
-pantry.foyer is a start screen. It shows when Neovim starts with no file
-to edit: no file arguments, an empty buffer with no name, and no piped
-input. The jar draws it in a scratch buffer and needs no other plugin.
+pantry.foyer is a start screen. It shows when Neovim starts with no file to
+edit: no file arguments, an empty buffer with no name, no piped input, and no
+command to run, such as `+cmd`, `-c cmd` or `-S`. The jar draws it in a
+scratch buffer and needs no other plugin.
 
 File arguments are the ones Neovim was started with, not ones added to
 the argument list later. The screen stays away after |:restart|, because

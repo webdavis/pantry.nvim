@@ -5,12 +5,14 @@ local n = Helpers.n
 local eq = t.eq
 
 t.describe("foyer setup", function()
+  local start_with = function(commands, arguments)
+    local init = vim.fn.tempname() .. ".vim"
+    vim.fn.writefile(vim.list_extend({ "source scripts/minimal_init.lua" }, commands), init)
+    n.clear({ args = vim.list_extend({ "-u", init }, arguments or {}) })
+  end
+
   local start = function(...)
-    local arguments = { "-u", "scripts/minimal_init.lua" }
-    for _, command in ipairs({ ... }) do
-      vim.list_extend(arguments, { "-c", command })
-    end
-    n.clear({ args = arguments })
+    start_with({ ... })
   end
 
   local lines = function()
@@ -76,6 +78,16 @@ t.describe("foyer setup", function()
     vim.fn.writefile({ "the file" }, path)
     n.clear({ args = { "-u", "scripts/minimal_init.lua", "-c", "lua require('pantry').setup({ foyer = {} })", path } })
     eq({ "the file" }, lines())
+  end)
+
+  t.it("a start with a command to run shows no screen", function()
+    start_with({ "lua require('pantry').setup({ foyer = { pins = { r = 'README.md' } } })" }, { "+set ft=lua" })
+    wait_until(function()
+      return n.api.nvim_get_vvar("vim_did_enter") == 1
+    end)
+    vim.uv.sleep(300)
+
+    eq({ "", "lua" }, { n.api.nvim_buf_get_name(0), n.api.nvim_get_option_value("filetype", { buf = 0 }) })
   end)
 
   t.it("checkhealth pantry warns that foyer loses its git facts without git", function()

@@ -81,6 +81,7 @@ M.new = function(screen, tools, highlights, report_health)
           lines = vim.api.nvim_buf_get_lines(0, 0, -1, false),
           stdin = stdin,
           reason = vim.v.startreason,
+          argv = vim.v.argv,
         }
         if start.is_bare(state) then
           screen.show(config, tools, true)
