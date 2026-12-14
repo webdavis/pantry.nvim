@@ -21,4 +21,8 @@ M.no_append = function()
   return "ansible: a vault is not appended to another file."
 end
 
+M.ask = function(label)
+  return label == "default" and "Vault password: " or ("Vault password for %s: "):format(label)
+end
+
 return M

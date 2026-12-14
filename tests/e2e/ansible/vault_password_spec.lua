@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
 local v = require("tests.helpers.ansible_vault")
+local Screen = require("test.functional.ui.screen")
 local n = Helpers.n
 local eq = t.eq
 
@@ -18,5 +19,57 @@ t.describe("ansible vault password", function()
       { v.VAULTS.default, false, { "ansible: vault.yml stays encrypted: wrong vault password" } },
       { v.lines(), n.api.nvim_get_option_value("modified", { buf = 0 }), v.notices() }
     )
+  end)
+
+  t.it("without a password file, the password is asked once, hidden, and opens every vault of the project", function()
+    v.needs_ansible()
+    local root = v.project({ ["a.yml"] = v.VAULTS.default, ["b.yml"] = v.VAULTS.old }, { password = "none" })
+    v.setup()
+    local ui = Screen.new(60, 8, nil, n.get_session())
+    n.api.nvim_input(":edit " .. root .. "/a.yml<CR>")
+    v.wait_for_prompt()
+    n.api.nvim_input(v.PASSWORD)
+    ui:expect({ any = vim.pesc("Vault password: ************"), none = vim.pesc(v.PASSWORD) })
+
+    n.api.nvim_input("<CR>")
+    v.wait_decrypted(root .. "/a.yml")
+    n.api.nvim_input(":edit " .. root .. "/b.yml<CR>")
+    v.wait_decrypted(root .. "/b.yml")
+
+    eq({ v.SECRETS.old, "" }, { v.lines(), n.fn.histget("@", -1) })
+    eq(nil, n.exec_capture("messages"):find(v.PASSWORD, 1, true))
+  end)
+
+  t.it("a wrong typed password says so, and the next open asks again", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default }, { password = "none" })
+    v.setup()
+    n.api.nvim_input(":edit " .. root .. "/vault.yml<CR>")
+    v.wait_for_prompt()
+    n.api.nvim_input("not-the-password<CR>")
+    v.wait_notice("wrong vault password")
+
+    n.api.nvim_input(":edit!<CR>")
+    v.wait_for_prompt()
+    n.api.nvim_input(v.PASSWORD .. "<CR>")
+
+    v.wait_decrypted(root .. "/vault.yml")
+    eq(v.SECRETS.default, v.lines())
+  end)
+
+  t.it("the notice after a typed password starts on its own line, with no hit-enter prompt", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default }, { password = "none" })
+    n.exec_lua("require('pantry').setup({ yamlect = {}, ansible = {} })")
+    local ui = Screen.new(80, 8, nil, n.get_session())
+    n.api.nvim_input(":edit " .. root .. "/vault.yml<CR>")
+    v.wait_for_prompt()
+
+    n.api.nvim_input("not-the-password<CR>")
+
+    ui:expect({
+      any = "ansible: vault.yml stays encrypted: wrong vault password",
+      none = { "Press ENTER", "Vault password" },
+    })
   end)
 end)

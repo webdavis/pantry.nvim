@@ -24,6 +24,9 @@ M.new = function(deps)
       return nil, { none = true }
     end
     local plain, problem = run(root, command.decrypt(label, source.password, deps.script), source.password, cipher)
+    if problem and problem.wrong then
+      deps.secrets.forget(root, label)
+    end
     return plain, problem or source
   end
 
