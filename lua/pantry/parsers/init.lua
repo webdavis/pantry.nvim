@@ -25,6 +25,8 @@ local validate = function(opts)
       end)
   end, true, "a set of filetypes like { checkhealth = true }")
   vim.validate("pantry.parsers.progress", opts.progress, "boolean", true)
+  vim.validate("pantry.parsers.highlight", opts.highlight, "boolean", true)
+  vim.validate("pantry.parsers.indent", opts.indent, "boolean", true)
   vim.validate("pantry.parsers.folds", opts.folds, "boolean", true)
 end
 
@@ -51,7 +53,12 @@ M.setup = function(opts)
       progress = progress,
     })
   end
-  local editor = Start.new(vim.treesitter, { folds = opts.folds })
+  local editor = Start.new(vim.treesitter, {
+    highlight = opts.highlight ~= false,
+    indent = opts.indent ~= false,
+    folds = opts.folds,
+    is_built = is_built,
+  })
   local queue = Queue.new({
     install = function(language)
       treesitter.install({ language })

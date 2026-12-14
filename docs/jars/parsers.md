@@ -26,8 +26,9 @@ jar then stays off.
 Setup does this for each buffer that is open and has a filetype. After that, the jar does it
 when a buffer gets a filetype:
 
-- It starts tree-sitter highlighting.
-- It sets `indentexpr` to nvim-treesitter's indent.
+- It starts tree-sitter highlighting, unless `highlight = false`. Neovim still turns highlighting
+  on for Lua, Markdown, help and query files.
+- It sets `indentexpr` to nvim-treesitter's indent, unless `indent = false`.
 - With `folds = true`, it sets `foldmethod` to `expr` and `foldexpr` to tree-sitter folds, in each
   window that shows the buffer.
 
@@ -88,6 +89,8 @@ To show no progress, set `progress = false`.
 | `ensure_installed` | none                     | A list of languages to install when the jar is set up   |
 | `ignore`           | `{ checkhealth = true }` | Filetypes to leave alone, as keys with the value `true` |
 | `progress`         | `true`                   | Set to `false` to show no install progress              |
+| `highlight`        | `true`                   | Set to `false` so the jar starts no highlighting        |
+| `indent`           | `true`                   | Set to `false` to keep your own indent                  |
 | `folds`            | `false`                  | Set to `true` to fold by tree-sitter                    |
 | `enabled`          | `true`                   | Set to `false` to leave the jar out                     |
 

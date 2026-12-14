@@ -891,6 +891,13 @@ ignore
 progress
     Set to `false` to show no install progress. Default: `true`.
 
+highlight
+    Set to `false` so the jar starts no highlighting. Neovim still turns it
+    on for Lua, Markdown, help and query files. Default: `true`.
+
+indent
+    Set to `false` to keep your own 'indentexpr'. Default: `true`.
+
 folds
     Set to `true` to fold by tree-sitter. Default: `false`. With Neovim's
     default 'foldlevel', every function is closed when a file opens. With

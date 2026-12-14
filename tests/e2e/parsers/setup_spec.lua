@@ -45,6 +45,24 @@ t.describe("parsers setup", function()
     eq("manual", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
   end)
 
+  t.it("highlight = false keeps indent and leaves highlighting off", function()
+    p.setup({ highlight = false })
+
+    local buf = p.open("c", "int main(void) {}")
+
+    eq(false, p.highlighted(buf))
+    eq("v:lua.require'nvim-treesitter'.indentexpr()", n.api.nvim_get_option_value("indentexpr", { buf = buf }))
+  end)
+
+  t.it("indent = false keeps highlighting and leaves indent alone", function()
+    p.setup({ indent = false })
+
+    local buf = p.open("c", "int main(void) {}")
+
+    eq(true, p.highlighted(buf))
+    eq("", n.api.nvim_get_option_value("indentexpr", { buf = buf }))
+  end)
+
   t.it("FileType leaves checkhealth indent alone", function()
     p.setup()
 
