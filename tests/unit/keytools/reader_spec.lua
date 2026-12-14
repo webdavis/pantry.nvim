@@ -60,4 +60,16 @@ t.describe("keytools reader", function()
 
     t.eq({ { show = { { key = "a", desc = "Add", kind = "mapping", owner = "config" } } }, { hide = true } }, log)
   end)
+
+  t.it("lists what follows g only after the pause, and drops that list when a key comes first", function()
+    local reader, log = make_sut({ mapping("n", { "g", "x" }) }, { "<Esc>" })
+
+    reader.follow("n", "g")
+
+    t.eq({
+      { show_after = 300, rows = { { key = "x", kind = "mapping" } } },
+      { cancel = true },
+      { hide = true },
+    }, log)
+  end)
 end)
