@@ -10,30 +10,43 @@ local floats = function()
   end, vim.api.nvim_list_wins())
 end
 
-local rows = { { key = "a", desc = "Add", kind = "mapping" }, { key = "g", kind = "group", count = 2 } }
+local layout = {
+  rows = { { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } }, {} },
+  width = 30,
+}
 
 t.describe("keytools popup adapter", function()
   t.after_each(function()
     make_sut().hide()
   end)
 
-  t.it("shows one row per line in a float in the bottom-right corner that never takes focus", function()
-    local popup = make_sut()
-    local current = vim.api.nvim_get_current_win()
+  t.it(
+    "shows the laid-out rows in their colours in a float in the bottom-right corner that never takes focus",
+    function()
+      local popup = make_sut()
+      local current = vim.api.nvim_get_current_win()
 
-    popup.show(rows)
+      popup.show(layout)
 
-    local window = floats()[1]
-    local config = vim.api.nvim_win_get_config(window)
-    t.eq({ "a  Add", "g  +2" }, vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(window), 0, -1, false))
-    t.eq({ "SE", false, current }, { config.anchor, config.focusable, vim.api.nvim_get_current_win() })
-    t.eq(vim.o.columns, config.col)
-  end)
+      local window = floats()[1]
+      local buffer = vim.api.nvim_win_get_buf(window)
+      local config = vim.api.nvim_win_get_config(window)
+      local marks = vim.tbl_map(function(mark)
+        return { mark[3], mark[4].end_col, mark[4].hl_group }
+      end, vim.api.nvim_buf_get_extmarks(buffer, -1, 0, -1, { details = true }))
+      t.eq({ " a  Add", "" }, vim.api.nvim_buf_get_lines(buffer, 0, -1, false))
+      t.eq({ { 1, 2, "KeytoolsKey" }, { 2, 7, "KeytoolsText" } }, marks)
+      t.eq(
+        { "SE", false, current, 30 },
+        { config.anchor, config.focusable, vim.api.nvim_get_current_win(), config.width }
+      )
+    end
+  )
 
   t.it("leaves no buffer behind once hidden", function()
     local popup = make_sut()
 
-    popup.show(rows)
+    popup.show(layout)
     local buffer = vim.api.nvim_win_get_buf(floats()[1])
     popup.hide()
 
@@ -43,14 +56,14 @@ t.describe("keytools popup adapter", function()
   t.it("shows the rows only after the given time, unless cancelled first", function()
     local popup = make_sut()
 
-    local cancel = popup.show_after(5, rows)
+    local cancel = popup.show_after(5, layout)
     local early = #floats()
     vim.wait(100, function()
       return #floats() > 0
     end)
     local shown = #floats()
     popup.hide()
-    popup.show_after(5, rows)()
+    popup.show_after(5, layout)()
     vim.wait(30, function()
       return false
     end)

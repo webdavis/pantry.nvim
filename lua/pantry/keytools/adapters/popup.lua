@@ -1,27 +1,48 @@
 local M = {}
 
+local namespace = vim.api.nvim_create_namespace("pantry.keytools.popup")
 local buffer, window
 
-local line = function(row)
-  return row.key .. "  " .. (row.desc or row.count and "+" .. row.count or "")
+local text_of = function(row)
+  local text = ""
+  for _, chunk in ipairs(row) do
+    text = text .. chunk[1]
+  end
+  return text
 end
 
-M.show = function(rows)
-  local lines = vim.tbl_map(line, rows)
+local paint = function(rows)
+  vim.api.nvim_buf_clear_namespace(buffer, namespace, 0, -1)
+  for line, row in ipairs(rows) do
+    local col = 0
+    for _, chunk in ipairs(row) do
+      if chunk[2] then
+        vim.api.nvim_buf_set_extmark(
+          buffer,
+          namespace,
+          line - 1,
+          col,
+          { end_col = col + #chunk[1], hl_group = chunk[2] }
+        )
+      end
+      col = col + #chunk[1]
+    end
+  end
+end
+
+M.show = function(layout)
+  local lines = vim.tbl_map(text_of, layout.rows)
   if not (buffer and vim.api.nvim_buf_is_valid(buffer)) then
     buffer = vim.api.nvim_create_buf(false, true)
   end
   vim.api.nvim_buf_set_lines(buffer, 0, -1, false, lines)
-  local width = 1
-  for _, text in ipairs(lines) do
-    width = math.max(width, vim.api.nvim_strwidth(text))
-  end
+  paint(layout.rows)
   local config = {
     relative = "editor",
     anchor = "SE",
     row = vim.o.lines - vim.o.cmdheight - 1,
     col = vim.o.columns,
-    width = math.min(width, vim.o.columns - 2),
+    width = math.min(layout.width, vim.o.columns - 2),
     height = math.max(1, math.min(#lines, vim.o.lines - vim.o.cmdheight - 3)),
     style = "minimal",
     border = "single",
@@ -37,7 +58,7 @@ M.show = function(rows)
   vim.cmd.redraw()
 end
 
-M.show_after = function(ms, rows)
+M.show_after = function(ms, layout)
   local timer, cancelled = vim.uv.new_timer(), false
   local stop = function()
     if not timer:is_closing() then
@@ -50,7 +71,7 @@ M.show_after = function(ms, rows)
     vim.schedule_wrap(function()
       stop()
       if not cancelled then
-        M.show(rows)
+        M.show(layout)
       end
     end)
   )

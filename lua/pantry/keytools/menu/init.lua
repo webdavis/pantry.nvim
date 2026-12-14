@@ -1,6 +1,7 @@
 local changes = require("pantry.keytools.adapters.changes")
 local input = require("pantry.keytools.adapters.input")
 local key_table = require("pantry.keytools.key_table")
+local layout = require("pantry.keytools.layout")
 local menu_keys = require("pantry.keytools.adapters.menu_keys")
 local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
@@ -31,8 +32,12 @@ local reader_for = function(options, counts)
     end,
     read_key = input.read_key,
     waiting = input.waiting,
-    show = popup.show,
-    show_after = popup.show_after,
+    show = function(rows, keys, name)
+      popup.show(layout.of(rows, keys, name))
+    end,
+    show_after = function(ms, rows, keys, name)
+      return popup.show_after(ms, layout.of(rows, keys, name))
+    end,
     hide = popup.hide,
     run = runner.run,
     pass = runner.pass,
