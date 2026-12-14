@@ -133,10 +133,10 @@ each `<Plug>` mapping packtools made.
 
 `cmds` is a list of command names. At setup each becomes a stand-in user command, so Neovim finds it
 even when another command starts with the same name, such as `Gitsigns` for `Git`. The first use of a
-stand-in removes it, loads the plugin and runs the plugin's command with the same range or count,
-bang, arguments and modifiers. Nothing is typed again. Everything after the name goes to the plugin's
-command, a `|` and what follows it included. When the plugin did not define the command, a notice
-names the plugin.
+stand-in removes it, loads the plugin and runs the same command line again, so Neovim reads it
+against the plugin's own command: range or count, bang, arguments, modifiers and a `|` behave as if
+the plugin had been loaded all along. Nothing is typed again. When the plugin did not define the
+command, a notice names the plugin.
 
 ```lua
 { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
