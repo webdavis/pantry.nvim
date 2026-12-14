@@ -1,0 +1,64 @@
+local catchup = require("pantry.packtools.core.catchup")
+local list = require("pantry.packtools.core.list")
+local loader = require("pantry.packtools.core.loader")
+local plan = require("pantry.packtools.core.plan")
+local records = require("pantry.packtools.core.records")
+local schedule = require("pantry.packtools.core.schedule")
+local wakeup = require("pantry.packtools.core.wakeup")
+
+local M = {}
+
+M.new = function(ports)
+  local loading = {}
+  local entries, problems = {}, {}
+  loading.records = records.new()
+  local caught = catchup.new(ports.autocmds)
+  local loads = loader.new({
+    packadd = function(entry)
+      caught.around(function()
+        ports.packadd(entry)
+      end)
+    end,
+    clock = ports.clock,
+    notice = ports.notice.problem,
+    records = loading.records,
+  })
+
+  local wake = function(listed)
+    local listing = function()
+      return ports.listing(listed)
+    end
+    ports.searcher.add(wakeup.new({ loader = loads, listing = listing }, listed).find)
+  end
+
+  loading.stop = function()
+    ports.searcher.remove()
+    ports.events.clear()
+    ports.moment.stop()
+  end
+
+  loading.start = function(plugins)
+    loading.stop()
+    entries, problems = list.check(plugins)
+    ports.notice.problems(problems)
+    ports.pack.add(entries)
+    local split = plan.split(entries)
+    for _, entry in ipairs(split.startup) do
+      loads.load(entry, "startup")
+    end
+    wake(entries)
+    schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm }).arm(split)
+  end
+
+  loading.entries = function()
+    return entries
+  end
+
+  loading.problems = function()
+    return problems
+  end
+
+  return loading
+end
+
+return M
