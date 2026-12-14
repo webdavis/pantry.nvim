@@ -1,9 +1,16 @@
 local M = {}
 
+local known = { enabled = "boolean", plugins = "table" }
+
 M.resolve = function(opts)
   vim.validate("pantry.packtools", opts, "table", true)
   for name, value in pairs(opts or {}) do
-    vim.validate("pantry.packtools." .. tostring(name), value, "nil", "nothing, as packtools has no such option")
+    vim.validate(
+      "pantry.packtools." .. tostring(name),
+      value,
+      known[name] or "nil",
+      known[name] == nil and "nothing, as packtools has no such option" or nil
+    )
   end
   return opts or {}
 end

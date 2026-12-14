@@ -22,4 +22,13 @@ t.describe("packtools config", function()
     t.eq(false, ok)
     t.matches("pantry.packtools.lazy: ", wrong)
   end)
+
+  t.it("accepts the plugin list and the enabled flag pantry passes to every jar", function()
+    local config = make_sut()
+    local plugins = { { dir = "/code/mine" } }
+
+    local resolved = config.resolve({ enabled = true, plugins = plugins })
+
+    t.eq(plugins, resolved.plugins)
+  end)
 end)
