@@ -10,16 +10,20 @@ local opened = function(jump, record, sets)
   local file = vim.fn.tempname() .. ".txt"
   vim.fn.writefile(LINES, file)
   local before, ignored = vim.api.nvim_get_current_buf(), vim.o.eventignore
+  local start = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(start, 0, -1, true, { "not empty, so :edit opens a buffer of its own" })
   if type(sets) == "function" then
     sets = sets(file)
   end
   vim.o.eventignore = "all"
+  vim.api.nvim_set_current_buf(start)
   jump.to(vim.tbl_extend("force", { mode = "n", keys = { "<Space>", "w" }, source = file }, record), sets, "<Space>")
   local at = { vim.api.nvim_buf_get_name(0) == vim.fn.resolve(file) or vim.api.nvim_buf_get_name(0) == file }
   at[2] = vim.api.nvim_win_get_cursor(0)[1]
   local buffer = vim.api.nvim_get_current_buf()
   vim.api.nvim_set_current_buf(before)
   vim.api.nvim_buf_delete(buffer, { force = true })
+  vim.api.nvim_buf_delete(start, { force = true })
   vim.o.eventignore = ignored
   vim.fn.delete(file)
   return at
