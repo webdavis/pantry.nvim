@@ -69,7 +69,11 @@ M.open = function(source, laid, title, line)
   vim.wo[win].winfixheight = true
   vim.api.nvim_win_set_cursor(win, { line or 1, 0 })
   vim.bo[buf].filetype = "pantry-search"
-  return win
+  return function()
+    if vim.api.nvim_buf_is_valid(buf) then
+      leave()
+    end
+  end
 end
 
 return M

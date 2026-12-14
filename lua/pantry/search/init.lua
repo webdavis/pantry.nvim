@@ -76,6 +76,7 @@ local new_session = function()
 
   instance.detach = function()
     running = false
+    instance.list.close()
     provider.detach()
     following.detach()
     registry.detach()

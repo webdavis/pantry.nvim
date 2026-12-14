@@ -995,7 +995,8 @@ pantry.search.toggle({piece})
 
                                                     *pantry.search.disable()*
 pantry.search.disable()
-    Remove everything setup installed. Call setup again to bring it back.
+    Remove everything setup installed and close the match list. Call setup
+    again to bring it back.
 
                                                  *pantry.search.is_enabled()*
 pantry.search.is_enabled()
@@ -1084,11 +1085,12 @@ pantry.search.list({opts})
     Neovim's search highlight stays out of the list. The list opens on the
     row of the current match. Moving in the list shows each match in the
     window you came from. <CR> jumps to the match and closes the list. `q`
-    closes the list and puts the window back as it was. With
-    `opts.all_buffers = true` the list holds the matches of every listed
-    buffer, grouped under file names. The jar sets the filetype
-    `pantry-search` last, so a |FileType| autocommand for it runs in the
-    list window and can change its options or remap `q` and <CR>.
+    closes the list and puts the window back as it was. A new list replaces
+    the open one. With `opts.all_buffers = true` the list holds the
+    matches of every listed buffer, grouped under file names. The jar sets
+    the filetype `pantry-search` last, so a |FileType| autocommand for it
+    runs in the list window and can change its options or remap `q` and
+    <CR>.
 
                                                    *pantry.search.quickfix()*
 pantry.search.quickfix({opts})

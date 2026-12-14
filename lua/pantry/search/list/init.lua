@@ -9,6 +9,7 @@ local M = {}
 
 M.new = function(prepare)
   local list = {}
+  local close = function() end
 
   local gather = function(opts)
     local pattern = vim.fn.getreg("/")
@@ -38,11 +39,16 @@ M.new = function(prepare)
   end
 
   list.open = function(opts)
+    local caller = vim.api.nvim_get_current_win()
+    close()
+    if vim.api.nvim_win_is_valid(caller) then
+      vim.api.nvim_set_current_win(caller)
+    end
     local groups, title, find = gather(opts)
     if groups then
       local source = vim.api.nvim_get_current_win()
       local laid = render.rows(groups, opts.all_buffers)
-      window.open(source, laid, title, render.line_of(laid.places, current_match(source, find)))
+      close = window.open(source, laid, title, render.line_of(laid.places, current_match(source, find)))
     end
   end
 
@@ -51,6 +57,10 @@ M.new = function(prepare)
     if groups then
       quickfix.fill(title, groups)
     end
+  end
+
+  list.close = function()
+    close()
   end
 
   return list

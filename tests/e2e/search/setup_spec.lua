@@ -99,6 +99,28 @@ t.describe("search setup", function()
     eq({ 2, 0 }, { numbered, marks() })
   end)
 
+  t.it("disable() closes the match list and leaves the user's quickfix window open", function()
+    n.exec_lua([[require("pantry.search").setup({})]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "foo" })
+    Helpers.type_keys("/foo<CR>")
+    n.command("copen | wincmd p")
+    n.exec_lua([[require("pantry.search").list()]])
+    local filetypes = function()
+      return vim.tbl_map(function(win)
+        return n.api.nvim_get_option_value("filetype", { buf = n.api.nvim_win_get_buf(win) })
+      end, n.api.nvim_list_wins())
+    end
+    local opened = filetypes()
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq({ "", "qf", "pantry-search" }, opened)
+    eq({ "", "qf" }, filetypes())
+    eq(0, #vim.tbl_filter(function(info)
+      return n.api.nvim_get_option_value("filetype", { buf = info.bufnr }) == "pantry-search"
+    end, n.fn.getbufinfo()))
+  end)
+
   t.it("rejects false without replacing the live setup", function()
     n.exec_lua([[require("pantry.search").setup({ complete = false }); vim.o.wildmode = "full"]])
 

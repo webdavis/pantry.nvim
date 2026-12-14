@@ -155,6 +155,7 @@ With the numbers on, `12<leader>sg` takes you to the match that shows `12`.
 - Moving in the list shows each match in the window you came from. The cursor stays in the list.
 - `<CR>` jumps to the match and closes the list. `<C-o>` then goes back to where you were.
 - `q` closes the list and puts the window back as it was.
+- A new `list()` replaces the open list.
 
 `list({ all_buffers = true })` lists the matches of every listed buffer, grouped under file names.
 
@@ -307,7 +308,7 @@ Call these from a mapping or from the command line.
 | `quickfix(opts)` | Fills the quickfix list with the matches and opens it.                             |
 | `status()`       | Returns the search count or notice for a statusline.                               |
 | `toggle(piece)`  | Turns a piece on or off: its option, such as `"numbers"` or `"scrollbar"`.         |
-| `disable()`      | Removes everything `setup()` installed. Call `setup()` again to bring it back.     |
+| `disable()`      | Removes what `setup()` installed and closes the list. `setup()` brings it back.    |
 | `is_enabled()`   | Returns `true` while the jar is set up and not disabled.                           |
 
 Each function lives on the search module. For example, open the list:

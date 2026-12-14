@@ -26,6 +26,19 @@ t.describe("search list window", function()
     return n.api.nvim_buf_get_lines(0, 0, -1, false)
   end
 
+  t.it("a second list() lists the window it is called from", function()
+    searched({ "foo in a" }, "foo")
+    n.command("vnew")
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "x", "foo in b" })
+    n.command("wincmd l")
+    list()
+    n.command("wincmd t")
+
+    list()
+
+    eq({ "2:1  foo in b" }, rows())
+  end)
+
   t.it("list() opens a titled bottom split with a row per match, on the current match", function()
     searched({ "local foo = 1", "x", "  foo()", "foo" }, "foo")
     n.api.nvim_win_set_cursor(0, { 3, 2 })
