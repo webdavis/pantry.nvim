@@ -34,4 +34,20 @@ t.describe("packtools loading on demand through the real vim.pack", function()
     ]])
     )
   end)
+
+  t.it("loads a plugin on its command and runs the command with its range, bang, arguments and modifiers", function()
+    local repo = repos.repository(home, "commanded", {
+      ["plugin/commanded.lua"] = {
+        "vim.api.nvim_create_user_command('Pt', function(args)",
+        "  vim.g.ran = { args.line1, args.line2, args.bang, args.args, args.smods.silent }",
+        "end, { range = true, bang = true, nargs = '*' })",
+      },
+    })
+    setup({ { src = repo, when = never, cmds = { "Pt" } } })
+    n.exec_lua("vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'a', 'b', 'c' })")
+
+    n.command("silent 2,3Pt! one two")
+
+    t.eq({ 2, 3, true, "one two", true }, n.exec_lua("return vim.g.ran"))
+  end)
 end)
