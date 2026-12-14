@@ -1,0 +1,22 @@
+local M = {}
+
+M.findings = function(sets)
+  local seen, findings = {}, {}
+  for _, set in ipairs(sets) do
+    local key = set.mode .. "\0" .. set.keys
+    local earlier = seen[key]
+    if earlier then
+      findings[#findings + 1] = {
+        check = "clash",
+        mode = set.mode,
+        keys = set.keys,
+        source = set.source,
+        message = ("%s was set by %s, then by %s"):format(set.keys, earlier.source, set.source),
+      }
+    end
+    seen[key] = set
+  end
+  return findings
+end
+
+return M
