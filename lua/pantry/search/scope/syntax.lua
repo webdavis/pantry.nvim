@@ -33,15 +33,20 @@ end
 
 local captures_at = M.captures(vim.treesitter)
 
-M.keep = function(buf, matches, setting)
+M.keep = function(buf, matches, setting, spent)
   if setting == "all" then
     return matches
   end
   treesitter.root(buf)
   local kept = {}
-  for _, match in ipairs(matches) do
+  for index, match in ipairs(matches) do
     if M.kind(captures_at(buf, match)) == setting then
       table.insert(kept, match)
+    end
+    local next_match = matches[index + 1]
+    if spent and index % 100 == 0 and next_match and spent() then
+      kept.scanned = next_match.row
+      return kept
     end
   end
   return kept

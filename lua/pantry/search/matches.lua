@@ -64,7 +64,7 @@ M.new = function(scans, probe, scope, dialect, start)
         }
         scans[buf] = cached
       end
-      return scope(buf, cached.found)
+      return scope(buf, cached.found, whole)
     end
   end
 

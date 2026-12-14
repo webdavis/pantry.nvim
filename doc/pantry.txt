@@ -1054,7 +1054,8 @@ pantry.search.syntax({kind})
     `"strings"` or `"all"`. Without {kind}, move to the next kind in that
     order. It applies to every buffer and needs tree-sitter highlighting on
     in the buffer. Any other {kind} is an error, and the scope stays as it
-    was.
+    was. Like the count, it stops sorting the matches after about 20
+    milliseconds, and the count shows the total as `>N`.
 
                                                        *pantry.search.here()*
 pantry.search.here()

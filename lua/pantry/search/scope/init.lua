@@ -5,7 +5,7 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("pantry.search.scope")
 
-M.new = function(marks, applied)
+M.new = function(marks, applied, start)
   local scope = {}
   local kind = "all"
 
@@ -49,14 +49,21 @@ M.new = function(marks, applied)
     marks[buf] = nil
   end
 
-  scope.apply = function(buf, matches)
+  scope.apply = function(buf, matches, whole)
     local block = block_of(buf)
     local key = kind .. " " .. table.concat(block or {}, " ")
     local cached = applied[buf]
     local highlighter = kind ~= "all" and vim.treesitter.highlighter.active[buf]
-    if not cached or cached.matches ~= matches or cached.key ~= key or cached.highlighter ~= highlighter then
-      local kept = syntax.keep(buf, block and here.inside(matches, block) or matches, kind)
-      kept.scanned = matches.scanned
+    if
+      not cached
+      or cached.matches ~= matches
+      or cached.key ~= key
+      or cached.highlighter ~= highlighter
+      or (whole and cached.kept.scanned)
+    then
+      local within = block and here.inside(matches, block) or matches
+      local kept = syntax.keep(buf, within, kind, not whole and start() or nil)
+      kept.scanned = kept.scanned or matches.scanned
       kept.skipped = matches.skipped
       cached = { matches = matches, key = key, highlighter = highlighter, kept = kept }
       applied[buf] = cached

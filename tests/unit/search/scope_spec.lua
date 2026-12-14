@@ -4,8 +4,12 @@ local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
 t.describe("search scope", function()
-  local make_sut = function()
-    return make_scope({}, {})
+  local make_sut = function(spent)
+    return make_scope({}, {}, function()
+      return spent or function()
+        return false
+      end
+    end)
   end
 
   local lua_buffer = function(lines)
@@ -69,5 +73,22 @@ t.describe("search scope", function()
     local kept = scope.apply(buf, found)
 
     eq(1, kept.scanned)
+  end)
+
+  t.it("a whole count looks at every match the time budget left out", function()
+    local scope = make_sut(function()
+      return true
+    end)
+    local buf = lua_buffer(vim.split(("-- foo\n"):rep(150), "\n", { trimempty = true }))
+    local found = {}
+    for row = 0, 149 do
+      found[row + 1] = at(row, 3)
+    end
+    scope.syntax("comments")
+
+    local partial = scope.apply(buf, found)
+    local whole = scope.apply(buf, found, true)
+
+    eq({ 100, 100, 150 }, { #partial, partial.scanned, #whole })
   end)
 end)

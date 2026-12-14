@@ -117,6 +117,9 @@ Both read the buffer through Neovim's built-in tree-sitter. `syntax()` needs tre
 highlighting on in the buffer, and `here()` needs a parser for its language. Each says which scope
 is now on. Setting a scope's option to `false` also lifts the limit it has set.
 
+Sorting the matches by kind takes time in a large buffer. Like the count, `syntax()` stops after
+about 20 milliseconds, and the count shows the total as `>N`.
+
 Neovim's own `n` and `N` do not know the scope and stop on every match. `next()` and `prev()` stop
 only on the matches inside it. They take a count, follow `'wrapscan'`, and go the same way as `n`
 and `N`. They do not move for a pattern that can span lines.
