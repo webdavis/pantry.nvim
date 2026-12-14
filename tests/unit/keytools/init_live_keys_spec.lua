@@ -32,7 +32,11 @@ local outcome = function(run)
   vim.fn.setreg("a", "pasted")
   vim.api.nvim_exec_autocmds("SafeState", {})
   run()
-  local result = { lines = vim.api.nvim_buf_get_lines(buffer, 0, -1, true), cursor = vim.api.nvim_win_get_cursor(0) }
+  local result = {
+    lines = vim.api.nvim_buf_get_lines(buffer, 0, -1, true),
+    cursor = vim.api.nvim_win_get_cursor(0),
+    register = vim.fn.getreg("a"),
+  }
   vim.cmd.stopinsert()
   vim.api.nvim_buf_delete(buffer, { force = true })
   return result
@@ -60,6 +64,14 @@ t.describe("keytools jar with the keys of live values", function()
   t.it("pastes a register typed fast as Neovim does, working nothing out and drawing nothing", function()
     local with, without = with_and_without_the_jar(function()
       typed('"ap')
+    end)
+
+    t.eq({ without, {} }, { with, worked_out })
+  end)
+
+  t.it("jumps to a mark typed fast as Neovim does, working nothing out and drawing nothing", function()
+    local with, without = with_and_without_the_jar(function()
+      typed("'a")
     end)
 
     t.eq({ without, {} }, { with, worked_out })
