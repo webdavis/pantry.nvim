@@ -11,6 +11,7 @@ pins := "nvim-treesitter/nvim-treesitter@" + treesitter_pin + " nvim-treesitter/
 latest := env("LATEST_PLUGINS", "")
 harness := "7fea6d0e7c2e5929733a5bcc7b478fd8544a873b"
 harness_dir := justfile_directory() / "deps/neovim-test" / harness
+luacov := "b1f9eae400da976b93edb7f94cf5d05f538a0655"
 
 alias t := test
 
@@ -27,6 +28,26 @@ check: test e2e
     stylua --check lua tests scripts
     nvim --clean -l scripts/pure_core.lua
     just yamlect-types | diff -u lua/pantry/yamlect/types.lua -
+
+# Report the line coverage of each jar from the isolated and end-to-end tests
+cover: _plugins _harness _luacov
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ ! -e deps/runs/coverage ] || trash deps/runs/coverage
+    mkdir -p deps/runs/coverage/stats
+    failed=()
+    for kind in unit e2e; do
+      NVIM_PRG="$PWD/scripts/nvim-cover" TEST_TIME_LIMIT=180 scripts/test "$kind" "{{ harness_dir }}" \
+        >"deps/runs/coverage/$kind.log" || failed+=("$kind")
+    done
+    # Neovim can hang at exit when a child process ends during its teardown. This ends the
+    # Neovims that the tests left behind.
+    pkill -KILL -f "$PWD/deps/luacov/src" || true
+    nvim --clean -l scripts/cover.lua
+    for kind in "${failed[@]}"; do
+      echo "Some $kind tests failed. Their output is in deps/runs/coverage/$kind.log." >&2
+    done
+    [ "${#failed[@]}" -eq 0 ]
 
 yamlect-types:
     @nvim --clean -l scripts/yamlect_types.lua
@@ -56,6 +77,17 @@ _harness:
       --output "{{ harness_dir }}.tmp/test/#1" \
       "https://raw.githubusercontent.com/neovim/neovim/{{ harness }}/test/{assert.lua,client/rpc_stream.lua,client/session.lua,client/uv_stream.lua,functional/preload.lua,functional/testnvim.lua,functional/testnvim/exec_lua.lua,functional/ui/screen.lua,harness.lua,reporter.lua,runner.lua,testutil.lua}"
     mv "{{ harness_dir }}.tmp" "{{ harness_dir }}"
+
+[private]
+_luacov:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+    [ -d deps/luacov ] || git clone --quiet --filter=blob:none https://github.com/lunarmodules/luacov deps/luacov
+    git -C deps/luacov checkout --quiet --detach {{ luacov }} 2>/dev/null || {
+      git -C deps/luacov fetch --quiet origin
+      git -C deps/luacov checkout --quiet --detach {{ luacov }}
+    }
 
 [private]
 _plugins:

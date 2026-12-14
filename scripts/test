@@ -13,10 +13,14 @@ run_file() {
   local run="$PWD/deps/runs/${file#tests/}"
   run="${run%.lua}"
   mkdir -p "$run"
-  local status=0
-  NVIM_LOG_FILE="$run/nvim.log" nvim --clean -l "$harness/test/runner.lua" -X"$run/xdg" \
+  local status=0 limit=()
+  [ -z "${TEST_TIME_LIMIT:-}" ] || limit=(timeout -s KILL "$TEST_TIME_LIMIT")
+  NVIM_LOG_FILE="$run/nvim.log" "${limit[@]}" "${NVIM_PRG:-nvim}" --clean -l "$harness/test/runner.lua" -X"$run/xdg" \
     --helper="$harness/test/functional/preload.lua" "$file" >"$run/output" 2>&1 || status=$?
   cat "$run/output"
+  if [ -n "${TEST_TIME_LIMIT:-}" ] && [ "$status" -eq 137 ]; then
+    echo "$file did not finish in $TEST_TIME_LIMIT seconds." >&2
+  fi
   return "$status"
 }
 
@@ -69,7 +73,7 @@ if [ "$kind" = unit ]; then
         ;;
     esac
   done
-  exec nvim --clean --cmd 'lua vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/deps/parsers")' \
+  exec "${NVIM_PRG:-nvim}" --clean --cmd 'lua vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/deps/parsers")' \
     -l scripts/shuffle.lua "$seed" "$harness/test/runner.lua" -X"$PWD/deps/runs/unit/xdg" "${paths[@]}"
 fi
 

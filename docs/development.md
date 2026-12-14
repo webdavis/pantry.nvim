@@ -55,6 +55,21 @@ The first run sets up `deps/`:
 The tests use their own Neovim data directories under `deps/`, so they never touch your own
 parsers and plugins.
 
+## Measure the coverage
+
+Show which part of each jar's code the tests run:
+
+```bash
+just cover
+```
+
+It runs the isolated and the end-to-end tests with [LuaCov](https://github.com/lunarmodules/luacov)
+and prints the line coverage of each jar and of all of pantry. The row `pantry` is the shared code
+directly in `lua/pantry/`. The first run downloads LuaCov into `deps/`. An end-to-end file that runs
+for more than three minutes stops, its name is printed, and the other files go on. Each run puts the
+test output and the lines that no test runs in `deps/runs/coverage/`. `just check` does not measure
+the coverage, so it does not get slower.
+
 ## Test against the newest plugins
 
 The `justfile` pins each test plugin to one commit, so a plugin update cannot break the tests by
