@@ -173,7 +173,7 @@ above:
   failure later.
 - When Neovim has no clipboard provider, as often over SSH or in a container, a warning says
   `Not copied: no clipboard provider`. The copy leaves every register as it was. `:h clipboard`
-  lists the providers.
+  lists the providers. `:checkhealth pantry` warns when there is none.
 - A copy from visual mode leaves visual mode and keeps the cursor where it was.
 
 ## Copy a motion

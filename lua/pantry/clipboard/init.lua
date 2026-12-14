@@ -1,6 +1,7 @@
 local context = require("pantry.clipboard.context")
 local copy = require("pantry.clipboard.copy")
 local flash = require("pantry.clipboard.flash")
+local health = require("pantry.clipboard.health")
 local keys = require("pantry.keys")
 local operator = require("pantry.clipboard.operator")
 local registry = require("pantry.clipboard.registry")
@@ -200,6 +201,10 @@ end
 
 M.is_enabled = function()
   return enabled
+end
+
+M.health = function()
+  health.new({ health = vim.health, has = vim.fn.has })(enabled)
 end
 
 return M

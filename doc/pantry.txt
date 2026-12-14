@@ -1408,7 +1408,8 @@ there is nothing to copy, it warns, says why, and leaves the clipboard as it
 was. When the clipboard command fails, it warns
 `Not copied: the clipboard command failed`. When Neovim has no |clipboard|
 provider, it warns `Not copied: no clipboard provider` and copies nothing.
-The text goes to the `+` register, and |p| pastes it too.
+`:checkhealth pantry` warns when there is no provider. The text goes to the
+`+` register, and |p| pastes it too.
 
 Text that sits in the buffer flashes for a moment: a selection, a line, a
 word, a paragraph, the inside of a pair, a motion, the name that `symbol`
