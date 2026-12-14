@@ -112,6 +112,32 @@ t.describe("clipboard code", function()
     eq({ "run", nil, { from = { 2, 2 }, to = { 2, 4 }, regtype = "v" } }, { copies.symbol.text(ctx) })
   end)
 
+  t.it("symbol copies the name a JavaScript or TypeScript function is assigned to", function()
+    for _, filetype in ipairs({ "javascript", "typescript" }) do
+      local arrow = in_code(filetype, { "const run = () => {", "  go();", "};" }, { 2, 2 })
+      local key = in_code(filetype, { "const jar = {", "  run: function() {", "    go();", "  },", "};" }, { 3, 4 })
+
+      eq({ "run", nil, { from = { 1, 6 }, to = { 1, 8 }, regtype = "v" } }, { copies.symbol.text(arrow) })
+      eq("run", (copies.symbol.text(key)))
+    end
+  end)
+
+  t.it("symbol copies a JavaScript or TypeScript class field, a property assignment, or a quoted key", function()
+    for _, filetype in ipairs({ "javascript", "typescript" }) do
+      local class_field = in_code(filetype, { "class Jar {", "  run = () => {", "    go();", "  };", "}" }, { 3, 4 })
+      local exported = in_code(filetype, { "module.exports.run = function() {", "  go();", "};" }, { 2, 2 })
+      local quoted = in_code(
+        filetype,
+        { "const jar = {", '  "run": function() {', "    go();", "  },", "};" },
+        { 3, 4 }
+      )
+
+      eq("run", (copies.symbol.text(class_field)))
+      eq("module.exports.run", (copies.symbol.text(exported)))
+      eq({ "run", nil, { from = { 2, 3 }, to = { 2, 5 }, regtype = "v" } }, { copies.symbol.text(quoted) })
+    end
+  end)
+
   t.it("symbol skips a callback without a name and copies the function around it", function()
     local ctx = in_code(
       "lua",

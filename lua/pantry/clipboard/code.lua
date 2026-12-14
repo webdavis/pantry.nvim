@@ -26,13 +26,21 @@ local is_definition = function(kind)
   return names_one and not kind:find("call")
 end
 
-local NAME_FIELDS = { field = "name" }
+local NAME_FIELDS = {
+  field = "name",
+  variable_declarator = "name",
+  pair = "key",
+  field_definition = "property",
+  public_field_definition = "name",
+  assignment_expression = "left",
+}
 
 local assigned_name = function(fn)
   local values = fn:parent()
   local field = values and NAME_FIELDS[values:type()]
-  if field then
-    return values:field(field)[1]
+  local name = field and values:field(field)[1]
+  if name then
+    return name:type() == "string" and name:named_child(0) or name
   end
   local assignment = values and values:type() == "expression_list" and values:parent()
   local names = assignment and assignment:named_child(0)

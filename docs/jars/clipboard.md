@@ -210,7 +210,9 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
 - `symbol` gives the name of the nearest function, method or class around the cursor. A function
   without a name of its own gives the name it is assigned to, such as `M.run` in
   `M.run = function()`, and `run` in `local run = function()` and in the table field
-  `run = function()`.
+  `run = function()`. In JavaScript and TypeScript, `const run = () => {}`, `run: function() {}`,
+  `"run": function() {}` and the class field `run = () => {}` give `run`.
+  `module.exports.run = function() {}` gives `module.exports.run`.
 - `url` leaves out the punctuation that ends a sentence. It keeps a closing `)`, `]` or `}` only
   when the URL opens it, as in `https://en.wikipedia.org/wiki/Jar_(container)`.
 - `diagnostics` writes one line for each diagnostic, such as `12:5: unused variable`.
