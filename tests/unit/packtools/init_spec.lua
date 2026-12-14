@@ -130,4 +130,18 @@ t.describe("packtools jar", function()
 
     t.eq({ loaders - 1, nil }, { #package.loaders, vim.g[name] })
   end)
+
+  t.it("loads no action, window or command-line code during setup", function()
+    local packtools = make_sut()
+    local dir = plugin()
+
+    packtools.setup({ { dir = dir, when = "startup" }, { dir = dir .. "-late" } })
+
+    local loaded = vim.tbl_filter(function(name)
+      return name == "pantry.packtools.actions"
+        or name == "pantry.packtools.adapters.cli"
+        or name:find("^pantry%.packtools%.window") ~= nil
+    end, vim.tbl_keys(package.loaded))
+    t.eq({}, loaded)
+  end)
 end)
