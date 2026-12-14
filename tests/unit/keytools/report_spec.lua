@@ -32,4 +32,21 @@ t.describe("keytools report", function()
       },
     }, findings)
   end)
+
+  t.it("leaves out a recorded clash on a key the allow list names", function()
+    local report = require("pantry.keytools.report")
+
+    local findings = report.all({
+      now = key_table.new({}),
+      modes = {},
+      checks = {},
+      sets = {
+        { mode = "n", keys = "<Space>x", source = "/p/a.lua:3" },
+        { mode = "n", keys = "<Space>x", source = "/p/b.lua:7" },
+      },
+      allowed = { ["<Space>x"] = true },
+    })
+
+    t.eq({}, findings)
+  end)
 end)

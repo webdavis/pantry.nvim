@@ -39,7 +39,7 @@ M.all = function(run)
   for _, mode in ipairs(run.earlier and run.modes or {}) do
     vim.list_extend(found, replaced.findings(run.earlier, run.now, mode))
   end
-  return vim.list_extend(found, run.sets and clash.findings(run.sets) or {})
+  return vim.list_extend(found, run.sets and clash.findings(run.sets, run.allowed) or {})
 end
 
 return M
