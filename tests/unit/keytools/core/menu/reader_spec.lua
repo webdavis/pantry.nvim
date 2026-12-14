@@ -59,7 +59,7 @@ local make_sut = function(records, typed, fields)
     settle = 0,
     order = { groups = false, sort = "alpha" },
   }, fields or {})
-  return require("pantry.keytools.reader").new(ports), log
+  return require("pantry.keytools.core.menu.reader").new(ports), log
 end
 
 local actions = function(log)

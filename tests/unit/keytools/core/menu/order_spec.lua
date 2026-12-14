@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.keytools.order")
+  return require("pantry.keytools.core.menu.order")
 end
 
 local keys = function(rows)

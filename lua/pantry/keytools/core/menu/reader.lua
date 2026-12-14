@@ -1,7 +1,7 @@
-local entries_of = require("pantry.keytools.entries")
-local menu_rows = require("pantry.keytools.menu_rows")
-local menu_view = require("pantry.keytools.menu_view")
-local offer_of = require("pantry.keytools.offer")
+local entries_of = require("pantry.keytools.core.menu.entries")
+local menu_rows = require("pantry.keytools.core.menu.menu_rows")
+local menu_view = require("pantry.keytools.core.menu.menu_view")
+local offer_of = require("pantry.keytools.core.menu.offer")
 
 local M = {}
 

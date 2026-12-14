@@ -1,4 +1,4 @@
-local timing = require("pantry.keytools.timing")
+local timing = require("pantry.keytools.core.menu.timing")
 
 local M = {}
 

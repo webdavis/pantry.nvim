@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.keytools.timing")
+  return require("pantry.keytools.core.menu.timing")
 end
 
 t.describe("keytools timing", function()

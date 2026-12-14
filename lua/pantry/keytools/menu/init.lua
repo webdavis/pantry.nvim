@@ -5,8 +5,7 @@ local core_popup = require("pantry.keytools.core.popup")
 local menu_keys = require("pantry.keytools.adapters.menu_keys")
 local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
-local prefixes = require("pantry.keytools.prefixes")
-local reader = require("pantry.keytools.reader")
+local menu = require("pantry.keytools.core.menu")
 local runner = require("pantry.keytools.adapters.runner")
 local taken = require("pantry.keytools.adapters.taken")
 
@@ -42,7 +41,7 @@ local reader_for = function(options, counts)
     return laid
   end
   local due
-  return reader.new({
+  return menu.reader({
     key_table = function(mode)
       local buffer = vim.api.nvim_get_current_buf()
       local keys = table_for(mode, buffer)
@@ -97,7 +96,7 @@ local prefix_keys = function(options)
   local exclude = vim.tbl_map(menu_keys.typed, options.exclude)
   for _, mode in ipairs(options.modes) do
     if mode == "n" or mode == "x" or mode == "o" then
-      for _, key in ipairs(prefixes.of(keys.table(menu_keys.read(mode)), mode, exclude)) do
+      for _, key in ipairs(menu.prefixes(keys.table(menu_keys.read(mode)), mode, exclude)) do
         specs[#specs + 1] = { mode = mode, key = key }
       end
     end

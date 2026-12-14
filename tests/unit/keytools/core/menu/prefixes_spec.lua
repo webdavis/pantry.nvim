@@ -2,7 +2,7 @@ local t = require("test.testutil")
 local core_keys = require("pantry.keytools.core.keys")
 
 local make_sut = function()
-  return require("pantry.keytools.prefixes")
+  return require("pantry.keytools.core.menu.prefixes")
 end
 
 local record = function(mode, keys, fields)

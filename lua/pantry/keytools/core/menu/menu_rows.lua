@@ -1,4 +1,4 @@
-local order = require("pantry.keytools.order")
+local order = require("pantry.keytools.core.menu.order")
 
 local M = {}
 

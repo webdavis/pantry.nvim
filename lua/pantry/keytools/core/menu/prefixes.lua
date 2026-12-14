@@ -1,4 +1,4 @@
-local entries = require("pantry.keytools.entries")
+local entries = require("pantry.keytools.core.menu.entries")
 
 local M = {}
 
