@@ -109,4 +109,26 @@ t.describe("keytools builtin keys", function()
       { mode = "x", keys = { "i", "w" }, desc = '"inner word"' },
     }, records)
   end)
+
+  t.it("keeps the keys before an argument and names the argument", function()
+    local builtin_keys = make_sut()
+
+    local records = builtin_keys.read({
+      normal,
+      "|f|\t\tf{char}\t\t1  cursor to Nth occurrence of {char} to the right",
+      '|quote|\t\t"{register}\t   use {register} for next delete, yank or put',
+      "|CTRL-W|\tCTRL-W {char}\t   window commands, see |CTRL-W|",
+    })
+
+    t.eq(
+      {
+        { keys = { "f" }, arg = "char" },
+        { keys = { '"' }, arg = "register" },
+        { keys = { "<C-w>" }, arg = "char" },
+      },
+      vim.tbl_map(function(record)
+        return { keys = record.keys, arg = record.arg }
+      end, records)
+    )
+  end)
 end)

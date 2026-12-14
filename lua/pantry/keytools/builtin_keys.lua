@@ -19,6 +19,11 @@ local written = function(chars)
   )
 end
 
+local record = function(mode, chars, desc)
+  local keys, arg = chars:match("^([^{]*){([^}]*)}")
+  return { mode = mode, keys = sequence.split(written(keys or chars)), desc = desc, arg = arg }
+end
+
 local text = function(column)
   return column:match("^%s*%d?%s*(.-)%s*$")
 end
@@ -37,7 +42,7 @@ M.read = function(lines)
     elseif chars and modes then
       last = {}
       for _, mode in ipairs(modes) do
-        last[#last + 1] = { mode = mode, keys = sequence.split(written(chars)), desc = text(rest) }
+        last[#last + 1] = record(mode, chars, text(rest))
         records[#records + 1] = last[#last]
       end
     elseif line:match("^\t") then
