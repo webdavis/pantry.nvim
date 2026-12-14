@@ -39,7 +39,7 @@ M.new = function(deps)
         return path, row, root
       end
     end
-    deps.notify(words.no_definition(name))
+    deps.notify(words.no_definition(not vim.b[buf].pantry_ansible_vault and name or nil))
   end
 
   variables.go = function(buf)

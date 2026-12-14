@@ -38,7 +38,16 @@ M.no_plain = function()
 end
 
 M.no_definition = function(name)
-  return ("ansible: no vault of the project defines %s."):format(name)
+  return ("ansible: no vault of the project defines %s."):format(name or "the vault_ variable under the cursor")
+end
+
+M.vault_only = function(key)
+  local does = key == "gf" and "follows only vault_ variables" or "describes only vault_ variables and !vault values"
+  return ("ansible: in a decrypted vault, %s %s."):format(key, does)
+end
+
+M.handed_nowhere = function(key)
+  return ("ansible: in a decrypted vault, %s hands no text to another program."):format(key)
 end
 
 M.defined_in = function(name, path, row)

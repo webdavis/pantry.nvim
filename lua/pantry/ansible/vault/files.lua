@@ -60,11 +60,29 @@ M.new = function(deps)
     end
   end
 
+  -- Visual K and gx hand the selected or found text to another program.
+  local REFUSED = { { "x", "K", "visual K" }, { "n", "gx", "gx" }, { "x", "gx", "gx" } }
+
+  local refuse_keys = function(buf)
+    for _, key in ipairs(REFUSED) do
+      vim.keymap.set(key[1], key[2], function()
+        deps.notify(words.handed_nowhere(key[3]))
+      end, { buffer = buf, desc = "ansible: " .. key[3] .. " hands no decrypted text to another program" })
+    end
+  end
+
+  local allow_keys = function(buf)
+    for _, key in ipairs(REFUSED) do
+      pcall(vim.keymap.del, key[1], key[2], { buffer = buf })
+    end
+  end
+
   local guard = function(buf)
     vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
     vim.bo[buf].swapfile = false
     forget_in_shada(vim.api.nvim_buf_get_name(buf))
     vim.b[buf].pantry_ansible_vault = true
+    refuse_keys(buf)
     vim.api.nvim_create_autocmd({ "BufWriteCmd", "FileWriteCmd" }, { group = group, buffer = buf, callback = write })
     vim.api.nvim_create_autocmd("FileAppendCmd", {
       group = group,
@@ -118,6 +136,7 @@ M.new = function(deps)
     local lines = vim.fn.filereadable(path) == 1 and vim.fn.readfile(path) or {}
     show(buf, text.join(lines, true))
     vim.b[buf].pantry_ansible_vault = nil
+    allow_keys(buf)
     vim.bo[buf].swapfile = vim.go.swapfile
   end
 
