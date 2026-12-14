@@ -2230,8 +2230,9 @@ pantry.packtools.actions()
                     gives a row per build step run.
 
 A build step is due until it succeeds at the installed revision; packtools
-records that revision under |stdpath()| `state`. A Neovim with no screen
-waits for running build steps before it quits.
+records that revision under |stdpath()| `state`. A step stopped by a
+signal has failed. A Neovim with no screen waits for running build steps
+before it quits.
 
                                                      *pantry.packtools.json()*
 pantry.packtools.json({name})
