@@ -66,8 +66,9 @@ require("pantry.search").toggle("hints")
 With `'incsearch'` on, the labels appear for the pattern as you type it, before you press Enter. The
 position shows how many matches Enter would give.
 
-The jar also opens Neovim's word suggestions by themselves while you type a `/` or `?` search. The
-words come from the buffer. Nothing is chosen until you ask:
+With `complete = true`, the jar also opens Neovim's word suggestions by themselves while you type a
+`/` or `?` search. It is off by default. The words come from the buffer. Nothing is chosen until
+you ask:
 
 | Key                 | Action                                                   |
 | ------------------- | -------------------------------------------------------- |
@@ -223,7 +224,7 @@ Set an option to `false` to turn that piece off, or to `true` to turn it on.
 | `scrollbar`    | `false` | The scrollbar, and the smallest window for it   |
 | `folds`        | `true`  | The count on a closed fold                      |
 | `preview`      | `true`  | The labels for a search while you type it       |
-| `complete`     | `true`  | The word suggestions while you type a search    |
+| `complete`     | `false` | The word suggestions while you type a search    |
 | `wrap_notice`  | `true`  | The warning and the flash when a search wraps   |
 | `scope.syntax` | `true`  | `syntax()`                                      |
 | `scope.here`   | `true`  | `here()`                                        |
@@ -255,7 +256,7 @@ the keys. Paste it and change what you want:
       scrollbar = false,
       folds = true,
       preview = true,
-      complete = true,
+      complete = false,
       wrap_notice = true,
       scope = { syntax = true, here = true },
       list = true,

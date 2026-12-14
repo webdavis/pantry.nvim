@@ -12,7 +12,7 @@ t.describe("search options", function()
       scrollbar = false,
       folds = true,
       preview = true,
-      complete = true,
+      complete = false,
       wrap_notice = true,
       list = true,
       scope = { syntax = true, here = true },

@@ -994,9 +994,10 @@ pantry.search.is_enabled()
 With 'incsearch' on, the labels appear for a pattern as you type it, before
 you press <CR>.
 
-The jar also opens Neovim's word suggestions by themselves while you type a
-`/` or `?` search, with |wildtrigger()|. The words come from the buffer, and
-nothing is chosen until you ask. The keys are Neovim's own:
+With `complete = true`, the jar also opens Neovim's word suggestions by
+themselves while you type a `/` or `?` search, with |wildtrigger()|. It is
+off by default. The words come from the buffer, and nothing is chosen until
+you ask. The keys are Neovim's own:
 
 Key           Action ~
 <Tab>         take the next suggestion
@@ -1117,20 +1118,20 @@ Each group links to a standard group, and a colorscheme can set its own:
                                                       *pantry-search-options*
 position
 preview
-complete
 folds
 wrap_notice
 list
     Set to `false` to turn that piece off: the position, the labels while
-    you type, the word suggestions, the fold counts, the wrap warning, and
-    |pantry.search.list()| with |pantry.search.quickfix()|.
+    you type, the fold counts, the wrap warning, and |pantry.search.list()|
+    with |pantry.search.quickfix()|.
     Default: `true`.
 
 badge
 hints
 numbers
-    Set to `true` to show the badge, the key hints, or the number after
-    each match.
+complete
+    Set to `true` to show the badge, the key hints, the number after each
+    match, or the word suggestions while you type a search.
     Default: `false`.
 
 scrollbar
@@ -1153,7 +1154,7 @@ last call set up. A wrong option is an error that names it, such as
     require("pantry").setup({
       search = {
         scrollbar = { min_width = 120 },
-        complete = false,
+        complete = true,
         scope = { here = false },
       },
     })

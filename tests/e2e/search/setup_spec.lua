@@ -37,11 +37,11 @@ t.describe("search setup", function()
     eq("NonText", link("PantrySearchHint"))
   end)
 
-  t.it("complete = false leaves the search command line as Neovim has it", function()
+  t.it("the search command line stays as Neovim has it unless complete is on", function()
     n.exec_lua([[require("pantry.search").setup({})]])
-    eq(1, n.fn.exists("#pantry.search.complete#CmdlineChanged"))
-    n.exec_lua([[require("pantry.search").setup({ complete = false })]])
     eq(0, n.fn.exists("#pantry.search.complete#CmdlineChanged"))
+    n.exec_lua([[require("pantry.search").setup({ complete = true })]])
+    eq(1, n.fn.exists("#pantry.search.complete#CmdlineChanged"))
   end)
 
   local installed = function()
@@ -114,7 +114,7 @@ t.describe("search setup", function()
   end)
 
   t.it("disable() restores 'wildmode' while search completion is open", function()
-    n.exec_lua([[vim.o.wildmode = "longest:full"; require("pantry.search").setup({})]])
+    n.exec_lua([[vim.o.wildmode = "longest:full"; require("pantry.search").setup({ complete = true })]])
     Helpers.type_keys("/")
     eq("noselect,full", n.api.nvim_get_option_value("wildmode", {}))
 
