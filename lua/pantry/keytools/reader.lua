@@ -45,6 +45,9 @@ M.new = function(ports)
   local reader = {}
 
   local offer = function(mode, keys, rows)
+    if ports.replaying() then
+      return nil
+    end
     if timing.of(mode, keys, ports.leader()) == "now" then
       ports.show(rows)
       return nil

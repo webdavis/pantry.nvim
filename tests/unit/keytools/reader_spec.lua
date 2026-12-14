@@ -210,4 +210,16 @@ t.describe("keytools reader", function()
 
     t.eq({ { hide = true }, { run = "in", count = 2, register = "a", before = { "d" } } }, actions(log))
   end)
+
+  t.it("shows nothing while a macro is replaying, and resolves the keys the same way", function()
+    local reader, log = make_sut({ mapping("n", { "<Space>", "g", "b" }) }, { "g", "b" }, {
+      replaying = function()
+        return true
+      end,
+    })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { hide = true }, { run = "<Space>gb" } }, log)
+  end)
 end)
