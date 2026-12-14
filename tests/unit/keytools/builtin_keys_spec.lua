@@ -131,4 +131,12 @@ t.describe("keytools builtin keys", function()
       end, records)
     )
   end)
+
+  t.it("leaves out the register that the index writes before a key", function()
+    local builtin_keys = make_sut()
+
+    local records = builtin_keys.read({ normal, '|y|\t\t["x]y{motion}\t   yank Nmove text [into register x]' })
+
+    t.eq({ { "y" }, "motion" }, { records[1].keys, records[1].arg })
+  end)
 end)

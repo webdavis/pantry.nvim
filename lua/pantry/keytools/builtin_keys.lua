@@ -13,7 +13,7 @@ local tables = {
 
 local written = function(chars)
   return (
-    chars:gsub(" ", ""):gsub("CTRL%-<([^>]+)>", "<C-%1>"):gsub("CTRL%-([^<])", function(key)
+    chars:gsub(" ", ""):gsub('^%["x%]', ""):gsub("CTRL%-<([^>]+)>", "<C-%1>"):gsub("CTRL%-([^<])", function(key)
       return "<C-" .. key:lower() .. ">"
     end)
   )
