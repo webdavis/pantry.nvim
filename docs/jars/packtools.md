@@ -157,6 +157,10 @@ read those files a second time. A `when = "startup"` plugin has loaded during se
 does nothing for it and Neovim reads its `plugin` files after the init file; a command of it listed in
 `cmds` still reads them at once when the init file uses it.
 
+A `:runtime` in the init file after that still runs those files. packtools skips Neovim's own read
+with a `SourceCmd` autocommand for each file, so a `SourceCmd` of your own that matches one of them
+makes Neovim read it again at startup.
+
 ## Build steps
 
 `build` runs after vim.pack installs the plugin or changes its revision, never at an ordinary
