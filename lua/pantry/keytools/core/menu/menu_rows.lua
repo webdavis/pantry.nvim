@@ -10,7 +10,7 @@ end
 
 local UNTYPABLE = { ["<Plug>"] = true, ["<SNR>"] = true }
 
-M.of = function(keys, entries, follow, usage, row_order)
+M.of = function(keys, entries, follow, usage, row_order, parts)
   local function reached(below_keys, entry, found)
     found[#found + 1] = entry.mapping
     local longer = with(below_keys, entry.key)
@@ -25,7 +25,7 @@ M.of = function(keys, entries, follow, usage, row_order)
       return record.buffer ~= nil
     end)
     local yours = vim.iter(records):any(function(record)
-      return record.id ~= nil and record.buffer == nil and record.owner ~= "neovim"
+      return record.id ~= nil and not record.from_neovim and record.owner ~= "neovim"
     end)
     return only_here and "file" or yours and "yours" or "neovim"
   end
@@ -43,7 +43,7 @@ M.of = function(keys, entries, follow, usage, row_order)
       owner = record.owner,
       group = used.group,
       uses = used.uses,
-      part = #keys == 0 and part_of(below) or nil,
+      part = parts and part_of(below) or nil,
     }
   end
 

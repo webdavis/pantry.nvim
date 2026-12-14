@@ -74,7 +74,7 @@ M.new = function(ports)
     after_operator = entries_of.operator(entries_of.find(key_table.follow({}), first)) and 1 or nil
     while true do
       local entries = listed or follow(keys)
-      local rows = listed or named(keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order))
+      local rows = listed or named(keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order, top == 0))
       rows = #keys == 0 and view.filter and every_key.rows(follow) or rows
       if after_operator and #keys == after_operator + 1 and OBJECTS[keys[#keys]] then
         with_objects(rows, entries)

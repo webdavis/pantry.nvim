@@ -62,7 +62,7 @@ t.describe("keytools reader for every key", function()
 
     reader.follow("n", nil)
 
-    t.eq({ "<C-k> file", "<Space> yours", "g neovim", "x neovim" }, shown)
+    t.eq({ "<C-k> file", "<Space> yours", "g yours", "x neovim" }, shown)
   end)
 
   t.it("counts the mappings Neovim sets by default as its own, and leaves out keys nobody can type", function()
