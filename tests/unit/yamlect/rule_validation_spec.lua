@@ -59,6 +59,8 @@ t.describe("yamlect rules", function()
     { "invalid glob", { type = yaml, glob = "[" }, "glob", "Invalid glob" },
     { "unknown type", { type = "yamll" }, "type", "expected a type (yaml, kubernetes)" },
     { "missing type", {}, "type", "expected a type (yaml, kubernetes)" },
+    { "non-boolean any_name", { glob = "*", type = yaml, any_name = 1 }, "any_name", "expected a boolean" },
+    { "any_name without a glob", { type = yaml, any_name = true }, "any_name", "expected a glob with any_name" },
   }
   for _, example in ipairs(invalid) do
     t.it("skips a " .. example[1] .. " without dropping or renumbering later rules", function()

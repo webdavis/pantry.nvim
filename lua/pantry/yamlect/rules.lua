@@ -3,12 +3,14 @@ local plain_list = require("pantry.yamlect.rule_list")
 
 local M = {}
 
+local rule_keys = { glob = true, type = true, any_name = true }
+
 local function compile_rule(rule, index, resolve)
   if type(rule) ~= "table" then
     return nil, "expected a table"
   end
   for key in next, rule do
-    if key ~= "glob" and key ~= "type" then
+    if not rule_keys[key] then
       return nil, "unknown rule key", type(key) == "string" and key or "<non-string key>"
     end
   end
@@ -28,15 +30,26 @@ local function compile_rule(rule, index, resolve)
     pattern = result
   end
 
+  local any_name = rawget(rule, "any_name")
+  if any_name ~= nil and type(any_name) ~= "boolean" then
+    return nil, "expected a boolean", "any_name"
+  end
+  if any_name and not pattern then
+    return nil, "expected a glob with any_name", "any_name"
+  end
+
   local value = rawget(rule, "type")
+  local entry = { index = index, pattern = pattern, any_name = any_name }
   if type(value) == "function" then
-    return { index = index, pattern = pattern, callback = value }
+    entry.callback = value
+    return entry
   end
   local name, message = resolve(value)
   if not name then
     return nil, message, "type"
   end
-  return { index = index, pattern = pattern, name = name }
+  entry.name = name
+  return entry
 end
 
 M.compile = function(list, resolve, option_path)
