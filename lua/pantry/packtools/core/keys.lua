@@ -70,6 +70,23 @@ M.read = function(value)
   return keys, problems
 end
 
+-- A <Cmd> ends the pending command and a plugin's setup may move to another window, so the operator,
+-- the visual selection, the register and the count are given again after the load.
+M.prefix = function(mode, count, register, operator)
+  local counted = count > 0 and tostring(count) or ""
+  local named = '"' .. register
+  if mode:sub(1, 2) == "no" then
+    return "<Esc>", named .. counted .. operator .. mode:sub(3)
+  end
+  if mode:match("^[vV\22]") then
+    return "<Esc>", "gv" .. named .. counted
+  end
+  if mode:sub(1, 1) == "n" then
+    return "", named .. counted
+  end
+  return "", ""
+end
+
 M.mapping = function(key, ports)
   local text = type(key.rhs) == "string"
   return {
@@ -87,7 +104,7 @@ M.mapping = function(key, ports)
         return key.rhs
       end
       if text then
-        local leave, prefix = ports.pending()
+        local leave, prefix = M.prefix(ports.pending())
         return leave .. ports.deferred(ports.load) .. prefix .. key.rhs
       end
       ports.load()

@@ -33,7 +33,7 @@ return function(on_path)
       return "<run " .. name .. ">"
     end,
     pending = function()
-      return "<leave>", "<prefix>"
+      return "n", 3, "a", ""
     end,
     autocmds = {
       groups = function()

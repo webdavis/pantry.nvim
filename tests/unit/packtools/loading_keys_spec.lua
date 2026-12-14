@@ -33,7 +33,7 @@ t.describe("packtools loading on a key", function()
     local before = #loading.records.slowest()
     seen.deferred()
 
-    t.eq({ "<leave><run yanky.nvim><prefix><Plug>(YankyPutAfter)", 0, { "packadd", "yanky.nvim" }, "key" }, {
+    t.eq({ '<run yanky.nvim>"a3<Plug>(YankyPutAfter)', 0, { "packadd", "yanky.nvim" }, "key" }, {
       keys,
       before,
       seen.steps[#seen.steps],
