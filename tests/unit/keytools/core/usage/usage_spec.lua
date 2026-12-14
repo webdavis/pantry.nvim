@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.keytools.usage")
+  return require("pantry.keytools.core.usage.usage")
 end
 
 t.describe("keytools usage", function()

@@ -1,6 +1,6 @@
 local exit = require("pantry.keytools.adapters.exit")
 local store = require("pantry.keytools.adapters.store")
-local tally = require("pantry.keytools.tally")
+local usage = require("pantry.keytools.core.usage")
 
 local M = {}
 
@@ -13,7 +13,7 @@ end
 M.start = function(usage_options)
   options = usage_options
   local file = options.file or vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "keytools", "usage.json")
-  uses = tally.new({
+  uses = usage.tally({
     today = today,
     read = function()
       return store.read(file)

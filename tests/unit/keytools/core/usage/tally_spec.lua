@@ -2,7 +2,7 @@ local t = require("test.testutil")
 
 local make_sut = function(results)
   local writes = {}
-  local tally = require("pantry.keytools.tally").new({
+  local tally = require("pantry.keytools.core.usage.tally").new({
     today = function()
       return "2026-12-14"
     end,

@@ -1,4 +1,4 @@
-local calendar = require("pantry.keytools.calendar")
+local calendar = require("pantry.keytools.core.usage.calendar")
 
 local M = {}
 

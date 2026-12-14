@@ -1,4 +1,4 @@
-local usage = require("pantry.keytools.usage")
+local usage = require("pantry.keytools.core.usage.usage")
 
 local M = {}
 
