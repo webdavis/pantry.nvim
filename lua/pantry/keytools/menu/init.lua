@@ -21,6 +21,14 @@ local table_for = function(mode, buffer)
   return tables[id]
 end
 
+local by_typed_keys = function(written)
+  local typed = {}
+  for keys, value in pairs(written) do
+    typed[menu_keys.typed(keys)] = value
+  end
+  return typed
+end
+
 local reader_for = function(options, counts)
   local popup_layout = layout.new({
     cells = vim.fn.strdisplaywidth,
@@ -80,6 +88,7 @@ local reader_for = function(options, counts)
     used = counts.add,
     usage = counts.of,
     order = options.order,
+    groups = by_typed_keys(options.groups),
   })
 end
 
