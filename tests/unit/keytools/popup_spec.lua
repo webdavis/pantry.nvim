@@ -39,4 +39,23 @@ t.describe("keytools popup adapter", function()
 
     t.eq(false, vim.api.nvim_buf_is_valid(buffer))
   end)
+
+  t.it("shows the rows only after the given time, unless cancelled first", function()
+    local popup = make_sut()
+
+    local cancel = popup.show_after(5, rows)
+    local early = #floats()
+    vim.wait(100, function()
+      return #floats() > 0
+    end)
+    local shown = #floats()
+    popup.hide()
+    popup.show_after(5, rows)()
+    vim.wait(30, function()
+      return false
+    end)
+
+    t.eq({ 0, 1, 0 }, { early, shown, #floats() })
+    t.eq("function", type(cancel))
+  end)
 end)
