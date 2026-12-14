@@ -1,4 +1,5 @@
 local command = require("pantry.ansible.vault.core.command")
+local text = require("pantry.ansible.vault.core.text")
 
 local M = {}
 
@@ -27,7 +28,11 @@ M.new = function(deps)
   end
 
   lock.seal = function(root, label, source, plain)
-    return run(root, command.encrypt(label, source.password, deps.script), source.password, plain)
+    local cipher, problem = run(root, command.encrypt(label, source.password, deps.script), source.password, plain)
+    if cipher and text.label(cipher:match("^[^\n]*")) ~= label then
+      return nil, { reason = "ansible-vault gave no vault text with the ID " .. label }
+    end
+    return cipher, problem
   end
 
   return lock
