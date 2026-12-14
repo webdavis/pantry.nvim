@@ -1,7 +1,8 @@
 return function(paths)
   local running = {}
   for _, path in ipairs(paths) do
-    local ok, job = pcall(vim.system, { "git", "rev-parse", "HEAD" }, { cwd = path, text = true })
+    local argv = { "git", "--git-dir=" .. path .. "/.git", "rev-parse", "HEAD" }
+    local ok, job = pcall(vim.system, argv, { cwd = path, text = true })
     running[path] = ok and job or nil
   end
   local heads = {}
