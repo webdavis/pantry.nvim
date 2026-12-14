@@ -29,6 +29,17 @@ t.describe("packtools source", function()
     t.eq("flash.nvim", read.name)
   end)
 
+  t.it("keeps a file address and an absolute path as git sources", function()
+    local source = make_sut()
+
+    local results = { source.read("file:///srv/mirror/tool.nvim"), source.read("/srv/mirror/tool.nvim.git") }
+
+    t.eq({
+      { src = "file:///srv/mirror/tool.nvim", name = "tool.nvim" },
+      { src = "/srv/mirror/tool.nvim.git", name = "tool.nvim" },
+    }, results)
+  end)
+
   t.it("gives a problem for text that is neither owner/repo nor an address", function()
     local source = make_sut()
 

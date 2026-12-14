@@ -1,7 +1,10 @@
 local M = {}
 
 local is_address = function(written)
-  return written:match("^%a[%w+.-]*://[^/]+/.") or written:match("^[^/:]+@[^:]+:.")
+  return written:match("^%a[%w+.-]*://[^/]+/.")
+    or written:match("^[^/:]+@[^:]+:.")
+    or written:match("^file:///.")
+    or written:match("^/.")
 end
 
 local address_of = function(written)
