@@ -3,25 +3,26 @@ local M = {}
 M.new = function(ports, report, plugins)
   local health = {}
 
-  local drifted = function(rows)
-    local disk = plugins.revisions()
+  local drifted = function(rows, installed)
     for name, lock in vim.spairs(plugins.locked()) do
-      if disk[name] == nil then
+      local disk = installed[name] and installed[name].rev
+      if disk == nil then
         rows[#rows + 1] =
           { plugin = name, field = "lock", message = "cannot be checked, as no revision on disk is known" }
-      elseif disk[name] ~= lock then
+      elseif disk ~= lock then
         rows[#rows + 1] = {
           plugin = name,
           field = "lock",
-          message = ("is at %s, but the lock file says %s"):format(disk[name], lock),
+          message = ("is at %s, but the lock file says %s"):format(disk, lock),
         }
       end
     end
   end
 
   health.health = function()
+    local installed, order = plugins.installed()
     local rows = vim.list_extend({}, ports.problems())
-    for _, row in ipairs(report.list()) do
+    for _, row in ipairs(report.list(installed, order)) do
       if row.state == "missing" then
         rows[#rows + 1] = { plugin = row.name, field = "install", message = "is not installed" }
       elseif row.state == "unlisted" then
@@ -30,7 +31,7 @@ M.new = function(ports, report, plugins)
         rows[#rows + 1] = { plugin = row.name, field = "dir", message = row.source .. " does not exist" }
       end
     end
-    drifted(rows)
+    drifted(rows, installed)
     return rows
   end
 

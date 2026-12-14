@@ -47,4 +47,12 @@ t.describe("packtools health action", function()
       actions.health()
     )
   end)
+
+  t.it("asks git for the revisions on disk once per health check", function()
+    local actions, pack = make_sut({ entries = { oil }, installed = { oil = { rev = "aaa", lock = "aaa" } } })
+
+    actions.health()
+
+    t.eq(1, pack.heads)
+  end)
 end)
