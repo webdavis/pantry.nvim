@@ -1,3 +1,4 @@
+local builds = require("pantry.packtools.core.builds")
 local catchup = require("pantry.packtools.core.catchup")
 local list = require("pantry.packtools.core.list")
 local loader = require("pantry.packtools.core.loader")
@@ -23,6 +24,14 @@ M.new = function(ports)
     notice = ports.notice.problem,
     records = loading.records,
   })
+  loading.builds = builds.new({
+    later = ports.later,
+    run = ports.build,
+    notice = ports.notice.problem,
+    load = function(entry)
+      loads.load(entry, "build")
+    end,
+  })
 
   local wake = function(listed)
     local listing = function()
@@ -35,12 +44,16 @@ M.new = function(ports)
     ports.searcher.remove()
     ports.events.clear()
     ports.moment.stop()
+    ports.changes.stop()
   end
 
   loading.start = function(plugins)
     loading.stop()
     entries, problems = list.check(plugins)
     ports.notice.problems(problems)
+    if loading.builds.watch(entries) then
+      ports.changes.listen(loading.builds.changed)
+    end
     ports.pack.add(entries)
     for _, entry in ipairs(entries) do
       local ok, wrong = pcall(ports.detect, entry)

@@ -57,6 +57,20 @@ return function()
         return { plugin = entry.name, modules = { entry.name } }
       end, entries)
     end,
+    changes = {
+      listen = function(on)
+        seen.changed = on
+        step("changes.listen")()
+      end,
+      stop = function() end,
+    },
+    later = function(run)
+      run()
+    end,
+    build = function(build, plugin, done)
+      step("build")(plugin)
+      done(true, "")
+    end,
   }
   return require("pantry.packtools.core.loading").new(ports), seen
 end

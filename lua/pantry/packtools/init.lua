@@ -1,3 +1,5 @@
+local build = require("pantry.packtools.adapters.build")
+local changes = require("pantry.packtools.adapters.changes")
 local config = require("pantry.packtools.config")
 local events = require("pantry.packtools.adapters.events")
 local files = require("pantry.packtools.adapters.files")
@@ -23,6 +25,9 @@ local jar = loading.new({
   events = events,
   moment = moment,
   listing = files.listing,
+  changes = changes,
+  later = vim.schedule,
+  build = build.run,
 })
 
 M.setup = function(opts)
@@ -42,6 +47,7 @@ M.actions = function()
     records = jar.records,
     entries = jar.entries,
     problems = jar.problems,
+    builds = jar.builds,
     exists = files.exists,
     log = function()
       local log = require("pantry.packtools.adapters.log")
