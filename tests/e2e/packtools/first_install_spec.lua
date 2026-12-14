@@ -48,4 +48,16 @@ t.describe("packtools first install from an init file", function()
       vim.fn.readfile(home .. "/data/nvim/site/pack/core/opt/sbuilt/built.txt"),
     })
   end)
+
+  t.it("reads a late plugin's ftdetect once in a headless start", function()
+    local repo = repos.repository(home, "detected", {
+      ["ftdetect/detected.lua"] = { "vim.g.detected = (vim.g.detected or 0) + 1" },
+    })
+    init(home, ("{ src = %q }"):format(repo))
+    nvim(home, "+qa")
+
+    local started = nvim(home, "+lua io.stdout:write(vim.g.detected)", "+qa")
+
+    t.eq("1", started.stdout)
+  end)
 end)
