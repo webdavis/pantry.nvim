@@ -9,7 +9,7 @@ t.describe("search options", function()
       hints = false,
       numbers = false,
       badge = true,
-      map = { min_width = 80, min_height = 10 },
+      scrollbar = { min_width = 80, min_height = 10 },
       folds = true,
       preview = true,
       complete = true,
@@ -17,32 +17,33 @@ t.describe("search options", function()
       list = true,
       scope = { syntax = true, here = true },
     }, options.resolve({}))
-    local mine = options.resolve({ hints = true, map = { min_width = 120 }, scope = { here = false }, badge = false })
+    local mine =
+      options.resolve({ hints = true, scrollbar = { min_width = 120 }, scope = { here = false }, badge = false })
     eq({
       true,
       false,
       { min_width = 120, min_height = 10 },
       { syntax = true, here = false },
-    }, { mine.hints, mine.badge, mine.map, mine.scope })
-    eq({ false, false }, { options.resolve({ map = false }).map, options.resolve({ scope = false }).scope })
-    eq({ min_width = 80, min_height = 10 }, options.resolve({ map = true }).map)
+    }, { mine.hints, mine.badge, mine.scrollbar, mine.scope })
+    eq({ false, false }, { options.resolve({ scrollbar = false }).scrollbar, options.resolve({ scope = false }).scope })
+    eq({ min_width = 80, min_height = 10 }, options.resolve({ scrollbar = true }).scrollbar)
   end)
 
-  t.it("toggle() restores the configured map size when the map comes back on", function()
-    local config, kept = options.resolve({ map = { min_width = 120 } }), {}
-    options.toggle(config, "map", kept)
+  t.it("toggle() restores the configured map size when the scrollbar comes back on", function()
+    local config, kept = options.resolve({ scrollbar = { min_width = 120 } }), {}
+    options.toggle(config, "scrollbar", kept)
 
-    options.toggle(config, "map", kept)
+    options.toggle(config, "scrollbar", kept)
 
-    eq({ min_width = 120, min_height = 10 }, config.map)
+    eq({ min_width = 120, min_height = 10 }, config.scrollbar)
   end)
 
-  t.it("toggle() uses the defaults when enabling a map that started disabled", function()
-    local off = options.resolve({ map = false })
+  t.it("toggle() uses the defaults when enabling a scrollbar that started disabled", function()
+    local off = options.resolve({ scrollbar = false })
 
-    options.toggle(off, "map", {})
+    options.toggle(off, "scrollbar", {})
 
-    eq({ min_width = 80, min_height = 10 }, off.map)
+    eq({ min_width = 80, min_height = 10 }, off.scrollbar)
   end)
 
   local starts = {
@@ -50,7 +51,7 @@ t.describe("search options", function()
     badge = true,
     hints = false,
     numbers = false,
-    map = { min_width = 80, min_height = 10 },
+    scrollbar = { min_width = 80, min_height = 10 },
     folds = true,
   }
 
@@ -73,16 +74,16 @@ t.describe("search options", function()
       eq({ false, true }, { ok, err:find(path, 1, true) ~= nil })
     end
     fails({ hints = "false" }, "pantry.search.hints")
-    fails({ map = "off" }, "pantry.search.map")
-    fails({ map = { min_width = "80" } }, "pantry.search.map.min_width")
-    fails({ map = { min_height = -1 } }, "pantry.search.map.min_height")
-    fails({ map = { min_height = math.huge } }, "pantry.search.map.min_height")
-    fails({ map = { size = 1 } }, "pantry.search.map.size")
+    fails({ scrollbar = "off" }, "pantry.search.scrollbar")
+    fails({ scrollbar = { min_width = "80" } }, "pantry.search.scrollbar.min_width")
+    fails({ scrollbar = { min_height = -1 } }, "pantry.search.scrollbar.min_height")
+    fails({ scrollbar = { min_height = math.huge } }, "pantry.search.scrollbar.min_height")
+    fails({ scrollbar = { size = 1 } }, "pantry.search.scrollbar.size")
     fails({ scope = { here = 1 } }, "pantry.search.scope.here")
     fails({ scope = { block = true } }, "pantry.search.scope.block")
     fails({ hint = true }, "pantry.search.hint")
     fails({ enabled = "yes" }, "pantry.search.enabled")
-    eq(false, options.resolve({ enabled = true, map = true, scope = false }).scope)
+    eq(false, options.resolve({ enabled = true, scrollbar = true, scope = false }).scope)
   end)
 
   t.it("options that are not a table fail, naming the jar", function()
@@ -90,11 +91,11 @@ t.describe("search options", function()
   end)
 
   t.it("names an invalid non-string key in its nested option path", function()
-    local opts = { map = { [true] = 20 } }
+    local opts = { scrollbar = { [true] = 20 } }
 
     local err = t.pcall_err(options.resolve, opts)
 
-    t.matches("pantry%.search%.map%.true: expected a known option", err)
+    t.matches("pantry%.search%.scrollbar%.true: expected a known option", err)
   end)
 
   for _, piece in ipairs({ "complete", "scope", "hint" }) do
@@ -103,7 +104,7 @@ t.describe("search options", function()
 
       local err = t.pcall_err(search.toggle, piece)
 
-      t.matches("piece: expected one of position, badge, hints, numbers, folds, map", err)
+      t.matches("piece: expected one of position, badge, hints, numbers, folds, scrollbar", err)
     end)
   end
 
@@ -112,6 +113,6 @@ t.describe("search options", function()
 
     local err = t.pcall_err(search.toggle)
 
-    t.matches("piece: expected one of position, badge, hints, numbers, folds, map", err)
+    t.matches("piece: expected one of position, badge, hints, numbers, folds, scrollbar", err)
   end)
 end)

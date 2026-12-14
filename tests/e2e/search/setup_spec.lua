@@ -19,10 +19,10 @@ t.describe("search setup", function()
       PantrySearchFold = "DiagnosticVirtualTextInfo",
       PantrySearchBadge = "CurSearch",
       PantrySearchNumber = "DiagnosticVirtualTextHint",
-      PantrySearchMapTrack = "PmenuSbar",
-      PantrySearchMapThumb = "PmenuThumb",
-      PantrySearchMap = "Search",
-      PantrySearchMapCurrent = "CurSearch",
+      PantrySearchScrollbarTrack = "PmenuSbar",
+      PantrySearchScrollbarThumb = "PmenuThumb",
+      PantrySearchScrollbar = "Search",
+      PantrySearchScrollbarCurrent = "CurSearch",
       PantrySearchWrap = "IncSearch",
       PantrySearchListMatch = "Search",
       PantrySearchListLine = "LineNr",
@@ -63,7 +63,7 @@ t.describe("search setup", function()
 
   t.it("setup() twice installs one set, and disable() removes it all", function()
     local setup = function()
-      n.exec_lua([[require("pantry.search").setup({ map = { min_width = 0, min_height = 0 } })]])
+      n.exec_lua([[require("pantry.search").setup({ scrollbar = { min_width = 0, min_height = 0 } })]])
       n.command("redraw")
     end
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
@@ -111,7 +111,7 @@ t.describe("search setup", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
     n.exec_lua([[
       local search = require("pantry.search")
-      search.setup({ map = false })
+      search.setup({ scrollbar = false })
       vim.api.nvim_create_autocmd("User", { pattern = "PantrySearch", once = true, callback = search.disable })
     ]])
 
@@ -121,11 +121,11 @@ t.describe("search setup", function()
     eq(999, n.api.nvim_get_option_value("maxsearchcount", {}))
   end)
 
-  t.it("does not reopen the map after a count limit listener disables search", function()
+  t.it("does not reopen the scrollbar after a count limit listener disables search", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
     n.exec_lua([[
       local search = require("pantry.search")
-      search.setup({ map = { min_width = 0, min_height = 0 } })
+      search.setup({ scrollbar = { min_width = 0, min_height = 0 } })
       vim.api.nvim_create_autocmd("OptionSet", {
         pattern = "maxsearchcount",
         once = true,
@@ -146,14 +146,14 @@ t.describe("search setup", function()
       vim.treesitter.start(0, "lua")
       vim.notify = function() end
       local search = require("pantry.search")
-      search.setup({ map = false })
+      search.setup({ scrollbar = false })
       search.syntax("comments")
     ]])
     Helpers.type_keys("/foo<CR>")
     n.api.nvim_win_set_cursor(0, { 2, 3 })
     eq("1/1", n.exec_lua([[return require("pantry.search").status()]]))
 
-    n.exec_lua([[require("pantry.search").setup({ map = false })]])
+    n.exec_lua([[require("pantry.search").setup({ scrollbar = false })]])
 
     eq("2/2", n.exec_lua([[return require("pantry.search").status()]]))
   end)
@@ -164,7 +164,7 @@ t.describe("search setup", function()
       vim.treesitter.start(0, "lua")
       vim.notify = function() end
       local search = require("pantry.search")
-      search.setup({ map = false })
+      search.setup({ scrollbar = false })
       search.syntax("comments")
     ]])
     Helpers.type_keys("/foo<CR>")
@@ -174,7 +174,7 @@ t.describe("search setup", function()
     n.exec_lua([[
       local search = require("pantry.search")
       search.disable()
-      search.setup({ map = false })
+      search.setup({ scrollbar = false })
     ]])
 
     eq("2/2", n.exec_lua([[return require("pantry.search").status()]]))
@@ -182,7 +182,7 @@ t.describe("search setup", function()
 
   t.it("disable() puts 'maxsearchcount' back after a search raised it", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
-    n.exec_lua([[require("pantry.search").setup({ map = false })]])
+    n.exec_lua([[require("pantry.search").setup({ scrollbar = false })]])
     Helpers.type_keys("/foo<CR>")
     n.command("redraw")
     eq(1200, n.api.nvim_get_option_value("maxsearchcount", {}))

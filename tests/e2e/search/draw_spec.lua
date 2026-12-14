@@ -5,7 +5,7 @@ local screen = Helpers.screen()
 local eq = t.eq
 
 t.describe("search draw", function()
-  Helpers.new_child([[require("pantry").setup({ search = { map = false, hints = true, badge = false } })]])
+  Helpers.new_child([[require("pantry").setup({ search = { scrollbar = false, hints = true, badge = false } })]])
 
   local show = function(lines)
     n.api.nvim_set_option_value("lines", 16, {})
@@ -33,16 +33,16 @@ t.describe("search draw", function()
     eq("foo three foo  2/5 · ↑1 ↓3", screen.line(3))
     Helpers.type_keys("<Esc>")
     eq("foo three foo", screen.line(3))
-    n.exec_lua([[require("pantry.search").setup({ preview = false, map = false, badge = false })]])
+    n.exec_lua([[require("pantry.search").setup({ preview = false, scrollbar = false, badge = false })]])
     Helpers.type_keys("/fo")
     eq("foo three foo", screen.line(3))
     Helpers.type_keys("<CR>")
     eq("foo three foo  2/5 · ↑1 ↓3", screen.line(3))
   end)
 
-  t.it("replaces the count and hides the labels and map when a search can span lines", function()
+  t.it("replaces the count and hides the labels and scrollbar when a search can span lines", function()
     n.exec_lua([[
-      require("pantry.search").setup({ map = { min_width = 0, min_height = 0 }, hints = true, numbers = true })
+      require("pantry.search").setup({ scrollbar = { min_width = 0, min_height = 0 }, hints = true, numbers = true })
     ]])
     show({ "start", "foo", "bar", "foo solo" })
     Helpers.type_keys("/foo<CR>")

@@ -4,7 +4,7 @@ local n = Helpers.n
 local eq = t.eq
 
 t.describe("search view", function()
-  Helpers.new_child([[require("pantry.search").setup({ map = false })]])
+  Helpers.new_child([[require("pantry.search").setup({ scrollbar = false })]])
 
   local searched = function(lines, pattern)
     n.api.nvim_buf_set_lines(0, 0, -1, false, lines)

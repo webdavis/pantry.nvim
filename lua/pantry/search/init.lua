@@ -5,7 +5,7 @@ local follow = require("pantry.search.follow")
 local highlights = require("pantry.search.highlights")
 local limit = require("pantry.search.limit")
 local list = require("pantry.search.list")
-local map = require("pantry.search.map")
+local scrollbar = require("pantry.search.scrollbar")
 local matches = require("pantry.search.matches")
 local nav = require("pantry.search.nav")
 local options = require("pantry.search.options")
@@ -38,7 +38,7 @@ local new_session = function()
   local search_limit = limit.new(vim.o)
   local instance = { view_of = view_of, scope = scoped, nav = nav.new(prepare, wrapping), list = list.new(prepare) }
   local running, queued = false, false
-  local update = refresh(view_of, map.new(registry.win), search_limit, publish, function()
+  local update = refresh(view_of, scrollbar.new(registry.win), search_limit, publish, function()
     return running
   end)
 
@@ -83,13 +83,13 @@ end
 local config, kept, on = {}, {}, false
 local session = new_session()
 
-local pieces = { position = true, badge = true, hints = true, numbers = true, folds = true, map = true }
+local pieces = { position = true, badge = true, hints = true, numbers = true, folds = true, scrollbar = true }
 
----@param piece "position"|"badge"|"hints"|"numbers"|"folds"|"map"
+---@param piece "position"|"badge"|"hints"|"numbers"|"folds"|"scrollbar"
 M.toggle = function(piece)
   vim.validate("piece", piece, function(value)
     return pieces[value] == true
-  end, "one of position, badge, hints, numbers, folds, map")
+  end, "one of position, badge, hints, numbers, folds, scrollbar")
   options.toggle(config, piece, kept)
   vim.api.nvim__redraw({ valid = false })
 end

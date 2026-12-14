@@ -34,9 +34,9 @@ window's own cursor:
   [`go()`](#go-to-a-match-by-its-number) takes you to a number.
 - **Folds**, on by default. A closed fold that hides matches shows the count at its right edge, such
   as `3 matches`.
-- **Map**, on by default. A scrollbar one column wide runs down the right edge of the window. Its
-  faint track is the whole file squeezed to the height of the window. The thumb covers the rows that
-  stand for the lines on screen. A row whose lines hold a match has a tick, and the tick of the
+- **Scrollbar**, on by default. A scrollbar one column wide runs down the right edge of the window.
+  Its faint track is the whole file squeezed to the height of the window. The thumb covers the rows
+  that stand for the lines on screen. A row whose lines hold a match has a tick, and the tick of the
   current match is brighter. A file shorter than the window gets one row for each line.
 
 The jar draws the position, the badge, the hints, the numbers and the fold counts only on the lines
@@ -44,16 +44,18 @@ on screen. It scans again when the pattern, buffer text or case settings change.
 moves or the window scrolls, the jar redraws only the rows whose labels change.
 
 The jar checks one line at a time. If a pattern can span lines, such as `foo\nbar`, the badge and
-`status()` show `spans lines, not counted`. The jar hides the labels and map. It does not open a
-match list or quickfix list for that pattern. Use Neovim's `n` and `N` to jump to the matches.
+`status()` show `spans lines, not counted`. The jar hides the labels and scrollbar. It does not open
+a match list or quickfix list for that pattern. Use Neovim's `n` and `N` to jump to the matches.
 
-The map is a small floating window, not text in the buffer. The thumb follows the lines on screen,
-so it stays right when lines wrap and when folds are closed. The map covers the last column of the
-window instead of moving your text. A window shows it only when its text is at least `min_width`
-columns wide and `min_height` lines tall, and the jar checks again when the window changes size.
+The scrollbar is a small floating window, not text in the buffer. The thumb follows the lines on
+screen, so it stays right when lines wrap and when folds are closed. The scrollbar covers the last
+column of the window instead of moving your text. A window shows it only when its text is at least
+`min_width` columns wide and `min_height` lines tall, and the jar checks again when the window
+changes size.
 
 Turn a piece on or off while Neovim runs with `toggle()`. It takes the name of the option:
-`"position"`, `"badge"`, `"hints"`, `"numbers"`, `"folds"` or `"map"`. Any other name is an error.
+`"position"`, `"badge"`, `"hints"`, `"numbers"`, `"folds"` or `"scrollbar"`. Any other name is an
+error.
 
 ```lua
 require("pantry.search").toggle("hints")
@@ -93,8 +95,8 @@ lands on the match. An offset that lands outside a match gives only the warning.
 
 ## Limit the search
 
-Two scopes limit which matches count. The hints, the position, the numbers, the map, the list and
-the quickfix list show only the matches inside the scope.
+Two scopes limit which matches count. The hints, the position, the numbers, the scrollbar, the list
+and the quickfix list show only the matches inside the scope.
 
 - `syntax(kind)` keeps the matches in one kind of text: `"code"`, `"comments"`, `"strings"` or
   `"all"`. Without an argument it moves to the next kind in that order. It applies to every buffer.
@@ -191,22 +193,22 @@ larger but no more than 9999. `disable()` restores your last value unless you ch
 
 The jar draws with these highlight groups. A colorscheme can set its own colors for them.
 
-| Group                    | Draws                                    | Links to                    |
-| ------------------------ | ---------------------------------------- | --------------------------- |
-| `PantrySearchHint`       | The key hints                            | `NonText`                   |
-| `PantrySearchPosition`   | The position                             | `DiagnosticVirtualTextInfo` |
-| `PantrySearchFold`       | The count on a closed fold               | `DiagnosticVirtualTextInfo` |
-| `PantrySearchBadge`      | The badge                                | `CurSearch`                 |
-| `PantrySearchNumber`     | The numbers                              | `DiagnosticVirtualTextHint` |
-| `PantrySearchMapTrack`   | The track of the map                     | `PmenuSbar`                 |
-| `PantrySearchMapThumb`   | The thumb of the map                     | `PmenuThumb`                |
-| `PantrySearchMap`        | A tick on a map row with matches         | `Search`                    |
-| `PantrySearchMapCurrent` | The tick of the current match            | `CurSearch`                 |
-| `PantrySearchWrap`       | The flash after a wrap                   | `IncSearch`                 |
-| `PantrySearchListMatch`  | The matched part of a list row           | `Search`                    |
-| `PantrySearchListLine`   | The line number of a list row            | `LineNr`                    |
-| `PantrySearchListFile`   | A file name in a list of several buffers | `Directory`                 |
-| `PantrySearchListTitle`  | The title of the list                    | `Title`                     |
+| Group                          | Draws                                    | Links to                    |
+| ------------------------------ | ---------------------------------------- | --------------------------- |
+| `PantrySearchHint`             | The key hints                            | `NonText`                   |
+| `PantrySearchPosition`         | The position                             | `DiagnosticVirtualTextInfo` |
+| `PantrySearchFold`             | The count on a closed fold               | `DiagnosticVirtualTextInfo` |
+| `PantrySearchBadge`            | The badge                                | `CurSearch`                 |
+| `PantrySearchNumber`           | The numbers                              | `DiagnosticVirtualTextHint` |
+| `PantrySearchScrollbarTrack`   | The track of the scrollbar               | `PmenuSbar`                 |
+| `PantrySearchScrollbarThumb`   | The thumb of the scrollbar               | `PmenuThumb`                |
+| `PantrySearchScrollbar`        | A tick on a scrollbar row with matches   | `Search`                    |
+| `PantrySearchScrollbarCurrent` | The tick of the current match            | `CurSearch`                 |
+| `PantrySearchWrap`             | The flash after a wrap                   | `IncSearch`                 |
+| `PantrySearchListMatch`        | The matched part of a list row           | `Search`                    |
+| `PantrySearchListLine`         | The line number of a list row            | `LineNr`                    |
+| `PantrySearchListFile`         | A file name in a list of several buffers | `Directory`                 |
+| `PantrySearchListTitle`        | The title of the list                    | `Title`                     |
 
 ## Options
 
@@ -218,7 +220,7 @@ Set an option to `false` to turn that piece off, or to `true` to turn it on.
 | `badge`        | `true`                                | The count at the top right corner of the window |
 | `hints`        | `false`                               | The key hints at the end of lines with a match  |
 | `numbers`      | `false`                               | The number after each match on screen           |
-| `map`          | `{ min_width = 80, min_height = 10 }` | The map, and the smallest window that shows it  |
+| `scrollbar`    | `{ min_width = 80, min_height = 10 }` | The scrollbar, and the smallest window for it   |
 | `folds`        | `true`                                | The count on a closed fold                      |
 | `preview`      | `true`                                | The labels for a search while you type it       |
 | `complete`     | `true`                                | The word suggestions while you type a search    |
@@ -232,8 +234,8 @@ Set an option to `false` to turn that piece off, or to `true` to turn it on.
 `scope = false` turns both scopes off.
 
 Each call to `setup()` starts again from these defaults and replaces what the last call set up. A
-wrong option, such as `map = { min_width = "80" }`, is an error that names it:
-`pantry.search.map.min_width`.
+wrong option, such as `scrollbar = { min_width = "80" }`, is an error that names it:
+`pantry.search.scrollbar.min_width`.
 
 This lazy.nvim spec shows every option at its default, with a key for each function you can map.
 `lazy = false` loads the jar at startup, so the counts and suggestions work before you press one of
@@ -249,7 +251,7 @@ the keys. Paste it and change what you want:
       badge = true,
       hints = false,
       numbers = false,
-      map = { min_width = 80, min_height = 10 },
+      scrollbar = { min_width = 80, min_height = 10 },
       folds = true,
       preview = true,
       complete = true,
@@ -284,8 +286,8 @@ Call these from a mapping or from the command line.
 | `go(n)`          | Goes to match `n` inside the scope, or to the first or last when `n` is past them. |
 | `list(opts)`     | Opens the list of matches. `opts.all_buffers` lists every buffer.                  |
 | `quickfix(opts)` | Fills the quickfix list with the matches and opens it.                             |
-| `status()`       | Returns the search count or notice for a statusline.                              |
-| `toggle(piece)`  | Turns a piece on or off: its option, such as `"numbers"` or `"map"`.               |
+| `status()`       | Returns the search count or notice for a statusline.                               |
+| `toggle(piece)`  | Turns a piece on or off: its option, such as `"numbers"` or `"scrollbar"`.         |
 | `disable()`      | Removes everything `setup()` installed. Call `setup()` again to bring it back.     |
 | `is_enabled()`   | Returns `true` while the jar is set up and not disabled.                           |
 

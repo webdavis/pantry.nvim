@@ -4,7 +4,7 @@ local n = Helpers.n
 local eq = t.eq
 
 t.describe("search refresh", function()
-  Helpers.new_child([[require("pantry.search").setup({ map = { min_width = 0, min_height = 0 } })]])
+  Helpers.new_child([[require("pantry.search").setup({ scrollbar = { min_width = 0, min_height = 0 } })]])
 
   local searched = function(lines, pattern)
     n.api.nvim_set_option_value("lines", 12, {})
@@ -18,8 +18,8 @@ t.describe("search refresh", function()
     n.command("redraw")
   end
 
-  local setup = function(map)
-    n.exec_lua([[require("pantry.search").setup({ map = ... })]], map)
+  local setup = function(scrollbar)
+    n.exec_lua([[require("pantry.search").setup({ scrollbar = ... })]], scrollbar)
   end
 
   local floats = function()
@@ -48,7 +48,7 @@ t.describe("search refresh", function()
     eq(2, n.exec_lua("return _G.fired"))
   end)
 
-  t.it("refresh shows the map in every window that shows matches and hides it after", function()
+  t.it("refresh shows the scrollbar in every window that shows matches and hides it after", function()
     searched({ "foo", "x", "foo", "x" }, "foo")
     n.command("split")
     refresh()
@@ -58,7 +58,7 @@ t.describe("search refresh", function()
     eq(0, #floats())
   end)
 
-  t.it("map = false shows no map", function()
+  t.it("scrollbar = false shows no scrollbar", function()
     setup(false)
     searched({ "foo", "x", "foo", "x" }, "foo")
     refresh()
@@ -83,7 +83,7 @@ t.describe("search refresh", function()
     eq("1/12000", n.exec_lua([[return require("pantry.search").status()]]))
   end)
 
-  t.it("refresh shows the map only in a window with room, by its text width", function()
+  t.it("refresh shows the scrollbar only in a window with room, by its text width", function()
     setup(true)
     searched({ "foo", "x", "foo", "x" }, "foo")
     n.api.nvim_set_option_value("lines", 14, {})

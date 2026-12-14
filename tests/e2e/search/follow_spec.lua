@@ -9,7 +9,7 @@ t.describe("search follow", function()
     vim.api.nvim__redraw = function(request)
       table.insert(_G.requests, request)
     end
-    require("pantry.search").setup({ map = false })
+    require("pantry.search").setup({ scrollbar = false })
   ]])
 
   local requests = function()

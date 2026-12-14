@@ -5,7 +5,7 @@ local defaults = {
   hints = false,
   numbers = false,
   badge = true,
-  map = { min_width = 80, min_height = 10 },
+  scrollbar = { min_width = 80, min_height = 10 },
   folds = true,
   preview = true,
   complete = true,
@@ -35,10 +35,22 @@ local validate = function(opts)
     local path = "pantry.search." .. name
     vim.validate(path, value, type(defaults[name]) == "table" and { "boolean", "table" } or "boolean")
   end
-  if type(opts.map) == "table" then
-    known("pantry.search.map", opts.map, defaults.map)
-    vim.validate("pantry.search.map.min_width", opts.map.min_width, size, true, "a finite number of at least 0")
-    vim.validate("pantry.search.map.min_height", opts.map.min_height, size, true, "a finite number of at least 0")
+  if type(opts.scrollbar) == "table" then
+    known("pantry.search.scrollbar", opts.scrollbar, defaults.scrollbar)
+    vim.validate(
+      "pantry.search.scrollbar.min_width",
+      opts.scrollbar.min_width,
+      size,
+      true,
+      "a finite number of at least 0"
+    )
+    vim.validate(
+      "pantry.search.scrollbar.min_height",
+      opts.scrollbar.min_height,
+      size,
+      true,
+      "a finite number of at least 0"
+    )
   end
   if type(opts.scope) == "table" then
     known("pantry.search.scope", opts.scope, defaults.scope)

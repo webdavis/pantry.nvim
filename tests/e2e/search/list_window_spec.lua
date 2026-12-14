@@ -4,7 +4,7 @@ local n = Helpers.n
 local eq = t.eq
 
 t.describe("search list window", function()
-  Helpers.new_child([[require("pantry.search").setup({ map = false })]])
+  Helpers.new_child([[require("pantry.search").setup({ scrollbar = false })]])
 
   local source
 
@@ -134,7 +134,7 @@ t.describe("search list window", function()
   end)
 
   t.it("list = false turns list() and quickfix() off", function()
-    n.exec_lua([[require("pantry.search").setup({ map = false, list = false })]])
+    n.exec_lua([[require("pantry.search").setup({ scrollbar = false, list = false })]])
     searched({ "foo", "x", "  foo" }, "foo")
     list()
     n.exec_lua([[require("pantry.search").quickfix()]])

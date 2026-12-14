@@ -951,7 +951,7 @@ numbers    each match on screen shows its number right after it, laid over
            number sits one cell further. Off by default
 folds      a closed fold that hides matches shows the count at its right
            edge, such as `3 matches`
-map        a scrollbar one column wide down the right edge of the window.
+scrollbar  a scrollbar one column wide down the right edge of the window.
            The faint track is the whole file squeezed to the window
            height, and the thumb covers the rows that stand for the lines
            on screen. A row whose lines hold a match has a tick, and the
@@ -965,21 +965,21 @@ the jar redraws only the rows whose labels change.
 
 The jar checks one line at a time. If a pattern can span lines, such as
 `foo\nbar`, the badge and `status()` show `spans lines, not counted`.
-The jar hides the labels and map. It does not open a match list or
+The jar hides the labels and scrollbar. It does not open a match list or
 quickfix list for that pattern. Use Neovim's `n` and `N` to jump to the
 matches.
 
-The map is a small floating window. The thumb follows the lines on screen, so
-it stays right when lines wrap and when folds are closed. The map covers the
-last column of the window instead of moving your text. A window shows it only
-when its text is at least `min_width` columns wide and `min_height` lines
-tall. The jar checks again when the window changes size.
+The scrollbar is a small floating window. The thumb follows the lines on
+screen, so it stays right when lines wrap and when folds are closed. The
+scrollbar covers the last column of the window instead of moving your text.
+A window shows it only when its text is at least `min_width` columns wide and
+`min_height` lines tall. The jar checks again when the window changes size.
 
                                                      *pantry.search.toggle()*
 pantry.search.toggle({piece})
     Turn a piece on or off while Neovim runs. {piece} is the name of its
     option: `"position"`, `"badge"`, `"hints"`, `"numbers"`, `"folds"` or
-    `"map"`. Any other name is an error.
+    `"scrollbar"`. Any other name is an error.
 
                                                     *pantry.search.disable()*
 pantry.search.disable()
@@ -1020,10 +1020,11 @@ such as `/foo/e` still lands on the match. An offset that lands outside a
 match gives only the warning.
 
                                                         *pantry-search-scope*
-Two scopes limit which matches count. The labels, the numbers, the map, the
-list and the quickfix list show only the matches inside the scope. Both read
-the buffer through Neovim's built-in tree-sitter. Neovim's own `n` and `N` do
-not know the scope, so map |pantry.search.next()| and |pantry.search.prev()|.
+Two scopes limit which matches count. The labels, the numbers, the
+scrollbar, the list and the quickfix list show only the matches inside the
+scope. Both read the buffer through Neovim's built-in tree-sitter. Neovim's
+own `n` and `N` do not know the scope, so map |pantry.search.next()| and
+|pantry.search.prev()|.
 
                                                        *pantry.search.next()*
                                                        *pantry.search.prev()*
@@ -1107,10 +1108,10 @@ The jar maps no keys. Map the ones you want:
                                                    *pantry-search-highlights*
 Each group links to a standard group, and a colorscheme can set its own:
 `PantrySearchHint`, `PantrySearchPosition`, `PantrySearchFold`,
-`PantrySearchBadge`, `PantrySearchNumber`, `PantrySearchMapTrack`,
-`PantrySearchMapThumb`, `PantrySearchMap`, `PantrySearchMapCurrent`,
-`PantrySearchWrap`, `PantrySearchListMatch`, `PantrySearchListLine`,
-`PantrySearchListFile` and `PantrySearchListTitle`.
+`PantrySearchBadge`, `PantrySearchNumber`, `PantrySearchScrollbarTrack`,
+`PantrySearchScrollbarThumb`, `PantrySearchScrollbar`,
+`PantrySearchScrollbarCurrent`, `PantrySearchWrap`, `PantrySearchListMatch`,
+`PantrySearchListLine`, `PantrySearchListFile` and `PantrySearchListTitle`.
 
                                                       *pantry-search-options*
 position
@@ -1130,10 +1131,10 @@ numbers
     Set to `true` to show the key hints, or the number after each match.
     Default: `false`.
 
-map
+scrollbar
     A table with `min_width` and `min_height`, the smallest window that
-    shows the map. `min_width` counts the columns of text, without the
-    number and sign columns. Set to `false` to turn the map off.
+    shows the scrollbar. `min_width` counts the columns of text, without
+    the number and sign columns. Set to `false` to turn the scrollbar off.
     Default: `{ min_width = 80, min_height = 10 }`.
 
 scope
@@ -1144,11 +1145,11 @@ scope
 
 Each call to setup starts again from the defaults and replaces what the
 last call set up. A wrong option is an error that names it, such as
-`pantry.search.map.min_width`.
+`pantry.search.scrollbar.min_width`.
 >lua
     require("pantry").setup({
       search = {
-        map = { min_width = 120 },
+        scrollbar = { min_width = 120 },
         complete = false,
         scope = { here = false },
       },

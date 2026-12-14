@@ -1,11 +1,11 @@
 local M = {}
 
-local ns = vim.api.nvim_create_namespace("pantry.search.map")
+local ns = vim.api.nvim_create_namespace("pantry.search.scrollbar")
 local groups = {
-  track = "PantrySearchMapTrack",
-  thumb = "PantrySearchMapThumb",
-  match = "PantrySearchMap",
-  current = "PantrySearchMapCurrent",
+  track = "PantrySearchScrollbarTrack",
+  thumb = "PantrySearchScrollbarThumb",
+  match = "PantrySearchScrollbar",
+  current = "PantrySearchScrollbarCurrent",
 }
 
 local close = function(strip)
@@ -39,7 +39,7 @@ end
 
 M.new = function(window_cache)
   local strips = window_cache(close)
-  local map = {}
+  local scrollbar = {}
 
   local strip_of = function(win, height)
     local strip = strips[win]
@@ -55,7 +55,7 @@ M.new = function(window_cache)
     return strips[win]
   end
 
-  map.show = function(win, cells)
+  scrollbar.show = function(win, cells)
     local drawn = vim.api.nvim_win_get_width(win) .. " " .. table.concat(vim.tbl_map(tostring, cells), " ")
     local old = strips[win]
     if old and old.drawn == drawn and vim.api.nvim_win_is_valid(old.win) then
@@ -66,7 +66,7 @@ M.new = function(window_cache)
     paint(strip.buf, cells)
   end
 
-  map.hide = function(win)
+  scrollbar.hide = function(win)
     local strip = strips[win]
     strips[win] = nil
     if strip then
@@ -74,7 +74,7 @@ M.new = function(window_cache)
     end
   end
 
-  return map
+  return scrollbar
 end
 
 return M
