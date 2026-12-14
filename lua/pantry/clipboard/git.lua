@@ -30,9 +30,12 @@ local permalink = function(ctx)
     return nil, file_reason or "the file is not in this commit"
   end
   local remote, remote_reason = ctx.git({ "config", "--get", "remote.origin.url" })
-  local repository = remote and github_repository(remote)
+  if not remote then
+    return nil, remote_reason or "the repository has no origin remote"
+  end
+  local repository = github_repository(remote)
   if not repository then
-    return nil, remote_reason or "the origin remote is not on GitHub"
+    return nil, "the origin remote is not on GitHub"
   end
   local lines = location.lines(ctx):gsub("-", "-L")
   return ("https://github.com/%s/blob/%s/%s#L%s"):format(
