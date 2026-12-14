@@ -7,8 +7,10 @@ M.folders = function(entry, starting)
   return { "plugin", "after/plugin" }
 end
 
-M.detects = function(entry, starting)
-  return not (starting and entry.when == "startup")
+-- What loads during init has its ftdetect read by Neovim's own `filetype on` at the end of startup.
+M.detects = function(entry, starting, screen)
+  local during_init = entry.when == "startup" or (entry.when == "late" and not screen)
+  return not (starting and during_init)
 end
 
 return M

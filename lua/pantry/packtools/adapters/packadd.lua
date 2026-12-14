@@ -26,7 +26,8 @@ M.load = function(entry)
 end
 
 M.detect = function(entry)
-  local root = sourcing.detects(entry, vim.v.vim_did_init == 0) and files.root(entry)
+  local starting, screen = vim.v.vim_did_init == 0, #vim.api.nvim_list_uis() > 0
+  local root = sourcing.detects(entry, starting, screen) and files.root(entry)
   if not root then
     return
   end
