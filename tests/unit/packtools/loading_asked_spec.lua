@@ -16,4 +16,16 @@ t.describe("packtools loading a plugin when asked", function()
       loading.records.slowest()[1].why,
     })
   end)
+
+  t.it("names a plugin that is not in the list in a problem notice", function()
+    local loading, seen = make_sut()
+    loading.start({ event })
+
+    loading.load("vim-fugitiv")
+
+    t.eq(
+      { "problem", { plugin = "vim-fugitiv", field = "load", message = "is not in the plugin list" } },
+      seen.steps[#seen.steps]
+    )
+  end)
 end)

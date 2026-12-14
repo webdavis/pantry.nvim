@@ -90,6 +90,7 @@ M.new = function(ports)
         return loads.load(entry, "asked")
       end
     end
+    ports.notice.problem({ plugin = name, field = "load", message = "is not in the plugin list" })
   end
 
   return loading
