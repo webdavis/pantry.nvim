@@ -37,6 +37,7 @@ M.new = function(ports)
     end
 
     local keys, pending = { first }, nil
+    local names = { first == ports.leader() and "leader" or nil }
 
     local before = function(record)
       if after_operator and record.mode ~= mode then
@@ -47,7 +48,8 @@ M.new = function(ports)
     after_operator = entries_of.operator(entries_of.find(key_table.follow({}), first)) and 1 or nil
     while true do
       local entries = follow(keys)
-      local cancel = offer(mode, keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order))
+      local rows = menu_rows.of(keys, entries, follow, ports.usage, ports.order)
+      local cancel = offer(mode, keys, rows, names[#keys])
       local key = ports.read_key()
       if cancel then
         cancel()
@@ -83,6 +85,7 @@ M.new = function(ports)
         return run(entry.mapping, count, register, before(entry.mapping))
       else
         keys = with(keys, key)
+        names[#keys] = entry.mapping and entry.mapping.desc
         if entries_of.operator(entry) then
           after_operator = #keys
         end

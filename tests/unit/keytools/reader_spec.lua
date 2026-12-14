@@ -368,4 +368,21 @@ t.describe("keytools reader", function()
       { log[1].show[2].key, log[1].show[2].group, log[1].show[2].uses },
     })
   end)
+
+  t.it("tells the menu the keys pressed so far and the name of the group they open", function()
+    local trail = {}
+    local reader = make_sut(
+      { mapping("n", { "<Space>", "h" }, { desc = "Harpoon" }), mapping("n", { "<Space>", "h", "a" }) },
+      { "h", "<BS>", "<Esc>" },
+      {
+        show = function(_, keys, name)
+          trail[#trail + 1] = { table.concat(keys, " "), name }
+        end,
+      }
+    )
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { "<Space>", "leader" }, { "<Space> h", "Harpoon" }, { "<Space>", "leader" } }, trail)
+  end)
 end)
