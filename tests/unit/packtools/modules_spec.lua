@@ -18,4 +18,13 @@ t.describe("packtools modules", function()
 
     t.eq("telescope.nvim", owner)
   end)
+
+  t.it("names the plugin of a submodule's nearest listed parent", function()
+    local modules = make_sut()
+    local index = modules.index(listing)
+
+    local owners = { modules.owner(index, "flash.jump.target"), modules.owner(index, "telescope._extensions.fzf") }
+
+    t.eq({ "flash.nvim", "telescope.nvim" }, owners)
+  end)
 end)

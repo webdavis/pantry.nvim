@@ -11,7 +11,12 @@ M.index = function(listing)
 end
 
 M.owner = function(index, name)
-  return index[name]
+  repeat
+    if index[name] then
+      return index[name]
+    end
+    name = name:match("^(.+)%.[^.]+$")
+  until not name
 end
 
 return M
