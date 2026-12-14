@@ -1776,9 +1776,11 @@ the next. The jar keeps a colour that you set.
 ==============================================================================
 YAMLECT                                                         *pantry-yamlect*
 
-yamlect names the type of a `.yml` or `.yaml` file and sets its 'filetype'.
-For example, an Ansible playbook gets `yaml.ansible`. A GitHub Actions
-workflow keeps `yaml`, with the type `github.workflow`.
+yamlect names the type of a YAML file and sets its 'filetype'. It acts on
+files whose name ends in `.yml` or `.yaml`, and on any other file that a
+rule with `any_name` names. For example, an Ansible playbook gets
+`yaml.ansible`. A GitHub Actions workflow keeps `yaml`, with the type
+`github.workflow`.
 >lua
     require("pantry").setup({ yamlect = {} })
 <
@@ -1787,7 +1789,7 @@ Reopen them or give them a type with :Yamlect set.
 
 The first match wins: a session override, a `# yamlect: <type>` comment,
 trusted project rules, your `rules`, built-in path rules, built-in content
-rules, then `yaml`.
+rules, then `yaml` for a YAML file.
 Put the comment before the file's contents, among leading blank lines,
 comments or `---`, within the first 10,000 lines. An unknown name is ignored
 and shown by :Yamlect explain. Use `# yamlect: yaml` to keep a file plain YAML.
@@ -1832,16 +1834,25 @@ types
 rules
     A function that receives the catalog and returns a list. Each rule
     has a `type` and optionally a case-sensitive `glob`. Globs match the
-    whole path from the root. A rule with no glob can match any file in
-    a project. A function in `type` receives `{ path, root, lines }`
-    with a root-relative path and up to 200 lines. Return a catalog value
-    to name the file or `nil` to try the next rule.
+    whole path from the root. A rule with no glob matches any `.yml` or
+    `.yaml` file in a project. A rule matches only `.yml` and `.yaml`
+    files, unless it has `any_name = true`, see |pantry-yamlect-names|.
+    A function in `type` receives `{ path, root, lines }` with a
+    root-relative path and up to 200 lines. Return a catalog value to
+    name the file or `nil` to try the next rule.
 >lua
     require("pantry").setup({
       yamlect = {
         types = { ["acme.bundle"] = {} },
         rules = function(is)
-          return { { glob = "exports/**/*.{yml,yaml}", type = is.acme.bundle } }
+          return {
+            { glob = "exports/**/*.{yml,yaml}", type = is.acme.bundle },
+            {
+              glob = "inventory/*",
+              type = is.ansible.inventory,
+              any_name = true,
+            },
+          }
         end,
       },
     })
@@ -1855,8 +1866,37 @@ trusted_folders
     changes from a pull or a new clone. Only list folders you trust.
     An explicit deny still wins.
 
+                                                        *pantry-yamlect-names*
+To name a file without a `.yml` or `.yaml` name, give a rule
+`any_name = true`. The rule also needs a `glob`. This works in `rules`
+and in `.yamlect.lua`:
+>lua
+    { glob = "inventory/*", type = is.ansible.inventory, any_name = true },
+    { glob = "templates/*.tpl", type = is.helm.template, any_name = true },
+<
+WARNING: a broad glob with `any_name` names every file under it, scripts
+and images included.
+
+The built-in rules and the content rules name only `.yml` and `.yaml`
+files. yamlect never names a buffer whose name is a URL, such as
+`fugitive://`, or a `.yamlect.lua` file. After a rule names a file, a
+comment or :Yamlect set can change its type.
+
+Neovim picks a filetype in this order:
+1. Neovim's exact file names, such as `Dockerfile`, and your
+   |vim.filetype.add()| file names.
+2. Your |vim.filetype.add()| patterns with a `priority` above 100.
+3. yamlect, for a `.yml` or `.yaml` file and for a file that a rule with
+   `any_name` names.
+4. Neovim's other patterns, the file extension, then the file contents.
+So `templates/_helpers.tpl` gets `helm`, not Neovim's `smarty`.
+
+If a rule starts to name a file that is already open, run :edit! to read
+it again. If a rule stops naming a file of another name, or you turn
+yamlect off, the file gets the filetype that Neovim alone gives it.
+
                                                       *pantry-yamlect-project*
-yamlect searches for `.yamlect.lua` upwards from the YAML file's folder,
+yamlect searches for `.yamlect.lua` upwards from the file's folder,
 stopping at the project root. The folder containing the first match is
 the root for project and setup rule globs. The file returns a rule list:
 >lua
@@ -1882,10 +1922,13 @@ only the exact text for that real path, unless a trusted folder covers
 the file. Changed bytes must be approved separately; saving is not
 trusting. An unreadable trust list blocks project rules.
 
-When idle in Normal mode on a real YAML file with a UI attached and no
-macro recording, yamlect asks about untrusted rules once per session and
-root. Ignore is the default and stores nothing. View opens the rules for
-review. Deny blocks them and prevents further prompts for that path.
+When idle in Normal mode on a real file that yamlect named, with a UI
+attached and no macro recording, yamlect asks about untrusted rules once
+per session and root. Untrusted project rules do not run, so a file without
+a `.yml` or `.yaml` name gets the question only if a setup rule with
+`any_name` names it. Ignore is the default and stores nothing. View opens
+the rules for review. Deny blocks them and prevents further prompts for
+that path.
 
 Invalid rules are skipped. :Yamlect explain and :checkhealth pantry report
 the project rules state and any skipped rules.
@@ -1930,18 +1973,19 @@ To add a schema or replace or remove a built-in one, set `types`:
 :Yamlect set [type]
     Gives the buffer a session override, with completion for dotted type
     names. With no name it asks you to choose one. It writes nothing to disk.
+    It needs a `.yml` or `.yaml` buffer or one yamlect named.
 
 :Yamlect reset
     Removes the session override and returns to the rules.
 
 :Yamlect trust
-    Approves the project's rules file and checks open YAML buffers again.
+    Approves the project's rules file and checks the buffers it named again.
     Uses the rules file's buffer text if loaded, otherwise the file on
     disk. The disk bytes must match before the rules run.
 
 :Yamlect deny
-    Blocks the project's rules file by its real path and checks open YAML
-    buffers again. Use :Yamlect trust to override a deny.
+    Blocks the project's rules file by its real path and checks the buffers
+    it named again. Use :Yamlect trust to override a deny.
 
                                                     *pantry.yamlect.explain()*
 pantry.yamlect.explain(buf)
