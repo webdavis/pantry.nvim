@@ -21,6 +21,12 @@ local setup = [[
       {
         src = ...,
         when = { event = "User", pattern = "Never" },
+        setup = function()
+          vim.cmd("new")
+          vim.api.nvim_buf_set_lines(0, 0, -1, false, { "from setup" })
+          vim.g.setup_buffer = vim.api.nvim_get_current_buf()
+          vim.cmd("wincmd p")
+        end,
         keys = {
           { ",c", "<Plug>(PtCount)", desc = "Count" },
           { ",r", "<Plug>(PtRegister)" },
@@ -77,5 +83,15 @@ t.describe("packtools keys through the real vim.pack", function()
       { { "c", "d", "e" }, { "e" } },
       { after_one, n.exec_lua("return vim.api.nvim_buf_get_lines(0, 0, -1, false)") }
     )
+  end)
+
+  t.it("runs a setup that opens a window and sets a line when its key is first pressed", function()
+    typed("3,c")
+
+    t.eq({ 2, { "from setup" }, 3 }, {
+      n.exec_lua("return #vim.api.nvim_tabpage_list_wins(0)"),
+      n.exec_lua("return vim.api.nvim_buf_get_lines(vim.g.setup_buffer, 0, -1, false)"),
+      n.exec_lua("return vim.g.count"),
+    })
   end)
 end)

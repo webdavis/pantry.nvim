@@ -15,7 +15,8 @@ M.run = function(name)
   waiting[name]()
 end
 
--- A <Cmd> ends the pending command, so the count, the register and an operator are given again after it.
+-- A <Cmd> ends the pending command and a plugin's setup may move to another window, so the operator,
+-- the visual selection, the register and the count are given again after the load.
 M.pending = function()
   local mode = vim.fn.mode(1)
   local count = vim.v.count > 0 and tostring(vim.v.count) or ""
@@ -23,7 +24,10 @@ M.pending = function()
   if mode:sub(1, 2) == "no" then
     return "<Esc>", register .. count .. vim.v.operator .. mode:sub(3)
   end
-  if mode:match("^[nvV\22]") then
+  if mode:match("^[vV\22]") then
+    return "<Esc>", "gv" .. register .. count
+  end
+  if mode:sub(1, 1) == "n" then
     return "", register .. count
   end
   return "", ""
