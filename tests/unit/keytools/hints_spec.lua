@@ -41,4 +41,12 @@ t.describe("keytools hints", function()
 
     t.eq({ "gm", "<Space>mm" }, { without.keys, with.keys })
   end)
+
+  t.it("names no mapping when none runs the command", function()
+    local hints = make_sut()
+
+    local hint = hints.find("Git merge", { mapping({ "g", "m" }, "<Cmd>Git merge --abort<CR>") })
+
+    t.eq(nil, hint)
+  end)
 end)
