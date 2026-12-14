@@ -33,7 +33,7 @@ t.describe("search list window", function()
     eq({ "1:7  local foo = 1", "3:3  foo()", "4:1  foo" }, rows())
     eq(true, n.api.nvim_get_option_value("winbar", { win = 0 }):find('matches for "foo" (3)', 1, true) ~= nil)
     eq(2, n.api.nvim_win_get_cursor(0)[1])
-    eq({ 2, 2, 3 }, { n.fn.winnr(), n.fn.winnr("$"), n.api.nvim_win_get_height(0) })
+    eq({ 2, 2, 4 }, { n.fn.winnr(), n.fn.winnr("$"), n.api.nvim_win_get_height(0) })
     eq(false, n.api.nvim_get_option_value("modifiable", { buf = 0 }))
   end)
 
@@ -188,7 +188,7 @@ t.describe("search list window", function()
     eq({ true, true }, { n.exec_lua("return _G.seen"), n.exec_lua("return _G.mine") })
   end)
 
-  t.it("a row marks only its own match, apart from the search highlight", function()
+  t.it("the list shows a row per match under its title, each marking only its own match", function()
     local ui = Screen.new(30, 12, nil, n.get_session())
     ui:add_extra_attr_ids({
       search = { background = Screen.colors.Blue1 },
@@ -203,9 +203,10 @@ t.describe("search list window", function()
 
     ui:expect([[
       {search:fee} {30:fee} {count: 2/2}                  |
-      {1:~                             }|*6
+      {1:~                             }|*5
       {2:[No Name] [+]                 }|
       {title:matches for "fee" (2)         }|
+      {8:1:1}  {30:fee} fee                  |
       {8:^1:5}  fee {30:fee}                  |
       {3:[Scratch] [-]                 }|
       /fee                          |

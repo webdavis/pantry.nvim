@@ -27,7 +27,7 @@ local show = function(source, place)
 end
 
 M.open = function(source, laid, title, line)
-  local height = math.max(1, math.min(#laid.lines, 10))
+  local height = math.max(1, math.min(#laid.lines, 10)) + 1
   local buf = buffer_of(laid)
   local origin_buf = vim.api.nvim_win_get_buf(source)
   local origin = vim.api.nvim_win_call(source, vim.fn.winsaveview)
