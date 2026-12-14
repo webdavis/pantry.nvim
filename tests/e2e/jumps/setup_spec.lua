@@ -43,6 +43,26 @@ t.describe("jumps setup", function()
     eq(true, report:find("jumps is on", 1, true) ~= nil)
   end)
 
+  t.it("checkhealth pantry warns that ]f stops skipping ignored files without git", function()
+    n.exec_lua([[require("pantry").setup({ jumps = {} })]])
+    n.exec_lua([[vim.env.PATH = ""]])
+
+    n.command("checkhealth pantry")
+
+    local report = table.concat(n.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    eq(true, report:find("git is not installed. ]f and [f do not skip files that git ignores.", 1, true) ~= nil)
+  end)
+
+  t.it("checkhealth pantry skips the git check when ]f and [f are turned off", function()
+    n.exec_lua([[require("pantry").setup({ jumps = { keys = { ["]f"] = false, ["[f"] = false } } })]])
+    n.exec_lua([[vim.env.PATH = ""]])
+
+    n.command("checkhealth pantry")
+
+    local report = table.concat(n.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    eq({ true, false }, { report:find("jumps is on", 1, true) ~= nil, report:find("git", 1, true) ~= nil })
+  end)
+
   t.it("a later setup removes a key it turns off, and disable() removes the rest", function()
     n.exec_lua([[require("pantry.jumps").setup()]])
     n.exec_lua([[require("pantry.jumps").setup({ keys = { ["]n"] = false } })]])

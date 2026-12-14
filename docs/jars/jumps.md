@@ -174,7 +174,8 @@ they use the current directory.
 - Images, PDFs, archives, audio, video, fonts, lock files, swap files, `.DS_Store`,
   `lazy-lock.json`, `package-lock.json`, and `pnpm-lock.yaml` are skipped.
 - Files that git ignores are skipped. Outside a git repository, or when git cannot start, no file is
-  skipped for this.
+  skipped for this. While `]f` or `[f` is mapped, `:checkhealth pantry` says whether git is
+  installed, and warns when it is not.
 - Folders are skipped. Links to files are kept.
 - A buffer whose file is not in the list, such as a new file, sits between the names that sort
   around it.

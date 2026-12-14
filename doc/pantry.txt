@@ -325,7 +325,9 @@ file. In an unnamed buffer they use the current directory.
   .DS_Store, lazy-lock.json, package-lock.json and pnpm-lock.yaml are
   skipped.
 - Files that git ignores are skipped. Outside a git repository, or when git
-  cannot start, no file is skipped for this.
+  cannot start, no file is skipped for this. While ]f or [f is mapped,
+  `:checkhealth pantry` says whether git is installed, and warns when it
+  is not.
 - Folders are skipped. Links to files are kept.
 - A buffer whose file is not in the list sits between the names that sort
   around it.
@@ -1210,6 +1212,11 @@ first. A bad value stops it with an error that names the option, such as
 with `enabled = false`, through either setup function, undoes an earlier
 one.
 
+`:checkhealth pantry` says whether foyer is on. When foyer is on, it also
+says whether git is installed. Without git, the screen shows no branch, no
+commits and no Work in progress card. Recent in this project then lists
+files that git ignores. The report warns about this.
+
                                                         *pantry-foyer-tasks*
 `tasks.source` says where the tasks come from:
 
@@ -1786,7 +1793,8 @@ rules
 <
 trusted_folders
     A list of folders, such as `{ "~/workspaces/mine" }`. The default is
-    empty. Missing folders are skipped and listed by :checkhealth pantry.
+    empty. Missing folders are skipped. :checkhealth pantry lists them as
+    information, not as warnings.
     After resolving symlinks, the file must still be named `.yamlect.lua`
     and be under a trusted folder. Those files run without asking, including
     changes from a pull or a new clone. Only list folders you trust.

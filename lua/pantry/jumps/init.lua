@@ -1,6 +1,7 @@
 local cursor = require("pantry.cursor")
 local keys = require("pantry.keys")
 local blocks = require("pantry.blocks")
+local git_health = require("pantry.git_health")
 local conflicts = require("pantry.jumps.conflicts")
 local context = require("pantry.jumps.context")
 local files = require("pantry.jumps.files")
@@ -17,7 +18,8 @@ local M = {}
 
 local directions = { next = 1, prev = -1 }
 local keymaps = keys.new()
-local on = false
+local on, needs_git = false, false
+local report_health = git_health.new({ health = vim.health, executable = vim.fn.executable })
 
 local map = function(kind, way)
   local jump = function()
@@ -30,21 +32,28 @@ local map = function(kind, way)
 end
 
 local map_both_ways = function(kind, off)
+  local mapped = false
   for way in pairs(directions) do
     local lhs = kind.keys[way]
     if lhs and not off[vim.keycode(lhs)] then
       map(kind, way)
+      mapped = true
     end
   end
+  return mapped
 end
 
 M.is_enabled = function()
   return on
 end
 
+M.health = function()
+  report_health("jumps", on, needs_git and "]f and [f do not skip files that git ignores." or nil)
+end
+
 M.disable = function()
   keymaps.unmap()
-  on = false
+  on, needs_git = false, false
 end
 
 M.setup = function(opts)
@@ -62,7 +71,8 @@ M.setup = function(opts)
     textobjects = textobjects.new(textobject_plugin.load),
   })
   for _, kind in ipairs(motions) do
-    map_both_ways(kind, off)
+    local mapped = map_both_ways(kind, off)
+    needs_git = needs_git or (mapped and kind.move == files.move)
   end
   on = true
 end

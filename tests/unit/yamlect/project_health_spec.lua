@@ -3,7 +3,7 @@ local health = require("pantry.yamlect.health")
 local explanation = require("pantry.yamlect.explanation")
 
 local function make_sut(missing)
-  local warnings = {}
+  local warnings, infos = {}, {}
   local report = health.new({
     api = {
       nvim_get_current_buf = function()
@@ -16,7 +16,9 @@ local function make_sut(missing)
     health = {
       start = function() end,
       ok = function() end,
-      info = function() end,
+      info = function(message)
+        infos[#infos + 1] = message
+      end,
       warn = function(message)
         warnings[#warnings + 1] = message
       end,
@@ -26,7 +28,7 @@ local function make_sut(missing)
     missing_trusted_folders = missing,
     display = vim.fn.strtrans,
   })
-  return report, warnings
+  return report, warnings, infos
 end
 
 t.describe("yamlect health", function()
@@ -40,13 +42,14 @@ t.describe("yamlect health", function()
     t.eq({ "Project rules: blocked (/project/.yamlect.lua)" }, warnings)
   end)
 
-  t.it("lists trusted-folder entries absent on this machine", function()
-    local report, warnings = make_sut({ "/missing" })
+  t.it("notes trusted-folder entries absent on this machine without warning", function()
+    local report, warnings, infos = make_sut({ "/missing" })
 
     report(function()
       return { problems = {} }
     end)
 
-    t.eq({ "Trusted folder does not exist: /missing" }, warnings)
+    t.eq({}, warnings)
+    t.eq({ "Trusted folder does not exist: /missing" }, infos)
   end)
 end)
