@@ -63,18 +63,15 @@ t.describe("keytools keymaps adapter", function()
     local records = keymaps.read({ "o" }, buffer)
     vim.api.nvim_buf_delete(buffer, { force = true })
 
-    t.eq(
-      {
-        mode = "o",
-        keys = { "<Space>", "k", "w" },
-        desc = "Word",
-        id = "iw",
-        source = here,
-        buffer = buffer,
-        line = line,
-      },
-      find(records, "o", "<Space> k w")
-    )
+    t.eq({
+      mode = "o",
+      keys = { "<Space>", "k", "w" },
+      desc = "Word",
+      id = "iw",
+      source = here,
+      buffer = buffer,
+      line = line,
+    }, find(records, "o", "<Space> k w"))
   end)
 
   t.it("names the runtime file of a mapping that Neovim itself set", function()

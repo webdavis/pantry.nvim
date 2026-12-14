@@ -50,7 +50,12 @@ M.new = function(ports)
     end
 
     local keys, pending, view, listed = { first }, nil, menu_view.new(), nil
-    local names = { groups[first] or first == ports.leader() and "leader" or nil }
+    local top = #keys
+    local name_of = function(typed, mapping)
+      local leader = #typed == 1 and typed[1] == ports.leader() and "leader"
+      return groups[table.concat(typed)] or leader or mapping and mapping.desc or nil
+    end
+    local names = { [0] = "all keys", first and name_of(keys) }
 
     local before = function(record)
       if after_operator and record.mode ~= mode then
@@ -81,7 +86,7 @@ M.new = function(ports)
       end
       local entry = entries_of.find(entries, key)
       if view.press(key, entry) then
-      elseif key == "<Esc>" or key == "<BS>" and #keys == 1 then
+      elseif key == "<Esc>" or key == "<BS>" and #keys == top then
         return ports.hide()
       elseif key == "<BS>" and not entry then
         view, listed = menu_view.new(), nil
@@ -121,7 +126,7 @@ M.new = function(ports)
         return run(entry.mapping, count, register, before(entry.mapping))
       else
         keys, view = with(keys, key), menu_view.new()
-        names[#keys] = groups[table.concat(keys)] or entry.mapping and entry.mapping.desc
+        names[#keys] = name_of(keys, entry.mapping)
         if entries_of.operator(entry) then
           after_operator = #keys
         end
