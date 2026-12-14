@@ -33,4 +33,17 @@ t.describe("ansible vault on disk", function()
 
     eq({}, v.files_holding("vault.yml", { shada }))
   end)
+
+  t.it("a save leaves no undo file, backup or write-backup", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+    n.exec_lua("vim.o.undofile, vim.o.backup, vim.o.writebackup = true, true, true")
+    v.setup()
+    n.command("edit " .. root .. "/vault.yml")
+    n.command("normal! Goextra: MARKER-typed-31")
+
+    n.command("write")
+
+    eq({}, v.files_holding(v.MARKER, v.child_places(root)))
+  end)
 end)
