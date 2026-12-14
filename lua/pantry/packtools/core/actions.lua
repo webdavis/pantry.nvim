@@ -16,7 +16,7 @@ M.new = function(ports)
     update = changing.update,
     restore = changing.restore,
     delete = changing.delete,
-    health = health.new(ports, reading).health,
+    health = health.new(ports, reading, installed).health,
   }
 end
 

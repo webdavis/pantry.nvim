@@ -9,7 +9,7 @@ local fake_pack = function(installed)
       found[#found + 1] = {
         active = plugin.active or false,
         path = "/pack/" .. name,
-        rev = plugin.rev,
+        rev = opts.info == false and plugin.lock or plugin.rev,
         spec = { name = name, src = plugin.src },
       }
     end
@@ -239,6 +239,12 @@ t.describe("packtools actions", function()
     })
 
     t.eq({ { plugin = "gone", field = "dir", message = "/code/gone does not exist" } }, actions.health())
+  end)
+
+  t.it("flags a plugin whose revision on disk differs from the lock file as health", function()
+    local actions = make_sut({ entries = { oil }, installed = { oil = { rev = "ddd", lock = "aaa" } } })
+
+    t.eq({ { plugin = "oil", field = "lock", message = "is at ddd, but the lock file says aaa" } }, actions.health())
   end)
 
   t.it("gives the update log's lines", function()

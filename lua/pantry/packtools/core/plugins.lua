@@ -20,6 +20,14 @@ M.new = function(ports)
     return revs
   end
 
+  plugins.locked = function()
+    local revs = {}
+    for _, plugin in ipairs(ports.pack.get(nil, { info = false })) do
+      revs[plugin.spec.name] = plugin.rev
+    end
+    return revs
+  end
+
   plugins.unlisted = function()
     local by_name, order = plugins.installed()
     local listed = {}

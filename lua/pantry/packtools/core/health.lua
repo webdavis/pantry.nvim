@@ -1,7 +1,20 @@
 local M = {}
 
-M.new = function(ports, report)
+M.new = function(ports, report, plugins)
   local health = {}
+
+  local drifted = function(rows)
+    local disk = plugins.revisions()
+    for name, lock in vim.spairs(plugins.locked()) do
+      if disk[name] and disk[name] ~= lock then
+        rows[#rows + 1] = {
+          plugin = name,
+          field = "lock",
+          message = ("is at %s, but the lock file says %s"):format(disk[name], lock),
+        }
+      end
+    end
+  end
 
   health.health = function()
     local rows = vim.list_extend({}, ports.problems())
@@ -14,6 +27,7 @@ M.new = function(ports, report)
         rows[#rows + 1] = { plugin = row.name, field = "dir", message = row.source .. " does not exist" }
       end
     end
+    drifted(rows)
     return rows
   end
 
