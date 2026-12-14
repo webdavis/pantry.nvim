@@ -20,13 +20,13 @@ t.describe("ansible run", function()
   end)
 
   t.it("dry run runs with --check, so a copy changes nothing", function()
-    ansible.needs_ansible()
+    local command = ansible.needs_ansible()
     local root = ansible.project({})
     vim.fn.writefile(
       ansible.playbook({ "- name: Copy", "  copy:", '    content: "hi"', "    dest: " .. root .. "/out.txt" }),
       root .. "/site.yml"
     )
-    ansible.setup()
+    ansible.setup({ command = command })
     n.command("edit " .. root .. "/site.yml")
 
     n.command("Ansible dry-run")

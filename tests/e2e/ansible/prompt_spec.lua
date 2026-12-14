@@ -33,9 +33,9 @@ t.describe("ansible password prompt", function()
   Helpers.new_child()
 
   t.it("a password asked at the start opens the view on the run, and the answer typed there goes to Ansible", function()
-    ansible.needs_ansible()
+    local command = ansible.needs_ansible()
     local root = ansible.project({ ["site.yml"] = prompting_play("Prompting play") })
-    ansible.setup()
+    ansible.setup({ command = command })
     n.command("edit " .. root .. "/site.yml")
     n.command("Ansible run")
 
