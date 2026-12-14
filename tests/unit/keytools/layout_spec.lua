@@ -131,6 +131,17 @@ t.describe("keytools popup layout", function()
     )
   end)
 
+  t.it("measures and cuts text in display cells, so a wide character counts as two", function()
+    local layout = make_sut()
+
+    local shown = layout.of({ { key = "a", desc = "x" .. ("中"):rep(25), kind = "mapping" } }, { "<Space>" })
+
+    t.eq(
+      { 44, { { " " }, { "a", "KeytoolsKey" }, { "  x" .. ("中"):rep(18) .. "…", "KeytoolsText" } } },
+      { shown.width, shown.rows[3] }
+    )
+  end)
+
   t.it("leaves the owner out of the front of the group's name in the trail", function()
     local layout = make_sut()
 

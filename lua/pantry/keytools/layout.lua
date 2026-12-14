@@ -18,7 +18,14 @@ local cut = function(row, room, cells)
   for _, chunk in ipairs(row) do
     local size = cells(chunk[1])
     if size >= room then
-      local start = chunk[1]:match("^" .. ("[%z\1-\127\194-\244][\128-\191]*"):rep(room - 1))
+      local start, used = "", cells("…")
+      for char in chunk[1]:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        used = used + cells(char)
+        if used > room then
+          break
+        end
+        start = start .. char
+      end
       kept[#kept + 1] = { start .. "…", chunk[2] }
       return kept
     end
