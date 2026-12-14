@@ -26,6 +26,7 @@ local jar = loading.new({
   listing = files.listing,
   on_path = files.on_path,
   map = keymap.map,
+  unmap = keymap.unmap,
   deferred = keymap.deferred,
   pending = keymap.pending,
   changes = {

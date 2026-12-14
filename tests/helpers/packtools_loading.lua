@@ -27,6 +27,7 @@ return function(on_path)
     map = function(mapping)
       seen.mapped[#seen.mapped + 1] = mapping
     end,
+    unmap = step("unmap"),
     deferred = function(name, run)
       seen.deferred = run
       return "<run " .. name .. ">"

@@ -12,7 +12,7 @@ local M = {}
 
 M.new = function(ports)
   local loading = {}
-  local entries, problems, early = {}, {}, {}
+  local entries, problems, early, mapped = {}, {}, {}, {}
   loading.records = records.new()
   local caught = catchup.new(ports.autocmds)
   local loads = loader.new({
@@ -50,6 +50,10 @@ M.new = function(ports)
     ports.events.clear()
     ports.moment.stop()
     ports.changes.stop()
+    for _, mapping in ipairs(mapped) do
+      ports.unmap(mapping)
+    end
+    mapped = {}
   end
 
   loading.start = function(plugins)
@@ -77,7 +81,7 @@ M.new = function(ports)
     wake(entries)
     for _, entry in ipairs(entries) do
       for _, key in ipairs(entry.keys or {}) do
-        ports.map(keys.mapping(key, {
+        local mapping = keys.mapping(key, {
           load = function()
             loads.load(entry, "key")
           end,
@@ -88,7 +92,9 @@ M.new = function(ports)
             return ports.deferred(entry.name, run)
           end,
           pending = ports.pending,
-        }))
+        })
+        ports.map(mapping)
+        mapped[#mapped + 1] = mapping
       end
     end
     schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm }).arm(split)

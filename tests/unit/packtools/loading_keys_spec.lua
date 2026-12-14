@@ -69,4 +69,13 @@ t.describe("packtools loading on a key", function()
 
     t.eq({ "<Ignore>", { "packadd" } }, { keys, order })
   end)
+
+  t.it("removes each key's mapping when it stops", function()
+    local loading, seen = make_sut()
+    loading.start({ yanky({ { "p", "<Plug>(YankyPutAfter)" } }) })
+
+    loading.stop()
+
+    t.eq({ "unmap", seen.mapped[1] }, seen.steps[#seen.steps])
+  end)
 end)
