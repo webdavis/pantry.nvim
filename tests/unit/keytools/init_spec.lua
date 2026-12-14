@@ -63,7 +63,10 @@ t.describe("keytools jar", function()
 
     local lines = health_lines(keytools)
 
-    t.eq({ "ok keytools is on", "warn undescribed: 2 findings", "warn wait: 1 finding" }, lines)
+    t.eq(
+      { "ok keytools is on", "ok replaced: no findings", "warn undescribed: 2 findings", "warn wait: 1 finding" },
+      lines
+    )
   end)
 
   t.it("reports only that it is off after disable", function()
@@ -74,5 +77,19 @@ t.describe("keytools jar", function()
     local lines = health_lines(keytools)
 
     t.eq({ "ok keytools is set up and off" }, lines)
+  end)
+
+  t.it("counts the keys whose mapping changed after setup", function()
+    local keytools = make_sut()
+    map("<C-q>r", "a", "Replace")
+    keytools.setup({ modes = { "t" } })
+    map("<C-q>r", "b", "Replace")
+
+    local lines = health_lines(keytools)
+
+    t.eq(
+      { "ok keytools is on", "warn replaced: 1 finding", "ok undescribed: no findings", "ok wait: no findings" },
+      lines
+    )
   end)
 end)
