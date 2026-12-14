@@ -44,4 +44,23 @@ t.describe("packtools command line through a stand-in", function()
 
     t.eq("a | b", n.exec_lua("return vim.g.ran"))
   end)
+
+  t.it("runs the command over the lines of the last visual selection", function()
+    local repo = repos.repository(home, "ranged", {
+      ["plugin/ranged.lua"] = {
+        "vim.api.nvim_create_user_command('Pr', function(args) vim.g.lines = { args.line1, args.line2 } end,",
+        "  { range = true })",
+      },
+    })
+    n.exec_lua(
+      [[require("pantry.packtools").setup({ plugins = ... })]],
+      { { src = repo, when = never, cmds = { "Pr" } } }
+    )
+    n.exec_lua("vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'a', 'b', 'c', 'd' })")
+    n.feed("jVj<Esc>")
+
+    n.command("'<,'>Pr")
+
+    t.eq({ 2, 3 }, n.exec_lua("return vim.g.lines"))
+  end)
 end)

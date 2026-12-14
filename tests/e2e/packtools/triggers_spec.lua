@@ -87,6 +87,7 @@ t.describe("packtools loading on demand through the real vim.pack", function()
       },
     })
     setup({ { src = repo, when = never, cmds = { "Pt" } } })
+    n.exec_lua("vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h' })")
 
     n.command("7Pt")
 
