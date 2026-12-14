@@ -125,9 +125,12 @@ t.describe("ansible run view keys", function()
   end)
 
   t.it("keys typed right after the launch stay in the file, and the prompt sends a notice", function()
-    start({ "sh", "-c", "sleep 1; printf 'Deploy password: '; read x" })
+    local typed = vim.fn.tempname()
+    start({ "sh", "-c", ("until [ -e %s ]; do sleep 0.05; done; printf 'Deploy password: '; read x"):format(typed) })
 
     n.api.nvim_input("Gothe quick brown fox<Esc>")
+    n.poke_eventloop()
+    vim.fn.writefile({}, typed)
 
     ansible.wait_notice("ansible #1 site.yml waits for a password")
     eq({ 0, "the quick brown fox" }, { floats(), n.fn.getline("$") })
