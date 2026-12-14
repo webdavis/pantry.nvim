@@ -80,6 +80,19 @@ t.describe("packtools loading on demand through the real vim.pack", function()
     t.eq("Pt alpha", n.exec_lua("return vim.fn.getcmdline()"))
   end)
 
+  t.it("loads a plugin on its command and runs the command with the count typed before it", function()
+    local repo = repos.repository(home, "counted", {
+      ["plugin/counted.lua"] = {
+        "vim.api.nvim_create_user_command('Pt', function(args) vim.g.count = args.count end, { count = true })",
+      },
+    })
+    setup({ { src = repo, when = never, cmds = { "Pt" } } })
+
+    n.command("7Pt")
+
+    t.eq(7, n.exec_lua("return vim.g.count"))
+  end)
+
   t.it("leaves a used plugin unloaded after the late batch until it is used", function()
     local repo = repos.repository(home, "used", { ["plugin/used.lua"] = { "vim.g.used = true" } })
     setup({

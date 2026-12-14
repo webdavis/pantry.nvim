@@ -31,6 +31,7 @@ M.add = function(name, on)
   vim.api.nvim_create_user_command(name, stand_in.callback, {
     nargs = "*",
     range = true,
+    addr = "other",
     bang = true,
     complete = function(_, line, at)
       return wake() and vim.fn.getcompletion(line:sub(1, at), "cmdline") or {}
