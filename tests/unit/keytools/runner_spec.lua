@@ -1,0 +1,38 @@
+local t = require("test.testutil")
+
+local make_sut = function()
+  return require("pantry.keytools.adapters.runner")
+end
+
+local scratch = function(text)
+  local buffer = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_set_current_buf(buffer)
+  vim.api.nvim_buf_set_lines(buffer, 0, -1, false, { text })
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  return buffer
+end
+
+local typed = function()
+  vim.api.nvim_feedkeys("", "x", false)
+end
+
+t.describe("keytools runner adapter", function()
+  local buffer
+
+  t.after_each(function()
+    make_sut().disable()
+    vim.api.nvim_buf_delete(buffer, { force = true })
+    vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
+  end)
+
+  t.it("passes keys on unmapped, after the register and the count", function()
+    local runner = make_sut()
+    buffer = scratch("one two three four")
+    vim.keymap.set("n", "w", "x", { buffer = buffer })
+
+    runner.pass({ "d", "w" }, 2, "a")
+    typed()
+
+    t.eq({ "three four", "one two " }, { vim.api.nvim_get_current_line(), vim.fn.getreg("a") })
+  end)
+end)
