@@ -4,6 +4,7 @@ local defaults = { modes = { "n", "x", "o" } }
 local readable = { n = true, x = true, o = true, i = true, t = true }
 
 M.resolve = function(opts)
+  vim.validate("pantry.keytools", opts, "table", true)
   opts = opts or {}
   vim.validate("pantry.keytools.modes", opts.modes, vim.islist, true, "a list of modes")
   for index, mode in ipairs(opts.modes or {}) do

@@ -38,4 +38,13 @@ t.describe("keytools config", function()
     t.eq(false, ok)
     t.matches('pantry%.keytools%.modes%[2%]: expected one of "n", "x", "o", "i", "t"', problem)
   end)
+
+  t.it("rejects options that are not a table", function()
+    local config = make_sut()
+
+    local ok, problem = pcall(config.resolve, true)
+
+    t.eq(false, ok)
+    t.matches("pantry%.keytools: expected table", problem)
+  end)
 end)
