@@ -64,9 +64,8 @@ M.new = function(ports)
       end
     end
 
-    local choices_after = function(entry, key)
-      local ends = not entry or entry.mapping and not entry.longer and entries_of.neovims_own(entry.mapping)
-      if ends and not pending and not ports.replaying() and not ports.waiting() then
+    local choices_after = function(key)
+      if not pending and not ports.replaying() and not ports.waiting() then
         listed = ports.choices(mode, with(keys, key))
       end
       return listed
@@ -104,7 +103,7 @@ M.new = function(ports)
       elseif listed then
         ports.hide()
         return ports.pass(entry.feed)
-      elseif choices_after(entry, key) then
+      elseif choices_after(key) then
         keys, view = with(keys, key), menu_view.new()
       elseif not entry then
         ports.hide()
