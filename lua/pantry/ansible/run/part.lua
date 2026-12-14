@@ -24,6 +24,15 @@ M.new = function(deps)
   local config = {}
   local runs = {}
   local selected, group, view, watch
+  local listeners = {}
+
+  local emit = function(name, run)
+    for _, listener in ipairs(listeners) do
+      if listener[name] then
+        listener[name](run)
+      end
+    end
+  end
 
   part.api.status = function(width)
     return status.text(runs, selected, deps.now(), width)
@@ -72,6 +81,7 @@ M.new = function(deps)
     forget_playbook(run)
     changed(run)
     notify(notices.ended(run))
+    emit("finished", run)
     deps.later(deps.redraw, (status.LINGER + 1) * 1000)
     local shown = view.showing()
     local past = ledger.past(runs, KEEP_FINISHED, shown and shown.id)
@@ -166,6 +176,7 @@ M.new = function(deps)
     remember(runs)
     view.refresh()
     deps.redraw()
+    emit("started", run)
     return run
   end
 
@@ -183,6 +194,7 @@ M.new = function(deps)
   local show = function(run, pane)
     selected = run.id
     view.show(run, pane)
+    emit("selected", run)
   end
 
   local view_key = function()
@@ -223,6 +235,7 @@ M.new = function(deps)
     select = function(run)
       selected = run.id
       deps.redraw()
+      emit("selected", run)
     end,
     toggles = function()
       local toggles = {}
@@ -330,6 +343,12 @@ M.new = function(deps)
         return
       end
       show(run, "list")
+    end,
+  }
+
+  part.runner = {
+    listen = function(listener)
+      listeners[#listeners + 1] = listener
     end,
   }
 
