@@ -41,7 +41,7 @@ M.new = function(ports, plugins)
     for _, plugin in ipairs(plugins.unlisted()) do
       rows[#rows + 1] = {
         name = plugin.spec.name,
-        state = "unlisted",
+        state = plugin.active and "outside" or "unlisted",
         version = plugin.rev,
         source = plugin.spec.src,
         loaded = done[plugin.spec.name] == true,

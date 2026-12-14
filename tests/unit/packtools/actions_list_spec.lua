@@ -15,6 +15,24 @@ t.describe("packtools actions that read", function()
     }, actions.list())
   end)
 
+  t.it("lists a plugin that this Neovim added outside the list as outside", function()
+    local actions = make_sut({
+      installed = {
+        ["pantry.nvim"] = { rev = "abc1234", src = "https://github.com/webdavis/pantry.nvim", active = true },
+      },
+    })
+
+    t.eq({
+      {
+        name = "pantry.nvim",
+        state = "outside",
+        version = "abc1234",
+        source = "https://github.com/webdavis/pantry.nvim",
+        loaded = false,
+      },
+    }, actions.list())
+  end)
+
   t.it("lists a local folder, a plugin not installed yet and one installed but no longer listed", function()
     local actions = make_sut({
       entries = {
