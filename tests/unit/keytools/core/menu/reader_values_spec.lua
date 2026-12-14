@@ -53,4 +53,14 @@ t.describe("keytools reader with live values", function()
 
     t.eq({ { hide = true }, { pass = "z=" } }, actions(log))
   end)
+
+  t.it("closes the list of choices on a key that is not a choice, passing nothing on", function()
+    local reader, log = make_sut({ own("n", { "z", "=" }), own("n", { "z", "z" }) }, { "=", "x" }, {
+      choices = suggesting,
+    })
+
+    reader.follow("n", "z")
+
+    t.eq({ { hide = true } }, actions(log))
+  end)
 end)
