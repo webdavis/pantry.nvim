@@ -96,4 +96,40 @@ t.describe("pantry.setup", function()
 
     t.eq(true, disabled)
   end)
+
+  t.describe("with a disable that fails", function()
+    local make_sut = function()
+      local jar = {
+        setup = function() end,
+        disable = function()
+          error("disable broke", 0)
+        end,
+      }
+      stand_in("broken", jar)
+      stand_in("stand_in", { setup = function() end })
+      pantry.setup({ broken = {} })
+      return jar
+    end
+
+    t.it("reports both errors of a jar whose setup fails and sets up the others", function()
+      local jar = make_sut()
+      jar.setup = function()
+        error("bad option", 0)
+      end
+
+      local _, err = pcall(pantry.setup, { broken = {}, stand_in = {} })
+
+      t.eq("pantry.setup failed:\nbroken: bad option\nbroken: disable broke", err)
+      t.eq({ broken = nil, stand_in = true }, { broken = pantry.enabled.broken, stand_in = pantry.enabled.stand_in })
+    end)
+
+    t.it("reports the error of a jar turned off and sets up the others", function()
+      make_sut()
+
+      local _, err = pcall(pantry.setup, { broken = { enabled = false }, stand_in = {} })
+
+      t.eq("pantry.setup failed:\nbroken: disable broke", err)
+      t.eq({ broken = nil, stand_in = true }, { broken = pantry.enabled.broken, stand_in = pantry.enabled.stand_in })
+    end)
+  end)
 end)

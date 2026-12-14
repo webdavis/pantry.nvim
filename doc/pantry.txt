@@ -45,7 +45,9 @@ pantry.setup({config})
     Then it stops with one error. The error names each jar that failed and
     gives its message, such as a wrong option `pantry.autosave.mode`. pantry
     turns a jar that failed off with its `disable()`, so nothing that the
-    failed setup added stays. A jar that failed does not count as on.
+    failed setup added stays. A jar that failed does not count as on. When
+    a `disable()` fails, the error names that jar too, and the jar does not
+    count as on.
 >lua
     require("pantry").setup({
       rsi = {},

@@ -2,21 +2,11 @@ local M = {}
 
 M.enabled = {}
 
-local turn_off = function(name)
-  local jar = require("pantry." .. name)
+local turn_off = function(jar, name)
+  M.enabled[name] = nil
   if jar.disable then
     jar.disable()
   end
-  M.enabled[name] = nil
-end
-
-local set_up = function(name, opts)
-  local ok, err = pcall(require("pantry." .. name).setup, opts)
-  if not ok then
-    turn_off(name)
-    error(err, 0)
-  end
-  M.enabled[name] = true
 end
 
 M.setup = function(config)
@@ -27,14 +17,23 @@ M.setup = function(config)
     vim.validate("pantry." .. name .. ".enabled", opts.enabled, "boolean", true)
   end
   local failures = {}
+  local try = function(name, run, ...)
+    local ok, result = pcall(run, ...)
+    if not ok then
+      table.insert(failures, ("%s: %s"):format(name, type(result) == "string" and result or vim.inspect(result)))
+    end
+    return ok, result
+  end
   for name, opts in pairs(config) do
     if opts.enabled ~= false then
-      local ok, err = pcall(set_up, name, opts)
-      if not ok then
-        table.insert(failures, ("%s: %s"):format(name, type(err) == "string" and err or vim.inspect(err)))
+      local found, jar = try(name, require, "pantry." .. name)
+      if found and try(name, jar.setup, opts) then
+        M.enabled[name] = true
+      elseif found then
+        try(name, turn_off, jar, name)
       end
     elseif M.enabled[name] then
-      turn_off(name)
+      try(name, turn_off, require("pantry." .. name), name)
     end
   end
   if #failures > 0 then
