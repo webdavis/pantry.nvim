@@ -16,8 +16,21 @@ local first_for = function(mappings, raw)
   end
 end
 
+local exact = function(mapping, raw)
+  return mapping ~= nil and (mapping.lhsraw == raw or mapping.lhsrawalt == raw)
+end
+
 local mine = function(mapping, raw)
-  return mapping ~= nil and mapping.desc == M.desc and (mapping.lhsraw == raw or mapping.lhsrawalt == raw)
+  return exact(mapping, raw) and mapping.desc == M.desc
+end
+
+local someone_elses = function(mappings, raw)
+  for _, mapping in ipairs(mappings) do
+    if exact(mapping, raw) then
+      return mapping.desc ~= M.desc
+    end
+  end
+  return false
 end
 
 -- Neovim lists file-local mappings newest first, and a nowait mapping wins only before every longer one.
@@ -26,7 +39,8 @@ local own = function(buffer)
   local mappings = {}
   for _, spec in ipairs(specs) do
     mappings[spec.mode] = mappings[spec.mode] or vim.api.nvim_buf_get_keymap(buffer, spec.mode)
-    if not mine(first_for(mappings[spec.mode], spec.raw), spec.raw) then
+    local here = mappings[spec.mode]
+    if not mine(first_for(here, spec.raw), spec.raw) and not someone_elses(here, spec.raw) then
       pcall(vim.api.nvim_buf_del_keymap, buffer, spec.mode, spec.key)
       vim.api.nvim_buf_set_keymap(buffer, spec.mode, spec.key, "", {
         nowait = true,
@@ -69,7 +83,9 @@ M.disable = function()
   end
   for buffer in pairs(owned) do
     for _, spec in ipairs(vim.api.nvim_buf_is_valid(buffer) and specs or {}) do
-      pcall(vim.api.nvim_buf_del_keymap, buffer, spec.mode, spec.key)
+      if not someone_elses(vim.api.nvim_buf_get_keymap(buffer, spec.mode), spec.raw) then
+        pcall(vim.api.nvim_buf_del_keymap, buffer, spec.mode, spec.key)
+      end
     end
   end
   group, specs, owned = nil, {}, {}

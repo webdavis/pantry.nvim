@@ -52,4 +52,16 @@ t.describe("keytools prefix adapter", function()
     t.eq({ keys = "<C-Q>", nowait = 1, desc = prefix.desc }, first_for(buffer, "n", "<C-Q>"))
     t.eq("x", vim.fn.maparg("<C-q>d", "n"))
   end)
+
+  t.it("leaves a file-local mapping that the user set on the prefix key itself", function()
+    local prefix = make_sut()
+    prefix.enable({ { mode = "n", key = "<C-Q>" } }, function() end)
+    buffer = vim.api.nvim_create_buf(false, true)
+    vim.keymap.set("n", "<C-q>", "x", { buffer = buffer })
+
+    vim.api.nvim_set_current_buf(buffer)
+    prefix.disable()
+
+    t.eq("x", vim.fn.maparg("<C-q>", "n"))
+  end)
 end)
