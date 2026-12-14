@@ -38,9 +38,13 @@ local map = function(lhs, rhs, desc)
   mapped[lhs] = true
 end
 
+local scratch = vim.fn.tempname()
+local usage_file = scratch .. "/usage.json"
+
 t.describe("keytools jar", function()
   t.after_each(function()
     make_sut().disable()
+    vim.fn.delete(scratch, "rf")
     for lhs in pairs(mapped) do
       vim.keymap.del("t", lhs)
     end
@@ -277,7 +281,7 @@ t.describe("keytools jar", function()
     vim.keymap.set("n", "<C-q>a", function()
       ran = true
     end)
-    keytools.setup({ menu = true, pause = 0 })
+    keytools.setup({ menu = true, pause = 0, usage = { file = usage_file } })
     vim.api.nvim_exec_autocmds("SafeState", {})
 
     press_prefix("<C-q>", "a")
@@ -369,7 +373,7 @@ t.describe("keytools jar", function()
     vim.keymap.set("n", "<C-q>a", function()
       ran[#ran + 1] = "a"
     end)
-    keytools.setup({ menu = true, pause = 0 })
+    keytools.setup({ menu = true, pause = 0, usage = { file = usage_file } })
     vim.api.nvim_exec_autocmds("SafeState", {})
     press_prefix("<C-q>", "a")
 
@@ -385,5 +389,19 @@ t.describe("keytools jar", function()
     vim.keymap.del("n", "<C-q>b")
 
     t.eq({ "a", "b" }, ran)
+  end)
+
+  t.it("writes the uses of the mappings the menu ran to the usage file when it is disabled", function()
+    local keytools = make_sut()
+    vim.keymap.set("n", "<C-q>a", function() end)
+    keytools.setup({ menu = true, pause = 0, usage = { file = usage_file } })
+    vim.api.nvim_exec_autocmds("SafeState", {})
+    press_prefix("<C-q>", "a")
+    press_prefix("<C-q>", "a")
+    vim.keymap.del("n", "<C-q>a")
+
+    keytools.disable()
+
+    t.eq({ ["n <C-Q>a"] = { [os.date("%Y-%m-%d")] = 2 } }, require("pantry.keytools.adapters.store").read(usage_file))
   end)
 end)

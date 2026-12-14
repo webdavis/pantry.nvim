@@ -8,6 +8,7 @@ local defaults = {
   pause = 300,
   settle = 80,
   exclude = {},
+  usage = { days = 30, rarely = 5 },
 }
 local readable = { n = true, x = true, o = true, i = true, t = true }
 local checks = { builtin = true, clash = true, replaced = true, undescribed = true, wait = true }

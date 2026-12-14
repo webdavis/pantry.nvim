@@ -3,6 +3,7 @@ local builtin = require("pantry.keytools.checks.builtin")
 local builtin_keys = require("pantry.keytools.builtin_keys")
 local cli = require("pantry.keytools.adapters.cli")
 local config = require("pantry.keytools.config")
+local counting = require("pantry.keytools.counting")
 local free = require("pantry.keytools.checks.free")
 local health = require("pantry.keytools.health")
 local index = require("pantry.keytools.adapters.index")
@@ -43,13 +44,15 @@ M.setup = function(opts)
   options = config.resolve(opts)
   recorder.stop()
   menu.stop()
+  counting.stop()
   local existing = keymaps.read(options.modes)
   snapshot = key_table.new(existing)
   if options.record then
     recorder.start(sets.of(existing))
   end
   if options.menu then
-    menu.start(options, function() end)
+    counting.start(options.usage)
+    menu.start(options, counting.add)
   end
   enabled = true
 end
@@ -57,6 +60,7 @@ end
 M.disable = function()
   recorder.stop()
   menu.stop()
+  counting.stop()
   snapshot = nil
   enabled = false
 end
