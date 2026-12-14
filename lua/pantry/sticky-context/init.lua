@@ -94,7 +94,7 @@ local git = Idle.new({
       return vim.text.diff(committed, current, { result_type = "indices" })
     end,
     find_function = function(text, request, ...)
-      return blocks.find_function(text, vim.treesitter.get_parser(request.buf):lang(), ...)
+      return blocks.find_function(text, blocks.parser(request.buf):lang(), ...)
     end,
   }),
   defer = defer,

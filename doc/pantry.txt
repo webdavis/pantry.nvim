@@ -258,10 +258,6 @@ Without folding rules, every node that spans lines is a block.
 File and hunk blocks need a `diff` command line in the patch, as in Git
 patches. A plain `diff -u` patch has no file or hunk blocks.
 
-PowerShell buffers with filetype ps1 need the powershell parser registered
-for that filetype. If your parser setup does not register it, use
-`vim.treesitter.language.register("powershell", "ps1")`.
-
                                                      *pantry-jumps-siblings*
 ]j and [j skip over anything nested and stop at the ends of the block. In
 JSON, YAML and TOML they move between keys at one level and between the

@@ -25,13 +25,6 @@ language of the file.
 require("pantry").setup({ ["sticky-context"] = {} })
 ```
 
-PowerShell buffers with filetype `ps1` need the `powershell` parser registered for that filetype.
-If your parser setup does not register it, add this line to your config:
-
-```lua
-vim.treesitter.language.register("powershell", "ps1")
-```
-
 ## What it pins
 
 The jar reads the blocks around the cursor from the file's tree-sitter tree.

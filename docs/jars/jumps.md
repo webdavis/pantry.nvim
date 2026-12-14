@@ -194,9 +194,6 @@ These keys need a tree-sitter parser for the buffer's language: `{`, `}`, `]j`, 
 - `{`, `}`, `[[` and `]]` use the rules in [Move between block levels](#move-between-block-levels).
   In Markdown, a block is a heading's section.
 
-PowerShell buffers with filetype `ps1` need the `powershell` parser registered for that filetype.
-If your parser setup does not register it, use `vim.treesitter.language.register("powershell", "ps1")`.
-
 ## Keys that moved to the markdown jar
 
 The code block keys `` ]` `` and `` [` `` and the checkbox keys `]x` and `[x` now live in the
