@@ -86,4 +86,24 @@ t.describe("parsers teardown", function()
     eq(true, before)
     eq(false, p.highlighted(buf))
   end)
+
+  t.it("setting up again keeps tree-sitter on in an open buffer", function()
+    p.setup()
+    local buf = n.api.nvim_get_current_buf()
+    n.api.nvim_buf_set_lines(buf, 0, -1, false, { "int main(void) {}" })
+    n.api.nvim_set_option_value("filetype", "c", { buf = buf })
+
+    p.setup()
+
+    eq(true, p.highlighted(buf))
+    eq("v:lua.require'nvim-treesitter'.indentexpr()", n.api.nvim_get_option_value("indentexpr", { buf = buf }))
+  end)
+
+  t.it("setup turns tree-sitter on in a buffer opened before it", function()
+    local buf = p.open("c", "int main(void) {}")
+
+    p.setup()
+
+    eq(true, p.highlighted(buf))
+  end)
 end)

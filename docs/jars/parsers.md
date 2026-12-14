@@ -20,7 +20,8 @@ parser on your machine. See
 
 ## What it turns on
 
-When a buffer gets a filetype, the jar does this for it:
+Setup does this for each buffer that is open and has a filetype. After that, the jar does it
+when a buffer gets a filetype:
 
 - It starts tree-sitter highlighting.
 - It sets `indentexpr` to nvim-treesitter's indent.
