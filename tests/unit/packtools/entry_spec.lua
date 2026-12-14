@@ -79,4 +79,13 @@ t.describe("packtools entry", function()
     local problem = { plugin = "flash.nvim", field = "wake", message = "must be true or false" }
     t.eq({ true, { problem } }, { checked[1].wake, checked[2] })
   end)
+
+  t.it("reports a when it cannot read and loads the plugin late", function()
+    local entry = make_sut()
+
+    local checked = { entry.check({ src = "folke/flash.nvim", when = "VeryLazy" }, 3) }
+
+    local problem = { plugin = "flash.nvim", field = "when", message = "must be startup, late or an event description" }
+    t.eq({ "late", { problem } }, { checked[1].when, checked[2] })
+  end)
 end)

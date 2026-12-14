@@ -26,13 +26,17 @@ M.check = function(written, _)
   end
   local origin = origin_of(written)
   local found = {}
+  local loads, wrong = when.read(written.when)
+  if wrong then
+    found[#found + 1] = { field = "when", message = wrong }
+  end
   local name = typed(written, "name", "string", found) or origin.name
   local normal = {
     name = name,
     src = origin.src,
     dir = origin.dir,
     version = typed(written, "version", "string", found),
-    when = when.read(written.when),
+    when = loads,
     setup = typed(written, "setup", "function", found),
     wake = typed(written, "wake", "boolean", found) ~= false,
   }
