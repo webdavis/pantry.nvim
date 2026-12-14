@@ -173,4 +173,54 @@ t.describe("ansible warnings", function()
       eq({ { "3:45 undefined db_user" }, {} }, found)
     end
   )
+
+  t.it("a handler that no task notifies, by name or topic, is a warning", function()
+    local files = {
+      ["site.yml"] = table.concat({
+        "- hosts: all",
+        "  roles: [web]",
+        "  tasks:",
+        '    - command: "true"',
+        "      notify: [reload, web restarted, 'web : flush']",
+        "  handlers:",
+        "    - name: reload",
+        '      command: "true"',
+        "    - name: unused",
+        '      command: "true"',
+      }, "\n"),
+      ["roles/web/handlers/main.yml"] = table.concat({
+        "- name: restart web",
+        "  listen: web restarted",
+        '  command: "true"',
+        "- name: flush",
+        '  command: "true"',
+        "- name: forgotten",
+        '  command: "true"',
+      }, "\n"),
+    }
+
+    local found = { warned(files, "site.yml"), warned(files, "roles/web/handlers/main.yml") }
+
+    eq({ { "9:6 unnotified unused" }, { "6:2 unnotified forgotten" } }, found)
+  end)
+
+  t.it("when a notify is built from a variable, any handler may be the one it names", function()
+    local files = {
+      ["site.yml"] = table.concat({
+        "- hosts: all",
+        "  vars:",
+        "    which: unused",
+        "  tasks:",
+        '    - command: "true"',
+        '      notify: "{{ which }}"',
+        "  handlers:",
+        "    - name: unused",
+        '      command: "true"',
+      }, "\n"),
+    }
+
+    local found = warned(files, "site.yml")
+
+    eq({}, found)
+  end)
 end)

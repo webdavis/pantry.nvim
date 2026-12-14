@@ -44,6 +44,15 @@ M.find = function(idx, path)
       warn(found, ref, ref.kind == "template" and "no_template" or "no_file", ref.source)
     end
   end
+  local guessed = vim.iter(idx.notifies):any(function(notify)
+    return notify.templated
+  end)
+  for _, handler in ipairs(guessed and {} or idx.handlers) do
+    local name = handler.name or handler.listen[1]
+    if handler.path == path and name and #lookup.uses(idx, { kind = "handler_def", name = name }) == 0 then
+      warn(found, handler, "unnotified", name)
+    end
+  end
   local missing = not idx.inventory.dynamic and undefined(idx)
   for _, use in ipairs(missing and idx.uses or {}) do
     if use.path == path and missing(use.name) then
