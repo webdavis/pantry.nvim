@@ -1,0 +1,96 @@
+local text = require("pantry.ansible.vault.core.text")
+local words = require("pantry.ansible.vault.present.notices")
+
+local M = {}
+
+M.new = function(deps)
+  local files = {}
+  local open = {}
+  local group
+
+  local name_of = function(path)
+    return vim.fs.basename(path)
+  end
+
+  local whole_text = function(buf)
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    return text.join(lines, vim.bo[buf].eol or vim.bo[buf].fixeol)
+  end
+
+  local written_text = function(event)
+    if event.event == "BufWriteCmd" then
+      return whole_text(event.buf)
+    end
+    local first = vim.api.nvim_buf_get_mark(event.buf, "[")[1]
+    local last = vim.api.nvim_buf_get_mark(event.buf, "]")[1]
+    return text.join(vim.api.nvim_buf_get_lines(event.buf, first - 1, last, false), true)
+  end
+
+  local write = function(event)
+    local vault = open[event.buf]
+    local target = vim.fn.fnamemodify(event.match, ":p")
+    local plain = written_text(event)
+    local own = event.event == "BufWriteCmd"
+      and vim.fn.resolve(target) == vim.fn.resolve(vim.api.nvim_buf_get_name(event.buf))
+    local cipher, problem = deps.lock.seal(vault.root, vault.label, vault.source, plain)
+    local saved = cipher ~= nil
+    if saved then
+      saved, problem = deps.replace(target, cipher)
+      problem = problem and { reason = problem }
+    end
+    if not saved then
+      deps.notify(words.not_saved(name_of(target), problem))
+      return
+    end
+    if own then
+      vim.bo[event.buf].modified = false
+    end
+  end
+
+  local guard = function(buf)
+    vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
+    vim.b[buf].pantry_ansible_vault = true
+    vim.api.nvim_create_autocmd({ "BufWriteCmd", "FileWriteCmd" }, { group = group, buffer = buf, callback = write })
+  end
+
+  local show = function(buf, plain)
+    local lines, eol = text.split(plain)
+    local levels = vim.bo[buf].undolevels
+    vim.bo[buf].undolevels = -1
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.bo[buf].undolevels = levels
+    vim.bo[buf].eol = eol
+    vim.bo[buf].modified = false
+  end
+
+  local decrypt = function(buf)
+    local path = vim.api.nvim_buf_get_name(buf)
+    local label = text.label(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or "")
+    local root = label and vim.bo[buf].buftype == "" and deps.project(path)
+    if not root then
+      return
+    end
+    local plain, source = deps.lock.open(root, label, whole_text(buf))
+    if not plain then
+      deps.notify(words.not_opened(name_of(path), source))
+      return
+    end
+    guard(buf)
+    show(buf, plain)
+    open[buf] = { root = root, label = label, source = source }
+  end
+
+  files.start = function(next_group)
+    group = next_group
+    vim.api.nvim_create_autocmd("BufReadPost", {
+      group = group,
+      callback = function(event)
+        decrypt(event.buf)
+      end,
+    })
+  end
+
+  return files
+end
+
+return M

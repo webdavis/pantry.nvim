@@ -1,0 +1,44 @@
+local M = {}
+
+M.new = function(deps)
+  local part = { options = {}, defaults = {}, actions = {} }
+  local group
+
+  local notify = function(message, level)
+    deps.notify(message, level or vim.log.levels.WARN)
+  end
+
+  local secrets = require("pantry.ansible.vault.secrets").new({ has_password_source = deps.has_password_source })
+  local lock = require("pantry.ansible.vault.lock").new({
+    secrets = secrets,
+    system = deps.system,
+    program = deps.program,
+    script = deps.script,
+  })
+  local files = require("pantry.ansible.vault.files").new({
+    lock = lock,
+    notify = notify,
+    project = deps.project,
+    replace = deps.replace,
+  })
+
+  part.validate = function() end
+
+  part.setup = function()
+    group = vim.api.nvim_create_augroup("pantry.ansible.vault", {})
+    files.start(group)
+  end
+
+  part.disable = function()
+    if group then
+      vim.api.nvim_del_augroup_by_id(group)
+      group = nil
+    end
+  end
+
+  part.health = function() end
+
+  return part
+end
+
+return M
