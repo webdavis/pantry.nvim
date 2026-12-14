@@ -48,4 +48,10 @@ t.describe("keytools reader parts", function()
 
     t.eq({ "% neovim", "d file", "g neovim" }, shown[2])
   end)
+
+  t.it("puts a labelled key in the user's part, though no mapping runs it", function()
+    local shown = parts_shown({ own("n", { "g", "g" }), own("n", { "g", "z" }, { label = true }) }, { "<Esc>" })
+
+    t.eq({ "g yours" }, shown[1])
+  end)
 end)
