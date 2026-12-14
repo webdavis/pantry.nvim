@@ -95,4 +95,19 @@ t.describe("keytools prefix adapter", function()
     t.eq({}, vim.api.nvim_buf_get_keymap(buffer, "x"))
     t.eq(false, (pcall(vim.api.nvim_get_autocmds, { group = "pantry.keytools.prefix" })))
   end)
+
+  t.it("sets new prefix keys on every loaded file and removes the keys no longer given", function()
+    local prefix = make_sut()
+    prefix.enable({ { mode = "n", key = "<C-Q>" } }, function() end)
+    buffer = entered()
+    local other = entered()
+
+    prefix.update({ { mode = "n", key = "<C-G>" } })
+
+    local found = vim.tbl_map(function(file)
+      return { first_for(file, "n", "<C-Q>"), (first_for(file, "n", "<C-G>") or {}).desc }
+    end, { buffer, other })
+    vim.api.nvim_buf_delete(other, { force = true })
+    t.eq({ { nil, prefix.desc }, { nil, prefix.desc } }, found)
+  end)
 end)

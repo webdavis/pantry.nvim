@@ -51,17 +51,51 @@ local own = function(buffer)
   end
 end
 
-M.enable = function(keys, on_prefix)
-  specs = vim.tbl_map(function(spec)
+local handler
+
+local remove = function(buffer, gone)
+  for _, spec in ipairs(vim.api.nvim_buf_is_valid(buffer) and gone or {}) do
+    if not someone_elses(vim.api.nvim_buf_get_keymap(buffer, spec.mode), spec.raw) then
+      pcall(vim.api.nvim_buf_del_keymap, buffer, spec.mode, spec.key)
+    end
+  end
+end
+
+local specs_of = function(keys)
+  return vim.tbl_map(function(spec)
     return {
       mode = spec.mode,
       key = spec.key,
       raw = vim.keycode(spec.key),
       callback = function()
-        on_prefix(spec.mode, spec.key)
+        handler(spec.mode, spec.key)
       end,
     }
   end, keys)
+end
+
+M.update = function(keys)
+  local given = {}
+  for _, spec in ipairs(keys) do
+    given[spec.mode .. spec.key] = true
+  end
+  local gone = vim.tbl_filter(function(spec)
+    return not given[spec.mode .. spec.key]
+  end, specs)
+  for buffer in pairs(owned) do
+    remove(buffer, gone)
+  end
+  specs = specs_of(keys)
+  for _, buffer in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buffer) then
+      own(buffer)
+    end
+  end
+end
+
+M.enable = function(keys, on_prefix)
+  handler = on_prefix
+  specs = specs_of(keys)
   group = vim.api.nvim_create_augroup("pantry.keytools.prefix", { clear = true })
   vim.api.nvim_create_autocmd("BufEnter", {
     group = group,
@@ -93,11 +127,7 @@ M.disable = function()
     vim.api.nvim_del_augroup_by_id(group)
   end
   for buffer in pairs(owned) do
-    for _, spec in ipairs(vim.api.nvim_buf_is_valid(buffer) and specs or {}) do
-      if not someone_elses(vim.api.nvim_buf_get_keymap(buffer, spec.mode), spec.raw) then
-        pcall(vim.api.nvim_buf_del_keymap, buffer, spec.mode, spec.key)
-      end
-    end
+    remove(buffer, specs)
   end
   group, specs, owned = nil, {}, {}
 end
