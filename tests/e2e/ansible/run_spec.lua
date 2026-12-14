@@ -18,7 +18,7 @@ t.describe("ansible run", function()
     Helpers.type_keys("<Bslash>ar")
 
     eq({ root .. "/site.yml", windows }, { n.api.nvim_buf_get_name(0), n.fn.winnr("$") })
-    ansible.wait_notice("ansible #1 site.yml done · exit 0")
+    ansible.wait_notice("ansible #1 site.yml done  1 ok")
   end)
 
   t.it("dry run runs with --check, so a copy changes nothing", function()
@@ -33,7 +33,7 @@ t.describe("ansible run", function()
 
     n.command("Ansible dry-run")
 
-    ansible.wait_notice("ansible #1 site.yml dry run done · exit 0")
+    ansible.wait_notice("ansible #1 site.yml dry run done  1 ok")
     eq(0, vim.fn.filereadable(root .. "/out.txt"))
   end)
 
@@ -45,7 +45,7 @@ t.describe("ansible run", function()
 
     n.command("Ansible run")
 
-    ansible.wait_notice("ansible #1 site.yml failed · exit 2")
+    ansible.wait_notice("ansible #1 site.yml failed  1 failed")
   end)
 
   t.it("run last repeats the project's last run with its mode, from any file of the project", function()

@@ -29,4 +29,31 @@ M.outcome = function(run)
   return ("%s · exit %d"):format(run.result, run.exit)
 end
 
+M.task = function(state, task, gap)
+  if not task.number then
+    return task.name
+  elseif state.plan and task.number <= state.plan then
+    return ("%d/%d%s%s"):format(task.number, state.plan, gap, task.name)
+  end
+  return ("task %d%s%s"):format(task.number, gap, task.name)
+end
+
+M.summary = function(summary)
+  local parts = {}
+  for _, name in ipairs({ "ok", "failed", "unreachable" }) do
+    if summary[name] > 0 then
+      parts[#parts + 1] = ("%d %s"):format(summary[name], name)
+    end
+  end
+  return table.concat(parts, "  ")
+end
+
+M.ended = function(run)
+  local summary = run.state and run.state.summary
+  if summary and run.result ~= "stopped" then
+    return run.result .. "  " .. M.summary(summary)
+  end
+  return M.outcome(run)
+end
+
 return M

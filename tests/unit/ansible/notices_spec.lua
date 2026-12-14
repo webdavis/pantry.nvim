@@ -33,6 +33,15 @@ t.describe("ansible notices", function()
     eq("ansible #7 site.yml stopped  00:05", text)
   end)
 
+  t.it("with the recap, the notice counts the hosts", function()
+    local state = { summary = { ok = 2, failed = 1, unreachable = 0 } }
+    local run = make_run({ result = "failed", exit = 2, duration = 278, state = state })
+
+    local text = notices.ended(run)
+
+    eq("ansible #7 site.yml failed  2 ok  1 failed  04:38", text)
+  end)
+
   t.it("a run longer than an hour shows its hours", function()
     local run = make_run({ result = "done", exit = 0, duration = 3723 })
 

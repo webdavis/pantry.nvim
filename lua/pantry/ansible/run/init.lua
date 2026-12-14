@@ -1,6 +1,22 @@
+local here = vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))
+
 return require("pantry.ansible.run.part").new({
   view = require("pantry.ansible.run.view"),
   terminal = require("pantry.ansible.run.terminal"),
+  feed = require("pantry.ansible.run.feed"),
+  callbacks = vim.fs.normalize(vim.fs.joinpath(here, "..", "callback")),
+  tempname = vim.fn.tempname,
+  later = function(work)
+    vim.defer_fn(work, 2000)
+  end,
+  ansible_config = function(root)
+    local cfg = vim.fs.joinpath(root, "ansible.cfg")
+    return {
+      root = root,
+      env = vim.env.ANSIBLE_CALLBACK_PLUGINS,
+      cfg = vim.fn.filereadable(cfg) == 1 and vim.fn.readfile(cfg) or {},
+    }
+  end,
   now = os.time,
   notify = function(message, level)
     vim.notify(message, level)

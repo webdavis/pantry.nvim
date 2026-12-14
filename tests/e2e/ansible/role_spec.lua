@@ -27,7 +27,7 @@ t.describe("ansible role run", function()
       Helpers.type_keys("localhost<CR>")
 
       eq("c", asked)
-      ansible.wait_notice("ansible #1 greet done · exit 0")
+      ansible.wait_notice("ansible #1 greet done  1 ok")
       local output = n.exec_lua([[
       for _, buf in ipairs(vim.api.nvim_list_bufs()) do
         if vim.bo[buf].buftype == "terminal" then

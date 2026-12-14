@@ -35,4 +35,27 @@ t.describe("ansible launch", function()
 
     eq("/lab/.pantry-role-7.yml", path)
   end)
+
+  t.it("the jar's callback comes first and the project's own callback folders stay", function()
+    local cfg =
+      { "[defaults]", "inventory = hosts.ini", "callback_plugins = plugins/callback:/opt/cb", "[ssh_connection]" }
+
+    local path = launch.callback_plugins("/jar/callback", { root = "/lab", cfg = cfg })
+
+    eq("/jar/callback:/lab/plugins/callback:/opt/cb", path)
+  end)
+
+  t.it("ANSIBLE_CALLBACK_PLUGINS in the environment wins over ansible.cfg", function()
+    local cfg = { "[defaults]", "callback_plugins = /opt/cb" }
+
+    local path = launch.callback_plugins("/jar/callback", { root = "/lab", cfg = cfg, env = "/home/me/cb" })
+
+    eq("/jar/callback:/home/me/cb", path)
+  end)
+
+  t.it("without either, Ansible's default callback folders stay", function()
+    local path = launch.callback_plugins("/jar/callback", { root = "/lab", cfg = {} })
+
+    eq("/jar/callback:~/.ansible/plugins/callback:/usr/share/ansible/plugins/callback", path)
+  end)
 end)

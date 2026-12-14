@@ -1,8 +1,10 @@
+local events = require("pantry.ansible.core.events")
 local health_lines = require("pantry.ansible.present.health")
 local launch = require("pantry.ansible.core.launch")
 local ledger = require("pantry.ansible.core.ledger")
 local notices = require("pantry.ansible.present.notices")
 local project = require("pantry.ansible.core.project")
+local screen = require("pantry.ansible.core.screen")
 local target = require("pantry.ansible.core.target")
 local is_argv = require("pantry.validate").argv
 
@@ -33,16 +35,60 @@ M.new = function(deps)
     end
   end
 
-  local finish = function(run, code)
+  local changed = function(run)
+    run.terminal_only = not run.state.callback and (run.saw_play or run.code ~= nil)
+    view.refresh()
+  end
+
+  local finish = function(run)
+    if run.result or run.code == nil or not run.fed then
+      return
+    end
+    run.close_feed()
+    run.exit = run.code
+    run.duration = deps.now() - run.started
+    run.result = run.stopping and "stopped" or (run.code == 0 and "done" or "failed")
+    forget_playbook(run)
+    changed(run)
+    notify(notices.ended(run))
+  end
+
+  local exited = function(run, code)
     if not vim.tbl_contains(runs, run) then
       return
     end
-    run.exit = code
-    run.duration = deps.now() - run.started
-    run.result = run.stopping and "stopped" or (code == 0 and "done" or "failed")
-    forget_playbook(run)
-    view.refresh()
-    notify(notices.ended(run))
+    run.code = code
+    if not run.state.callback then
+      run.fed = true
+    else
+      deps.later(function()
+        run.fed = true
+        finish(run)
+      end)
+    end
+    finish(run)
+  end
+
+  local listen = function(run)
+    local socket = deps.tempname()
+    local close = deps.feed.listen(socket, {
+      on_event = function(event)
+        events.fold(run.state, event)
+        changed(run)
+      end,
+      on_end = function()
+        run.fed = true
+        finish(run)
+      end,
+    })
+    run.close_feed = close or function() end
+    if close then
+      return {
+        PANTRY_ANSIBLE_SOCKET = socket,
+        ANSIBLE_CALLBACK_PLUGINS = launch.callback_plugins(deps.callbacks, deps.ansible_config(run.root)),
+        PYTHONDONTWRITEBYTECODE = "1",
+      }
+    end
   end
 
   local start = function(spec)
@@ -52,7 +98,7 @@ M.new = function(deps)
       return
     end
     local id = ledger.next_id(runs)
-    local run = vim.tbl_extend("force", spec, { id = id, started = deps.now() })
+    local run = vim.tbl_extend("force", spec, { id = id, started = deps.now(), state = events.new() })
     run.playbook = spec.path
     if spec.kind == "role" then
       run.playbook = launch.role_playbook_path(spec, id)
@@ -61,11 +107,21 @@ M.new = function(deps)
     local argv = launch.argv(program(spec.root), run.playbook, spec.mode)
     local term, problem = deps.terminal.start(argv, {
       cwd = spec.root,
+      env = listen(run),
       on_exit = function(code)
-        finish(run, code)
+        exited(run, code)
+      end,
+      on_output = function(lines)
+        if not run.saw_play and screen.shows_play(lines) then
+          run.saw_play = true
+          vim.schedule(function()
+            changed(run)
+          end)
+        end
       end,
     })
     if not term then
+      run.close_feed()
       forget_playbook(run)
       notify("ansible: " .. problem, vim.log.levels.ERROR)
       return
@@ -202,6 +258,7 @@ M.new = function(deps)
     for _, run in ipairs(stopped) do
       if not run.result then
         forget_playbook(run)
+        run.close_feed()
         deps.terminal.stop(run.term)
       end
     end

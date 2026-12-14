@@ -20,6 +20,11 @@ M.start = function(argv, opts)
     return nil, ("could not start %s"):format(argv[1])
   end
   vim.bo[buf].bufhidden = "hide"
+  vim.api.nvim_buf_attach(buf, false, {
+    on_lines = function(_, _, _, first, _, last)
+      opts.on_output(vim.api.nvim_buf_get_lines(buf, first, last, false))
+    end,
+  })
   -- Neovim closes an ended terminal on the next key typed into it, which would lose the run's output.
   vim.api.nvim_create_autocmd("TermEnter", {
     buffer = buf,

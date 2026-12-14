@@ -4,7 +4,7 @@ local words = require("pantry.ansible.present.run")
 local M = {}
 
 M.ended = function(run)
-  local text = ("ansible %s %s  %s"):format(words.title(run), words.outcome(run), words.clock(run.duration))
+  local text = ("ansible %s %s  %s"):format(words.title(run), words.ended(run), words.clock(run.duration))
   return text, run.result == "done" and vim.log.levels.INFO or vim.log.levels.WARN
 end
 
