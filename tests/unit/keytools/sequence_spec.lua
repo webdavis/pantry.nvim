@@ -20,4 +20,12 @@ t.describe("keytools sequence", function()
 
     t.eq({ "<C-w>", "v" }, keys)
   end)
+
+  t.it("treats a < that opens no key name as one key", function()
+    local sequence = make_sut()
+
+    local keys = sequence.split("<<Space>a< b")
+
+    t.eq({ "<", "<Space>", "a", "<", " ", "b" }, keys)
+  end)
 end)
