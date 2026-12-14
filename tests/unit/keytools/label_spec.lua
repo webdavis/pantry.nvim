@@ -28,4 +28,10 @@ t.describe("keytools key label", function()
 
     t.eq({ "SPC", "^X", "↵" }, vim.tbl_map(label, { "<Space>", "<C-X>", "<CR>" }))
   end)
+
+  t.it("writes every key as Neovim names it when symbols are off", function()
+    local label = make_sut(false)
+
+    t.eq({ "<Space>", "<C-X>", "a" }, vim.tbl_map(label, { "<Space>", "<C-X>", "a" }))
+  end)
 end)

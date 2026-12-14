@@ -14,6 +14,11 @@ local defaults = {
 }
 
 M.new = function(given)
+  if not given then
+    return function(key)
+      return key
+    end
+  end
   local symbols = vim.tbl_extend("force", {}, defaults)
   for name, text in pairs(type(given) == "table" and given or {}) do
     symbols[name:lower()] = text
