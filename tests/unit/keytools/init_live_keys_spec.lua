@@ -109,4 +109,12 @@ t.describe("keytools jar with the keys of live values", function()
 
     t.eq(without, with)
   end)
+
+  t.it("deletes into a register with an operator and a count as Neovim does", function()
+    local with, without = with_and_without_the_jar(function()
+      typed('"a3dd')
+    end)
+
+    t.eq(without, with)
+  end)
 end)
