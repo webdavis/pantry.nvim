@@ -3,7 +3,8 @@ local when = require("pantry.packtools.core.when")
 
 local M = {}
 
-local fields = { src = true, dir = true, name = true, version = true, when = true, setup = true, wake = true }
+local fields =
+  { src = true, dir = true, name = true, version = true, when = true, setup = true, wake = true, build = true }
 
 local kinds = { string = "text", ["function"] = "a function", boolean = "true or false" }
 
@@ -56,6 +57,10 @@ local version_of = function(written, found)
   found[#found + 1] = { field = "version", message = "must be text or a version range" }
 end
 
+local build_of = function(written)
+  return written.build
+end
+
 local normal_of = function(written, origin, name, found)
   local loads, wrong = when.read(written.when)
   if wrong then
@@ -69,6 +74,7 @@ local normal_of = function(written, origin, name, found)
     when = loads,
     setup = typed(written, "setup", "function", found),
     wake = typed(written, "wake", "boolean", found) ~= false,
+    build = build_of(written),
   }
 end
 
