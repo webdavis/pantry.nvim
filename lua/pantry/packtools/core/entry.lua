@@ -85,6 +85,14 @@ local keys_of = function(written, found)
   return read
 end
 
+local cmds_of = function(written, found)
+  local cmds = written.cmds
+  if cmds == nil or validate.argv(cmds) then
+    return cmds
+  end
+  found[#found + 1] = { field = "cmds", message = "must be a list of command names" }
+end
+
 local normal_of = function(written, origin, name, found)
   local loads, wrong = when.read(written.when)
   if wrong then
@@ -100,7 +108,7 @@ local normal_of = function(written, origin, name, found)
     wake = typed(written, "wake", "boolean", found) ~= false,
     build = build_of(written, found),
     keys = keys_of(written, found),
-    cmds = written.cmds,
+    cmds = cmds_of(written, found),
   }
 end
 

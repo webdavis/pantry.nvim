@@ -13,4 +13,10 @@ t.describe("packtools entry commands", function()
   t.it("keeps the command names of an entry", function()
     t.eq({ { "Git", "G" }, {} }, checked({ "Git", "G" }))
   end)
+
+  t.it("refuses command names that are not a list of text", function()
+    local problem = { plugin = "vim-fugitive", field = "cmds", message = "must be a list of command names" }
+
+    t.eq({ { nil, { problem } }, { nil, { problem } } }, { checked("Git"), checked({ "Git", 1 }) })
+  end)
 end)
