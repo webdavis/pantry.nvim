@@ -12,6 +12,7 @@ M.resolve = function(opts)
       return readable[letter] == true
     end, 'one of "n", "x", "o", "i", "t"')
   end
+  vim.validate("pantry.keytools.record", opts.record, "boolean", true)
   return vim.tbl_deep_extend("force", defaults, opts)
 end
 

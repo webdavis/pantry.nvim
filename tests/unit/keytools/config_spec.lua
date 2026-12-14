@@ -47,4 +47,13 @@ t.describe("keytools config", function()
     t.eq(false, ok)
     t.matches("pantry%.keytools: expected table", problem)
   end)
+
+  t.it("rejects a record option that is not a boolean, naming the option", function()
+    local config = make_sut()
+
+    local ok, problem = pcall(config.resolve, { record = "yes" })
+
+    t.eq(false, ok)
+    t.matches("pantry%.keytools%.record: expected boolean", problem)
+  end)
 end)
