@@ -52,6 +52,9 @@ M.read = function(value)
   if value == nil then
     return nil, {}
   end
+  if not vim.islist(value) then
+    return nil, { "must be a list of keys" }
+  end
   local keys, problems = {}, {}
   for at, written in ipairs(value) do
     local wrong = wrong_in(written)

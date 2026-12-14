@@ -58,4 +58,8 @@ t.describe("packtools entry keys", function()
       })
     )
   end)
+
+  t.it("refuses keys that are not a list", function()
+    t.eq({ nil, { { plugin = "yanky.nvim", field = "keys", message = "must be a list of keys" } } }, checked("p"))
+  end)
 end)
