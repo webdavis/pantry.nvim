@@ -92,4 +92,19 @@ t.describe("keytools jar", function()
       lines
     )
   end)
+
+  t.it("takes a new snapshot when setup runs again", function()
+    local keytools = make_sut()
+    map("<C-q>r", "a", "Replace")
+    keytools.setup({ modes = { "t" } })
+    map("<C-q>r", "b", "Replace")
+    keytools.setup({ modes = { "t" } })
+
+    local lines = health_lines(keytools)
+
+    t.eq(
+      { "ok keytools is on", "ok replaced: no findings", "ok undescribed: no findings", "ok wait: no findings" },
+      lines
+    )
+  end)
 end)
