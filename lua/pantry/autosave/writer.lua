@@ -7,7 +7,7 @@ local wants = function(buf, config)
   if not vim.api.nvim_buf_is_loaded(buf) or bo.buftype ~= "" or not bo.modified or not bo.modifiable then
     return false
   end
-  if vim.api.nvim_buf_get_name(buf) == "" or vim.b[buf].pantry_autosave == false then
+  if vim.api.nvim_buf_get_name(buf) == "" or vim.b[buf].pantry_autosave == false or vim.b[buf].pantry_ansible_vault then
     return false
   end
   if vim.tbl_contains(config.skip, bo.filetype) then
