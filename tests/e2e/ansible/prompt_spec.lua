@@ -33,9 +33,9 @@ t.describe("ansible password prompt", function()
   Helpers.new_child()
 
   t.it("a password asked at the start opens the view on the run, and the answer typed there goes to Ansible", function()
-    ansible.needs_ansible()
+    local command = ansible.needs_ansible()
     local root = ansible.project({ ["site.yml"] = prompting_play("Prompting play") })
-    ansible.setup()
+    ansible.setup({ command = command })
     n.command("edit " .. root .. "/site.yml")
     n.command("Ansible run")
 
@@ -51,10 +51,11 @@ t.describe("ansible password prompt", function()
   end)
 
   t.it("a password asked later leaves the view hidden and says which key shows the run", function()
-    ansible.needs_ansible()
-    local first = ansible.playbook({ "- name: Say hello", "  debug:", "    msg: hi" }, "First play")
-    local root = ansible.project({ ["site.yml"] = vim.list_extend(first, prompting_play("Second play")) })
-    ansible.setup({ keys = { ["<leader>av"] = "view" } })
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({
+      keys = { ["<leader>av"] = "view" },
+      command = { "sh", "-c", "echo 'PLAY [First play] ***'; printf 'Deploy password: '; read answer" },
+    })
     n.command("edit " .. root .. "/site.yml")
 
     n.command("Ansible run")

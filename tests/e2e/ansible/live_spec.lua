@@ -46,8 +46,7 @@ t.describe("ansible live lines", function()
   Helpers.new_child()
 
   t.it("the top lines follow the play, task n of m and the hosts of that task", function()
-    ansible.needs_ansible()
-    open(PLAYBOOK)
+    open(PLAYBOOK, { command = ansible.needs_ansible() })
 
     wait_for_head("2/2  Wait")
     wait_for_head("1 running")
@@ -58,8 +57,7 @@ t.describe("ansible live lines", function()
   end)
 
   t.it("a failed host shows in the top lines and the notice counts it from the recap", function()
-    ansible.needs_ansible()
-    open(ansible.playbook({ "- name: Break", "  fail:", "    msg: broken" }))
+    open(ansible.playbook({ "- name: Break", "  fail:", "    msg: broken" }), { command = ansible.needs_ansible() })
 
     ansible.wait_notice("ansible #1 site.yml failed  1 failed  00:")
 
@@ -68,9 +66,7 @@ t.describe("ansible live lines", function()
   end)
 
   t.it("without the callback the view says terminal only and the run still ends with a notice", function()
-    ansible.needs_ansible()
-    local command = vim.list_extend({ "env", "-u", "PANTRY_ANSIBLE_SOCKET" }, ansible.ansible())
-    open(ansible.playbook({ "- name: Say hello", "  debug:", "    msg: hi" }), { command = command })
+    open({ "- hosts: all" }, { command = { "sh", "-c", "echo 'PLAY [Scratch play] ***'" } })
 
     ansible.wait_notice("ansible #1 site.yml done · exit 0")
 

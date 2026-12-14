@@ -8,10 +8,8 @@ t.describe("ansible run", function()
   Helpers.new_child()
 
   t.it("run plays the playbook in a hidden terminal, keeps the cursor in the file and says when it ends", function()
-    ansible.needs_ansible()
-    local root =
-      ansible.project({ ["site.yml"] = ansible.playbook({ "- name: Say hello", "  debug:", "    msg: hi" }) })
-    ansible.setup({ keys = { ["<leader>ar"] = "run" } })
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({ keys = { ["<leader>ar"] = "run" }, command = ansible.fake({ ansible.recap(0) }) })
     n.command("edit " .. root .. "/site.yml")
     local windows = n.fn.winnr("$")
 
@@ -22,13 +20,13 @@ t.describe("ansible run", function()
   end)
 
   t.it("dry run runs with --check, so a copy changes nothing", function()
-    ansible.needs_ansible()
+    local command = ansible.needs_ansible()
     local root = ansible.project({})
     vim.fn.writefile(
       ansible.playbook({ "- name: Copy", "  copy:", '    content: "hi"', "    dest: " .. root .. "/out.txt" }),
       root .. "/site.yml"
     )
-    ansible.setup()
+    ansible.setup({ command = command })
     n.command("edit " .. root .. "/site.yml")
 
     n.command("Ansible dry-run")
@@ -38,9 +36,8 @@ t.describe("ansible run", function()
   end)
 
   t.it("a failing playbook says failed and its exit", function()
-    ansible.needs_ansible()
-    local root = ansible.project({ ["site.yml"] = ansible.playbook({ "- name: Fail", "  fail:", "    msg: broken" }) })
-    ansible.setup()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({ command = ansible.fake({ ansible.recap(1) }, 2) })
     n.command("edit " .. root .. "/site.yml")
 
     n.command("Ansible run")
@@ -49,10 +46,8 @@ t.describe("ansible run", function()
   end)
 
   t.it("run last repeats the project's last run with its mode, from any file of the project", function()
-    ansible.needs_ansible()
-    local root =
-      ansible.project({ ["site.yml"] = ansible.playbook({ "- name: Say hello", "  debug:", "    msg: hi" }) })
-    ansible.setup()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({ command = { "true" } })
     n.command("edit " .. root .. "/site.yml")
     n.command("Ansible dry-run")
     ansible.wait_notice("ansible #1 site.yml dry run done")
@@ -61,6 +56,27 @@ t.describe("ansible run", function()
     n.command("Ansible run-last")
 
     ansible.wait_notice("ansible #2 site.yml dry run done")
+  end)
+
+  t.it("a program that ends before Neovim has set up its run still ends the run with a notice", function()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({ command = { "true" } })
+    -- A busy Neovim can learn that a quick program ended before jobstart returns.
+    n.exec_lua([[
+      local jobstart = vim.fn.jobstart
+      vim.fn.jobstart = function(...)
+        local job = jobstart(...)
+        while pcall(vim.fn.jobpid, job) do
+          vim.uv.run("once")
+        end
+        return job
+      end
+    ]])
+    n.command("edit " .. root .. "/site.yml")
+
+    n.command("Ansible run")
+
+    ansible.wait_notice("ansible #1 site.yml done")
   end)
 
   t.it("run saves the changed files of the project first", function()

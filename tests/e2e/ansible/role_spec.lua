@@ -12,14 +12,14 @@ t.describe("ansible role run", function()
   t.it(
     "run in a role's file asks for hosts and runs only that role on them, with the vars beside the playbooks",
     function()
-      ansible.needs_ansible()
+      local command = ansible.needs_ansible()
       local root = ansible.project({
         ["roles/greet/tasks/main.yml"] = ROLE,
         ["group_vars/all.yml"] = { "greeting: from group_vars" },
         ["ansible.cfg"] = { "[defaults]", "inventory = inventory/hosts.ini" },
         ["inventory/hosts.ini"] = { "localhost ansible_connection=local ansible_python_interpreter=auto_silent" },
       })
-      ansible.setup({ keys = { ["<leader>ar"] = "run" } })
+      ansible.setup({ keys = { ["<leader>ar"] = "run" }, command = command })
       n.command("edit " .. root .. "/roles/greet/tasks/main.yml")
 
       Helpers.type_keys("<Bslash>ar")

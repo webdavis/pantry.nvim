@@ -3,25 +3,44 @@ local n = require("tests.helpers").n
 
 local M = {}
 
-local UVX = { "uvx", "--from", "ansible-core", "ansible-playbook" }
+-- Runs take Ansible from uv's cache only, so that no run waits on the network.
+local UVX = { "uvx", "--offline", "--from", "ansible-core", "ansible-playbook" }
+local FETCH_SECONDS = 20
 
-local found
-
-M.ansible = function()
-  if found == nil then
-    found = false
-    if vim.fn.executable("ansible-playbook") == 1 then
-      found = { "ansible-playbook" }
-    elseif vim.fn.executable("uvx") == 1 then
-      local version = vim.system(vim.list_extend(vim.deepcopy(UVX), { "--version" })):wait()
-      found = version.code == 0 and UVX
-    end
-  end
-  return found or nil
+local answers = function(argv, seconds)
+  return vim.system(vim.list_extend(vim.deepcopy(argv), { "--version" })):wait(seconds * 1000).code == 0
 end
 
+local find_ansible = function()
+  if vim.fn.executable("ansible-playbook") == 1 then
+    return { "ansible-playbook" }
+  elseif vim.fn.executable("uvx") == 0 then
+    return nil, "Ansible is not installed: install ansible-core or uv to run this test"
+  elseif answers(UVX, 10) or answers({ "uvx", "--from", "ansible-core", "ansible-playbook" }, FETCH_SECONDS) then
+    return UVX
+  end
+  return nil, "uv could not fetch ansible-core in time: run uvx --from ansible-core ansible-playbook --version once"
+end
+
+local ansible
+
+-- Gives the command that runs a real ansible-playbook, or skips the test when there is none.
 M.needs_ansible = function()
-  t.skip(M.ansible() == nil, "Ansible is not installed: install ansible-core or uv to run this test")
+  ansible = ansible or { find_ansible() }
+  t.skip(ansible[1] == nil, ansible[2])
+  return ansible[1]
+end
+
+local FAKE = vim.fn.fnamemodify("tests/helpers/ansible_playbook.lua", ":p")
+
+-- A command that stands in for ansible-playbook. Each step is { event = ... }, an event of the callback to send,
+-- or { gate = path }, which waits until that file exists.
+M.fake = function(steps, code)
+  return { vim.v.progpath, "--clean", "-l", FAKE, vim.json.encode({ steps = steps, code = code or 0 }) }
+end
+
+M.recap = function(failures)
+  return { event = { event = "stats", hosts = { localhost = { failures = failures, unreachable = 0 } } } }
 end
 
 M.playbook = function(tasks, play)
@@ -55,17 +74,21 @@ M.project = function(files)
   return root
 end
 
+-- Each test saves its runs in a folder of its own, so the Neovim of the test before, which saves its runs as it
+-- quits, cannot add them to this test's runs.
 M.setup = function(opts)
   n.exec_lua(
     [[
-    os.remove(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "ansible-runs.json"))
+    local state, opts = ...
+    vim.env.XDG_STATE_HOME = state
     _G.notices = {}
     vim.notify = function(message, level)
       table.insert(_G.notices, { message, level })
     end
-    require("pantry").setup({ yamlect = {}, ansible = ... })
+    require("pantry").setup({ yamlect = {}, ansible = opts })
   ]],
-    vim.tbl_extend("keep", opts or {}, { command = M.ansible() })
+    vim.fn.tempname(),
+    opts or {}
   )
 end
 
@@ -76,9 +99,9 @@ M.notices = function()
 end
 
 M.wait_for = function(code, arg)
-  local ready = n.exec_lua(("local arg = ...; return vim.wait(60000, function() %s end, 50)"):format(code), arg)
+  local ready = n.exec_lua(("local arg = ...; return vim.wait(30000, function() %s end, 50)"):format(code), arg)
   if not ready then
-    error("waited a minute for: " .. code .. "\nnotices: " .. vim.inspect(M.notices()), 2)
+    error("waited 30 seconds for: " .. code .. "\nnotices: " .. vim.inspect(M.notices()), 2)
   end
 end
 
