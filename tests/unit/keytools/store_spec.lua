@@ -51,4 +51,13 @@ t.describe("keytools store", function()
 
     t.eq({ ["n gc"] = { ["2026-12-14"] = 1 } }, store.read(path))
   end)
+
+  t.it("reads a file that is not a table of counts as no counts", function()
+    local store = make_sut()
+    vim.fn.mkdir(folder, "p")
+    vim.fn.writefile({ "{ not json" }, folder .. "/broken.json")
+    vim.fn.writefile({ "[1, 2]" }, folder .. "/list.json")
+
+    t.eq({ {}, {} }, { store.read(folder .. "/broken.json"), store.read(folder .. "/list.json") })
+  end)
 end)

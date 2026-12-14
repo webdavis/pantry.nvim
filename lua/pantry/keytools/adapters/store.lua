@@ -9,7 +9,8 @@ M.read = function(path)
   end
   local text = file:read("*a")
   file:close()
-  return vim.json.decode(text)
+  local ok, counts = pcall(vim.json.decode, text)
+  return ok and type(counts) == "table" and not vim.islist(counts) and counts or {}
 end
 
 -- A rename replaces the file whole, so a reader never sees half of it.
