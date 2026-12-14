@@ -68,7 +68,6 @@ t.describe("packtools actions", function()
     }, actions.list())
   end)
 
-
   t.it("lists a local folder, a plugin not installed yet and one installed but no longer listed", function()
     local actions = make_sut({
       entries = {
@@ -98,7 +97,6 @@ t.describe("packtools actions", function()
     }, actions.list())
   end)
 
-
   t.it("writes an event plugin's when as its events and patterns", function()
     local actions = make_sut({
       entries = {
@@ -109,7 +107,6 @@ t.describe("packtools actions", function()
     t.eq("BufRead,BufNewFile *.md", actions.list()[1].when)
   end)
 
-
   t.it("reads vim.pack's plugins without asking the network", function()
     local actions, pack = make_sut()
 
@@ -117,7 +114,6 @@ t.describe("packtools actions", function()
 
     t.eq({ "get", nil, { info = false } }, pack.calls[1])
   end)
-
 
   t.it("gives the load times slowest first in milliseconds", function()
     local actions = make_sut({
@@ -133,7 +129,6 @@ t.describe("packtools actions", function()
     )
   end)
 
-
   t.it("updates the named plugins at once and gives each revision that changed", function()
     local actions, pack = make_sut({
       installed = { oil = { rev = "aaa" }, flash = { rev = "bbb" } },
@@ -146,7 +141,6 @@ t.describe("packtools actions", function()
     t.eq({ { plugin = "oil", from = "aaa", to = "ccc" } }, changed)
   end)
 
-
   t.it("restores every plugin to the revision in the lock file", function()
     local actions, pack = make_sut({ installed = { oil = { rev = "ccc" } } })
     pack.after = { oil = "aaa" }
@@ -156,7 +150,6 @@ t.describe("packtools actions", function()
     t.eq({ "update", nil, { force = true, target = "lockfile" } }, pack.calls[2])
     t.eq({ { plugin = "oil", from = "ccc", to = "aaa" } }, changed)
   end)
-
 
   t.it("deletes only the plugins no longer in the list and gives their names", function()
     local actions, pack = make_sut({
@@ -170,13 +163,11 @@ t.describe("packtools actions", function()
     t.eq({ { plugin = "old" } }, deleted)
   end)
 
-
   t.it("leaves vim.pack alone when no plugin is left to delete", function()
     local actions, pack = make_sut({ entries = { oil }, installed = { oil = { rev = "aaa" } } })
 
     t.eq({ {}, 1 }, { actions.delete(), #pack.calls })
   end)
-
 
   t.it("gives the list's problems, the plugins not installed and those no longer listed as health", function()
     local problem = { plugin = "bad", field = "wake", message = "wake must be true or false" }
@@ -192,7 +183,6 @@ t.describe("packtools actions", function()
       { plugin = "old", field = "list", message = "is installed but no longer in the list" },
     }, actions.health())
   end)
-
 
   t.it("gives the update log's lines", function()
     local actions = make_sut({ log = { "# Update 2026-12-14", "oil: aaa -> ccc" } })

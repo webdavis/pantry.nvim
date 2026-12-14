@@ -29,4 +29,19 @@ t.describe("packtools cli adapter", function()
 
     t.eq({ true, { '[{"ms":1.5,"plugin":"oil","why":"startup"}]' } }, { ok, lines })
   end)
+
+  t.it("refuses an action that changes plugins or has no such name, and says it failed", function()
+    local cli = make_sut()
+    local lines, write = writer()
+
+    local results = { cli.print(actions, "update", write), cli.print(actions, "nope", write) }
+
+    t.eq({
+      { false, false },
+      {
+        '{"error":"update is not one of health, list, log, times"}',
+        '{"error":"nope is not one of health, list, log, times"}',
+      },
+    }, { results, lines })
+  end)
 end)
