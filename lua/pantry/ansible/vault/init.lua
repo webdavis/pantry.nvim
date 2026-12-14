@@ -7,8 +7,31 @@ local read = function(path)
   return vim.fn.filereadable(path) == 1 and vim.fn.readfile(path) or {}
 end
 
+local starts_as_vault = function(path)
+  local file = io.open(path, "rb")
+  local head = file and file:read(15)
+  if file then
+    file:close()
+  end
+  return head == "$ANSIBLE_VAULT;"
+end
+
 return require("pantry.ansible.vault.part").new({
   script = vim.fs.joinpath(here, "password"),
+  read = read,
+  vault_files = function(root)
+    local found = {}
+    local visible = function(dir)
+      return not vim.fs.basename(dir):match("^%.")
+    end
+    for name, kind in vim.fs.dir(root, { depth = 10, skip = visible }) do
+      local path = vim.fs.joinpath(root, name)
+      if kind == "file" and starts_as_vault(path) then
+        found[#found + 1] = path
+      end
+    end
+    return found
+  end,
   project = function(path)
     return path ~= "" and vim.fs.root(path, "ansible.cfg") or nil
   end,

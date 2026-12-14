@@ -17,6 +17,15 @@ end
 t.describe("ansible gf and K", function()
   Helpers.new_child()
 
+  t.it("gf where the jar has nothing to say opens the file under the cursor, as Neovim does", function()
+    local root = open_playbook()
+    n.api.nvim_win_set_cursor(0, { 3, 22 })
+
+    Helpers.type_keys("gf")
+
+    ansible.wait_for("return vim.api.nvim_buf_get_name(0) == arg", root .. "/notes.txt")
+  end)
+
   t.it("K where the jar has nothing to say asks the language server", function()
     open_playbook()
     n.exec_lua([[

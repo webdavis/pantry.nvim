@@ -35,6 +35,14 @@ M.no_plain = function()
   return "ansible: no plain one-line value under the cursor."
 end
 
+M.no_definition = function(name)
+  return ("ansible: no vault of the project defines %s."):format(name)
+end
+
+M.defined_in = function(name, path, row)
+  return ("%s is in the vault %s:%d"):format(name, path, row)
+end
+
 M.dropped = function(names)
   local several = #names > 1
   return ("ansible: closed the decrypted %s; %s unsaved changes are lost."):format(
