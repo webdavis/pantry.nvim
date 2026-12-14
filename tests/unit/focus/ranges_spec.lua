@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local ranges = require("pantry.focus.ranges")
+local ranges = require("pantry.focus.core.ranges")
 
 local make_sut = function(chain, start)
   return function(level, delta)

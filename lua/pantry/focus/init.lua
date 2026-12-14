@@ -1,7 +1,7 @@
 local Keys = require("pantry.keys")
 local FocusKeys = require("pantry.focus.keys")
 local Provider = require("pantry.focus.provider")
-local View = require("pantry.focus.view")
+local View = require("pantry.focus.core.view")
 local read = require("pantry.focus.read")
 
 local M = {}
