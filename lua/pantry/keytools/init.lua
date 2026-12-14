@@ -12,6 +12,7 @@ local hint_line = require("pantry.keytools.adapters.hint_line")
 local key_table = require("pantry.keytools.key_table")
 local keymaps = require("pantry.keytools.adapters.keymaps")
 local menu = require("pantry.keytools.menu")
+local menu_keys = require("pantry.keytools.adapters.menu_keys")
 local owner = require("pantry.keytools.owner")
 local plugins = require("pantry.keytools.adapters.plugins")
 local recent = require("pantry.keytools.recent")
@@ -40,6 +41,10 @@ local findings = function(buffer)
     buffer = buffer,
     checks = { builtin.new(builtins, plugins.roots().runtime), undescribed, wait },
     sets = options.record and recorder.sets() or nil,
+    allowed = vim.iter(options.allow):fold({}, function(allowed, keys)
+      allowed[menu_keys.typed(keys)] = true
+      return allowed
+    end),
   })
 end
 
