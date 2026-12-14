@@ -175,4 +175,21 @@ t.describe("keytools popup layout", function()
       },
     }, { shown.rows[1], shown.rows[3], shown.rows[#shown.rows] })
   end)
+
+  t.it("folds repeats into one row, shown with the first key and an ellipsis", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = "1", desc = "jump to file 1", kind = "mapping" },
+      { key = "2", desc = "jump to file 2", kind = "mapping" },
+      { key = "3", desc = "jump to file 3", kind = "mapping" },
+      { key = "a", desc = "Add", kind = "mapping" },
+    }, { "<Space>" })
+
+    t.eq({
+      { { " " }, { "1…", "KeytoolsKey" }, { "  jump to file 1 to 3", "KeytoolsText" } },
+      { { "  " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+      {},
+    }, { unpack(shown.rows, 3, 5) })
+  end)
 end)

@@ -1,3 +1,4 @@
+local fold = require("pantry.keytools.fold")
 local row_fit = require("pantry.keytools.row_fit")
 
 local M = {}
@@ -45,6 +46,10 @@ local legend = function(label)
   }
 end
 
+local key_of = function(row, label)
+  return label(row.key) .. (row.folded and "…" or "")
+end
+
 local sections = {
   { group = "most" },
   { group = "rarely", title = "rarely", faded = "KeytoolsRare" },
@@ -56,7 +61,7 @@ local section_rows = function(rows, section, key_width, look)
   for _, groups in ipairs({ false, true }) do
     for _, row in ipairs(rows) do
       if (row.group or "most") == section.group and (row.kind ~= "mapping") == groups then
-        local key = look.label(row.key)
+        local key = key_of(row, look.label)
         shown[#shown + 1] = {
           { " " .. (" "):rep(key_width - look.cells(key)) },
           { key, section.faded or "KeytoolsKey" },
@@ -85,9 +90,10 @@ M.new = function(look)
   local layout = {}
 
   layout.of = function(rows, keys, name)
+    rows = fold.rows(rows)
     local key_width = 0
     for _, row in ipairs(rows) do
-      key_width = math.max(key_width, look.cells(look.label(row.key)))
+      key_width = math.max(key_width, look.cells(key_of(row, look.label)))
     end
     local shown = { trail(keys, name, look.label), {} }
     for _, section in ipairs(only_section(rows) or sections) do
