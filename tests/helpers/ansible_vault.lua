@@ -175,6 +175,8 @@ M.editor_in = function(root)
   }
 end
 
+M.wait_notice = ansible.wait_notice
+
 M.setup = function(opts)
   ansible.setup(opts)
 end
