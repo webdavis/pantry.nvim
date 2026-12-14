@@ -41,4 +41,30 @@ t.describe("packtools builds cut off before they finished", function()
       vim.fn.readfile(home .. "/data/nvim/site/pack/core/opt/killed/built.txt"),
     })
   end)
+
+  t.it("fails a build stopped by a signal and runs it again at the next restore", function()
+    local repo = repos.repository(home, "killed", { ["plugin/killed.lua"] = { "vim.g.killed = true" } })
+    local configure = function(build)
+      vim.fn.writefile({
+        ("vim.opt.runtimepath:prepend(%q)"):format(vim.fn.getcwd()),
+        ("require('pantry.packtools').setup({ plugins = { { src = %q, build = %s } } })"):format(repo, build),
+      }, home .. "/init.lua")
+    end
+    local restore = function()
+      local argv = { vim.v.progpath, "--headless", "-u", home .. "/init.lua" }
+      vim.list_extend(argv, { "+lua require('pantry.packtools').json('restore')", "+qa" })
+      local done = vim.system(argv, { env = repos.xdg(home), text = true }):wait()
+      return { done.code, done.stdout }
+    end
+    configure([[{ "sh", "-c", "kill -TERM $$" }]])
+    local killed = restore()
+    local recorded = vim.fn.filereadable(home .. "/state/nvim/packtools/builds.json")
+    configure([[{ "sh", "-c", "echo built > built.txt" }]])
+
+    t.eq({
+      { 1, '[{"build":"stopped by signal 15","message":"its build step failed","plugin":"killed"}]\n' },
+      0,
+      { 0, '[{"build":"done","plugin":"killed"}]\n' },
+    }, { killed, recorded, restore() })
+  end)
 end)
