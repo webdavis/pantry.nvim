@@ -31,7 +31,7 @@ local change_fold = function(options, previous, key, applied, leaving)
   end
 end
 
-M.new = function(treesitter)
+M.new = function(treesitter, enabled)
   local attached = {}
   local editor = {}
   local active = treesitter.highlighter.active
@@ -105,13 +105,15 @@ M.new = function(treesitter)
     end
     attached[buf] = state
     set(options, state, "indentexpr", indent)
-    for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-      local previous = state.windows[win] or {}
-      state.windows[win] = previous
-      previous.parked = false
-      local window = vim.wo[win][0]
-      set(window, previous, "foldexpr", foldexpr)
-      set(window, previous, "foldmethod", "expr")
+    if enabled.folds then
+      for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+        local previous = state.windows[win] or {}
+        state.windows[win] = previous
+        previous.parked = false
+        local window = vim.wo[win][0]
+        set(window, previous, "foldexpr", foldexpr)
+        set(window, previous, "foldmethod", "expr")
+      end
     end
     return true
   end

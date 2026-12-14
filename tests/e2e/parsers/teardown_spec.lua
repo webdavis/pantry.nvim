@@ -8,7 +8,7 @@ t.describe("parsers teardown", function()
   Helpers.new_child()
 
   t.it("disable restores folds saved for a hidden buffer", function()
-    p.setup()
+    p.setup({ folds = true })
     local buf = n.api.nvim_get_current_buf()
     n.api.nvim_set_option_value("foldmethod", "marker", { win = 0, scope = "local" })
     n.api.nvim_set_option_value("filetype", "c", { buf = buf })
@@ -22,7 +22,7 @@ t.describe("parsers teardown", function()
   end)
 
   t.it("disable restores folds that a split inherited", function()
-    p.setup()
+    p.setup({ folds = true })
     n.command("setlocal foldmethod=marker foldexpr=1")
     n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
     n.command("split")
@@ -34,7 +34,7 @@ t.describe("parsers teardown", function()
   end)
 
   t.it("disable restores folds that a tab split inherited", function()
-    p.setup()
+    p.setup({ folds = true })
     n.command("setlocal foldmethod=marker foldexpr=1")
     n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
     n.command("tab split")
@@ -62,7 +62,7 @@ t.describe("parsers teardown", function()
   end)
 
   t.it("disable preserves option values the user changed after attachment", function()
-    p.setup()
+    p.setup({ folds = true })
     n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
     n.command("setlocal indentexpr=7 foldmethod=indent foldexpr=1 syntax=cpp spelloptions=camel")
 
@@ -105,5 +105,22 @@ t.describe("parsers teardown", function()
     p.setup()
 
     eq(true, p.highlighted(buf))
+  end)
+
+  t.it("setting up again with folds off restores each window's own fold method", function()
+    p.setup({ folds = true })
+    n.command("edit " .. vim.fn.tempname() .. ".c")
+    n.command("setlocal foldmethod=marker")
+    n.command("vsplit")
+    n.command("setlocal foldmethod=indent")
+    n.command("doautocmd FileType c")
+    local left, right = unpack(n.api.nvim_tabpage_list_wins(0))
+
+    p.setup({ folds = false })
+
+    eq({ "indent", "marker" }, {
+      n.api.nvim_get_option_value("foldmethod", { win = left }),
+      n.api.nvim_get_option_value("foldmethod", { win = right }),
+    })
   end)
 end)

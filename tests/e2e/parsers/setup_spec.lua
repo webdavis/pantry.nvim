@@ -26,7 +26,7 @@ t.describe("parsers setup", function()
   end)
 
   t.it("FileType enables folds only in windows showing the attached buffer", function()
-    p.setup()
+    p.setup({ folds = true })
     local other = n.api.nvim_get_current_win()
     n.command("new")
 
@@ -35,6 +35,14 @@ t.describe("parsers setup", function()
     eq("expr", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
     eq("v:lua.vim.treesitter.foldexpr()", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
     eq("manual", n.api.nvim_get_option_value("foldmethod", { win = other }))
+  end)
+
+  t.it("FileType leaves folds alone by default", function()
+    p.setup()
+
+    n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
+
+    eq("manual", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
   end)
 
   t.it("FileType leaves checkhealth indent alone", function()
@@ -103,7 +111,7 @@ t.describe("parsers setup", function()
   end)
 
   t.it("disable restores the editor state of an attached buffer", function()
-    p.setup()
+    p.setup({ folds = true })
     local buf = n.api.nvim_get_current_buf()
     n.command("filetype indent off")
     n.command("setlocal indentexpr=7 foldmethod=marker foldexpr=1")

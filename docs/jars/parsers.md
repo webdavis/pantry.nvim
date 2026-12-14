@@ -28,8 +28,8 @@ when a buffer gets a filetype:
 
 - It starts tree-sitter highlighting.
 - It sets `indentexpr` to nvim-treesitter's indent.
-- It sets `foldmethod` to `expr` and `foldexpr` to tree-sitter folds, in each window that shows the
-  buffer.
+- With `folds = true`, it sets `foldmethod` to `expr` and `foldexpr` to tree-sitter folds, in each
+  window that shows the buffer.
 
 The jar uses any parser that Neovim can load. This includes the parsers Neovim ships and parsers
 that nvim-treesitter does not list.
@@ -88,7 +88,11 @@ To show no progress, set `progress = false`.
 | `ensure_installed` | none                     | A list of languages to install when the jar is set up   |
 | `ignore`           | `{ checkhealth = true }` | Filetypes to leave alone, as keys with the value `true` |
 | `progress`         | `true`                   | Set to `false` to show no install progress              |
+| `folds`            | `false`                  | Set to `true` to fold by tree-sitter                    |
 | `enabled`          | `true`                   | Set to `false` to leave the jar out                     |
+
+Folds are off by default. With Neovim's default `foldlevel`, every function is closed when a file
+opens. With `folds = true`, also set `foldlevelstart = 99`, so files open unfolded.
 
 `checkhealth` is ignored by default because its language is `vimdoc`. Tree-sitter would color a
 health report as a help file.

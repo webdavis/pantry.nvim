@@ -820,8 +820,9 @@ Without nvim-treesitter, setup says `pantry.parsers needs the main branch of
 nvim-treesitter`. The jar then stays off.
 
 For each buffer, the jar starts tree-sitter highlighting and sets
-'indentexpr' to nvim-treesitter's indent. In each window that shows the
-buffer, it sets 'foldmethod' to `expr` and 'foldexpr' to tree-sitter folds.
+'indentexpr' to nvim-treesitter's indent. With `folds = true`, it also sets
+'foldmethod' to `expr` and 'foldexpr' to tree-sitter folds in each window
+that shows the buffer.
 The jar uses any parser that Neovim can load, also one that nvim-treesitter
 does not list.
 
@@ -889,6 +890,11 @@ ignore
 
 progress
     Set to `false` to show no install progress. Default: `true`.
+
+folds
+    Set to `true` to fold by tree-sitter. Default: `false`. With Neovim's
+    default 'foldlevel', every function is closed when a file opens. With
+    `folds = true`, also set 'foldlevelstart' to 99, so files open unfolded.
 >lua
     require("pantry").setup({
       parsers = {
