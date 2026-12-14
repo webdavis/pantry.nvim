@@ -13,6 +13,9 @@ local words = function(label, scrolling)
     { "   " },
     { named("<BS>", "backspace"), "KeytoolsLegendKey" },
     { " back", "KeytoolsLegendText" },
+    { "   " },
+    { "/", "KeytoolsLegendKey" },
+    { " filter", "KeytoolsLegendText" },
   }
   if scrolling then
     vim.list_extend(row, {

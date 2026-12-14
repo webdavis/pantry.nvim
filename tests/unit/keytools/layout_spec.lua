@@ -23,10 +23,10 @@ t.describe("keytools popup layout", function()
           { "<Space>", "KeytoolsKey" },
           { " › ", "KeytoolsFaint" },
           { "g", "KeytoolsKey" },
-          { (" "):rep(14) },
+          { (" "):rep(23) },
           { "GIT", "KeytoolsHeader" },
         },
-        { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
+        { { " " }, { ("─"):rep(37), "KeytoolsRule" } },
       }, { shown.rows[1], shown.rows[2] })
     end
   )
@@ -40,7 +40,7 @@ t.describe("keytools popup layout", function()
     }, { "<Space>" })
 
     t.eq({
-      { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
+      { { " " }, { ("─"):rep(37), "KeytoolsRule" } },
       { { " " }, { "]]", "KeytoolsKey" }, { "  Run", "KeytoolsText" } },
       { { "  " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
     }, { shown.rows[2], shown.rows[3], shown.rows[4] })
@@ -132,30 +132,33 @@ t.describe("keytools popup layout", function()
     t.eq({
       { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
       { { " " }, { "g", "KeytoolsKey" }, { "  \u{f07b} Git", "KeytoolsGroup" } },
-      { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
+      { { " " }, { ("─"):rep(37), "KeytoolsRule" } },
     }, { unpack(shown.rows, 3, 5) })
   end)
 
-  t.it("ends with a thin line and the keys that close the popup and go back, centred", function()
+  t.it("ends with a thin line and the keys that close the popup, go back and filter, centred", function()
     local layout = make_sut()
 
     local shown = layout.of({ { key = "a", desc = "Add", kind = "mapping" } }, { "<Space>" })
 
     t.eq({
-      { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
+      { { " " }, { ("─"):rep(37), "KeytoolsRule" } },
       {
-        { "  " },
+        { " " },
         { "esc", "KeytoolsLegendKey" },
         { " close", "KeytoolsLegendText" },
         { "   " },
         { "backspace", "KeytoolsLegendKey" },
         { " back", "KeytoolsLegendText" },
+        { "   " },
+        { "/", "KeytoolsLegendKey" },
+        { " filter", "KeytoolsLegendText" },
       },
     }, { unpack(shown.rows, 4) })
   end)
 
   t.it("is as wide as its longest row with a column to spare, and never under 30 columns", function()
-    local layout = make_sut()
+    local layout = make_sut(require("pantry.keytools.label").new(true))
 
     local narrow = layout.of({ { key = "a", desc = "Add", kind = "mapping" } }, { "<Space>" })
     local wide = layout.of({ { key = "a", desc = ("x"):rep(35), kind = "mapping" } }, { "<Space>" })
@@ -205,12 +208,15 @@ t.describe("keytools popup layout", function()
       { { " " }, { "␣", "KeytoolsKey" }, { " › ", "KeytoolsFaint" }, { "g", "KeytoolsKey" } },
       { { " " }, { "↵", "KeytoolsKey" }, { "  Run", "KeytoolsText" } },
       {
-        { (" "):rep(7) },
+        { " " },
         { "⎋", "KeytoolsLegendKey" },
         { " close", "KeytoolsLegendText" },
         { "   " },
         { "⌫", "KeytoolsLegendKey" },
         { " back", "KeytoolsLegendText" },
+        { "   " },
+        { "/", "KeytoolsLegendKey" },
+        { " filter", "KeytoolsLegendText" },
       },
     }, { shown.rows[1], shown.rows[3], shown.rows[#shown.rows] })
   end)
@@ -228,7 +234,7 @@ t.describe("keytools popup layout", function()
     t.eq({
       { { "" }, { "1-3", "KeytoolsKey" }, { " jump to file", "KeytoolsText" } },
       { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
-      { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
+      { { " " }, { ("─"):rep(37), "KeytoolsRule" } },
     }, { unpack(shown.rows, 3, 5) })
   end)
 
@@ -254,9 +260,7 @@ t.describe("keytools popup layout", function()
   t.it("keeps the header and the legend in place and shows the rows that fit from the page asked for", function()
     local layout = require("pantry.keytools.layout").new({
       cells = vim.fn.strdisplaywidth,
-      label = function(key)
-        return key
-      end,
+      label = require("pantry.keytools.label").new(true),
       room = function()
         return 8
       end,
@@ -275,8 +279,8 @@ t.describe("keytools popup layout", function()
       layout.of(rows, { "<Space>" }, nil, { page = 1 }), layout.of(rows, {}, nil, { page = 9 })
 
     t.eq(
-      { 8, { "c", "d", "e", "f" }, 1, { "<C-d>/<C-u>", "KeytoolsLegendKey" } },
-      { #second.rows, keys_of(second), second.page, second.rows[8][8] }
+      { 8, { "c", "d", "e", "f" }, 1, { "⌃d/⌃u", "KeytoolsLegendKey" } },
+      { #second.rows, keys_of(second), second.page, second.rows[8][11] }
     )
     t.eq({ { "g", "h", "i", "j" }, 3 }, { keys_of(past_the_end), past_the_end.page })
   end)
