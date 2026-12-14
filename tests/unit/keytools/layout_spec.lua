@@ -104,4 +104,15 @@ t.describe("keytools popup layout", function()
 
     t.eq({ 30, 40 }, { narrow.width, wide.width })
   end)
+
+  t.it("is never over 44 columns, cutting a longer row with an ellipsis", function()
+    local layout = make_sut()
+
+    local shown = layout.of({ { key = "a", desc = ("x"):rep(50), kind = "mapping" } }, { "<Space>" })
+
+    t.eq(
+      { 44, { { " " }, { "a", "KeytoolsKey" }, { "  " .. ("x"):rep(38) .. "…", "KeytoolsText" } } },
+      { shown.width, shown.rows[3] }
+    )
+  end)
 end)

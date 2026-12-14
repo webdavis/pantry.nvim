@@ -1,6 +1,6 @@
 local M = {}
 
-local FOLDER, MIN = "\u{f07b}", 30
+local FOLDER, MIN, MAX = "\u{f07b}", 30, 44
 
 local cells = function(text)
   return #text:gsub("[\128-\191]", "")
@@ -12,6 +12,23 @@ local row_cells = function(row)
     total = total + cells(chunk[1])
   end
   return total
+end
+
+local cut = function(row, room)
+  if row_cells(row) <= room then
+    return row
+  end
+  local kept = {}
+  for _, chunk in ipairs(row) do
+    local size = cells(chunk[1])
+    if size >= room then
+      local start = chunk[1]:match("^" .. ("[%z\1-\127\194-\244][\128-\191]*"):rep(room - 1))
+      kept[#kept + 1] = { start .. "…", chunk[2] }
+      return kept
+    end
+    kept[#kept + 1] = chunk
+    room = room - size
+  end
 end
 
 local trail = function(keys, name)
@@ -84,7 +101,10 @@ M.of = function(rows, keys, name)
   for _, row in ipairs(shown) do
     width = math.max(width, row_cells(row) + 1)
   end
-  return { rows = shown, width = width }
+  width = math.min(width, MAX)
+  return { rows = vim.tbl_map(function(row)
+    return cut(row, width - 1)
+  end, shown), width = width }
 end
 
 return M
