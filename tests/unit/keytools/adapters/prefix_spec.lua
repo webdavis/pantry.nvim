@@ -24,7 +24,7 @@ t.describe("keytools prefix adapter", function()
   t.after_each(function()
     make_sut().disable()
     vim.api.nvim_buf_delete(buffer, { force = true })
-    vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
+    vim.api.nvim_exec_autocmds("SafeState", {})
   end)
 
   t.it("sets a file-local nowait mapping for each prefix key on entering a file, which hands the key over", function()

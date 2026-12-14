@@ -30,4 +30,14 @@ t.describe("keytools config of live values", function()
     t.eq(true, problem({ "<c-w>", 1 }):find("pantry.keytools.sticky[2]", 1, true) ~= nil)
     t.eq(true, (pcall(config.resolve, { sticky = { "<c-w>" } })))
   end)
+
+  t.it("turns no prefix into a list by default, and takes only buffers or windows as a list", function()
+    local config = make_sut()
+
+    local problem = select(2, pcall(config.resolve, { lists = { ["<leader>b"] = "files" } }))
+
+    t.eq({}, config.resolve({}).lists)
+    t.eq(true, problem:find('pantry.keytools.lists.<leader>b: expected "buffers" or "windows"', 1, true) ~= nil)
+    t.eq(true, (pcall(config.resolve, { lists = { ["<leader>b"] = "buffers", ["<c-w>l"] = "windows" } })))
+  end)
 end)

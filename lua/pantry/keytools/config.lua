@@ -5,6 +5,7 @@ local defaults = {
   record = false,
   lint = { "clash" },
   menu = false,
+  all = "g?",
   pause = 300,
   settle = 80,
   exclude = {},
@@ -16,6 +17,7 @@ local defaults = {
   icons = {},
   toggles = {},
   sticky = {},
+  lists = {},
   allow = {},
 }
 local readable = { n = true, x = true, o = true, i = true, t = true }
@@ -39,6 +41,9 @@ M.resolve = function(opts)
   vim.validate("pantry.keytools", opts, "table", true)
   opts = opts or {}
   vim.validate("pantry.keytools.modes", opts.modes, vim.islist, true, "a list of modes")
+  vim.validate("pantry.keytools.all", opts.all, function(key)
+    return key == nil or key == false or type(key) == "string" and key ~= ""
+  end, "a key or false")
   each_one_of("pantry.keytools.modes", opts.modes, readable, 'one of "n", "x", "o", "i", "t"')
   vim.validate("pantry.keytools.record", opts.record, "boolean", true)
   vim.validate("pantry.keytools.menu", opts.menu, "boolean", true)
@@ -62,6 +67,12 @@ M.resolve = function(opts)
     vim.validate("pantry.keytools.icons." .. keys, icon, function(given)
       return type(given) == "table" and type(given[1]) == "string" and (given[2] == nil or type(given[2]) == "string")
     end, "a glyph and an optional highlight group")
+  end
+  vim.validate("pantry.keytools.lists", opts.lists, "table", true)
+  for keys, list in pairs(opts.lists or {}) do
+    vim.validate("pantry.keytools.lists." .. keys, list, function(given)
+      return given == "buffers" or given == "windows"
+    end, '"buffers" or "windows"')
   end
   whole("pantry.keytools.pause", opts.pause, 0, 5000)
   whole("pantry.keytools.settle", opts.settle, 0, 1000)

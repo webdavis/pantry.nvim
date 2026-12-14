@@ -32,6 +32,7 @@ M.of = function(record)
     return nil
   end
   local view, marks, operatorfunc = vim.fn.winsaveview(), {}, vim.go.operatorfunc
+  local visual = vim.fn.visualmode()
   for _, mark in ipairs(MARKS) do
     marks[mark] = vim.fn.getpos("'" .. mark)
   end
@@ -43,6 +44,9 @@ M.of = function(record)
     quietly("normal! g@" .. vim.keycode(table.concat(record.keys)))
   end
   vim.go.operatorfunc = operatorfunc
+  if visual ~= "" and vim.fn.visualmode() ~= visual then
+    quietly("normal! " .. visual .. "\27")
+  end
   for mark, at in pairs(marks) do
     vim.fn.setpos("'" .. mark, at)
   end

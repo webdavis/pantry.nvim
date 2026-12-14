@@ -93,4 +93,17 @@ t.describe("keytools popup adapter", function()
 
     t.eq(math.floor(vim.o.lines * 9 / 10) - 2, vim.api.nvim_win_get_config(floats()[1]).height)
   end)
+
+  t.it("draws the selected row across the whole row in a colour that defaults to the menu's selection", function()
+    local popup = make_sut()
+
+    popup.show(vim.tbl_extend("force", layout, { line = 1 }))
+
+    local buffer = vim.api.nvim_win_get_buf(floats()[1])
+    local lines = vim.tbl_map(function(mark)
+      return { mark[2], mark[4].line_hl_group }
+    end, vim.api.nvim_buf_get_extmarks(buffer, -1, 0, -1, { details = true }))
+    t.eq(true, vim.list_contains(vim.tbl_map(vim.inspect, lines), vim.inspect({ 0, "KeytoolsSelected" })))
+    t.eq("PmenuSel", vim.api.nvim_get_hl(0, { name = "KeytoolsSelected" }).link)
+  end)
 end)

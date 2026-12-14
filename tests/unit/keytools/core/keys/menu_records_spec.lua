@@ -54,7 +54,7 @@ t.describe("keytools menu records", function()
 
     local found = records("n")
 
-    t.eq({ { mode = "n", keys = { "<C-A>" }, desc = "add N to number at/after cursor" } }, found)
+    t.eq({ { mode = "n", keys = { "<C-A>" }, desc = "add N to number at/after cursor", tag = "CTRL-A" } }, found)
   end)
 
   t.it("reads Neovim's key index once", function()

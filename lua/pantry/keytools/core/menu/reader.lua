@@ -1,7 +1,7 @@
+local ending_of = require("pantry.keytools.core.menu.ending")
 local entries_of = require("pantry.keytools.core.menu.entries")
-local menu_rows = require("pantry.keytools.core.menu.menu_rows")
+local level_rows = require("pantry.keytools.core.menu.level_rows")
 local menu_view = require("pantry.keytools.core.menu.menu_view")
-local names_of = require("pantry.keytools.core.menu.names")
 local offer_of = require("pantry.keytools.core.menu.offer")
 
 local M = {}
@@ -12,26 +12,13 @@ local with = function(keys, key)
   return longer
 end
 
-local OBJECTS = { i = true, a = true }
-
-local with_objects = function(rows, entries)
-  for _, row in ipairs(rows) do
-    local mapping = row.kind == "mapping" and entries_of.find(entries, row.key).mapping
-    row.object = mapping and mapping.mode == "o" and mapping or nil
-  end
-end
-
 M.new = function(ports)
   local reader = {}
 
-  local run = function(record, ...)
-    ports.used(record)
-    return ports.run(record, ...)
-  end
-
   local offer = offer_of.new(ports)
+  local ending = ending_of.new(ports)
+  local rows_of = level_rows.new(ports)
   local groups = ports.groups or {}
-  local named = names_of.new(groups, ports.icons or {})
 
   reader.follow = function(mode, first, count, register)
     if mode ~= "n" then
@@ -50,17 +37,29 @@ M.new = function(ports)
     end
 
     local keys, pending, view, listed = { first }, nil, menu_view.new(), nil
-    local names = { groups[first] or first == ports.leader() and "leader" or nil }
+    local top = #keys
+    local name_of = function(typed, mapping)
+      local leader = #typed == 1 and typed[1] == ports.leader() and "leader"
+      return groups[table.concat(typed)] or leader or mapping and mapping.desc or nil
+    end
+    local names = { [0] = "all keys", first and name_of(keys) }
 
-    local before = function(record)
-      if after_operator and record.mode ~= mode then
-        return { unpack(keys, 1, after_operator) }
-      end
+    local at = function()
+      return {
+        keys = keys,
+        pending = pending,
+        count = count,
+        register = register,
+        before = function(record)
+          if after_operator and record.mode ~= mode then
+            return { unpack(keys, 1, after_operator) }
+          end
+        end,
+      }
     end
 
-    local choices_after = function(entry, key)
-      local ends = not entry or entry.mapping and not entry.longer and entries_of.neovims_own(entry.mapping)
-      if ends and not pending and not ports.replaying() and not ports.waiting() then
+    local choices_after = function(key)
+      if not pending and not ports.replaying() and not ports.waiting() then
         listed = ports.choices(mode, with(keys, key))
       end
       return listed
@@ -69,19 +68,36 @@ M.new = function(ports)
     after_operator = entries_of.operator(entries_of.find(key_table.follow({}), first)) and 1 or nil
     while true do
       local entries = listed or follow(keys)
-      local rows = listed or named(keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order))
-      if after_operator and #keys == after_operator + 1 and OBJECTS[keys[#keys]] then
-        with_objects(rows, entries)
-      end
-      view.sticky = ports.sticky[table.concat(keys)]
+      local rows = listed
+        or rows_of({
+          keys = keys,
+          entries = entries,
+          follow = follow,
+          view = view,
+          after_operator = after_operator,
+          everything = top == 0,
+        })
+      view.sticky, view.everything = ports.sticky[table.concat(keys)], top == 0
       local cancel = offer(mode, keys, rows, names[#keys], view)
       local key = ports.read_key()
       if cancel then
         cancel()
       end
+      local defined = top == 0 and key == "<C-]>" and view.chosen
+      defined = defined and (defined.mapping or (entries_of.find(entries, defined.key) or {}).mapping)
+      if defined then
+        ports.hide()
+        return ports.jump(defined)
+      end
+      local chosen = key == "<CR>" and view.chosen
+      if chosen and chosen.folded and chosen.mapping then
+        keys = { unpack(chosen.folded, 1, #chosen.folded - 1) }
+        return ending.mapping(at(), chosen.mapping, chosen.folded[#chosen.folded])
+      end
+      key, view.filter = chosen and chosen.key or key, not chosen and view.filter or nil
       local entry = entries_of.find(entries, key)
-      if view.press(key, entry) then
-      elseif key == "<Esc>" or key == "<BS>" and #keys == 1 then
+      if view.press(key, #keys > 0 and entry or nil) then
+      elseif key == "<Esc>" or key == "<BS>" and #keys == top then
         return ports.hide()
       elseif key == "<BS>" and not entry then
         view, listed = menu_view.new(), nil
@@ -97,31 +113,15 @@ M.new = function(ports)
       elseif listed then
         ports.hide()
         return ports.pass(entry.feed)
-      elseif choices_after(entry, key) then
+      elseif choices_after(key) then
         keys, view = with(keys, key), menu_view.new()
       elseif not entry then
-        ports.hide()
-        if not pending then
-          return ports.pass(with(keys, key), count, register)
-        end
-        local typed_before = before(pending)
-        local after = { unpack(keys, #(typed_before or {}) + #pending.keys + 1) }
-        if key ~= "<CR>" or #after > 0 then
-          after[#after + 1] = key
-        end
-        return run(pending, count, register, typed_before, #after > 0 and after or nil)
+        return ending.unknown(at(), key)
       elseif entry.mapping and not entry.longer then
-        ports.hide()
-        if ports.sticky[table.concat(keys)] then
-          ports.again(keys)
-        end
-        if entries_of.neovims_own(entry.mapping) then
-          return ports.pass(with(keys, key), count, register)
-        end
-        return run(entry.mapping, count, register, before(entry.mapping))
+        return ending.mapping(at(), entry.mapping, key)
       else
         keys, view = with(keys, key), menu_view.new()
-        names[#keys] = groups[table.concat(keys)] or entry.mapping and entry.mapping.desc
+        names[#keys] = name_of(keys, entry.mapping)
         if entries_of.operator(entry) then
           after_operator = #keys
         end

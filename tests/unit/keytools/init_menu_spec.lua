@@ -65,4 +65,14 @@ t.describe("keytools jar menu", function()
 
     t.eq({ "a", "b" }, ran)
   end)
+
+  t.it("opens the menu of every key with g? while the menu is on, and drops that key when switched off", function()
+    local keytools = make_sut()
+    keytools.setup({ menu = true, usage = { file = usage_file } })
+    local set = vim.fn.maparg("g?", "n", false, true).desc
+
+    keytools.disable()
+
+    t.eq({ "keytools: all keys", "" }, { set, vim.fn.maparg("g?", "n") })
+  end)
 end)

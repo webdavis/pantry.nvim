@@ -27,9 +27,18 @@ M.name = function(source, roots)
   return found
 end
 
+local default_of_neovim = function(record)
+  return record.source == nil and (record.desc or ""):match("^:help %S+%-default$") ~= nil
+end
+
 M.named = function(records, roots)
   return vim.tbl_map(function(record)
-    return vim.tbl_extend("force", record, { owner = M.name(record.source, roots) })
+    local default = default_of_neovim(record)
+    local bundled = record.source == nil or roots.runtime and holds(roots.runtime, record.source)
+    return vim.tbl_extend("force", record, {
+      owner = default and "neovim" or M.name(record.source, roots),
+      from_neovim = (default or bundled) or nil,
+    })
   end, records)
 end
 

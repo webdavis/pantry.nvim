@@ -92,6 +92,33 @@ A prefix named in `sticky`, such as `<C-W>`, shows its list again after a key un
 before the group's name. `<Esc>` closes it; a key that is not in the list closes it and goes on to
 Neovim.
 
+### Every key
+
+`g?` opens a menu of every key you can press now in normal mode, one row per first key or group,
+in three parts: `this file` for keys only the current file has, such as a language server's,
+`yours` for your own keys and your plugins', and `neovim` for Neovim's own keys, its default
+mappings and the plugins that come with it, such as matchit. A group is in `yours` when one key
+under it is yours or a plugin's, and opening it splits its keys into the same parts. Inside a part
+the rows fade by use, as in other menus. A group goes one level down, as in any menu, and `<BS>`
+comes back up. At the top, `/` filters every key at every level by its keys and description and
+shows each hit with its whole sequence, and `<C-D>` and `<C-U>` scroll. `all = false` leaves `g?`
+to Neovim, which uses it for rot13.
+
+`<C-N>` and `<C-P>` move a selection through any menu, drawn across the row in `KeytoolsSelected`,
+which links to `PmenuSel`. `<CR>` runs the selected row. In the menu of every key, `<C-]>` opens
+the file and line that set the selected key, or the help of one of Neovim's own keys. For a
+mapping whose line Neovim does not know, keytools takes the line from the recorded sets when
+`record = true`, else the first line of the file that writes the key, the leader written as
+`<leader>`, else the first line.
+
+### Buffers and windows as rows
+
+A prefix named in `lists` shows the open buffers or the windows of the tab in place of its keys,
+such as `{ ["<leader>b"] = "buffers", ["<c-w>l"] = "windows" }`. The first nine rows take the keys
+`1` to `9`, later ones the first free letter of their name. A buffer row shows the file's name and
+`[+]` when it has changes; choosing it switches to that buffer, and choosing a window row goes to
+that window. keytools reads the buffers and windows only when the prefix is typed.
+
 ## Usage counts
 
 Each time the menu runs a mapping, keytools counts one use of it for the day. It keeps the counts
@@ -124,6 +151,7 @@ keys. A cancelled command line shows nothing. `hints = false` turns it off.
 | `record` | `false`             | Records every mapping set after setup, for the `clash` check.            |
 | `lint`   | `{ "clash" }`       | The checks whose findings make `lint()` fail. Any check named above.     |
 | `menu`    | `false`             | Reads the keys after a prefix and lists what can follow.                 |
+| `all`     | `"g?"`              | The key that opens the menu of every key while `menu` is on; `false` sets no key. |
 | `pause`   | `300`               | Milliseconds before the list shows after one key. A whole number from 0 to 5000. |
 | `exclude` | `{}`                | Written keys never to treat as a prefix, such as `{ "z", "<C-W>" }`.     |
 | `settle`  | `80`                | Milliseconds before a list that shows at once shows, so a quick next key skips it. A whole number from 0 to 1000; `0` shows it at once. |
@@ -135,6 +163,7 @@ keys. A cancelled command line shows nothing. `hints = false` turns it off.
 | `allow`   | `{}`                | Written keys whose clash is deliberate, such as `{ "<leader>x" }`. The `clash` check and `lint()` leave them out. |
 | `toggles` | `{}`                | Marks a written key as a toggle with a function that returns its state, such as `{ ["<leader>uw"] = function() return vim.wo.wrap end }`. Its row shows `on` or `off`. |
 | `sticky`  | `{}`                | Written prefixes whose list stays open after a key under it runs, such as `{ "<c-w>" }`. |
+| `lists`   | `{}`                | Written prefixes that list `"buffers"` or `"windows"` in place of their keys, such as `{ ["<leader>b"] = "buffers" }`. |
 
 A bad option stops setup with an error that names the option, such as `pantry.keytools.modes[2]` or
 `pantry.keytools.lint[1]`.

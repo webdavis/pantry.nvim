@@ -18,6 +18,7 @@ local links = {
   KeytoolsFaint = "NonText",
   KeytoolsLegendText = "Comment",
   KeytoolsTaken = "String",
+  KeytoolsSelected = "PmenuSel",
 }
 
 local fg = function(name)
@@ -103,6 +104,9 @@ M.show = function(layout)
   fade_too(layout.rows)
   colours()
   paint(layout.rows)
+  if layout.line then
+    vim.api.nvim_buf_set_extmark(buffer, namespace, layout.line - 1, 0, { line_hl_group = "KeytoolsSelected" })
+  end
   local config = {
     relative = "editor",
     anchor = "SE",

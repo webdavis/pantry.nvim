@@ -45,8 +45,15 @@ local sections = {
 }
 
 local group_of = function(row)
-  return row.object and not row.value and "nothing" or row.group or "most"
+  return row.part or row.object and not row.value and "nothing" or row.group or "most"
 end
+
+local parts = {
+  { group = "file", title = "this file", by_use = true },
+  { group = "yours", title = "yours", by_use = true },
+  { group = "neovim", title = "neovim", by_use = true },
+}
+local FADES = { most = "", rarely = "78", never = "35" }
 
 local value_of = function(row, desc_width, strength, look)
   local value = type(row.value) == "number" and row.value .. " lines" or row.value
@@ -54,21 +61,23 @@ local value_of = function(row, desc_width, strength, look)
   return { (" "):rep(gap) .. value, "KeytoolsTaken" .. strength }
 end
 
-local section_rows = function(rows, section, widths, look)
-  local shown = {}
+local section_rows = function(rows, section, widths, look, fades)
+  local shown, sources = {}, {}
   for _, groups in ipairs({ false, true }) do
     for _, row in ipairs(rows) do
       if group_of(row) == section.group and (row.kind ~= "mapping") == groups then
+        local strength = fades and section.by_use and FADES[row.group or "most"] or section.strength or ""
         local key = M.key_of(row, look.label)
         local start = 1 + widths.key - look.cells(key)
         local shown_row = {
           { (" "):rep(math.max(0, start)) },
-          { key, "KeytoolsKey" .. (section.strength or "") },
+          { key, "KeytoolsKey" .. strength },
         }
         local gap = (" "):rep(math.max(1, math.min(2, 2 + start)))
-        vim.list_extend(shown_row, text_of(row, section.strength or "", gap, widths.icons))
-        shown_row[#shown_row + 1] = row.value and value_of(row, widths.desc, section.strength or "", look) or nil
+        vim.list_extend(shown_row, text_of(row, strength, gap, widths.icons))
+        shown_row[#shown_row + 1] = row.value and value_of(row, widths.desc, strength, look) or nil
         shown[#shown + 1] = shown_row
+        sources[#sources + 1] = row
       end
     end
   end
@@ -81,8 +90,10 @@ local section_rows = function(rows, section, widths, look)
     }
     table.insert(shown, 1, title)
     table.insert(shown, 1, {})
+    table.insert(sources, 1, false)
+    table.insert(sources, 1, false)
   end
-  return shown
+  return shown, sources
 end
 
 local only_section = function(rows)
@@ -106,11 +117,20 @@ M.of = function(rows, look)
     widths.desc = row.value and math.max(widths.desc, look.cells(row.desc or "")) or widths.desc
     widths.icons = widths.icons or row.icon ~= nil
   end
-  local shown = {}
-  for _, section in ipairs(only_section(rows) or sections) do
-    vim.list_extend(shown, section_rows(rows, section, widths, look))
+  local fades = vim.iter(rows):any(function(row)
+    return (row.group or "most") ~= (rows[1].group or "most")
+  end)
+  local shown, sources = {}, {}
+  for _, section in ipairs(only_section(rows) or rows[1] and rows[1].part and parts or sections) do
+    local lines, rows_of_lines = section_rows(rows, section, widths, look, fades)
+    vim.list_extend(shown, lines)
+    vim.list_extend(sources, rows_of_lines)
   end
-  return shown
+  if shown[1] and #shown[1] == 0 then
+    table.remove(shown, 1)
+    table.remove(sources, 1)
+  end
+  return shown, sources
 end
 
 return M

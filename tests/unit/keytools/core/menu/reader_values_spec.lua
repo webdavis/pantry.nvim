@@ -75,4 +75,17 @@ t.describe("keytools reader with live values", function()
 
     t.eq({ { hide = true }, { pass = "1z=" } }, actions(log))
   end)
+
+  t.it("lists the choices under a group of the user's keys too, and switches to the one chosen", function()
+    local buffers = { { key = "1", kind = "mapping", desc = "alpha.txt", feed = { "<Cmd>buffer 3<CR>" } } }
+    local reader, log = make_sut({ Reader.mapping("n", { "<Space>", "b", "d" }) }, { "b", "1" }, {
+      choices = function(_, keys)
+        return table.concat(keys) == "<Space>b" and buffers or nil
+      end,
+    })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { hide = true }, { pass = "<Cmd>buffer 3<CR>" } }, actions(log))
+  end)
 end)
