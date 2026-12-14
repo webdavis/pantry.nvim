@@ -68,6 +68,9 @@ M.check = function(written, place)
   if type(written) == "string" then
     written = { src = written }
   end
+  if type(written) ~= "table" then
+    return nil, { { plugin = place, message = "must be owner/repo, an address or a table" } }
+  end
   local found = {}
   unknown(written, found)
   local name = typed(written, "name", "string", found)

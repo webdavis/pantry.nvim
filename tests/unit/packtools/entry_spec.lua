@@ -132,4 +132,12 @@ t.describe("packtools entry", function()
 
     t.eq({ nil, { { plugin = 3, field = "dir", message = "cannot be set beside src" } } }, checked)
   end)
+
+  t.it("gives no entry for an entry that is neither text nor a table", function()
+    local entry = make_sut()
+
+    local checked = { entry.check(true, 3) }
+
+    t.eq({ nil, { { plugin = 3, message = "must be owner/repo, an address or a table" } } }, checked)
+  end)
 end)
