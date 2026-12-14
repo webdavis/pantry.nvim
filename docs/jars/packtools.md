@@ -142,6 +142,10 @@ Before the load, a stand-in reads its range as lines of the buffer, as most comm
 past the last line, such as `:99Git` in a short buffer, is refused with `E16`, and for a plugin command
 that counts something other than lines, such as buffers, `$` means the last line.
 
+The first use is always read as a typed command line, even when Lua calls it with `nvim_cmd()` or
+`vim.cmd.Git({ args = … })`: the arguments are joined with spaces, so a `|` inside one ends the
+command for a plugin command that allows a `|`, and a first argument may be taken as a register.
+
 ```lua
 { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 ```

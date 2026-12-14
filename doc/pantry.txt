@@ -2276,6 +2276,9 @@ When the plugin did not define the command, a notice names the plugin.
 Before the load a stand-in reads its range as buffer lines: a count past the
 last line is refused with |E16|, and `$` means the last line even for a
 command that counts buffers.
+The first use is read as a typed command line even when called through
+|nvim_cmd()|: the arguments are joined with spaces, so a `|` in one may end
+the command, and a first argument may be taken as a register.
 Completing a stand-in's arguments loads the plugin and offers its command's
 completions. When the plugin loads in any way, its stand-ins are removed
 before its files are read, so a plugin that defines a command without `!`
