@@ -28,25 +28,38 @@ M.new = function(deps)
     hash = deps.hash,
   })
   local float = require("pantry.ansible.vault.float").new({ notify = notify })
+  local root = function(buf)
+    local path = vim.api.nvim_buf_get_name(buf)
+    return deps.project(path) or vim.fs.dirname(path)
+  end
+  local current_group = function()
+    return group
+  end
   local values = require("pantry.ansible.vault.values").new({
     lock = lock,
     secrets = secrets,
     notify = notify,
     float = float,
-    root = function(buf)
-      local path = vim.api.nvim_buf_get_name(buf)
-      return deps.project(path) or vim.fs.dirname(path)
-    end,
-    group = function()
-      return group
-    end,
+    root = root,
+    group = current_group,
     forget_undo = deps.forget_undo,
+  })
+  local variables = require("pantry.ansible.vault.variables").new({
+    lock = lock,
+    notify = notify,
+    float = float,
+    root = root,
+    group = current_group,
+    decrypted_lines = files.lines,
+    vault_files = deps.vault_files,
+    read = deps.read,
   })
 
   part.lookups = {
     K = function(buf)
-      return values.show(buf)
+      return values.show(buf) or variables.show(buf)
     end,
+    gf = variables.go,
   }
 
   part.actions["vault edit"] = {

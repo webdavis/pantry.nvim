@@ -121,6 +121,14 @@ M.new = function(deps)
     vim.bo[buf].swapfile = vim.go.swapfile
   end
 
+  files.lines = function(path)
+    for buf in pairs(open) do
+      if vim.api.nvim_buf_is_loaded(buf) and vim.fn.resolve(vim.api.nvim_buf_get_name(buf)) == vim.fn.resolve(path) then
+        return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+      end
+    end
+  end
+
   files.start = function(next_group)
     group = next_group
     vim.api.nvim_create_autocmd("BufReadPost", {
