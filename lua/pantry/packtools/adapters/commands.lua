@@ -23,9 +23,10 @@ M.add = function(name, on)
     return defined(name) ~= nil
   end
   stand_in.callback = function(args)
-    if wake() then
-      vim.api.nvim_cmd(line_of(name, args), {})
+    if not wake() then
+      return on.missing()
     end
+    vim.api.nvim_cmd(line_of(name, args), {})
   end
   vim.api.nvim_create_user_command(name, stand_in.callback, { nargs = "*", range = true, bang = true })
   return stand_in

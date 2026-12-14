@@ -101,6 +101,7 @@ M.new = function(ports)
     schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm }).arm(split)
     commands.arm(entries, split.startup, {
       early = early,
+      notice = ports.notice.problem,
       loader = loads,
       events = ports.events,
       packadd = ports.packadd,

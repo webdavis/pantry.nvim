@@ -20,6 +20,18 @@ t.describe("packtools loading on a command", function()
     })
   end)
 
+  t.it("names the plugin when it was loaded for a command it did not define", function()
+    local loading, seen = make_sut()
+    loading.start({ fugitive })
+
+    seen.commands.Git.missing()
+
+    t.eq(
+      { "problem", { plugin = "vim-fugitive", field = "cmds", message = "did not define the command Git" } },
+      seen.steps[#seen.steps]
+    )
+  end)
+
   t.it("reads the files of a plugin loaded at startup when one of its commands is used", function()
     local loading, seen = make_sut()
     loading.start({ { src = "tpope/vim-fugitive", when = "startup", cmds = { "Git" } } })

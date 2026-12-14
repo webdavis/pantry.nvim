@@ -25,6 +25,9 @@ M.arm = function(entries, at_startup, ports)
           load = function()
             ports.loader.load(entry, "command")
           end,
+          missing = function()
+            ports.notice({ plugin = entry.name, field = "cmds", message = "did not define the command " .. name })
+          end,
         })
       end
     end
