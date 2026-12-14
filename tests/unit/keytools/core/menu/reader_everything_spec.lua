@@ -102,4 +102,16 @@ t.describe("keytools reader for every key", function()
 
     t.eq({ { hide = true } }, Reader.actions(log))
   end)
+
+  t.it("never offers a <Plug> or <SNR> mapping to the filter", function()
+    local reader, trail = trail_of({
+      mapping("n", { "<Plug>", "(x)" }),
+      mapping("n", { "<SNR>", "1_y" }),
+      mapping("n", { "z" }),
+    }, { "/", "<Esc>", "<Esc>" })
+
+    reader.follow("n", nil)
+
+    t.eq("z", trail[2][3])
+  end)
 end)

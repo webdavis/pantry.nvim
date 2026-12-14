@@ -1,9 +1,15 @@
 local M = {}
 
+local UNTYPABLE = { ["<Plug>"] = true, ["<SNR>"] = true }
+
 M.rows = function(follow)
   local rows = {}
   local function walk(keys)
-    for _, entry in ipairs(follow(keys)) do
+    for _, entry in
+      ipairs(#keys > 0 and follow(keys) or vim.tbl_filter(function(entry)
+        return not UNTYPABLE[entry.key]
+      end, follow(keys)))
+    do
       local longer = { unpack(keys) }
       longer[#longer + 1] = entry.key
       if entry.mapping then
