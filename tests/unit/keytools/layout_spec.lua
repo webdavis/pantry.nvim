@@ -34,4 +34,12 @@ t.describe("keytools popup layout", function()
       { { "    " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
     }, { shown.rows[2], shown.rows[3], shown.rows[4] })
   end)
+
+  t.it("leaves the owner out of the front of a description", function()
+    local layout = make_sut()
+
+    local shown = layout.of({ { key = "b", desc = "Snacks (Git): branches", kind = "mapping" } }, { "<Space>" })
+
+    t.eq({ "  branches", "KeytoolsText" }, shown.rows[3][3])
+  end)
 end)

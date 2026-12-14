@@ -29,7 +29,7 @@ M.of = function(rows, keys, name)
     shown[#shown + 1] = {
       { " " .. (" "):rep(key_width - cells(row.key)) },
       { row.key, "KeytoolsKey" },
-      { "  " .. (row.desc or ""), "KeytoolsText" },
+      { "  " .. (row.desc or ""):gsub("^[^:]+: ", ""), "KeytoolsText" },
     }
   end
   return { rows = shown }
