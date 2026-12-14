@@ -243,4 +243,15 @@ t.describe("keytools jar", function()
       "ok wait: no findings",
     }, lines)
   end)
+
+  t.it("lists the letters and digits still free under a written prefix", function()
+    local keytools = make_sut()
+    map("<Space>a", "a", "A")
+    map("<Space>b", "b", "B")
+    keytools.setup({ modes = { "t" } })
+
+    local free = keytools.free("t", "<Space>")
+
+    t.eq({ "c", "9", 60 }, { free[1], free[#free], #free })
+  end)
 end)

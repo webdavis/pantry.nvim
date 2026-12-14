@@ -3,6 +3,7 @@ local builtin = require("pantry.keytools.checks.builtin")
 local builtin_keys = require("pantry.keytools.builtin_keys")
 local clash = require("pantry.keytools.checks.clash")
 local config = require("pantry.keytools.config")
+local free = require("pantry.keytools.checks.free")
 local health = require("pantry.keytools.health")
 local index = require("pantry.keytools.adapters.index")
 local key_table = require("pantry.keytools.key_table")
@@ -11,6 +12,7 @@ local owner = require("pantry.keytools.owner")
 local plugins = require("pantry.keytools.adapters.plugins")
 local recorder = require("pantry.keytools.adapters.recorder")
 local replaced = require("pantry.keytools.checks.replaced")
+local sequence = require("pantry.keytools.sequence")
 local undescribed = require("pantry.keytools.checks.undescribed")
 local wait = require("pantry.keytools.checks.wait")
 
@@ -19,6 +21,7 @@ local M = {}
 local options = config.resolve({})
 local enabled = false
 local snapshot, builtins
+local candidates = vim.split("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "")
 
 local current = function(buffer)
   return key_table.new(keymaps.read(options.modes, buffer))
@@ -70,6 +73,12 @@ M.keys = function(buffer)
 end
 
 M.findings = findings
+
+M.free = function(mode, prefix)
+  local buffer = vim.api.nvim_get_current_buf()
+  local keys = key_table.new(keymaps.read({ mode }, buffer))
+  return free.keys(keys, mode, sequence.split(prefix), candidates, buffer)
+end
 
 M.health = function()
   local found = enabled and findings(vim.api.nvim_get_current_buf()) or nil
