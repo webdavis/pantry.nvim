@@ -35,4 +35,15 @@ t.describe("owned keymaps", function()
 
     eq("y$", vim.fn.maparg("Y", "n"))
   end)
+
+  t.it("unmapping gives back the user's buffer-local Lua mapping", function()
+    local mine = function() end
+    vim.keymap.set("n", "gy", mine, { buffer = buf })
+    local maps = keys.new()
+    maps.map("n", "gy", function() end, { buffer = buf })
+
+    maps.unmap()
+
+    eq(mine, vim.api.nvim_buf_get_keymap(buf, "n")[1].callback)
+  end)
 end)

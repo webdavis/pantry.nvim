@@ -40,7 +40,9 @@ local unmap = function(key)
   if found and found.callback == key.rhs then
     vim.keymap.del(key.mode, found.lhs, { buffer = key.buffer })
     if key.previous then
-      vim.fn.mapset(key.mode, false, key.previous)
+      vim.api.nvim_buf_call(key.buffer or 0, function()
+        vim.fn.mapset(key.mode, false, key.previous)
+      end)
     end
   end
 end
