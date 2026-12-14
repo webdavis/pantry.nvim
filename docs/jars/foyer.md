@@ -406,6 +406,7 @@ Call this from a mapping or from the command line.
 | Function       | What it does                                                        |
 | -------------- | ------------------------------------------------------------------- |
 | `open()`       | Shows the screen in the current window, unless it already shows it. |
+| `close()`      | Closes the screen and goes back to the buffer you were in.          |
 | `disable()`    | Undoes everything setup put in place, and closes the screen.        |
 | `is_enabled()` | Says whether the jar is set up and not disabled.                    |
 

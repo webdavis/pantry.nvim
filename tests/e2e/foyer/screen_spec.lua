@@ -435,6 +435,19 @@ t.describe("foyer screen", function()
     eq("", vim.fn.maparg("j", "n"))
   end)
 
+  t.it("close puts back the buffer the screen replaced", function()
+    local before = vim.api.nvim_get_current_buf()
+    local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), tools(), Highlights.new())
+    t.finally(jar.disable)
+    jar.setup({ autoopen = false, ignored = true })
+    jar.open()
+    local screen = vim.api.nvim_get_current_buf()
+
+    jar.close()
+
+    eq({ before, false }, { vim.api.nvim_get_current_buf(), vim.api.nvim_buf_is_valid(screen) })
+  end)
+
   t.it("showing the screen while it is shown keeps it, so q still goes back to the buffer before it", function()
     local before = vim.api.nvim_get_current_buf()
     show()

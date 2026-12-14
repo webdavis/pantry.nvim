@@ -1231,6 +1231,10 @@ default pin `J` opens `justfile`.
 pantry.foyer.open()
     Show the screen in the current window, unless it already shows it.
 
+                                                      *pantry.foyer.close()*
+pantry.foyer.close()
+    Close the screen and go back to the buffer you were in.
+
                                                     *pantry.foyer.disable()*
 pantry.foyer.disable()
     Undo everything setup put in place: the start autocommands, |:Foyer|

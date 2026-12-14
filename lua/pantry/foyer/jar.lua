@@ -18,6 +18,10 @@ M.new = function(screen, tools, highlights, report_health)
     screen.show(config, tools)
   end
 
+  jar.close = function()
+    screen.close()
+  end
+
   jar.is_enabled = function()
     return enabled
   end

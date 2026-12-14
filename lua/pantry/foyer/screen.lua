@@ -20,10 +20,10 @@ local map = function(buf, key, run)
   vim.keymap.set("n", key, run, { buffer = buf, nowait = true })
 end
 
-local open_buffer = function()
+local open_buffer = function(before)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = "wipe"
-  vim.b[buf].pantry_foyer = true
+  vim.b[buf].pantry_foyer = before
   vim.api.nvim_set_current_buf(buf)
   for name, value in pairs(BARE) do
     vim.wo[0][0][name] = value
@@ -71,10 +71,24 @@ local map_rows = function(buf, mappings, drawn, open)
   end
 end
 
+local leave = function(buf)
+  local before = vim.b[buf].pantry_foyer
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    if vim.api.nvim_buf_is_valid(before) then
+      vim.api.nvim_win_set_buf(win, before)
+    else
+      vim.api.nvim_win_call(win, vim.cmd.enew)
+    end
+  end
+  if vim.api.nvim_buf_is_valid(buf) then
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end
+end
+
 M.close = function()
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.b[buf].pantry_foyer then
-      vim.api.nvim_buf_delete(buf, { force = true })
+      leave(buf)
     end
   end
 end
@@ -83,8 +97,7 @@ M.show = function(config, tools)
   if vim.b.pantry_foyer then
     return
   end
-  local before = vim.api.nvim_get_current_buf()
-  local buf = open_buffer()
+  local buf = open_buffer(vim.api.nvim_get_current_buf())
   local root = tools.root()
   local project = project_files.new(root, tools)
   local recent = tools.recent()
@@ -178,11 +191,7 @@ M.show = function(config, tools)
 
   current.follow(buf, state)
   map(buf, "q", function()
-    if vim.api.nvim_buf_is_valid(before) then
-      vim.api.nvim_set_current_buf(before)
-    else
-      vim.cmd.enew()
-    end
+    leave(buf)
   end)
   map(buf, "<CR>", function()
     local line = vim.api.nvim_win_get_cursor(0)[1]
