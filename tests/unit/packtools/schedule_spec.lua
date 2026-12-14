@@ -21,25 +21,38 @@ local make_sut = function()
 end
 
 t.describe("packtools schedule", function()
-  t.it("loads the late plugins in list order when the host says it is time", function()
+  t.it("loads no late plugin when it arms", function()
     local schedule, seen = make_sut()
 
     schedule.arm({ late = { { name = "a" }, { name = "b" } }, events = {} })
+
     t.eq({}, seen.loads)
+  end)
+
+  t.it("loads the late plugins in list order when the host says it is time", function()
+    local schedule, seen = make_sut()
+    schedule.arm({ late = { { name = "a" }, { name = "b" } }, events = {} })
+
     seen.run()
 
     t.eq({ { "a", "late" }, { "b", "late" } }, seen.loads)
   end)
 
-  t.it("loads a plugin the first time its event fires", function()
+  t.it("waits for a plugin's event and loads nothing when it arms", function()
     local schedule, seen = make_sut()
     local when = { event = "BufReadPre", pattern = "*.md" }
 
     schedule.arm({ late = {}, events = { { name = "obsidian", when = when } } })
-    t.eq({}, seen.loads)
+
+    t.eq({ when, {} }, { seen.armed[1].when, seen.loads })
+  end)
+
+  t.it("loads a plugin the first time its event fires", function()
+    local schedule, seen = make_sut()
+    schedule.arm({ late = {}, events = { { name = "obsidian", when = { event = "BufReadPre" } } } })
+
     seen.armed[1].run()
 
-    t.eq(when, seen.armed[1].when)
     t.eq({ { "obsidian", "event" } }, seen.loads)
   end)
 end)
