@@ -21,4 +21,17 @@ t.describe("packtools records", function()
 
     t.eq({ slow, quick }, records.slowest())
   end)
+
+  t.it("gives loads that took the same time in the order they were kept", function()
+    local records = make_sut()
+    local order = {}
+    for at = 1, 12 do
+      order[at] = "plugin" .. at
+      records.add({ plugin = order[at], at = at, took = 1, why = "late" })
+    end
+
+    local slowest = records.slowest()
+
+    t.eq(order, plugins(slowest))
+  end)
 end)

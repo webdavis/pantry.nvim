@@ -9,13 +9,20 @@ M.new = function()
   end
 
   records.slowest = function()
-    local sorted = {}
-    for at, record in ipairs(kept) do
-      sorted[at] = record
+    local places = {}
+    for at in ipairs(kept) do
+      places[at] = at
     end
-    table.sort(sorted, function(a, b)
-      return a.took > b.took
+    table.sort(places, function(a, b)
+      if kept[a].took ~= kept[b].took then
+        return kept[a].took > kept[b].took
+      end
+      return a < b
     end)
+    local sorted = {}
+    for at, place in ipairs(places) do
+      sorted[at] = kept[place]
+    end
     return sorted
   end
 
