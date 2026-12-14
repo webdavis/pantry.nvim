@@ -1445,7 +1445,10 @@ github_link            normal   a GitHub link to the line, built on the SHA
 commit                 normal   the SHA of the commit that last changed the
                                 line
 symbol                 normal   the name of the function or class around
-                                the cursor; needs a |treesitter| parser
+                                the cursor, or the name a function is
+                                assigned to, such as `M.run` in
+                                `M.run = function()`; needs a |treesitter|
+                                parser
 diagnostic             normal   the diagnostic messages on the line
 diagnostics            normal   every diagnostic in the buffer, each with
                                 its line and column
