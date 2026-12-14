@@ -114,4 +114,12 @@ t.describe("keytools reader", function()
 
     t.eq({ { hide = true }, { run = "<Space>p", count = 2, register = "a" } }, actions(log))
   end)
+
+  t.it("hides and passes every key typed so far on to Neovim when nothing follows the last one", function()
+    local reader, log = make_sut({ mapping("n", { "<Space>", "g", "b" }) }, { "g", "Q" })
+
+    reader.follow("n", "<Space>", 3, "a")
+
+    t.eq({ { hide = true }, { pass = "<Space>gQ", count = 3, register = "a" } }, actions(log))
+  end)
 end)

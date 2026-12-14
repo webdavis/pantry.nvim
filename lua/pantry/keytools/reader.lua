@@ -59,7 +59,11 @@ M.new = function(ports)
         ports.hide()
         return ports.run(pending, count, register)
       end
-      if entry and entry.mapping and not entry.longer then
+      if not entry then
+        ports.hide()
+        return ports.pass(with(keys, key), count, register)
+      end
+      if entry.mapping and not entry.longer then
         ports.hide()
         return ports.run(entry.mapping, count, register)
       end
