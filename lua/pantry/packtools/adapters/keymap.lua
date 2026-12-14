@@ -6,6 +6,10 @@ M.map = function(mapping)
   vim.keymap.set(mapping.mode, mapping.lhs, mapping.callback, mapping.opts)
 end
 
+M.unmap = function(mapping)
+  vim.keymap.del(mapping.mode, mapping.lhs)
+end
+
 M.deferred = function(name, run)
   waiting[name] = run
   return ("<Cmd>lua require('pantry.packtools.adapters.keymap').run(%q)<CR>"):format(name)
