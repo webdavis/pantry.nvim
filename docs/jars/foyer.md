@@ -166,9 +166,9 @@ The default is `"TASKS.md"`.
 ### A task file
 
 A task file is read from the project folder when its path is relative. A path that starts with `/`
-or `~` is used as it is, with `~` standing for your home folder. The tasks are the lines that start
-with `- [ ]`, and a task row opens the file at the line of the task. A missing file has no tasks, and
-the card stays out.
+or `~` is used as it is, with `~` standing for your home folder. A task is a list item with an empty
+box: `- [ ]`, `* [ ]`, `+ [ ]` or `1. [ ]`. It may be indented. A task row opens the file at the line
+of the task. A missing file has no tasks, and the card stays out.
 
 `map` reads only the output of a program. With a task file, the card says
 `map reads only the output of a command`.

@@ -1267,9 +1267,9 @@ files that git ignores. The report warns about this.
                       list of words, or `nil` for no tasks card
 
 A relative task file is read from the project folder. A path that starts
-with `/` or `~` is used as it is. The tasks are its lines that start with
-`- [ ]`, and a task opens the file at its line. `map` reads only the output
-of a program.
+with `/` or `~` is used as it is. A task is a list item with an empty
+box: `- [ ]`, `* [ ]`, `+ [ ]` or `1. [ ]`. It may be indented. A task opens
+the file at its line. `map` reads only the output of a program.
 
 A program's output becomes a list of tasks. A task is a table:
 
