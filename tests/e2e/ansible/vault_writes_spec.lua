@@ -23,6 +23,35 @@ local SEALED = { "$ANSIBLE_VAULT;1.1;AES256", CHANGED }
 t.describe("ansible vault writes", function()
   Helpers.new_child()
 
+  t.it(":write after some lines were written over the vault says :w! writes all of it", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+    v.setup()
+    n.command("set columns=160")
+    n.command("edit " .. root .. "/vault.yml")
+    n.command("1write!")
+
+    n.command("write")
+
+    eq(
+      { "ansible: vault.yml holds only the lines last written to it, so it is not saved. :w! writes all of it." },
+      v.notices()
+    )
+  end)
+
+  t.it(":write! saves a vault whose file holds less than the buffer since a part of it was written over it", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+    v.setup()
+    n.command("edit " .. root .. "/vault.yml")
+    v.wait_decrypted(root .. "/vault.yml")
+    n.command("1write!")
+
+    n.command("write!")
+
+    eq({ "$ANSIBLE_VAULT;1.1;AES256", v.SECRETS.default }, sealed(root .. "/vault.yml"))
+  end)
+
   t.it(":write! writes the vault encrypted", function()
     v.needs_ansible()
     local root = open_changed()
@@ -108,5 +137,22 @@ t.describe("ansible vault writes", function()
       v.header(root .. "/vault.yml"),
       v.decrypt(root .. "/vault.yml"),
     })
+  end)
+
+  t.it(":write leaves a vault that changed on disk since it was read, and :write! saves over it", function()
+    v.needs_ansible()
+    local root = open_changed()
+    n.command("set columns=160")
+    vim.fn.writefile(v.VAULTS.old, root .. "/vault.yml")
+
+    n.command("write")
+    local kept = { vim.fn.readfile(root .. "/vault.yml"), n.api.nvim_get_option_value("modified", { buf = 0 }) }
+    n.command("write!")
+
+    eq({
+      { v.VAULTS.old, true },
+      { "ansible: vault.yml changed on disk since it was read, so it is not saved. :w! saves over it." },
+      SEALED,
+    }, { kept, v.notices(), sealed(root .. "/vault.yml") })
   end)
 end)

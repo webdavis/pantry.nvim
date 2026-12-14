@@ -26,14 +26,24 @@ M.new = function(deps)
     return text.join(vim.api.nvim_buf_get_lines(event.buf, first - 1, last, false), true)
   end
 
+  local stamp = function(path)
+    local stat = vim.uv.fs_stat(path)
+    return stat and ("%d.%d:%d"):format(stat.mtime.sec, stat.mtime.nsec, stat.size)
+  end
+
   local write = function(event)
     local vault = open[event.buf]
     local target = vim.fn.fnamemodify(event.match, ":p")
     local plain = written_text(event)
     local own = event.event == "BufWriteCmd"
       and vim.fn.resolve(target) == vim.fn.resolve(vim.api.nvim_buf_get_name(event.buf))
-    if own and vault.hash == deps.hash(plain) and vim.uv.fs_stat(target) then
+    if own and vault.hash == deps.hash(plain) and stamp(target) == vault.stamp then
       vim.bo[event.buf].modified = false
+      return
+    end
+    if own and vim.v.cmdbang == 0 and vim.fn.resolve(target) == vault.file and stamp(target) ~= vault.stamp then
+      local said = stamp(target) == vault.partial and words.holds_part or words.changed_on_disk
+      deps.notify(said(name_of(target)))
       return
     end
     local cipher, problem = deps.lock.seal(vault.root, vault.label, vault.source, plain)
@@ -48,7 +58,10 @@ M.new = function(deps)
     end
     if own then
       vault.hash = deps.hash(plain)
+      vault.file, vault.stamp = vim.fn.resolve(target), stamp(target)
       vim.bo[event.buf].modified = false
+    elseif vim.fn.resolve(target) == vault.file then
+      vault.partial = stamp(target)
     end
   end
 
@@ -155,7 +168,14 @@ M.new = function(deps)
     end
     guard(buf)
     show(buf, plain)
-    open[buf] = { root = root, label = label, source = source, hash = deps.hash(plain) }
+    open[buf] = {
+      root = root,
+      label = label,
+      source = source,
+      hash = deps.hash(plain),
+      file = vim.fn.resolve(path),
+      stamp = stamp(path),
+    }
   end
 
   local close = function(buf)
