@@ -2387,6 +2387,45 @@ its `roles` folder that gathers no facts, and removes them when the run ends.
 It refuses a task inside a block, tasks of two plays, handlers and roles with
 dependencies, so it never runs more than you chose.
 
+                                                        *pantry-ansible-vault*
+The jar opens an encrypted vault of an Ansible project decrypted, and saves
+it encrypted under its vault ID. When `ansible.cfg` or the environment names
+a password file or an identity list, `ansible-vault` reads the password from
+it. Otherwise the jar asks once, with a hidden prompt, and keeps the password
+in memory until `disable()`.
+
+Action           What it does ~
+vault encrypt    encrypt the current plain file with the project's vault
+                 ID; with several IDs, ask which one
+vault decrypt    write the current vault as plain text, after a question
+vault rekey      encrypt the current vault with a new password, typed twice
+                 and hidden; two different passwords change nothing
+vault edit       edit the inline !vault value under the cursor in a float
+vault encrypt-value
+                 encrypt the plain value under the cursor as !vault
+vault diff       show what changed since the last commit, decrypted
+
+`:Ansible vault d<Tab>` completes the second word. Each write goes to a
+temporary file that is renamed over the vault. When a step fails, the file
+stays as it was. `K` on a !vault value shows it in a float. `K` on a
+`vault_` variable names the vault that defines it, and `gf` opens it there.
+A file named like a vault that is not encrypted gets a warning.
+`:checkhealth pantry` says if `ansible-vault` is found and if a password
+source is named. It never runs the password source.
+
+For a decrypted vault the jar guarantees:
+- no write command puts plain text on disk
+- no swap file, undo file or backup
+- no copy in ShaDa, a session or a view
+- no language server that `vim.lsp.enable` starts
+- the autosave and autoreload jars leave it alone
+
+The jar cannot protect:
+- text that you yank, which goes to registers and can go to ShaDa
+- a language server that you start by hand
+- the scrollback of a terminal
+- other plugins that read buffers
+
                                                     *pantry.ansible.status()*
 require("pantry.ansible").status({width})
 		Return the statusline segment of the current run, such as

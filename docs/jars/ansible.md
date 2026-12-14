@@ -175,6 +175,59 @@ The jar refuses, and says why, when it cannot run exactly those tasks: a task in
 (select the whole block), tasks in two plays, a handler, a tasks file outside a role, or a role whose
 `meta/main.yml` lists dependencies, since those roles would run too.
 
+## Vault
+
+The jar opens an encrypted vault of an Ansible project decrypted, and saves it encrypted under its
+vault ID. It needs `ansible-vault`, found the same way as `ansible-playbook`. When `ansible.cfg` or
+the environment names a password file or an identity list, `ansible-vault` reads the password from
+it. Otherwise the jar asks for the password once, with a hidden prompt, and keeps it in memory until
+`disable()`. A wrong password leaves the buffer encrypted and says so.
+
+| Action                | What it does                                                                |
+| --------------------- | --------------------------------------------------------------------------- |
+| `vault encrypt`       | Encrypt the current plain file with the project's vault ID, or one you pick |
+| `vault decrypt`       | Write the current vault as plain text, after a question that says so        |
+| `vault rekey`         | Encrypt the current vault with a new password that you type twice, hidden   |
+| `vault edit`          | Edit the inline `!vault` value under the cursor in a float                  |
+| `vault encrypt-value` | Encrypt the plain value under the cursor as an inline `!vault` value        |
+| `vault diff`          | Show what changed in this vault since the last commit, decrypted            |
+
+When the project has several vault IDs, `vault encrypt` asks which one. Two different passwords for
+`vault rekey` change nothing. `:Ansible vault d<Tab>` completes the second word.
+
+Each write goes to a temporary file beside the vault, which is then renamed over it. When a step
+fails, the file stays as it was, and a notice says why. After a rekey with a password file, put the
+new password in that file.
+
+| Key  | Where                    | What it does                                                |
+| ---- | ------------------------ | ----------------------------------------------------------- |
+| `K`  | an inline `!vault` value | Show the value in a float that closes when the cursor moves |
+| `K`  | a `vault_` variable      | Name the vault and line that define it, without the value   |
+| `gf` | a `vault_` variable      | Open the vault that defines it, at that line                |
+| `q`  | the vault diff           | Close the diff tab                                          |
+
+A file named like a vault, such as `vault.yml`, that is not encrypted gets a warning on its first
+line.
+
+`:checkhealth pantry` says if the project in the working directory finds `ansible-vault`, and if it
+names a password source. It never runs the password source.
+
+The jar guarantees these things for a decrypted vault:
+
+- No write command puts plain text on disk. `:w`, `:w!`, `:saveas`, `:wall`, `:x` and a write of
+  some lines all write encrypted text. An append to another file writes nothing.
+- No swap file, undo file or backup.
+- No copy in ShaDa, a session or a view.
+- No language server that `vim.lsp.enable` starts.
+- The autosave and autoreload jars leave it alone.
+
+The jar cannot protect these things:
+
+- Text that you yank goes to registers, and registers can go to ShaDa.
+- A language server that you start by hand.
+- The scrollback of a terminal.
+- Other plugins that read buffers.
+
 ## Notices
 
 The jar sends one notice when a run ends, such as `ansible #7 site.yml failed  2 ok  1 failed
