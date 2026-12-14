@@ -44,4 +44,24 @@ t.describe("ansible vault buffers", function()
       v.notices(),
     })
   end)
+
+  t.it("a vault changed on disk that no longer opens is an encrypted file again, saved as it is", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+    v.setup()
+    open(root)
+    vim.fn.writefile({ "wrong-password" }, root .. "/pw.txt")
+    vim.fn.writefile(v.VAULTS.old, root .. "/vault.yml")
+    n.command("edit")
+    v.wait_notice("stays encrypted")
+
+    n.command("write")
+
+    eq({ v.VAULTS.old, v.VAULTS.old, vim.NIL, { "ansible: vault.yml stays encrypted: wrong vault password" } }, {
+      v.lines(),
+      vim.fn.readfile(root .. "/vault.yml"),
+      n.fn.getbufvar("%", "pantry_ansible_vault", vim.NIL),
+      v.notices(),
+    })
+  end)
 end)
