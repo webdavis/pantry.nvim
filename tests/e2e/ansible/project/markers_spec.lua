@@ -21,14 +21,16 @@ local press_everywhere = function(root, keys)
         for col in line:gmatch("()%S+") do
           for _, key in ipairs(keys) do
             vim.cmd("silent! fclose!")
-            vim.cmd.edit(path)
+            vim.cmd("silent! cclose")
+            vim.cmd("edit! " .. vim.fn.fnameescape(path))
             vim.api.nvim_win_set_cursor(0, { row, col - 1 })
-            pcall(vim.api.nvim_feedkeys, key, "mx", false)
+            pcall(vim.api.nvim_feedkeys, vim.keycode(key), "mx", false)
           end
         end
       end
     end
     vim.cmd("silent! fclose!")
+    vim.cmd("silent! cclose")
   ]],
     root,
     FILES,
@@ -50,6 +52,19 @@ t.describe("ansible reading a project", function()
 
     eq({}, project.marks(root))
     eq({}, vim.fn.glob(root .. "/.pantry-eval-*", true, true))
+  end)
+
+  t.it("the warnings, completion, uses and the outline run none of the project's code", function()
+    ansible.needs_ansible()
+    local root = project.trapped()
+    project.tools(root)
+    ansible.setup({ keys = { ["<leader>au"] = "uses", ["<leader>ai"] = "outline" } })
+
+    press_everywhere(root, { "<Bslash>au", "<Bslash>ai", "A<C-x><C-o><Esc>" })
+    n.exec_lua("require('pantry.ansible').completions()")
+    ansible.wait_for("return #vim.api.nvim_get_proc_children(vim.fn.getpid()) == 0")
+
+    eq({}, project.marks(root))
   end)
 
   t.it("evaluate runs the project's code only after a yes, and asks again for a value that needs the roles", function()
