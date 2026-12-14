@@ -51,12 +51,39 @@ operator or in visual mode.
   that completes one of Neovim's own keys, or that nothing follows, goes on to Neovim as typed.
 - When a mapping is also the start of longer ones, `<CR>` runs it. No time limit runs it for you.
 - `<Esc>` closes the list and runs nothing. `<BS>` goes back one key, and cancels at the first key.
-- Keys that take any character, such as `f`, `t`, `r`, `q` and `'`, are never prefixes.
+- Keys that take any character, such as `f`, `t`, `r` and `q`, are never prefixes. The quote, `'`
+  and the backtick are, for their lists of live values below.
 - While a macro replays, nothing is shown and the keys do what they did when you recorded it.
 - Each row carries `group` and `uses`, and the rows come in the order `order` asks for.
 
 keytools keeps a file-local mapping on each prefix key in every file it enters. A file-local
 mapping you set on a prefix key itself wins in its file.
+
+### Live values
+
+A row can show what it would act on right now, in a column after its description. keytools works
+the values out only when the list shows, and cuts each one to the window.
+
+- After an operator and `i` or `a`, such as `yi`, each text object shows the text it would take.
+- After `"` in normal and visual mode, and after `<C-R>` in insert and command-line mode, the list
+  holds the registers that hold something, each with its text on one line and line breaks shown as
+  `↵`. The clipboard registers `+` and `*` are left out, because reading them runs an outside
+  program; typing their name still works.
+- After `'` and the backtick, the list holds the set marks, each with its line number and that
+  line's text, or the file's name for a mark in another file.
+- After `z=` on a misspelled word, the list holds up to nine suggestions, numbered; a number puts
+  that suggestion in place of the word. On a word spelled right, Neovim's own `z=` runs.
+- A key named in `toggles` shows `on` or `off`, from the function given for it.
+
+Any key that is not in the list goes on to Neovim with the keys before it, so `"xp` and `'x` do
+what they do in Neovim even when the register or the mark is empty.
+
+### Menus that stay open
+
+A prefix named in `sticky`, such as `<C-W>`, shows its list again after a key under it runs, so
+`<C-W>+++` grows a window three times. Its list shows without the pause, and its header shows `↻`
+before the group's name. `<Esc>` closes it; a key that is not in the list closes it and goes on to
+Neovim.
 
 ## Usage counts
 
@@ -99,6 +126,8 @@ keys. A cancelled command line shows nothing. `hints = false` turns it off.
 | `groups`  | `{}`                | Names a group by its written prefix, such as `{ ["<leader>g"] = "git" }`. The name heads its menu and labels its row in the menu above. A group without a name shows its key count. |
 | `icons`   | `{}`                | Gives a written key or prefix an icon and an optional highlight group, such as `{ ["<leader>gb"] = { "󰊢", "Special" } }`. The keys under a prefix take its icon unless they have their own. The icon sits between key and text and fades with its row. |
 | `allow`   | `{}`                | Written keys whose clash is deliberate, such as `{ "<leader>x" }`. The `clash` check and `lint()` leave them out. |
+| `toggles` | `{}`                | Marks a written key as a toggle with a function that returns its state, such as `{ ["<leader>uw"] = function() return vim.wo.wrap end }`. Its row shows `on` or `off`. |
+| `sticky`  | `{}`                | Written prefixes whose list stays open after a key under it runs, such as `{ "<c-w>" }`. |
 
 A bad option stops setup with an error that names the option, such as `pantry.keytools.modes[2]` or
 `pantry.keytools.lint[1]`.
