@@ -56,4 +56,13 @@ t.describe("keytools config", function()
     t.eq(false, ok)
     t.matches("pantry%.keytools%.record: expected boolean", problem)
   end)
+
+  t.it("rejects a lint option that is not a list, naming the option", function()
+    local config = make_sut()
+
+    local ok, problem = pcall(config.resolve, { lint = "clash" })
+
+    t.eq(false, ok)
+    t.matches("pantry%.keytools%.lint: expected a list of check names", problem)
+  end)
 end)

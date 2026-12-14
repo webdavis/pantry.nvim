@@ -13,6 +13,7 @@ M.resolve = function(opts)
     end, 'one of "n", "x", "o", "i", "t"')
   end
   vim.validate("pantry.keytools.record", opts.record, "boolean", true)
+  vim.validate("pantry.keytools.lint", opts.lint, vim.islist, true, "a list of check names")
   return vim.tbl_deep_extend("force", defaults, opts)
 end
 
