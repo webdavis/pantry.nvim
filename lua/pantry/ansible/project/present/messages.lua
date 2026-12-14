@@ -60,6 +60,8 @@ M.NOTHING_TO_FIND = "ansible: no role, handler, variable or template here"
 
 M.NO_YAML = "ansible: the yaml tree-sitter parser is missing, so the jar cannot read the project"
 
+M.TRUST = "This runs the project's inventory and plugins. Continue?"
+
 M.NO_ENVIRONMENT = "The project's environment does not exist yet. Run uv sync in the project, then ask again."
 
 return M

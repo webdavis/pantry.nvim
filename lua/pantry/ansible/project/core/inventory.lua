@@ -194,6 +194,25 @@ M.match = function(found, pattern)
   return matched
 end
 
+-- Gives the hosts to pick from, with Ansible's implicit localhost when there are none, and the place of the host to
+-- start on: the chosen one, unless the play's pattern leaves it out.
+M.offer = function(found, pattern, chosen)
+  local offered = #found.hosts > 0 and found or vim.tbl_extend("force", found, { hosts = { "localhost" } })
+  local wanted = pattern and not pattern:find("{{", 1, true) and M.match(offered, pattern) or {}
+  local targeted = {}
+  for _, host in ipairs(wanted) do
+    targeted[host] = true
+  end
+  local first
+  for at, host in ipairs(offered.hosts) do
+    if host == chosen and (#wanted == 0 or targeted[host]) then
+      return offered, at
+    end
+    first = first or (targeted[host] and at)
+  end
+  return offered, first or 1
+end
+
 M.graph = function(lines)
   local found = { hosts = {}, groups = {}, members = {} }
   local stack = {}

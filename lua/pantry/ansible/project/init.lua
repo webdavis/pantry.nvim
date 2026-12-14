@@ -40,10 +40,28 @@ return require("pantry.ansible.project.part").new({
   sweep = leftovers.sweep,
   float = require("pantry.ansible.project.float").new(),
   list = require("pantry.ansible.project.listview").new(),
+  terminal = function(lines)
+    vim.cmd.tabnew()
+    local buf = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.bo[buf].modifiable = false
+    return function(argv)
+      if vim.api.nvim_buf_is_valid(buf) then
+        vim.bo[buf].modifiable, vim.bo[buf].modified = true, false
+        return vim.api.nvim_buf_call(buf, function()
+          return vim.fn.jobstart(argv, { term = true })
+        end)
+      end
+    end
+  end,
   yaml = yaml.available,
   keys = require("pantry.keys"),
   root = function(path)
     return vim.fs.root(path, "ansible.cfg") or vim.fs.dirname(path)
+  end,
+  confirm = function(question)
+    local asked, answer = pcall(vim.fn.input, question .. " [y/N] ")
+    return asked and answer:lower():match("^y") ~= nil
   end,
   notify = function(message, level)
     vim.notify(message, level)

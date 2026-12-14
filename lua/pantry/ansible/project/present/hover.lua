@@ -123,10 +123,7 @@ M.hosts = function(pattern, matches, key)
   if pattern:find("{{", 1, true) then
     lines[#lines + 1] = "The pattern uses Jinja, so Ansible picks its hosts only when the play runs."
   elseif not matches then
-    lines[#lines + 1] = "The inventory is a script, which K never runs."
-    if key then
-      lines[#lines] = lines[#lines] .. (" `%s` lists its hosts."):format(key)
-    end
+    lines[#lines + 1] = ("The inventory is a script, which K never runs. `%s` lists its hosts."):format(key)
   elseif #matches == 0 then
     lines[#lines + 1] = "No host of the inventory matches."
   else

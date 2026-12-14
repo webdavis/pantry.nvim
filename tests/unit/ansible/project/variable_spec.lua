@@ -59,10 +59,12 @@ t.describe("ansible K on a variable and on hosts", function()
     eq({ "**hosts: admin**", "Matches 2 hosts:", "- ann", "- bob" }, hover.hosts("admin", match("admin")))
   end)
 
-  t.it("a dynamic inventory is never run for K", function()
-    eq({ "**hosts: web**", "The inventory is a script, which K never runs." }, hover.hosts("web", nil))
+  t.it("a dynamic inventory is never run for K, which names the key that lists its hosts", function()
+    eq(
+      { "**hosts: web**", "The inventory is a script, which K never runs. `<leader>as` lists its hosts." },
+      hover.hosts("web", nil, "<leader>as")
+    )
   end)
-
   t.it("the inventory graph gives the hosts and their groups", function()
     local graph = inventory.graph({
       "@all:",
