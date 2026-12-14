@@ -1,0 +1,20 @@
+local M = {}
+
+local because = function(problem)
+  if problem.wrong then
+    return "wrong vault password"
+  elseif problem.none then
+    return "no vault password"
+  end
+  return problem.reason
+end
+
+M.not_opened = function(name, problem)
+  return ("ansible: %s stays encrypted: %s"):format(name, because(problem))
+end
+
+M.not_saved = function(name, problem)
+  return ("ansible: %s is not saved, the file is unchanged: %s"):format(name, because(problem))
+end
+
+return M

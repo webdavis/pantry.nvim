@@ -1,0 +1,36 @@
+local command = require("pantry.ansible.vault.core.command")
+
+local M = {}
+
+M.new = function(deps)
+  local lock = {}
+
+  local run = function(root, args, password, input)
+    local result = deps.system(vim.list_extend(deps.program(root), args), {
+      cwd = root,
+      env = command.env(password),
+      stdin = command.stdin(password, input),
+    })
+    if result.code == 0 and (result.signal or 0) == 0 then
+      return result.stdout
+    end
+    return nil, result.problem or command.problem(result.stderr or "")
+  end
+
+  lock.open = function(root, label, cipher)
+    local source = deps.secrets.source(root, label)
+    if not source then
+      return nil, { none = true }
+    end
+    local plain, problem = run(root, command.decrypt(label, source.password, deps.script), source.password, cipher)
+    return plain, problem or source
+  end
+
+  lock.seal = function(root, label, source, plain)
+    return run(root, command.encrypt(label, source.password, deps.script), source.password, plain)
+  end
+
+  return lock
+end
+
+return M
