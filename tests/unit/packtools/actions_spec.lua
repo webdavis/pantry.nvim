@@ -177,4 +177,20 @@ t.describe("packtools actions", function()
     t.eq({ {}, 1 }, { actions.delete(), #pack.calls })
   end)
 
+
+  t.it("gives the list's problems, the plugins not installed and those no longer listed as health", function()
+    local problem = { plugin = "bad", field = "wake", message = "wake must be true or false" }
+    local actions = make_sut({
+      entries = { oil },
+      problems = { problem },
+      installed = { old = { rev = "bbb" } },
+    })
+
+    t.eq({
+      problem,
+      { plugin = "oil", field = "install", message = "is not installed" },
+      { plugin = "old", field = "list", message = "is installed but no longer in the list" },
+    }, actions.health())
+  end)
+
 end)
