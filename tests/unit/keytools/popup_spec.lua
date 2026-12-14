@@ -53,6 +53,15 @@ t.describe("keytools popup adapter", function()
     t.eq(false, vim.api.nvim_buf_is_valid(buffer))
   end)
 
+  t.it("leaves one blank row above the status line and one blank column on the right", function()
+    local popup = make_sut()
+
+    popup.show(layout)
+
+    local config = vim.api.nvim_win_get_config(floats()[1])
+    t.eq({ vim.o.lines - vim.o.cmdheight - 2, vim.o.columns - 1 }, { config.row, config.col })
+  end)
+
   t.it("shows the rows only after the given time, unless cancelled first", function()
     local popup = make_sut()
 
