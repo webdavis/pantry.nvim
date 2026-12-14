@@ -5,6 +5,7 @@ local input = require("pantry.keytools.adapters.input")
 local marks = require("pantry.keytools.adapters.marks")
 local menu = require("pantry.keytools.core.menu")
 local notation = require("pantry.keytools.adapters.notation")
+local open_things = require("pantry.keytools.adapters.open_things")
 local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
 local registers = require("pantry.keytools.adapters.registers")
@@ -33,6 +34,9 @@ local menu_for = function(options, counts, records)
       marks = marks.list,
       suggestions = spelling.suggestions,
       toggles = options.toggles,
+      lists = options.lists,
+      buffers = open_things.buffers,
+      windows = open_things.windows,
       typed = notation.typed,
     }),
     read_key = input.read_key,

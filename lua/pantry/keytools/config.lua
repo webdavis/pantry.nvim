@@ -17,6 +17,7 @@ local defaults = {
   icons = {},
   toggles = {},
   sticky = {},
+  lists = {},
   allow = {},
 }
 local readable = { n = true, x = true, o = true, i = true, t = true }
@@ -66,6 +67,12 @@ M.resolve = function(opts)
     vim.validate("pantry.keytools.icons." .. keys, icon, function(given)
       return type(given) == "table" and type(given[1]) == "string" and (given[2] == nil or type(given[2]) == "string")
     end, "a glyph and an optional highlight group")
+  end
+  vim.validate("pantry.keytools.lists", opts.lists, "table", true)
+  for keys, list in pairs(opts.lists or {}) do
+    vim.validate("pantry.keytools.lists." .. keys, list, function(given)
+      return given == "buffers" or given == "windows"
+    end, '"buffers" or "windows"')
   end
   whole("pantry.keytools.pause", opts.pause, 0, 5000)
   whole("pantry.keytools.settle", opts.settle, 0, 1000)
