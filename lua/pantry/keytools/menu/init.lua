@@ -1,3 +1,4 @@
+local all_key = require("pantry.keytools.adapters.all_key")
 local changes = require("pantry.keytools.adapters.changes")
 local core_popup = require("pantry.keytools.core.popup")
 local input = require("pantry.keytools.adapters.input")
@@ -63,6 +64,11 @@ M.start = function(options, counts, records)
     prefix.update(prefix_menu.prefixes())
   end
   changes.watch(M.refresh)
+  if options.all then
+    all_key.set(options.all, function()
+      prefix_menu.follow("n", nil)
+    end)
+  end
 end
 
 M.refresh = function() end
@@ -70,6 +76,7 @@ local idle = M.refresh
 
 M.stop = function()
   changes.stop()
+  all_key.del()
   M.refresh = idle
   prefix.disable()
   runner.disable()

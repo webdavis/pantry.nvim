@@ -5,6 +5,7 @@ local defaults = {
   record = false,
   lint = { "clash" },
   menu = false,
+  all = "g?",
   pause = 300,
   settle = 80,
   exclude = {},
@@ -39,6 +40,9 @@ M.resolve = function(opts)
   vim.validate("pantry.keytools", opts, "table", true)
   opts = opts or {}
   vim.validate("pantry.keytools.modes", opts.modes, vim.islist, true, "a list of modes")
+  vim.validate("pantry.keytools.all", opts.all, function(key)
+    return key == nil or key == false or type(key) == "string" and key ~= ""
+  end, "a key or false")
   each_one_of("pantry.keytools.modes", opts.modes, readable, 'one of "n", "x", "o", "i", "t"')
   vim.validate("pantry.keytools.record", opts.record, "boolean", true)
   vim.validate("pantry.keytools.menu", opts.menu, "boolean", true)
