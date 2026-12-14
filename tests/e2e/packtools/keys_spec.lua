@@ -72,17 +72,21 @@ t.describe("packtools keys through the real vim.pack", function()
     t.eq({ 2, 3 }, n.exec_lua("return vim.g.range"))
   end)
 
-  t.it("runs an operator-pending key as the operator's motion, and repeats it with dot", function()
+  t.it("runs an operator-pending key as the operator's motion", function()
     n.exec_lua("vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'a', 'b', 'c', 'd', 'e' })")
 
     typed("d,j")
-    local after_one = n.exec_lua("return vim.api.nvim_buf_get_lines(0, 0, -1, false)")
+
+    t.eq({ "c", "d", "e" }, n.exec_lua("return vim.api.nvim_buf_get_lines(0, 0, -1, false)"))
+  end)
+
+  t.it("repeats an operator-pending key with dot", function()
+    n.exec_lua("vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'a', 'b', 'c', 'd', 'e' })")
+    typed("d,j")
+
     typed(".")
 
-    t.eq(
-      { { "c", "d", "e" }, { "e" } },
-      { after_one, n.exec_lua("return vim.api.nvim_buf_get_lines(0, 0, -1, false)") }
-    )
+    t.eq({ "e" }, n.exec_lua("return vim.api.nvim_buf_get_lines(0, 0, -1, false)"))
   end)
 
   t.it("runs a setup that opens a window and sets a line when its key is first pressed", function()

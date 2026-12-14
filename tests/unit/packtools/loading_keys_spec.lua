@@ -25,20 +25,23 @@ t.describe("packtools loading on a key", function()
     }, mapping)
   end)
 
-  t.it("leaves the load to run after the key's expression, before the pending count and the text", function()
+  t.it("gives the load to run after the key's expression, before the pending count and the text", function()
     local loading, seen = make_sut()
     loading.start({ yanky({ { "p", "<Plug>(YankyPutAfter)" } }) })
 
     local keys = seen.mapped[1].callback()
-    local before = #loading.records.slowest()
+
+    t.eq({ '<run yanky.nvim>"a3<Plug>(YankyPutAfter)', 0 }, { keys, #loading.records.slowest() })
+  end)
+
+  t.it("loads the plugin for the key when the load it gave runs", function()
+    local loading, seen = make_sut()
+    loading.start({ yanky({ { "p", "<Plug>(YankyPutAfter)" } }) })
+    seen.mapped[1].callback()
+
     seen.deferred()
 
-    t.eq({ '<run yanky.nvim>"a3<Plug>(YankyPutAfter)', 0, { "packadd", "yanky.nvim" }, "key" }, {
-      keys,
-      before,
-      seen.steps[#seen.steps],
-      loading.records.slowest()[1].why,
-    })
+    t.eq({ { "packadd", "yanky.nvim" }, "key" }, { seen.steps[#seen.steps], loading.records.slowest()[1].why })
   end)
 
   t.it("gives the text alone once the plugin has loaded", function()
