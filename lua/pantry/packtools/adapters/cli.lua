@@ -3,6 +3,11 @@ local M = {}
 local readable = { health = true, list = true, log = true, times = true }
 
 M.print = function(actions, name, write)
+  if name == "restore" then
+    local rows, ok = actions.bootstrap()
+    write(vim.json.encode(rows, { sort_keys = true }))
+    return ok
+  end
   if not readable[name] then
     write(vim.json.encode({ error = ("%s is not one of health, list, log, times"):format(name) }))
     return false
