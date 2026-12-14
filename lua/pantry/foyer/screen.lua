@@ -27,6 +27,8 @@ local BARE = {
   fillchars = "eob: ",
 }
 
+local NAME = "pantry://foyer"
+
 local QUESTIONS = { status = git.status, unstaged = git.unstaged, staged = git.staged, commit = git.log }
 
 local map = function(buf, key, run)
@@ -35,6 +37,7 @@ end
 
 local open_buffer = function(before)
   local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_name(buf, NAME)
   vim.bo[buf].bufhidden = "wipe"
   vim.b[buf].pantry_foyer = before
   vim.api.nvim_set_current_buf(buf)
@@ -114,7 +117,9 @@ M.show = function(config, tools)
   if vim.b.pantry_foyer then
     return
   end
-  local buf = open_buffer(vim.api.nvim_get_current_buf())
+  local before = vim.api.nvim_get_current_buf()
+  M.close()
+  local buf = open_buffer(before)
   local root = tools.root()
   local project = project_files.new(root, tools)
   local recent = tools.recent()
@@ -222,6 +227,7 @@ M.show = function(config, tools)
   vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
 
   draw()
+  vim.bo[buf].filetype = "pantry-foyer"
   if config.tasks and not closed then
     local task_tools = {
       read = tools.read,

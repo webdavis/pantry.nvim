@@ -1179,6 +1179,11 @@ no line numbers, sign column, fold column, 'statuscolumn', 'winbar',
 wrapped lines or `~` marks below the end. Your own settings return
 when you close the screen or open a file.
 
+The screen is a buffer named `pantry://foyer` with the filetype
+`pantry-foyer`. A statusline or another plugin can skip it by that filetype.
+Only one screen shows at a time: showing it in one window closes it in the
+others.
+
 Part              What it shows ~
 header            the project folder and its path, then the branch, the
                   commits ahead of and behind its remote, and the last

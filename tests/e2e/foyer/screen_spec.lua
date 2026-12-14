@@ -101,6 +101,44 @@ t.describe("foyer screen", function()
     eq("│  1  ● modified  …ne.lua +5 −1  ▰▱▱▱▱ │", lines()[5])
   end)
 
+  t.it("the screen is the buffer foyer, of filetype pantry-foyer, set once it is drawn", function()
+    local seen
+    local autocmd = vim.api.nvim_create_autocmd("FileType", {
+      pattern = "pantry-foyer",
+      callback = function()
+        seen = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+      end,
+    })
+    t.finally(function()
+      vim.api.nvim_del_autocmd(autocmd)
+    end)
+
+    show()
+
+    eq({ "pantry://foyer", "pantry-foyer" }, { vim.fn.bufname(), vim.bo.filetype })
+    eq(vim.api.nvim_buf_get_lines(0, 0, -1, false), seen)
+  end)
+
+  t.it("a file named foyer in the working folder does not stop the screen", function()
+    vim.cmd.badd("foyer")
+
+    show(PIN)
+
+    eq("pantry://foyer", vim.fn.bufname())
+  end)
+
+  t.it("showing the screen while another tab shows it moves it to this window", function()
+    show()
+    vim.cmd.tabnew()
+
+    show()
+
+    eq(1, #vim.tbl_filter(function(buf)
+      return vim.bo[buf].filetype == "pantry-foyer"
+    end, vim.api.nvim_list_bufs()))
+    eq("pantry://foyer", vim.fn.bufname())
+  end)
+
   t.it("an answer from git after the screen is gone is dropped", function()
     local fake = show()
     vim.cmd("bwipeout!")
