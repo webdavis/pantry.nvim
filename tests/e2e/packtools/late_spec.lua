@@ -1,11 +1,16 @@
 local t = require("test.testutil")
 local repos = require("tests.helpers.packtools_repos")
 
+-- Each late plugin takes until the key is handled, or two seconds, so the key arrives during the batch however
+-- slowly the machine runs, and a batch that blocked input would load all ten first.
 local init = function(home)
+  local slow = ("function() local stop = vim.uv.hrtime() + 2e9 while not vim.uv.fs_stat(%q) and"):format(
+    home .. "/handled"
+  ) .. " vim.uv.hrtime() < stop do vim.uv.sleep(10) end end"
   local plugins = {}
   for at = 1, 10 do
     vim.fn.mkdir(home .. "/p" .. at, "p")
-    plugins[at] = ("{ dir = %q, setup = function() vim.uv.sleep(100) end },"):format(home .. "/p" .. at)
+    plugins[at] = ("{ dir = %q, setup = %s },"):format(home .. "/p" .. at, slow)
   end
   vim.fn.writefile({
     ("vim.opt.runtimepath:prepend(%q)"):format(vim.fn.getcwd()),
@@ -41,12 +46,11 @@ t.describe("packtools late plugins on a screen", function()
     t.finally(function()
       vim.fn.jobstop(job)
     end)
-    vim.wait(10000, exists(home .. "/painted"), 2)
-    vim.wait(150)
+    vim.wait(60000, exists(home .. "/painted"), 10)
 
     vim.fn.chansend(job, ",k")
 
-    vim.wait(10000, exists(home .. "/handled"), 10)
-    t.eq(true, tonumber(vim.fn.readfile(home .. "/handled")[1]) <= 3)
+    vim.wait(60000, exists(home .. "/handled"), 10)
+    t.eq(true, tonumber(vim.fn.readfile(home .. "/handled")[1]) < 10)
   end)
 end)
