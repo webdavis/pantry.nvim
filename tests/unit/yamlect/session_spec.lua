@@ -1,19 +1,30 @@
 local t = require("test.testutil")
 local catalog = require("pantry.yamlect.catalog")
 local hook = require("pantry.yamlect.hook")
+local ownership = require("pantry.yamlect.ownership")
 local session = require("pantry.yamlect.session")
 
 local function make_sut(decide)
-  return session.new({
-    api = {},
+  local names, b, bo = { "/project/inventory/production" }, { {} }, { { filetype = "yaml.ansible" } }
+  local api = {
+    nvim_buf_is_loaded = function()
+      return true
+    end,
+    nvim_buf_get_name = function(buf)
+      return names[buf]
+    end,
+  }
+  local sut = session.new({
+    api = api,
     new_ownership = function()
-      return {}
+      return ownership.new(api, b, bo)
     end,
     is_yaml = hook.is_yaml,
     catalog = assert(catalog.new()),
     changed = function() end,
     decide = decide,
   })
+  return sut, b
 end
 
 t.describe("yamlect session", function()
@@ -25,5 +36,19 @@ t.describe("yamlect session", function()
     local filetypes = { sut.detect("/project/init.lua"), sut.detect("/project/deploy.yml") }
 
     t.eq({ nil, "yaml" }, filetypes)
+  end)
+
+  t.it("clears the type when an override finds no rule that still names the file", function()
+    local named = { type = "ansible.inventory", filetype = "yaml.ansible" }
+    local sut, b = make_sut(function()
+      return named
+    end)
+    local _, publish = sut.detect("/project/inventory/production", 1)
+    publish(1)
+    named = nil
+
+    sut.reset(1)
+
+    t.eq({ nil, nil }, { b[1].yamlect_type, sut.get(1) })
   end)
 end)

@@ -9,7 +9,7 @@ M.assert_available = function(api, owner)
 end
 
 M.pick = function(select_type, session, buf)
-  assert(session.can_set(buf), "yamlect: expected a loaded .yml or .yaml buffer")
+  assert(session.can_set(buf), "yamlect: expected a loaded YAML buffer or one yamlect named")
   select_type(session.names(), { prompt = "Yamlect type" }, function(choice)
     if choice and session.can_set(buf) then
       session.set(buf, choice)

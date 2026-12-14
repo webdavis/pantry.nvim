@@ -39,9 +39,9 @@ M.new = function(deps)
     end
   end
 
-  local function yaml_path(buf)
+  local function settable_path(buf)
     local path = loaded_path(buf)
-    if path and deps.is_yaml(path) then
+    if path and (deps.is_yaml(path) or ownership.owns(buf)) then
       return path
     end
   end
@@ -72,7 +72,9 @@ M.new = function(deps)
   local function override(buf, path, name)
     overrides[buf] = name
     local result = safe_decide(path, buf)
-    if live and api.nvim_buf_is_loaded(buf) then
+    if not result then
+      forget(buf)
+    elseif live and api.nvim_buf_is_loaded(buf) then
       apply(buf, result)
     end
   end
@@ -95,7 +97,7 @@ M.new = function(deps)
   return {
     names = catalog.names,
     can_set = function(buf)
-      return live and yaml_path(buf) ~= nil
+      return live and settable_path(buf) ~= nil
     end,
     detect = function(path, buf)
       if buf and buf > 0 then
@@ -123,7 +125,7 @@ M.new = function(deps)
     end,
     get = get,
     set = function(buf, name)
-      local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
+      local path = assert(settable_path(buf), "yamlect: expected a loaded YAML buffer or one yamlect named")
       local checked, problem = catalog:find(name)
       if not checked then
         error(problem .. "; valid types: " .. table.concat(catalog:names(), ", "), 0)
@@ -131,7 +133,7 @@ M.new = function(deps)
       override(buf, path, checked)
     end,
     reset = function(buf)
-      local path = assert(yaml_path(buf), "yamlect: expected a loaded .yml or .yaml buffer")
+      local path = assert(settable_path(buf), "yamlect: expected a loaded YAML buffer or one yamlect named")
       override(buf, path, nil)
     end,
     filetype_changed = function(buf)

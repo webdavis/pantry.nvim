@@ -49,4 +49,16 @@ t.describe("yamlect files with any name", function()
 
     t.eq({ "yaml.ansible", "ansible.inventory", "user", 1 }, result)
   end)
+
+  t.it("lets a session override change the type of a named file", function()
+    local result = open("inventory/production", { "[web]" }, "Yamlect set ansible.vars")
+
+    t.eq({ "yaml.ansible", "ansible.vars", "override" }, result)
+  end)
+
+  t.it("goes back to the rules when the override is reset", function()
+    local result = open("inventory/production", { "[web]" }, "Yamlect set kubernetes\nYamlect reset")
+
+    t.eq({ "yaml.ansible", "ansible.inventory", "user", 1 }, result)
+  end)
 end)
