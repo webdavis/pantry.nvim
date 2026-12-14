@@ -43,6 +43,11 @@ M.resolve = function(opts)
   for index, key in ipairs(opts.exclude or {}) do
     vim.validate(("pantry.keytools.exclude[%d]"):format(index), key, "string")
   end
+  vim.validate("pantry.keytools.usage", opts.usage, "table", true)
+  local usage = opts.usage or {}
+  whole("pantry.keytools.usage.days", usage.days, 1, 365)
+  whole("pantry.keytools.usage.rarely", usage.rarely, 1, 1000)
+  vim.validate("pantry.keytools.usage.file", usage.file, "string", true)
   return vim.tbl_deep_extend("force", defaults, opts)
 end
 

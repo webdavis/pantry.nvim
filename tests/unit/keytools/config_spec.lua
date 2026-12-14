@@ -148,4 +148,21 @@ t.describe("keytools config", function()
     t.matches("pantry%.keytools%.exclude: expected a list of keys", not_list)
     t.matches("pantry%.keytools%.exclude%[2%]: expected string", not_key)
   end)
+
+  t.it(
+    "rejects a usage option that is not a table of whole days, a rare count and a file, naming the option",
+    function()
+      local config = make_sut()
+      local problem = function(usage)
+        return select(2, pcall(config.resolve, { usage = usage }))
+      end
+
+      t.matches("pantry%.keytools%.usage: expected table", problem(30))
+      t.matches("pantry%.keytools%.usage%.days: expected a whole number from 1 to 365", problem({ days = 0 }))
+      t.matches("pantry%.keytools%.usage%.days: expected a whole number from 1 to 365", problem({ days = 366 }))
+      t.matches("pantry%.keytools%.usage%.rarely: expected a whole number from 1 to 1000", problem({ rarely = 1001 }))
+      t.matches("pantry%.keytools%.usage%.file: expected string", problem({ file = true }))
+      t.eq(true, (pcall(config.resolve, { usage = { days = 365, rarely = 1, file = "/u.json" } })))
+    end
+  )
 end)
