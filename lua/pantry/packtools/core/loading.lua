@@ -31,6 +31,7 @@ M.new = function(ports)
   loading.builds = builds.new({
     later = ports.later,
     run = ports.build,
+    succeeded = ports.succeeded,
     notice = ports.notice.problem,
     load = function(entry)
       loads.load(entry, "build")

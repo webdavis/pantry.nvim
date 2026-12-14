@@ -45,6 +45,9 @@ local jar = loading.new({
   build = function(...)
     require("pantry.packtools.adapters.build").run(...)
   end,
+  succeeded = function(...)
+    require("pantry.packtools.adapters.built").succeeded(...)
+  end,
 })
 
 M.setup = function(opts)

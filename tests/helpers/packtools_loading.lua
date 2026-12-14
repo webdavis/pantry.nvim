@@ -87,6 +87,9 @@ return function(on_path)
       step("build")(plugin)
       done(true, "")
     end,
+    succeeded = function(_, path)
+      step("succeeded")(path)
+    end,
   }
   return require("pantry.packtools.core.loading").new(ports), seen
 end

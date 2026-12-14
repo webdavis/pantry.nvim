@@ -13,6 +13,7 @@ local make_sut = function(entries, outcome)
       seen.runs[#seen.runs + 1] = { build, plugin }
       done(outcome == nil or outcome.ok, outcome and outcome.output or "built")
     end,
+    succeeded = function() end,
     notice = function(problem)
       seen.notices[#seen.notices + 1] = problem
     end,

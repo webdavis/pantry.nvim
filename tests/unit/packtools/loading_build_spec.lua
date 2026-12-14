@@ -42,4 +42,13 @@ t.describe("packtools loading builds", function()
 
     t.eq({ { "packadd", "nvim-treesitter" } }, named(seen, "packadd"))
   end)
+
+  t.it("records the folder of a build that succeeded", function()
+    local loading, seen = make_sut()
+    loading.start({ { src = "linw1995/nvim-mcp", build = "make" } })
+
+    seen.changed({ name = "nvim-mcp", path = "/pack/nvim-mcp", kind = "install" })
+
+    t.eq({ { "succeeded", "/pack/nvim-mcp" } }, named(seen, "succeeded"))
+  end)
 end)

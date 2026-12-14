@@ -21,7 +21,9 @@ M.new = function(ports)
       end
       ports.run(entry.build, { name = entry.name, path = path }, function(ok, output)
         row.state, row.output = ok and "done" or "failed", output
-        if not ok then
+        if ok then
+          ports.succeeded(entry.name, path)
+        else
           ports.notice({ plugin = entry.name, field = "build", message = "failed: " .. output })
         end
       end)
