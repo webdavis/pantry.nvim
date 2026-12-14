@@ -5,7 +5,7 @@ local M = {}
 
 M.new = function(deps)
   local files = {}
-  local open, excluded = {}, {}
+  local open, excluded, reading = {}, {}, {}
   local group
 
   local name_of = function(path)
@@ -63,12 +63,18 @@ M.new = function(deps)
   local forget = function(buf)
     vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
     vim.b[buf].pantry_ansible_vault = nil
+    vim.bo[buf].buftype = ""
     open[buf] = nil
   end
 
   local guard = function(buf)
     vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
+    -- Language servers that start for a file type skip a buffer whose 'buftype' is set.
+    vim.bo[buf].buftype = "acwrite"
     vim.bo[buf].swapfile = false
+    for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
+      vim.lsp.buf_detach_client(buf, client.id)
+    end
     forget_in_shada(vim.api.nvim_buf_get_name(buf))
     vim.b[buf].pantry_ansible_vault = true
     vim.api.nvim_create_autocmd({ "BufWriteCmd", "FileWriteCmd" }, { group = group, buffer = buf, callback = write })
@@ -98,15 +104,26 @@ M.new = function(deps)
     vim.bo[buf].modified = false
   end
 
-  local decrypt = function(buf)
+  local prepare = function(buf)
     local path = vim.api.nvim_buf_get_name(buf)
-    local label = text.label(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or "")
-    local root = label and vim.bo[buf].buftype == "" and deps.project(path)
-    if not root then
+    if vim.bo[buf].buftype == "" and deps.encrypted(path) and deps.project(path) then
+      reading[buf] = true
+      vim.bo[buf].buftype = "acwrite"
+      vim.bo[buf].swapfile = false
+    end
+  end
+
+  local decrypt = function(buf)
+    if not reading[buf] then
       return
     end
+    reading[buf] = nil
+    local path = vim.api.nvim_buf_get_name(buf)
+    local root = deps.project(path)
+    local label = text.label(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or "") or "default"
     local plain, source = deps.lock.open(root, label, whole_text(buf))
     if not plain then
+      vim.bo[buf].swapfile = vim.go.swapfile
       deps.notify(words.not_opened(name_of(path), source))
       return
     end
@@ -120,6 +137,7 @@ M.new = function(deps)
     local lines = vim.fn.filereadable(path) == 1 and vim.fn.readfile(path) or {}
     show(buf, text.join(lines, true))
     vim.b[buf].pantry_ansible_vault = nil
+    vim.bo[buf].buftype = ""
     vim.bo[buf].swapfile = vim.go.swapfile
   end
 
@@ -133,10 +151,33 @@ M.new = function(deps)
 
   files.start = function(next_group)
     group = next_group
+    vim.api.nvim_create_autocmd("BufReadPre", {
+      group = group,
+      callback = function(event)
+        prepare(event.buf)
+      end,
+    })
     vim.api.nvim_create_autocmd("BufReadPost", {
       group = group,
       callback = function(event)
         decrypt(event.buf)
+      end,
+    })
+    -- A session names a buffer whose 'buftype' is set without reading its file, so the vault is read here.
+    vim.api.nvim_create_autocmd("SessionLoadPost", {
+      group = group,
+      nested = true,
+      callback = function()
+        for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+          local path = vim.api.nvim_buf_get_name(buf)
+          local unread = vim.api.nvim_buf_is_loaded(buf)
+            and not open[buf]
+            and not vim.bo[buf].modified
+            and vim.deep_equal(vim.api.nvim_buf_get_lines(buf, 0, -1, false), { "" })
+          if unread and deps.encrypted(path) and deps.project(path) then
+            vim.api.nvim_buf_call(buf, vim.cmd.edit)
+          end
+        end
       end,
     })
     for buf in pairs(open) do

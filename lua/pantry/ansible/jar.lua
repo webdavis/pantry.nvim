@@ -87,13 +87,14 @@ M.new = function(parts)
 
   local acts_in = function(buf)
     local path = vim.api.nvim_buf_get_name(buf)
-    return vim.bo[buf].buftype == ""
+    local vault = vim.b[buf].pantry_ansible_vault == true
+    return (vim.bo[buf].buftype == "" or vault and vim.bo[buf].buftype == "acwrite")
       and path ~= ""
       and target.acts_in({
         path = path,
         type = vim.b[buf].yamlect_type,
         project = vim.fs.root(path, "ansible.cfg") ~= nil,
-        vault = vim.b[buf].pantry_ansible_vault == true,
+        vault = vault,
       })
   end
 
