@@ -79,4 +79,17 @@ t.describe("keytools runner adapter", function()
 
     t.eq("two three", vim.api.nvim_get_current_line())
   end)
+
+  t.it("runs an expression mapping with its count", function()
+    local runner = make_sut()
+    buffer = scratch("abcdef")
+    vim.keymap.set("n", "<C-q>e", function()
+      return "x"
+    end, { buffer = buffer, expr = true })
+
+    runner.run({ mode = "n", keys = { "<C-Q>", "e" }, buffer = buffer }, 2)
+    typed()
+
+    t.eq("cdef", vim.api.nvim_get_current_line())
+  end)
 end)
