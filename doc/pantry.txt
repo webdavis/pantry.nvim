@@ -1429,7 +1429,7 @@ inside_brackets        normal   the text inside the nearest [ ] pair
 inside_double_quotes   normal   the text inside the nearest pair of "
 inside_single_quotes   normal   the text inside the nearest pair of '
 filename               normal   the file name
-path                   normal   the path from the git root, or from the
+relative_path          normal   the path from the git root, or from the
                                 working directory outside git
 absolute_path          normal   the absolute path
 folder                 normal   the absolute path of the file's folder

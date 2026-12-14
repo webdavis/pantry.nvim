@@ -36,9 +36,9 @@ t.describe("clipboard paths", function()
     eq(no_file, { copies.folder.text(in_file("")) })
   end)
 
-  t.it("path copies the path from the project root, or says the buffer has no file", function()
-    eq("lua/a.lua", copies.path.text(in_repo()))
-    eq(no_file, { copies.path.text(in_file("")) })
+  t.it("relative_path copies the path from the project root, or says the buffer has no file", function()
+    eq("lua/a.lua", copies.relative_path.text(in_repo()))
+    eq(no_file, { copies.relative_path.text(in_file("")) })
   end)
 
   t.it("path_line copies the path and the cursor line, or says the buffer has no file", function()

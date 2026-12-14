@@ -27,7 +27,7 @@ return {
       return or_miss(ctx.path ~= "" and vim.fs.dirname(ctx.path), no_file)
     end,
   },
-  path = {
+  relative_path = {
     desc = "Copy the path from the project root",
     text = function(ctx)
       local path, reason = location.path(ctx)
