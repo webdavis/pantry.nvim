@@ -1,3 +1,5 @@
+local json_file = require("pantry.packtools.adapters.json_file")
+
 local M = {}
 
 M.path = function()
@@ -5,9 +7,7 @@ M.path = function()
 end
 
 M.read = function()
-  local ok, text = pcall(vim.fn.readfile, M.path())
-  local okj, revs = pcall(vim.json.decode, ok and table.concat(text, "\n") or "")
-  return okj and type(revs) == "table" and revs or {}
+  return json_file(M.path())
 end
 
 M.succeeded = function(name, path)
