@@ -64,17 +64,17 @@ M.new = function(deps)
     return observe_ownership(buf, ownership.get)
   end
 
+  local function forget(buf)
+    overrides[buf] = nil
+    observe_ownership(buf, ownership.clear)
+  end
+
   local function override(buf, path, name)
     overrides[buf] = name
     local result = safe_decide(path, buf)
     if live and api.nvim_buf_is_loaded(buf) then
       apply(buf, result)
     end
-  end
-
-  local function forget(buf)
-    overrides[buf] = nil
-    observe_ownership(buf, ownership.clear)
   end
 
   local function redetect(buf)
