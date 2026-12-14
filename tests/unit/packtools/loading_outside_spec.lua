@@ -18,4 +18,19 @@ t.describe("packtools loading a plugin already on the path", function()
       end, seen.steps)
     )
   end)
+
+  t.it("sources none of its files, yet runs its setup", function()
+    local loading, seen = make_sut({ ["pantry.nvim"] = true })
+    local ran = 0
+
+    loading.start({ vim.tbl_extend("force", pantry, {
+      setup = function()
+        ran = ran + 1
+      end,
+    }) })
+
+    t.eq({ {}, 1 }, { vim.tbl_filter(function(step)
+      return step[1] == "packadd"
+    end, seen.steps), ran })
+  end)
 end)

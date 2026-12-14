@@ -16,6 +16,9 @@ M.new = function(ports)
   local caught = catchup.new(ports.autocmds)
   local loads = loader.new({
     packadd = function(entry, trigger)
+      if early[entry.name] then
+        return
+      end
       caught.around(entry, function()
         ports.packadd(entry)
       end, trigger)
