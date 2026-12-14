@@ -56,4 +56,16 @@ t.describe("owned keymaps", function()
 
     eq("y$", vim.fn.maparg("Y", "n"))
   end)
+
+  t.it("unmapping gives back the user's expression mapping as an expression", function()
+    vim.keymap.set("n", "gy", function()
+      return "x"
+    end, { buffer = buf, expr = true })
+    local maps = keys.new()
+    maps.map("n", "gy", function() end, { buffer = buf })
+
+    maps.unmap()
+
+    eq(1, vim.api.nvim_buf_get_keymap(buf, "n")[1].expr)
+  end)
 end)
