@@ -58,4 +58,24 @@ t.describe("keytools popup layout", function()
       { { " " }, { "h", "KeytoolsKey" }, { "  \u{f07b} Harpoon", "KeytoolsGroup" } },
     }, { shown.rows[3], shown.rows[4], shown.rows[5] })
   end)
+
+  t.it("splits the rows into most, rarely and never used, titling and fading the last two", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = "a", desc = "Add", kind = "mapping", group = "most" },
+      { key = "b", desc = "Blame", kind = "mapping", group = "rarely" },
+      { key = "c", desc = "Commit", kind = "mapping", group = "never" },
+      { key = "g", desc = "Git", kind = "group", group = "rarely" },
+    }, { "<Space>" })
+
+    t.eq({
+      { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+      { { " " }, { "rarely", "KeytoolsTitle" } },
+      { { " " }, { "b", "KeytoolsRare" }, { "  Blame", "KeytoolsRare" } },
+      { { " " }, { "g", "KeytoolsRare" }, { "  \u{f07b} Git", "KeytoolsRare" } },
+      { { " " }, { "never", "KeytoolsTitle" } },
+      { { " " }, { "c", "KeytoolsFaint" }, { "  Commit", "KeytoolsFaint" } },
+    }, { unpack(shown.rows, 3, 8) })
+  end)
 end)

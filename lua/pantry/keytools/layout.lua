@@ -21,12 +21,37 @@ local trail = function(keys, name)
   return chunks
 end
 
-local text_of = function(row)
+local text_of = function(row, faded)
   local desc = (row.desc or ""):gsub("^[^:]+: ", "")
   if row.kind == "mapping" then
-    return { "  " .. desc, "KeytoolsText" }
+    return { "  " .. desc, faded or "KeytoolsText" }
   end
-  return { "  " .. FOLDER .. " " .. (row.desc and desc or row.count .. " keys"), "KeytoolsGroup" }
+  return { "  " .. FOLDER .. " " .. (row.desc and desc or row.count .. " keys"), faded or "KeytoolsGroup" }
+end
+
+local sections = {
+  { group = "most" },
+  { group = "rarely", title = "rarely", faded = "KeytoolsRare" },
+  { group = "never", title = "never", faded = "KeytoolsFaint" },
+}
+
+local section_rows = function(rows, section, key_width)
+  local shown = {}
+  for _, groups in ipairs({ false, true }) do
+    for _, row in ipairs(rows) do
+      if (row.group or "most") == section.group and (row.kind ~= "mapping") == groups then
+        shown[#shown + 1] = {
+          { " " .. (" "):rep(key_width - cells(row.key)) },
+          { row.key, section.faded or "KeytoolsKey" },
+          text_of(row, section.faded),
+        }
+      end
+    end
+  end
+  if section.title and #shown > 0 then
+    table.insert(shown, 1, { { " " }, { section.title, "KeytoolsTitle" } })
+  end
+  return shown
 end
 
 M.of = function(rows, keys, name)
@@ -35,16 +60,8 @@ M.of = function(rows, keys, name)
     key_width = math.max(key_width, cells(row.key))
   end
   local shown = { trail(keys, name), {} }
-  for _, groups in ipairs({ false, true }) do
-    for _, row in ipairs(rows) do
-      if (row.kind ~= "mapping") == groups then
-        shown[#shown + 1] = {
-          { " " .. (" "):rep(key_width - cells(row.key)) },
-          { row.key, "KeytoolsKey" },
-          text_of(row),
-        }
-      end
-    end
+  for _, section in ipairs(sections) do
+    vim.list_extend(shown, section_rows(rows, section, key_width))
   end
   return { rows = shown }
 end
