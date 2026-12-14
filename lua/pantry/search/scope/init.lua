@@ -60,7 +60,26 @@ M.new = function(marks, applied, start)
     return names[1] and table.concat(names, " ")
   end
 
+  local redraw = function()
+    vim.api.nvim__redraw({ valid = false })
+  end
+
+  scope.ready = function(buf, on_ready)
+    return kind == "all" or syntax.ready(buf, on_ready or redraw)
+  end
+
+  scope.allows = function(buf, match)
+    local block = block_of(buf)
+    if block and #here.inside({ match }, block) == 0 then
+      return false
+    end
+    return syntax.is(buf, match, kind)
+  end
+
   scope.apply = function(buf, matches, whole)
+    if not scope.ready(buf) then
+      return { scanned = 0, skipped = matches.skipped }
+    end
     local block = block_of(buf)
     local key = kind .. " " .. table.concat(block or {}, " ")
     local cached = applied[buf]

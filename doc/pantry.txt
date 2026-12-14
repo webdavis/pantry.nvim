@@ -1060,7 +1060,10 @@ pantry.search.syntax({kind})
     order. It applies to every buffer and needs tree-sitter highlighting on
     in the buffer. Any other {kind} is an error, and the scope stays as it
     was. Like the count, it stops sorting the matches after about 20
-    milliseconds, and the count shows the total as `>N`.
+    milliseconds, and the count shows the total as `>N`. It never waits
+    for tree-sitter to read the buffer again after an edit: until it has,
+    the count shows `>0`. |pantry.search.next()| and
+    |pantry.search.prev()| test one match at a time from the cursor.
 
                                                        *pantry.search.here()*
 pantry.search.here()

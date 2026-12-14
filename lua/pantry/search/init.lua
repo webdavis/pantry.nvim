@@ -42,7 +42,8 @@ local new_session = function()
   local completion = complete.new()
   local search_limit = limit.new(vim.o)
   local native = native_count.new(vim.o)
-  local instance = { view_of = view_of, scope = scoped, nav = nav.new(prepare, wrapping), list = list.new(prepare) }
+  local instance =
+    { view_of = view_of, scope = scoped, nav = nav.new(prepare, wrapping, scoped), list = list.new(prepare) }
   local running, queued = false, false
   local update = refresh(view_of, scrollbar.new(registry.win), number, search_limit, publish, function()
     return running

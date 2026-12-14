@@ -1,5 +1,3 @@
-local treesitter = require("pantry.treesitter")
-
 local M = {}
 
 M.kind = function(captures)
@@ -33,14 +31,34 @@ end
 
 local captures_at = M.captures(vim.treesitter)
 
+M.is = function(buf, match, setting)
+  return setting == "all" or M.kind(captures_at(buf, match)) == setting
+end
+
+local waiting = {}
+
+M.ready = function(buf, on_ready)
+  local highlighter = vim.treesitter.highlighter.active[buf]
+  if not highlighter or highlighter.tree:is_valid(true) then
+    return true
+  end
+  if not waiting[buf] then
+    waiting[buf] = true
+    highlighter.tree:parse(false, function()
+      waiting[buf] = nil
+      vim.schedule(on_ready)
+    end)
+  end
+  return false
+end
+
 M.keep = function(buf, matches, setting, spent)
   if setting == "all" then
     return matches
   end
-  treesitter.root(buf)
   local kept = {}
   for index, match in ipairs(matches) do
-    if M.kind(captures_at(buf, match)) == setting then
+    if M.is(buf, match, setting) then
       table.insert(kept, match)
     end
     local next_match = matches[index + 1]

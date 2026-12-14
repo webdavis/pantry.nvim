@@ -126,7 +126,9 @@ highlighting on in the buffer, and `here()` needs a parser for its language. Eac
 is now on. Setting a scope's option to `false` also lifts the limit it has set.
 
 Sorting the matches by kind takes time in a large buffer. Like the count, `syntax()` stops after
-about 20 milliseconds, and the count shows the total as `>N`.
+about 20 milliseconds, and the count shows the total as `>N`. It never waits for tree-sitter to read
+the buffer again after an edit: until it has, the count shows `>0`. `next()` and `prev()` test one
+match at a time from the cursor, so they stay quick in a large buffer.
 
 Neovim's own `n` and `N` do not know the scope and stop on every match. `next()` and `prev()` stop
 only on the matches inside it. They take a count, follow `'wrapscan'`, and go the same way as `n`

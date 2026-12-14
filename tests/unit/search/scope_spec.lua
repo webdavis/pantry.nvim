@@ -15,6 +15,7 @@ t.describe("search scope", function()
   local lua_buffer = function(lines)
     local buf = buffer(lines)
     vim.treesitter.start(buf, "lua")
+    vim.treesitter.get_parser(buf):parse()
     return buf
   end
 
@@ -105,5 +106,15 @@ t.describe("search scope", function()
     local block = scope.label(buf)
 
     eq({ nil, "comments", "comments in block", "in block" }, { whole, syntax, both, block })
+  end)
+
+  t.it("allows() tells whether one match is inside the scope", function()
+    local scope = make_sut()
+    local buf = lua_buffer({ "local foo = 'foo' -- foo" })
+    scope.syntax("comments")
+
+    local allowed = { scope.allows(buf, at(0, 6)), scope.allows(buf, at(0, 21)) }
+
+    eq({ false, true }, allowed)
   end)
 end)
