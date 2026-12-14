@@ -404,4 +404,17 @@ t.describe("keytools jar", function()
 
     t.eq({ ["n <C-Q>a"] = { [os.date("%Y-%m-%d")] = 2 } }, require("pantry.keytools.adapters.store").read(usage_file))
   end)
+
+  t.it("writes the uses of the mappings the menu ran when Neovim exits", function()
+    local keytools = make_sut()
+    vim.keymap.set("n", "<C-q>a", function() end)
+    keytools.setup({ menu = true, pause = 0, usage = { file = usage_file } })
+    vim.api.nvim_exec_autocmds("SafeState", {})
+    press_prefix("<C-q>", "a")
+    vim.keymap.del("n", "<C-q>a")
+
+    vim.api.nvim_exec_autocmds("VimLeavePre", { group = "pantry.keytools.exit" })
+
+    t.eq({ ["n <C-Q>a"] = { [os.date("%Y-%m-%d")] = 1 } }, require("pantry.keytools.adapters.store").read(usage_file))
+  end)
 end)
