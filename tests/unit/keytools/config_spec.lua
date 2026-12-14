@@ -119,6 +119,18 @@ t.describe("keytools config", function()
     t.eq(false, (pcall(config.resolve, { pause = 5001 })))
   end)
 
+  t.it("rejects a settle that is not a whole number of milliseconds from 0 to 1000, naming the option", function()
+    local config = make_sut()
+
+    local results = vim.tbl_map(function(settle)
+      local ok, problem = pcall(config.resolve, { settle = settle })
+      return ok or problem:match("pantry%.keytools%.settle: expected a whole number from 0 to 1000") ~= nil
+    end, { 0, 1000, -1, 1001, 0.5, "80" })
+
+    t.eq({ true, true, true, true, true, true }, results)
+    t.eq({ true, false }, { (pcall(config.resolve, { settle = 1000 })), (pcall(config.resolve, { settle = 1001 })) })
+  end)
+
   t.it("rejects an exclude option that is not a list of written keys, naming its place in the list", function()
     local config = make_sut()
 
