@@ -197,4 +197,17 @@ t.describe("keytools reader", function()
       { pass = "yiw", count = 2, register = "a" },
     }, log)
   end)
+
+  t.it("runs an operator-pending mapping after the operator typed before it", function()
+    local reader, log = make_sut({
+      own("n", { "d" }, { arg = "motion" }),
+      own("n", { "d", "d" }),
+      mapping("o", { "i", "n" }),
+      own("o", { "i", "w" }),
+    }, { "i", "n" })
+
+    reader.follow("n", "d", 2, "a")
+
+    t.eq({ { hide = true }, { run = "in", count = 2, register = "a", before = { "d" } } }, actions(log))
+  end)
 end)

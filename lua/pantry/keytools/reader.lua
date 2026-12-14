@@ -73,6 +73,13 @@ M.new = function(ports)
     end
 
     local keys, pending = { first }, nil
+
+    local before = function(record)
+      if after_operator and record.mode ~= mode then
+        return { unpack(keys, 1, after_operator) }
+      end
+    end
+
     after_operator = operator(find(key_table.follow({}), first)) and 1 or nil
     while true do
       local entries = follow(keys)
@@ -101,17 +108,18 @@ M.new = function(ports)
         if not pending then
           return ports.pass(with(keys, key), count, register)
         end
-        local after = { unpack(keys, #pending.keys + 1) }
+        local typed_before = before(pending)
+        local after = { unpack(keys, #(typed_before or {}) + #pending.keys + 1) }
         if key ~= "<CR>" or #after > 0 then
           after[#after + 1] = key
         end
-        return ports.run(pending, count, register, nil, #after > 0 and after or nil)
+        return ports.run(pending, count, register, typed_before, #after > 0 and after or nil)
       elseif entry.mapping and not entry.longer then
         ports.hide()
         if neovims_own(entry.mapping) then
           return ports.pass(with(keys, key), count, register)
         end
-        return ports.run(entry.mapping, count, register)
+        return ports.run(entry.mapping, count, register, before(entry.mapping))
       else
         keys = with(keys, key)
         if operator(entry) then
