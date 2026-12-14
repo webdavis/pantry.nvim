@@ -36,6 +36,41 @@ t.describe("ansible warnings", function()
     eq({ "7:10 no_handler restart web" }, found)
   end)
 
+  t.it("a role, tasks file or template found nowhere is a warning, unless built from a variable or optional", function()
+    local files = {
+      ["site.yml"] = table.concat({
+        "- hosts: all",
+        "  vars:",
+        "    picked: web",
+        "  roles:",
+        "    - web",
+        "    - gone",
+        '    - "{{ picked }}"',
+        "    - acme.tools.setup",
+        "  tasks:",
+        "    - include_tasks: nowhere.yml",
+        '    - include_tasks: "{{ picked }}.yml"',
+        "    - template: src=absent.conf.j2 dest=/etc/absent.conf",
+        "    - template: src=present.conf.j2 dest=/etc/present.conf",
+        "    - file: src=/etc/a dest=/etc/b state=link",
+        "    - copy: src=/etc/motd dest=/etc/motd remote_src=yes",
+        "- import_playbook: acme.tools.site",
+        "- import_playbook: missing.yml",
+      }, "\n"),
+      ["roles/web/tasks/main.yml"] = '- command: "true"\n',
+      ["templates/present.conf.j2"] = "x",
+    }
+
+    local found = warned(files, "site.yml")
+
+    eq({
+      "6:6 no_role gone",
+      "10:21 no_file nowhere.yml",
+      "12:16 no_template absent.conf.j2",
+      "17:19 no_file missing.yml",
+    }, found)
+  end)
+
   t.it("a notify finds its handler by listen topic, as role : name, and in a file the handlers import", function()
     local files = {
       ["site.yml"] = table.concat({
