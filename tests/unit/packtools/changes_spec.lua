@@ -43,10 +43,13 @@ t.describe("packtools changes and build adapters", function()
     build.run(function(plugin)
       given = plugin
       error("no parser", 0)
-    end, { name = "nvim-treesitter", path = "/pack/nvim-treesitter" }, function(ok, output)
-      outcome = { ok, output }
+    end, { name = "nvim-treesitter", path = "/pack/nvim-treesitter" }, function(result)
+      outcome = result
     end)
 
-    t.eq({ { name = "nvim-treesitter", path = "/pack/nvim-treesitter" }, { false, "no parser" } }, { given, outcome })
+    t.eq(
+      { { name = "nvim-treesitter", path = "/pack/nvim-treesitter" }, { code = 1, output = "no parser" } },
+      { given, outcome }
+    )
   end)
 end)

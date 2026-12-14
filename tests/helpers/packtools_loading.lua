@@ -101,7 +101,7 @@ return function(on_path)
     end,
     build = function(build, plugin, done)
       step("build")(plugin)
-      done(true, "")
+      done({ code = 0, output = "" })
     end,
     succeeded = function(_, path)
       step("succeeded")(path)
