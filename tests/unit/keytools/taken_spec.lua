@@ -137,4 +137,10 @@ t.describe("keytools taken adapter", function()
 
     t.eq({ { key = "(", object = brackets, taken = "a, b" }, { key = '"', object = quotes }, { key = "x" } }, rows)
   end)
+
+  t.it("keeps only the first 80 characters of a long take", function()
+    buffer = scratch({ "f(" .. ("é"):rep(200) .. ")" }, { 1, 2 })
+
+    t.eq(("é"):rep(80), make_sut().of(own({ "i", "(" })))
+  end)
 end)
