@@ -479,4 +479,23 @@ t.describe("keytools jar", function()
 
     t.eq({ mode = "n", keys = "<C-Q>f" }, hint)
   end)
+
+  t.it("shows one dim line, kept out of the message history, after a typed command a mapping runs", function()
+    local keytools = make_sut()
+    local real, echoed = vim.api.nvim_echo, {}
+    vim.api.nvim_echo = function(...)
+      echoed[#echoed + 1] = { ... }
+    end
+    vim.keymap.set("n", "<C-q>l", "<Cmd>let g:keytools_hint = 1<CR>")
+    keytools.setup({})
+
+    vim.api.nvim_feedkeys(vim.keycode(":let g:keytools_hint = 1<CR>"), "xt", false)
+    vim.wait(50, function()
+      return #echoed > 0
+    end)
+    vim.api.nvim_echo = real
+    vim.keymap.del("n", "<C-q>l")
+
+    t.eq({ { { { "keytools: <C-Q>l does this", "Comment" } }, false, {} } }, echoed)
+  end)
 end)

@@ -8,6 +8,7 @@ local free = require("pantry.keytools.checks.free")
 local health = require("pantry.keytools.health")
 local index = require("pantry.keytools.adapters.index")
 local hints = require("pantry.keytools.hints")
+local hint_line = require("pantry.keytools.adapters.hint_line")
 local key_table = require("pantry.keytools.key_table")
 local keymaps = require("pantry.keytools.adapters.keymaps")
 local menu = require("pantry.keytools.menu")
@@ -47,6 +48,7 @@ M.setup = function(opts)
   recorder.stop()
   menu.stop()
   counting.stop()
+  hint_line.stop()
   local existing = keymaps.read(options.modes)
   snapshot = key_table.new(existing)
   if options.record then
@@ -58,6 +60,9 @@ M.setup = function(opts)
     counting.watch()
     menu.start(options, counting)
   end
+  if options.hints then
+    hint_line.watch(M.hint)
+  end
   enabled = true
 end
 
@@ -65,6 +70,7 @@ M.disable = function()
   recorder.stop()
   menu.stop()
   counting.stop()
+  hint_line.stop()
   recent.stop()
   snapshot = nil
   enabled = false
