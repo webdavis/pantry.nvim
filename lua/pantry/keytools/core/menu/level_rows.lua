@@ -7,11 +7,18 @@ local M = {}
 
 local OBJECTS = { i = true, a = true }
 
-local with_objects = function(rows, entries)
+local with_objects = function(rows, entries, through)
   for _, row in ipairs(rows) do
     local mapping = row.kind == "mapping" and entries_of.find(entries, row.key).mapping
-    row.object = mapping and mapping.mode == "o" and mapping or nil
+    local typed = mapping and mapping.label and through and vim.tbl_extend("force", mapping, { through = through })
+    row.object = mapping and mapping.mode == "o" and (typed or mapping) or nil
   end
+end
+
+local typed_through = function(level)
+  local keys = level.keys
+  local mapping = (entries_of.find(level.follow({ unpack(keys, 1, #keys - 1) }), keys[#keys]) or {}).mapping
+  return mapping and not entries_of.neovims_own(mapping) and mapping or nil
 end
 
 M.new = function(ports)
@@ -25,7 +32,7 @@ M.new = function(ports)
     local rows =
       named(keys, menu_rows.of(keys, level.entries, level.follow, ports.usage, ports.order, level.everything))
     if after_operator and #keys == after_operator + 1 and OBJECTS[keys[#keys]] then
-      with_objects(rows, level.entries)
+      with_objects(rows, level.entries, typed_through(level))
     end
     return rows
   end
