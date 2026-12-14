@@ -1,0 +1,60 @@
+local input = require("pantry.keytools.adapters.input")
+local key_table = require("pantry.keytools.key_table")
+local menu_keys = require("pantry.keytools.adapters.menu_keys")
+local popup = require("pantry.keytools.adapters.popup")
+local prefix = require("pantry.keytools.adapters.prefix")
+local prefixes = require("pantry.keytools.prefixes")
+local reader = require("pantry.keytools.reader")
+local runner = require("pantry.keytools.adapters.runner")
+
+local M = {}
+
+local reader_for = function(options)
+  return reader.new({
+    key_table = function(mode)
+      local buffer = vim.api.nvim_get_current_buf()
+      local keys = key_table.new(menu_keys.read(mode, buffer))
+      return {
+        follow = function(prefix_keys)
+          return keys.follow(mode, prefix_keys, buffer)
+        end,
+      }
+    end,
+    read_key = input.read_key,
+    show = popup.show,
+    show_after = popup.show_after,
+    hide = popup.hide,
+    run = runner.run,
+    pass = runner.pass,
+    replaying = function()
+      return vim.fn.reg_executing() ~= ""
+    end,
+    leader = function()
+      return menu_keys.typed(vim.g.mapleader or "\\")
+    end,
+    pause = options.pause,
+  })
+end
+
+M.start = function(options)
+  local follow, specs = reader_for(options).follow, {}
+  local exclude = vim.tbl_map(menu_keys.typed, options.exclude)
+  for _, mode in ipairs(options.modes) do
+    if mode == "n" or mode == "x" or mode == "o" then
+      for _, key in ipairs(prefixes.of(key_table.new(menu_keys.read(mode)), mode, exclude)) do
+        specs[#specs + 1] = { mode = mode, key = key }
+      end
+    end
+  end
+  prefix.enable(specs, function(mode, key)
+    follow(mode, key, vim.v.count, vim.v.register)
+  end)
+end
+
+M.stop = function()
+  prefix.disable()
+  runner.disable()
+  popup.hide()
+end
+
+return M
