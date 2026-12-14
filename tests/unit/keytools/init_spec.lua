@@ -503,4 +503,13 @@ t.describe("keytools jar", function()
 
     t.eq({ { { { "keytools: <C-Q>l does this", "Comment" } }, false, {} } }, echoed)
   end)
+
+  t.it("shows no hint line when hints are off", function()
+    local keytools = make_sut()
+    keytools.setup({ hints = false })
+
+    local echoed = echoed_after(":let g:keytools_hint = 1<CR>")
+
+    t.eq({}, echoed)
+  end)
 end)
