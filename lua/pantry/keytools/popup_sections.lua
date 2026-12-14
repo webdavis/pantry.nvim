@@ -14,7 +14,8 @@ local text_of = function(row, strength)
 end
 
 M.key_of = function(row, label)
-  return label(row.key) .. (row.folded and "…" or "")
+  local keys = row.folded or { row.key }
+  return table.concat(vim.tbl_map(label, { unpack(keys) }), keys.range and "-" or "")
 end
 
 local sections = {

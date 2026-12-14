@@ -34,16 +34,25 @@ local id_of = function(row)
   return desc and table.concat({ row.group or "most", row.owner or "", shape, desc }, "\1")
 end
 
-local named = function(parts)
-  local numbers = {}
-  for _, part in ipairs(parts) do
-    numbers[#numbers + 1] = part:match("^%d+$") and tonumber(part)
+local without_key = function(desc)
+  return vim.trim((desc:gsub("%s*%z%s*", " ")))
+end
+
+local keys_of = function(fold)
+  local keys, numbered = {}, {}
+  for _, member in ipairs(fold) do
+    local part = part_of(member.key)
+    keys[#keys + 1] = member.key
+    numbered[#numbered + 1] = part:match("^%d+$") and { number = tonumber(part), key = member.key } or nil
   end
-  table.sort(numbers)
-  if #numbers < 3 or #numbers < #parts or numbers[#numbers] - numbers[1] ~= #numbers - 1 then
-    return table.concat(parts, " ")
+  table.sort(numbered, function(a, b)
+    return a.number < b.number
+  end)
+  local first, last = numbered[1], numbered[#numbered]
+  if #numbered >= 3 and #numbered == #fold and last.number - first.number == #fold - 1 then
+    return { first.key, last.key, range = true }
   end
-  return numbers[1] .. " to " .. numbers[#numbers]
+  return keys
 end
 
 M.rows = function(rows)
@@ -62,13 +71,8 @@ M.rows = function(rows)
     if not fold or #fold < 2 then
       shown[#shown + 1] = row
     elseif fold[1] == row then
-      local parts = vim.tbl_map(function(member)
-        return (part_of(member.key))
-      end, fold)
-      local desc = template(row.desc, (part_of(row.key))):gsub("%z", function()
-        return named(parts)
-      end)
-      shown[#shown + 1] = vim.tbl_extend("force", row, { desc = desc, folded = true })
+      local desc = without_key(template(row.desc, (part_of(row.key))))
+      shown[#shown + 1] = vim.tbl_extend("force", row, { desc = desc, folded = keys_of(fold) })
     end
   end
   return shown

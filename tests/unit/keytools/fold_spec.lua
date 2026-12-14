@@ -9,7 +9,7 @@ local mapping = function(key, desc, group)
 end
 
 t.describe("keytools folded rows", function()
-  t.it("folds rows whose descriptions differ only by the key itself into one row naming the keys", function()
+  t.it("folds rows whose descriptions differ only by the key itself into one row of the keys", function()
     local fold = make_sut()
 
     local rows = fold.rows({
@@ -21,7 +21,13 @@ t.describe("keytools folded rows", function()
     })
 
     t.eq({
-      { key = ",", desc = "toggle , . : ; at end of line", kind = "mapping", group = "most", folded = true },
+      {
+        key = ",",
+        desc = "toggle at end of line",
+        kind = "mapping",
+        group = "most",
+        folded = { ",", ".", ":", ";" },
+      },
       mapping("a", "Add"),
     }, rows)
   end)
@@ -35,7 +41,7 @@ t.describe("keytools folded rows", function()
       mapping("3", "Harpoon: jump to file 3"),
     })
 
-    t.eq({ "1", "Harpoon: jump to file 1 to 3" }, { rows[1].key, rows[1].desc })
+    t.eq({ { "1", "3", range = true }, "Harpoon: jump to file" }, { rows[1].folded, rows[1].desc })
   end)
 
   t.it("folds keys that differ only by a number when the description names that number", function()
@@ -47,7 +53,15 @@ t.describe("keytools folded rows", function()
       mapping("<M-3>", "go to tab 3"),
     })
 
-    t.eq({ { key = "<M-1>", desc = "go to tab 1 to 3", kind = "mapping", group = "most", folded = true } }, rows)
+    t.eq({
+      {
+        key = "<M-1>",
+        desc = "go to tab",
+        kind = "mapping",
+        group = "most",
+        folded = { "<M-1>", "<M-3>", range = true },
+      },
+    }, rows)
   end)
 
   t.it("never folds rows that differ in another way, or whose description names the key twice or not at all", function()

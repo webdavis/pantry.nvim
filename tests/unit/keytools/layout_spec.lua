@@ -69,7 +69,7 @@ t.describe("keytools popup layout", function()
     local texts = vim.tbl_map(function(row)
       return row[3] and row[3][1]
     end, { shown.rows[3], shown.rows[4], shown.rows[5] })
-    t.eq({ "  Toggle , . : ; at end-of-line", "  jump to file 1", "  Toggle : at line start" }, texts)
+    t.eq({ "  Toggle at end-of-line", "  jump to file 1", "  Toggle : at line start" }, texts)
   end)
 
   t.it("counts a single key of a nameless group as one key", function()
@@ -215,7 +215,7 @@ t.describe("keytools popup layout", function()
     }, { shown.rows[1], shown.rows[3], shown.rows[#shown.rows] })
   end)
 
-  t.it("folds repeats into one row, shown with the first key and an ellipsis", function()
+  t.it("folds repeats into one row that shows its keys and leaves them out of the description", function()
     local layout = make_sut()
 
     local shown = layout.of({
@@ -226,8 +226,8 @@ t.describe("keytools popup layout", function()
     }, { "<Space>" })
 
     t.eq({
-      { { " " }, { "1…", "KeytoolsKey" }, { "  jump to file 1 to 3", "KeytoolsText" } },
-      { { "  " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+      { { " " }, { "1-3", "KeytoolsKey" }, { "  jump to file", "KeytoolsText" } },
+      { { "   " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
       { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
     }, { unpack(shown.rows, 3, 5) })
   end)
