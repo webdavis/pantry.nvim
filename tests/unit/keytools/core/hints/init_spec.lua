@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.keytools.hints")
+  return require("pantry.keytools.core.hints")
 end
 
 local mapping = function(keys, rhs, fields)
