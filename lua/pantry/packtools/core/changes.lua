@@ -24,7 +24,7 @@ M.new = function(ports, plugins)
 
   changes.restore = function()
     return changed(function()
-      ports.pack.update(nil, { force = true, target = "lockfile" })
+      ports.pack.update(nil, { force = true, offline = true, target = "lockfile" })
     end)
   end
 
