@@ -36,7 +36,10 @@ t.describe("keytools live values", function()
 
     local rows = values.rows("n", { '"' }, {})
 
-    t.eq({ { key = '"', kind = "mapping", value = "one↵two↵" }, { key = "b", kind = "mapping", value = "word" } }, rows)
+    t.eq(
+      { { key = '"', kind = "mapping", value = "one↵two↵" }, { key = "b", kind = "mapping", value = "word" } },
+      rows
+    )
   end)
 
   t.it("lists the registers after ctrl-r in insert and command-line mode, and nowhere else", function()
@@ -55,5 +58,19 @@ t.describe("keytools live values", function()
 
     local register = { { key = "a", kind = "mapping", value = "word" } }
     t.eq({ register, register, register, {} }, shown)
+  end)
+
+  t.it("names the keys that open a menu of registers", function()
+    local prefixes = make_sut().prefixes
+
+    table.sort(prefixes, function(a, b)
+      return a.mode < b.mode
+    end)
+    t.eq({
+      { mode = "c", key = "<C-R>" },
+      { mode = "i", key = "<C-R>" },
+      { mode = "n", key = '"' },
+      { mode = "x", key = '"' },
+    }, prefixes)
   end)
 end)

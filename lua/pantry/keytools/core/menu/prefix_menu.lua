@@ -90,6 +90,9 @@ M.new = function(ports, options)
         end
       end
     end
+    for _, spec in ipairs(ports.values.prefixes) do
+      specs[#specs + 1] = not vim.list_contains(exclude, spec.key) and spec or nil
+    end
     return specs
   end
 

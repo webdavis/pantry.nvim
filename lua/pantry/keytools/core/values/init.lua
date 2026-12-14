@@ -5,7 +5,10 @@ local M = {}
 local REGISTERS = { n = '"', x = '"', i = "<C-R>", c = "<C-R>" }
 
 M.new = function(ports)
-  local values = {}
+  local values = { prefixes = {} }
+  for mode, key in pairs(REGISTERS) do
+    values.prefixes[#values.prefixes + 1] = { mode = mode, key = key }
+  end
 
   values.rows = function(mode, keys, rows)
     if #keys == 1 and REGISTERS[mode] == keys[1] then
