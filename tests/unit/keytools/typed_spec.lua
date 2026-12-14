@@ -37,4 +37,15 @@ t.describe("keytools typed keys", function()
     local list = typed.list()
     t.eq({ 200, "j", "<Esc>", "b" }, { #list, list[1].key, list[198].key, list[200].key })
   end)
+
+  t.it("keeps no key typed after it stops", function()
+    local typed = make_sut()
+    typed.start()
+    type_keys("j")
+
+    typed.stop()
+    type_keys("k")
+
+    t.eq({ { key = "j", mode = "n" } }, typed.list())
+  end)
 end)
