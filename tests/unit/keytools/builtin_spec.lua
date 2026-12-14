@@ -1,0 +1,34 @@
+local t = require("test.testutil")
+local key_table = require("pantry.keytools.key_table")
+
+local builtins = {
+  { mode = "n", keys = { "g", "g" }, desc = "cursor to line N, default first line" },
+  { mode = "n", keys = { "<C-w>", "s" }, desc = "split current window in two parts" },
+  { mode = "o", keys = { "i", "w" }, desc = '"inner word"' },
+}
+
+local make_sut = function()
+  return require("pantry.keytools.checks.builtin").new(builtins)
+end
+
+t.describe("keytools builtin check", function()
+  t.it("finds a mapping that takes over one of Neovim's own keys in its mode", function()
+    local builtin = make_sut()
+    local keys = key_table.new({
+      { mode = "n", keys = { "g", "g" } },
+      { mode = "n", keys = { "i", "w" } },
+      { mode = "n", keys = { "g", "x" } },
+    })
+
+    local findings = builtin.findings(keys, "n")
+
+    t.eq({
+      {
+        check = "builtin",
+        mode = "n",
+        keys = "gg",
+        message = "gg takes over Neovim's own key: cursor to line N, default first line",
+      },
+    }, findings)
+  end)
+end)
