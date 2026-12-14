@@ -62,6 +62,7 @@ M.new = function(deps)
     vault = files.vault,
     system = deps.system,
   })
+  local warning = require("pantry.ansible.vault.exposed").new({ project = deps.project })
 
   local only_vault_answers = function(buf, key)
     if not vim.b[buf].pantry_ansible_vault then
@@ -100,6 +101,7 @@ M.new = function(deps)
   part.setup = function()
     group = vim.api.nvim_create_augroup("pantry.ansible.vault", {})
     files.start(group)
+    warning.start(group)
   end
 
   part.disable = function(carry)
@@ -109,6 +111,7 @@ M.new = function(deps)
     end
     float.close_all()
     diff.close_all()
+    warning.stop()
     local dropped = files.stop(carry)
     if not carry then
       secrets.clear()
