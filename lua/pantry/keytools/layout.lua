@@ -1,5 +1,9 @@
 local M = {}
 
+local cells = function(text)
+  return #text:gsub("[\128-\191]", "")
+end
+
 local trail = function(keys, name)
   local chunks = { { " " } }
   for index, key in ipairs(keys) do
@@ -15,8 +19,20 @@ local trail = function(keys, name)
   return chunks
 end
 
-M.of = function(_, keys, name)
-  return { rows = { trail(keys, name) } }
+M.of = function(rows, keys, name)
+  local key_width = 0
+  for _, row in ipairs(rows) do
+    key_width = math.max(key_width, cells(row.key))
+  end
+  local shown = { trail(keys, name), {} }
+  for _, row in ipairs(rows) do
+    shown[#shown + 1] = {
+      { " " .. (" "):rep(key_width - cells(row.key)) },
+      { row.key, "KeytoolsKey" },
+      { "  " .. (row.desc or ""), "KeytoolsText" },
+    }
+  end
+  return { rows = shown }
 end
 
 return M

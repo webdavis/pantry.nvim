@@ -19,4 +19,19 @@ t.describe("keytools popup layout", function()
       { "git", "KeytoolsGroup" },
     }, shown.rows[1])
   end)
+
+  t.it("lists a row per key under a blank row, each key right-aligned to the widest key", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = "<CR>", desc = "Run", kind = "mapping" },
+      { key = "a", desc = "Add", kind = "mapping" },
+    }, { "<Space>" })
+
+    t.eq({
+      {},
+      { { " " }, { "<CR>", "KeytoolsKey" }, { "  Run", "KeytoolsText" } },
+      { { "    " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+    }, { shown.rows[2], shown.rows[3], shown.rows[4] })
+  end)
 end)
