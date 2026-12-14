@@ -43,14 +43,14 @@ t.describe("keytools popup adapter", function()
     end
   )
 
-  t.it("leaves no buffer behind once hidden", function()
+  t.it("leaves no buffer or autocommand behind once hidden", function()
     local popup = make_sut()
 
     popup.show(layout)
     local buffer = vim.api.nvim_win_get_buf(floats()[1])
     popup.hide()
 
-    t.eq(false, vim.api.nvim_buf_is_valid(buffer))
+    t.eq({ false, 0 }, { vim.api.nvim_buf_is_valid(buffer), vim.fn.exists("#pantry.keytools.popup") })
   end)
 
   t.it("leaves one blank row above the status line and one blank column on the right", function()
@@ -96,6 +96,49 @@ t.describe("keytools popup adapter", function()
       { hl("KeytoolsTitle").bold, hl("KeytoolsRule").default, hl("KeytoolsLegendKey").default }
     )
     vim.api.nvim_set_hl(0, "KeytoolsKey", {})
+  end)
+
+  t.it(
+    "fades the key, text and group colours toward the background, and again when the colour scheme changes",
+    function()
+      local popup = make_sut()
+      vim.api.nvim_set_hl(0, "KeytoolsNormal", { bg = 0x000000 })
+      vim.api.nvim_set_hl(0, "KeytoolsKey", { fg = 0xffffff })
+      vim.api.nvim_set_hl(0, "KeytoolsGroup", { fg = 0x646464 })
+
+      popup.show(layout)
+      local fg = function(name)
+        return vim.api.nvim_get_hl(0, { name = name }).fg
+      end
+      local before = { fg("KeytoolsKey78"), fg("KeytoolsKey50"), fg("KeytoolsGroup50") }
+      vim.api.nvim_set_hl(0, "KeytoolsKey", { fg = 0x000064 })
+      vim.api.nvim_exec_autocmds("ColorScheme", {})
+
+      t.eq({ 0xc7c7c7, 0x808080, 0x323232 }, before)
+      t.eq(0x000032, fg("KeytoolsKey50"))
+      for _, name in ipairs({ "KeytoolsNormal", "KeytoolsKey", "KeytoolsGroup" }) do
+        vim.api.nvim_set_hl(0, name, {})
+      end
+    end
+  )
+
+  t.it("fades the text from Normal's colour when the float colour has no text colour", function()
+    local popup = make_sut()
+    local normal = vim.api.nvim_get_hl(0, { name = "Normal" })
+    local float = vim.api.nvim_get_hl(0, { name = "NormalFloat" })
+    vim.api.nvim_set_hl(0, "KeytoolsNormal", { bg = 0x000000 })
+    vim.api.nvim_set_hl(0, "NormalFloat", { bg = 0x101010 })
+    vim.api.nvim_set_hl(0, "Normal", { fg = 0xc8c8c8 })
+    vim.api.nvim_set_hl(0, "KeytoolsText", {})
+
+    popup.show(layout)
+    local faded = vim.api.nvim_get_hl(0, { name = "KeytoolsText50" }).fg
+    vim.api.nvim_set_hl(0, "Normal", normal)
+    vim.api.nvim_set_hl(0, "NormalFloat", float)
+    vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
+    vim.api.nvim_set_hl(0, "KeytoolsText", {})
+
+    t.eq(0x646464, faded)
   end)
 
   t.it("is never taller than three quarters of the editor", function()

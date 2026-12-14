@@ -26,14 +26,21 @@ local colours = function()
   for name, link in pairs(links) do
     set(name, { link = link })
   end
-  local border = fg("FloatBorder")
-  set("KeytoolsNormal", { fg = fg("NormalFloat"), bg = BACKGROUND })
+  local border, text = fg("FloatBorder"), fg("NormalFloat") or fg("Normal")
+  set("KeytoolsNormal", { fg = text, bg = BACKGROUND })
   set("KeytoolsBorder", { fg = border, bg = BACKGROUND })
-  set("KeytoolsText", { fg = fg("NormalFloat") })
+  set("KeytoolsText", { fg = text })
   set("KeytoolsHeader", { fg = fg("KeytoolsGroup"), bold = true })
   set("KeytoolsTitle", { fg = fg("Comment"), bold = true })
   set("KeytoolsRule", { fg = border and mix(border, BACKGROUND, 40) })
   set("KeytoolsLegendKey", { fg = border })
+  local background = vim.api.nvim_get_hl(0, { name = "KeytoolsNormal", link = false }).bg or BACKGROUND
+  for _, base in ipairs({ "KeytoolsKey", "KeytoolsText", "KeytoolsGroup" }) do
+    local colour = fg(base)
+    for _, strength in ipairs({ 78, 50 }) do
+      vim.api.nvim_set_hl(0, base .. strength, { fg = colour and mix(colour, background, strength) })
+    end
+  end
 end
 
 local text_of = function(row)
@@ -89,6 +96,10 @@ M.show = function(layout)
     config.noautocmd = true
     window = vim.api.nvim_open_win(buffer, false, config)
     vim.wo[window].winhighlight = "Normal:KeytoolsNormal,FloatBorder:KeytoolsBorder"
+    vim.api.nvim_create_autocmd("ColorScheme", {
+      group = vim.api.nvim_create_augroup("pantry.keytools.popup", {}),
+      callback = colours,
+    })
   end
   vim.cmd.redraw()
 end
@@ -124,6 +135,7 @@ M.hide = function()
     vim.api.nvim_buf_delete(buffer, { force = true })
   end
   window, buffer = nil, nil
+  pcall(vim.api.nvim_del_augroup_by_name, "pantry.keytools.popup")
 end
 
 return M
