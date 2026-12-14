@@ -17,7 +17,12 @@ return function()
       return _G.notices
     ]])
   end
+  r.without_neovim_watching = function()
+    -- Neovim's own file watcher reloads a changed file on a real timer, so a slow test races it.
+    n.exec_lua([[pcall(vim.api.nvim_del_augroup_by_name, "nvim.autoread")]])
+  end
   r.fake_loop = function()
+    r.without_neovim_watching()
     n.exec_lua([[
       local watches, queue = {}, {}
       local each_started = function(act)
