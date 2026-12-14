@@ -15,6 +15,7 @@ local fields = {
   wake = true,
   build = true,
   keys = true,
+  cmds = true,
 }
 
 local kinds = { string = "text", ["function"] = "a function", boolean = "true or false" }
@@ -99,6 +100,7 @@ local normal_of = function(written, origin, name, found)
     wake = typed(written, "wake", "boolean", found) ~= false,
     build = build_of(written, found),
     keys = keys_of(written, found),
+    cmds = written.cmds,
   }
 end
 
