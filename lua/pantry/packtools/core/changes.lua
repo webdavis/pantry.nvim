@@ -1,0 +1,95 @@
+local M = {}
+
+local failed = function(rows, ok, failure)
+  if ok then
+    return rows
+  end
+  local before = #rows
+  for plugin, message in tostring(failure):gmatch("`([^`\n]+)`:\n([^\n]+)") do
+    rows[#rows + 1] = { plugin = plugin, message = message }
+  end
+  if #rows == before then
+    rows[#rows + 1] = { plugin = "all plugins", message = tostring(failure) }
+  end
+  return rows
+end
+
+M.new = function(ports, plugins)
+  local changes = {}
+
+  local changed = function(run)
+    local before = plugins.revisions()
+    local ok, failure = pcall(run)
+    local after = plugins.revisions()
+    local rows = {}
+    for name, rev in vim.spairs(after) do
+      if before[name] and before[name] ~= rev then
+        rows[#rows + 1] = { plugin = name, from = before[name], to = rev }
+      end
+    end
+    return failed(rows, ok, failure)
+  end
+
+  changes.update = function(wanted)
+    return changed(function()
+      ports.pack.update(wanted, { force = true })
+    end)
+  end
+
+  local off_lock = function()
+    local disk, rows = plugins.revisions(), {}
+    for name, rev in vim.spairs(plugins.locked()) do
+      if disk[name] ~= nil and disk[name] ~= rev then
+        rows[#rows + 1] = { plugin = name, message = ("is at %s, but the lock file says %s"):format(disk[name], rev) }
+      end
+    end
+    return rows
+  end
+
+  changes.restore = function()
+    local rows = changed(function()
+      ports.pack.update(nil, { force = true, offline = true, target = "lockfile" })
+    end)
+    local unfetched = vim.tbl_map(function(row)
+      return row.plugin
+    end, off_lock())
+    if #unfetched == 0 then
+      return rows
+    end
+    vim.list_extend(
+      rows,
+      changed(function()
+        ports.pack.update(unfetched, { force = true, target = "lockfile" })
+      end)
+    )
+    return vim.list_extend(rows, off_lock())
+  end
+
+  changes.clean = function()
+    if #ports.problems() > 0 then
+      return { { plugin = "all plugins", message = "the plugin list has problems, so nothing was cleaned" } }
+    end
+    local inactive = vim.tbl_filter(function(plugin)
+      return not plugin.active
+    end, plugins.unlisted(plugins.installed()))
+    local gone = vim.tbl_map(function(plugin)
+      return plugin.spec.name
+    end, inactive)
+    if #gone == 0 then
+      return {}
+    end
+    local ok, failure = pcall(ports.pack.del, gone)
+    local left = ok and {} or plugins.installed()
+    local rows = {}
+    for _, name in ipairs(gone) do
+      if not left[name] then
+        rows[#rows + 1] = { plugin = name }
+      end
+    end
+    return failed(rows, ok, failure)
+  end
+
+  return changes
+end
+
+return M

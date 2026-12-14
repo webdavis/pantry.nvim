@@ -1,0 +1,92 @@
+local t = require("test.testutil")
+
+local make_sut = function()
+  return require("pantry.packtools.adapters.cli")
+end
+
+local writer = function()
+  local lines = {}
+  return lines, function(line)
+    lines[#lines + 1] = line
+  end
+end
+
+local actions = {
+  times = function()
+    return { { plugin = "oil", ms = 1.5, why = "startup" } }
+  end,
+  update = function()
+    error("must not run")
+  end,
+}
+
+t.describe("packtools cli adapter", function()
+  t.it("prints a read-only action's data as one line of JSON and says it worked", function()
+    local cli = make_sut()
+    local lines, write = writer()
+
+    local ok = cli.print(actions, "times", write)
+
+    t.eq({ true, { '[{"ms":1.5,"plugin":"oil","why":"startup"}]' } }, { ok, lines })
+  end)
+
+  t.it("refuses an action that changes plugins or has no such name, and says it failed", function()
+    local cli = make_sut()
+    local lines, write = writer()
+
+    local results = { cli.print(actions, "update", write), cli.print(actions, "nope", write) }
+
+    t.eq({
+      { false, false },
+      {
+        '{"error":"update is not one of build, clean, health, list, log, restore, times"}',
+        '{"error":"nope is not one of build, clean, health, list, log, restore, times"}',
+      },
+    }, { results, lines })
+  end)
+
+  t.it("restores, prints every row as one line of JSON and says whether all of it worked", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local restoring = {
+      bootstrap = function()
+        return { { plugin = "nvim-mcp", message = "is not installed" } }, false
+      end,
+    }
+
+    local ok = cli.print(restoring, "restore", write)
+
+    t.eq({ false, { '[{"message":"is not installed","plugin":"nvim-mcp"}]' } }, { ok, lines })
+  end)
+
+  t.it("cleans, prints every row as one line of JSON and fails when a row failed", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local cleaning = {
+      clean = function()
+        return { { plugin = "old" }, { plugin = "all plugins", message = "boom" } }
+      end,
+    }
+
+    local ok = cli.print(cleaning, "clean", write)
+
+    t.eq({ false, { '[{"plugin":"old"},{"message":"boom","plugin":"all plugins"}]' } }, { ok, lines })
+  end)
+
+  t.it("runs the builds that are due, prints their rows and fails when one failed", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local building = {
+      build_due = function()
+        return { { plugin = "blink.nvim", build = "cargo: not found", message = "its build step failed" } }
+      end,
+    }
+
+    local ok = cli.print(building, "build", write)
+
+    t.eq(
+      { false, { '[{"build":"cargo: not found","message":"its build step failed","plugin":"blink.nvim"}]' } },
+      { ok, lines }
+    )
+  end)
+end)

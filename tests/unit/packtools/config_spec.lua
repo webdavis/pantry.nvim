@@ -1,0 +1,43 @@
+local t = require("test.testutil")
+
+local make_sut = function()
+  return require("pantry.packtools.config")
+end
+
+t.describe("packtools config", function()
+  t.it("rejects options that are not a table, naming the option path", function()
+    local config = make_sut()
+
+    local ok, wrong = pcall(config.resolve, "fast")
+
+    t.eq(false, ok)
+    t.matches("pantry.packtools: expected table", wrong)
+  end)
+
+  t.it("rejects an option packtools does not know, naming its path", function()
+    local config = make_sut()
+
+    local ok, wrong = pcall(config.resolve, { lazy = true })
+
+    t.eq(false, ok)
+    t.matches("pantry.packtools.lazy: ", wrong)
+  end)
+
+  t.it("accepts the plugin list and the enabled flag pantry passes to every jar", function()
+    local config = make_sut()
+    local plugins = { { dir = "/code/mine" } }
+
+    local resolved = config.resolve({ enabled = true, plugins = plugins })
+
+    t.eq(plugins, resolved.plugins)
+  end)
+
+  t.it("rejects a plugin list that is not a table, naming its path", function()
+    local config = make_sut()
+
+    local ok, wrong = pcall(config.resolve, { plugins = "oil" })
+
+    t.eq(false, ok)
+    t.matches("pantry.packtools.plugins: expected table", wrong)
+  end)
+end)

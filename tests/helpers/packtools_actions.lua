@@ -1,0 +1,82 @@
+local M = {}
+
+local fake_pack = function(installed)
+  local pack = { calls = {}, after = {} }
+  pack.get = function(names, opts)
+    pack.calls[#pack.calls + 1] = { "get", names, opts }
+    local found = {}
+    for name, plugin in vim.spairs(installed) do
+      found[#found + 1] = {
+        active = plugin.active or false,
+        path = "/pack/" .. name,
+        rev = plugin.lock,
+        spec = { name = name, src = plugin.src },
+      }
+    end
+    return found
+  end
+  pack.update = function(names, opts)
+    pack.calls[#pack.calls + 1] = { "update", names, opts }
+    for name, rev in pairs(pack.after) do
+      installed[name].rev = rev
+    end
+    if pack.fail then
+      error(pack.fail, 0)
+    end
+  end
+  pack.del = function(names, opts)
+    pack.calls[#pack.calls + 1] = { "del", names, opts }
+    for _, name in ipairs(names) do
+      installed[name] = nil
+    end
+    if pack.fail then
+      error(pack.fail, 0)
+    end
+  end
+  return pack
+end
+
+local make_sut = function(given)
+  given = given or {}
+  local records = require("pantry.packtools.core.records").new()
+  for _, record in ipairs(given.records or {}) do
+    records.add(record)
+  end
+  local installed = given.installed or {}
+  local pack = fake_pack(installed)
+  local actions = require("pantry.packtools.core.actions").new({
+    pack = pack,
+    heads = function(paths)
+      pack.heads = (pack.heads or 0) + 1
+      local heads = {}
+      for _, path in ipairs(paths) do
+        local plugin = installed[path:match("[^/]+$")]
+        heads[path] = plugin and plugin.rev
+      end
+      return heads
+    end,
+    records = records,
+    entries = function()
+      return given.entries or {}
+    end,
+    problems = function()
+      return given.problems or {}
+    end,
+    log = function()
+      return given.log or {}
+    end,
+    lock = function()
+      return given.lock or {}
+    end,
+    exists = function(path)
+      local plugin = installed[path:match("^/pack/(.+)$") or ""]
+      return vim.tbl_contains(given.folders or {}, path) or (plugin ~= nil and not plugin.deleted)
+    end,
+  })
+  return actions, pack
+end
+
+M.make_sut = make_sut
+M.oil = { name = "oil", src = "https://github.com/stevearc/oil.nvim", version = "v2", when = "startup" }
+
+return M

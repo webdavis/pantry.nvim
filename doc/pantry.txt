@@ -19,7 +19,8 @@ CONTENTS                                                     *pantry-contents*
  14. search .............................................. |pantry-search|
  15. sticky-context .............................. |pantry-sticky-context|
  16. yamlect ............................................ |pantry-yamlect|
- 17. ansible ............................................ |pantry-ansible|
+ 17. packtools ........................................ |pantry-packtools|
+ 18. ansible ............................................ |pantry-ansible|
 
 ==============================================================================
 INTRODUCTION                                                          *pantry*
@@ -2111,6 +2112,214 @@ pantry.yamlect.is_enabled()
 
 Calling setup() again checks already named buffers with the new rules.
 Overrides stay in effect if their type is still registered.
+
+==============================================================================
+PACKTOOLS                                                   *pantry-packtools*
+
+pantry.packtools installs your plugins with Neovim's own |vim.pack| and loads
+each one when it is needed: at startup, after the first screen, on an event,
+or the first time its Lua module is required. It runs a plugin's build step
+after an install or a change, and gives its list, updates, restore, clean-up,
+load times and health as plain data, also as JSON from the command line. It
+needs `git` for plugins that are not local folders.
+
+pantry.nvim has to be on the path before setup, so add it with
+|vim.pack.add()| first:
+>lua
+    vim.pack.add({ "https://github.com/webdavis/pantry.nvim" })
+    require("pantry").setup({
+      packtools = {
+        plugins = {
+          { src = "catppuccin/nvim", name = "catppuccin", when = "startup" },
+          "tpope/vim-repeat",
+          { src = "saghen/blink.cmp", version = vim.version.range("1.*"),
+            when = { event = "InsertEnter" } },
+        },
+      },
+    })
+<
+                                                    *pantry-packtools-entries*
+Each item of `plugins` is text, the plugin's source, or a table:
+
+src       `owner/repo` on GitHub, any `git clone` address, `file:///...`, or
+          an absolute path to a git repository.
+dir       A local folder used as it is. vim.pack does not manage it. Set
+          `src` or `dir`, not both.
+name      The plugin's name and folder name. Default: the last path part.
+version   A branch, tag or commit as text, or a |vim.version.range()|.
+          Default: the default branch.
+when      `"startup"`, `"late"`, `"used"` or `{ event = ..., pattern = ... }`.
+          `"used"` loads only on a key, a command, a `require` or
+          |pantry.packtools.load()|. Default: `"late"`.
+setup     A function that runs once, right after the plugin's files load.
+wake      `false` stops a `require` of the plugin's module from loading it.
+          Default: `true`.
+build     A step run after an install or a change. See
+          |pantry-packtools-build|.
+keys      Keys that load the plugin when pressed. See |pantry-packtools-keys|.
+cmds      Command names that load the plugin when used. See
+          |pantry-packtools-cmds|.
+
+The list keeps its order, and a plugin listed twice keeps its first entry. A
+mistake in the list, or a plugin vim.pack could not install, does not stop
+setup: that field or entry is left out and the rest loads. It shows one
+notice; with several problems it says how many and where. With a screen the
+notice is cut to fit on the message line, so no |hit-enter| prompt stops
+Neovim, and it waits until startup is over. With no screen it is printed
+whole. `health` gives every problem in full. A wrong packtools option stops
+setup with an error that names it.
+
+                                                       *pantry-packtools-when*
+`"startup"` loads during setup. `"late"` loads once the first screen is drawn
+and Neovim waits for you, one plugin per turn of the event loop in list
+order, so keys typed meanwhile are handled between two loads; with no screen
+they all load at once. An event table loads
+the plugin the first time one of its events fires for a matching pattern;
+the plugin's own autocommands then run for that event. A plugin that loads
+after a file is open gets that file's `ftplugin/` and `indent/` files.
+Every plugin's `ftdetect/` files are read at setup.
+
+With `wake = true` the first `require` of a module in the plugin's `lua/`
+folder loads the plugin, runs its `setup`, then returns the module.
+
+                                                      *pantry-packtools-build*
+`build` runs after vim.pack installs the plugin or changes its revision,
+never at an ordinary startup. Text is a shell command run in the plugin's
+folder. A list is run there without a shell. A Lua function is called with
+`{ name = ..., path = ... }` after packtools loads the plugin. A step has no
+time limit. With a screen, a line names the plugin when its step starts and
+another when it ends. A failure shows a notice that names the plugin.
+>lua
+    { src = "linw1995/nvim-mcp", build = "cargo install --locked --path ." },
+    { src = "saghen/blink.nvim", build = { "cargo", "build", "--release" } },
+    { src = "nvim-treesitter/nvim-treesitter", when = "startup",
+      build = function() vim.cmd("TSUpdate") end },
+<
+                                                    *pantry-packtools-outside*
+A plugin that |vim.pack.add()| added before setup, such as pantry.nvim
+itself, shows in `list` with the state `outside`. `health` flags nothing for
+it and `clean` never deletes it. When you also list it, setup neither adds it
+again nor sources its files again, and its `setup` still runs.
+
+                                                  *pantry.packtools.actions()*
+pantry.packtools.actions()
+    Returns these functions. Each returns a list of rows; a row with a
+    `message` field is a failure.
+
+    list()          One row per plugin: `name`, `state`, `source`,
+                    `version`, `when`, `loaded`. `state` is `installed`,
+                    `missing`, `local`, `unlisted` or `outside`.
+    times()         Load times, slowest first: `plugin`, `ms`, `why`.
+    log()           The lines of vim.pack's update log.
+    health()        List mistakes, install failures, plugins not installed
+                    or no longer listed, missing folders, revisions that
+                    differ from the lock file, and lock file addresses that
+                    differ from the list's.
+    update(names)   Updates the named plugins, or all, without asking.
+    restore()       Puts every plugin at its lock file revision, fetching
+                    only the plugins whose revision is not on disk.
+    clean()         Deletes every installed plugin no longer in the list,
+                    except plugins added outside the list. While the list
+                    has a problem it deletes nothing and says so in a row.
+    builds()        One row per build step: `plugin`, `state`, `output`.
+    build(name)     Runs one plugin's build step again.
+    bootstrap()     What `json('restore')` gives: `restore()`, then every
+                    due build step, waiting for every step.
+    build_due()     What `json('build')` gives: runs every due build step
+                    that has not run in this Neovim, waits for them and
+                    gives a row per build step run.
+
+A build step is due until it succeeds at the installed revision; packtools
+records that revision under |stdpath()| `state`. A Neovim with no screen
+waits for running build steps before it quits.
+
+                                                     *pantry.packtools.json()*
+pantry.packtools.json({name})
+    Prints the rows of `list`, `health`, `log`, `times`, `restore`, `build`
+    or `clean` as one line of JSON. `restore` runs every due build step,
+    waits for every build step and adds a row per plugin not installed and
+    per build step. `build` runs the due build steps that have not run in
+    this Neovim, waits for them and gives a row per build step run.
+    Neovim exits with 1 for another name or when a `restore`, `build` or
+    `clean` row failed.
+>sh
+    nvim --headless "+lua require('pantry.packtools').json('restore')" +qa
+<
+                                                       *pantry-packtools-keys*
+Each item of `keys` is `{ lhs, rhs }` with optional `desc`, `mode` (text or
+a list, default `"n"`), `silent`, `nowait` and `expr`. At setup each becomes
+one real mapping with its `desc`. Pressing it loads the plugin if needed,
+then runs `rhs`. A function is called after the load;
+with `expr = true` its result runs as keys, and the plugin loads while the
+expression is evaluated, under |textlock|. Text such as `<Plug>(...)` or
+`<cmd>...<cr>` runs exactly as a mapping to that text: counts, registers,
+visual selections, operators waiting for a motion and |.| all work. On the
+first press the |:map-<expr>| mapping returns a `<Plug>(packtools-load-N)`
+mapping that loads the plugin, then the register, count, visual selection or
+operator, then the text, so `setup` may open windows or change text. Later
+presses return the text alone. No typed key is typed again. `expr` needs a
+function: a key with text and `expr = true` is refused. A key two entries
+claim in one mode stays with the first, and the second gets a problem that
+names both plugins. A new setup or `disable()` removes each mapping, except
+one mapped again since, and each `<Plug>` mapping packtools made.
+>lua
+    { src = "gbprod/yanky.nvim", when = "used",
+      keys = {
+        { "p", "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put" },
+        { "<leader>yh", function() require("yanky").history() end },
+      } },
+<
+                                                       *pantry-packtools-cmds*
+`cmds` lists command names. At setup each becomes a stand-in user command, so
+Neovim finds it even when another command starts with the same name, such as
+`Gitsigns` for `Git`. The first use of a stand-in removes it, loads the
+plugin and runs the same command line again, so Neovim reads it against the
+plugin's own command: range or count, bang, arguments, modifiers and a `|`
+behave as if the plugin had been loaded all along; nothing is typed again.
+When the plugin did not define the command, a notice names the plugin.
+Before the load a stand-in reads its range as buffer lines: a count past the
+last line is refused with |E16|, and `$` means the last line even for a
+command that counts buffers.
+The first use is read as a typed command line even when called through
+|nvim_cmd()|: the arguments are joined with spaces, so a `|` in one may end
+the command, and a first argument may be taken as a register.
+Completing a stand-in's arguments loads the plugin and offers its command's
+completions. When the plugin loads in any way, its stand-ins are removed
+before its files are read, so a plugin that defines a command without `!`
+still defines it. A new setup or `disable()` removes each stand-in still
+there. A plugin already loaded when setup reaches its commands, such as a
+`"startup"` plugin or a `"late"` plugin with no screen, or one on the path
+before setup gets no stand-in; its commands load it through |CmdUndefined|.
+A listed name that is already a command gets no stand-in and is a problem
+that names the plugin and the command.
+>lua
+    { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
+<
+
+A `cmds` command or |pantry.packtools.load()| used in the init file after
+setup loads the plugin with its `plugin` and `after/plugin` files at once, so
+its commands exist on the next line, and Neovim does not read those files
+again. A `"startup"` plugin has loaded during setup, so `load()` does nothing
+for it and Neovim reads its `plugin` files after the init file; a command of
+it listed in `cmds` still reads them at once when the init file uses it.
+A |:runtime| in the init file after that still runs those files. packtools
+skips Neovim's own read with a |SourceCmd| autocommand for each file, so a
+`SourceCmd` of your own that matches one of them makes Neovim read it again.
+
+                                                     *pantry.packtools.load()*
+pantry.packtools.load({name})
+    Loads the listed plugin {name} now if it has not loaded. A name that is
+    not listed, or any name after |pantry.packtools.disable()|, is a problem
+    notice.
+
+                                                  *pantry.packtools.disable()*
+pantry.packtools.disable()
+    Removes the wake-up step, the event and command triggers, the keys, the
+    late load and the build watch. Loaded plugins stay.
+
+                                               *pantry.packtools.is_enabled()*
+pantry.packtools.is_enabled()
+    Returns `true` while the jar is set up and not disabled.
 
 ==============================================================================
 ANSIBLE                                                       *pantry-ansible*
