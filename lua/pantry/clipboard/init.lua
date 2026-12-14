@@ -29,6 +29,9 @@ local deps = {
   flash = function(buf, range)
     flasher.show(buf, range, config.flash)
   end,
+  width = function()
+    return vim.v.echospace
+  end,
 }
 
 local read_buffer = function(buf)
@@ -71,6 +74,7 @@ end
 
 local operator_deps = {
   notify = deps.notify,
+  width = deps.width,
   flash = function(buf, range)
     flasher.show(buf, range, flash.for_operator(config.flash))
   end,

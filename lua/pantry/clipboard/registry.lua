@@ -5,7 +5,10 @@ local groups = { "text", "paths", "git", "code", "diagnostics", "state", "url" }
 local named = function()
   local copies = {}
   for _, group in ipairs(groups) do
-    copies = vim.tbl_extend("error", copies, require("pantry.clipboard." .. group))
+    for name, copy in pairs(require("pantry.clipboard." .. group)) do
+      assert(not copies[name], name)
+      copies[name] = vim.tbl_extend("force", copy, { label = name:gsub("_", " ") })
+    end
   end
   return copies
 end

@@ -14,6 +14,9 @@ local fakes = function()
     flash = function(buf, range)
       table.insert(seen.flashed, { buf = buf, range = range })
     end,
+    width = function()
+      return 80
+    end,
   }
   return seen
 end
@@ -21,6 +24,7 @@ end
 local returning = function(...)
   local values = { ... }
   return {
+    label = "paragraph",
     text = function()
       return values[1], values[2], values[3]
     end,
@@ -28,25 +32,38 @@ local returning = function(...)
 end
 
 t.describe("clipboard copy", function()
-  t.it("a short single-line preview is the line itself", function()
-    eq("short line", copy.preview("short line"))
+  t.it("a copy with a name says its name", function()
+    eq("Copied relative path", copy.notice({ label = "relative path", text = "lua/a.lua" }, 80))
   end)
 
-  t.it("a long line is cut short in the preview", function()
-    eq(("x"):rep(60) .. "...", copy.preview(("x"):rep(200)))
+  t.it("a copy with a name that took several lines also says how many", function()
+    eq("Copied paragraph (2 lines)", copy.notice({ label = "paragraph", text = "first\nsecond\n", regtype = "V" }, 80))
   end)
 
-  t.it("a long line is cut on a character boundary", function()
-    eq(("é"):rep(60) .. "...", copy.preview(("é"):rep(200)))
+  t.it("a copy without a name says how many lines it took", function()
+    eq("Copied 3 lines", copy.notice({ text = "first\nsecond\nthird", regtype = "v" }, 80))
+    eq("Copied 1 line", copy.notice({ text = "only\n", regtype = "V" }, 80))
   end)
 
-  t.it("a multi-line copy is counted rather than printed", function()
-    eq("first (3 lines)", copy.preview("first\nsecond\nthird"))
+  t.it("a copy without a name that took part of a line says how many characters", function()
+    eq("Copied 2 characters", copy.notice({ text = "界界", regtype = "v" }, 80))
+    eq("Copied 1 character", copy.notice({ text = "a", regtype = "v" }, 80))
   end)
 
-  t.it("the newline that ends a linewise copy is not counted as a line", function()
-    eq("only", copy.preview("only\n"))
-    eq("first (2 lines)", copy.preview("first\nsecond\n"))
+  t.it("a copy from a range of lines counts the lines of the range, not of its text", function()
+    eq(
+      "Copied github lines (3 lines)",
+      copy.notice({ label = "github lines", text = "https://x#L3-L5", lines = 3 }, 80)
+    )
+  end)
+
+  t.it("a notice too wide for the message line drops the amount, then the name", function()
+    eq("Copied inside double quotes", copy.notice({ label = "inside double quotes", text = "a\nb", regtype = "v" }, 30))
+    eq("Copied", copy.notice({ label = "inside double quotes", text = "a\nb", regtype = "v" }, 20))
+  end)
+
+  t.it("a notice measures its width in screen cells, so a double-width name fits its cells", function()
+    eq("Copied 界界界", copy.notice({ label = "界界界", text = "a" }, 13))
   end)
 
   t.it("the text a copy returns goes to the clipboard", function()
@@ -74,12 +91,20 @@ t.describe("clipboard copy", function()
     eq({ { buf = 7, range = range } }, seen.flashed)
   end)
 
-  t.it("a copy shows a preview of what was copied", function()
+  t.it("a copy says what it copied and never the text itself", function()
     local seen = fakes()
 
-    copy.run(returning("first\nsecond"), {}, seen.deps)
+    copy.run(returning("token=secret\nsecond"), {}, seen.deps)
 
-    eq({ { message = "Copied: first (2 lines)", level = vim.log.levels.INFO } }, seen.notices)
+    eq({ { message = "Copied paragraph (2 lines)", level = vim.log.levels.INFO } }, seen.notices)
+  end)
+
+  t.it("a named copy from a selection over several lines says how many lines it came from", function()
+    local seen = fakes()
+
+    copy.run(returning("lua/a.lua:3-5"), { first_line = 3, last_line = 5 }, seen.deps)
+
+    eq("Copied paragraph (3 lines)", seen.notices[1].message)
   end)
 
   t.it("a copy that returns nothing warns and leaves the clipboard as it was", function()

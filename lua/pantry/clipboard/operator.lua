@@ -7,9 +7,12 @@ local into_clipboard = function(event)
   return event.operator == "y" and event.regname == "+"
 end
 
-M.announce = function(event, notify)
+M.announce = function(event, notify, width)
   if into_clipboard(event) then
-    notify("Copied: " .. copy.preview(table.concat(event.regcontents, "\n")), vim.log.levels.INFO)
+    notify(
+      copy.notice({ text = table.concat(event.regcontents, "\n"), regtype = event.regtype }, width),
+      vim.log.levels.INFO
+    )
   end
 end
 
@@ -41,7 +44,7 @@ M.start = function(deps)
     callback = function(args)
       M.cancel()
       local event = vim.v.event
-      M.announce(event, deps.notify)
+      M.announce(event, deps.notify, deps.width())
       deps.flash(args.buf, M.range(event, vim.fn.getpos("'["), vim.fn.getpos("']")))
     end,
   })

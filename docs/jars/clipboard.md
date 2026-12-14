@@ -1,9 +1,9 @@
 # clipboard
 
 The clipboard jar copies things to the system clipboard by name: the line, the path of the file, a
-GitHub link to the line, the diagnostic under the cursor, and more. Each copy shows a one-line
-preview of what it took, and text taken from the buffer flashes for a moment. When there is nothing
-to copy, it warns and leaves the clipboard as it was.
+GitHub link to the line, the diagnostic under the cursor, and more. Each copy says what it took and
+how much. It never shows the text. Text taken from the buffer flashes for a moment. When there is
+nothing to copy, it warns and leaves the clipboard as it was.
 
 ## Turn it on
 
@@ -156,8 +156,12 @@ above:
 ## What every copy does
 
 - The text goes to the `+` register, which is the system clipboard. `p` pastes it too.
-- A message shows what was copied, such as `Copied: lua/pantry/init.lua:12`. A long line is cut at
-  60 characters. A copy of several lines shows the first line and the number of lines.
+- A message names the copy, such as `Copied relative path`. A copy of several lines also gives the
+  number of lines, such as `Copied paragraph (9 lines)`. A copy from selected lines counts those
+  lines, such as `Copied github lines (3 lines)`. The operator and a copy of your own give only the
+  amount, such as `Copied 3 lines` or `Copied 12 characters`. The message never shows the
+  copied text, so a secret does not go to `:messages`. It fits on one line, so it never asks you to
+  press Enter.
 - Text that sits in the buffer flashes for 200 milliseconds: a selection, a line, a word, a
   paragraph, the inside of a pair, a motion, the name that `symbol` took or the URL. A copy of
   anything else, such as a path, a link or a message, flashes nothing. The `flash` option turns this

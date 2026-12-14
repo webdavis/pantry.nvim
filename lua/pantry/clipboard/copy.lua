@@ -1,17 +1,25 @@
 local M = {}
 
-local preview_limit = 60
+local plural = function(count, noun)
+  return ("%d %s%s"):format(count, noun, count == 1 and "" or "s")
+end
 
-M.preview = function(text)
-  local lines = vim.split((text:gsub("\n$", "")), "\n", { plain = true })
-  local first = lines[1]
-  if vim.fn.strchars(first) > preview_limit then
-    first = vim.fn.strcharpart(first, 0, preview_limit) .. "..."
+M.notice = function(copied, width)
+  local text = copied.text
+  local text_lines = select(2, text:gsub("\n", "")) + (vim.endswith(text, "\n") and 0 or 1)
+  local lines = math.max(text_lines, copied.lines or 1)
+  local amount = (lines > 1 or copied.regtype == "V") and plural(lines, "line")
+    or plural(vim.fn.strchars(text), "character")
+  local candidates = { "Copied " .. (copied.label or amount), "Copied" }
+  if copied.label and lines > 1 then
+    table.insert(candidates, 1, ("Copied %s (%s)"):format(copied.label, amount))
   end
-  if #lines > 1 then
-    return ("%s (%d lines)"):format(first, #lines)
+  for _, message in ipairs(candidates) do
+    if vim.api.nvim_strwidth(message) <= width then
+      return message
+    end
   end
-  return first
+  return ("Copied"):sub(1, width)
 end
 
 M.run = function(found, ctx, deps)
@@ -21,7 +29,9 @@ M.run = function(found, ctx, deps)
     return
   end
   deps.write(text, detail)
-  deps.notify("Copied: " .. M.preview(text), vim.log.levels.INFO)
+  local lines = found.label and ctx.last_line and ctx.last_line - ctx.first_line + 1
+  local copied = { label = found.label, text = text, regtype = detail, lines = lines }
+  deps.notify(M.notice(copied, deps.width()), vim.log.levels.INFO)
   if range then
     deps.flash(ctx.buf, range)
   end

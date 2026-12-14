@@ -32,6 +32,12 @@ t.describe("clipboard registry", function()
     }, descs)
   end)
 
+  t.it("find and resolve name a copy by its name, with spaces for underscores", function()
+    local resolved = registry.resolve({ gy = "relative_path" })
+
+    eq({ "relative path", "relative path" }, { registry.find("relative_path").label, resolved.gy.label })
+  end)
+
   t.it("find turns a function into a copy of its own", function()
     local mine = function() end
 

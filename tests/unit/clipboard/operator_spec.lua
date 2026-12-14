@@ -6,15 +6,15 @@ local notices = function(event)
   local seen = {}
   operator.announce(event, function(message, level)
     table.insert(seen, { message = message, level = level })
-  end)
+  end, 80)
   return seen
 end
 
 t.describe("clipboard operator", function()
-  t.it("a yank into the clipboard shows a preview of what was copied", function()
+  t.it("a yank into the clipboard says how much it copied", function()
     local seen = notices({ operator = "y", regname = "+", regcontents = { "first", "second" }, regtype = "V" })
 
-    eq({ { message = "Copied: first (2 lines)", level = vim.log.levels.INFO } }, seen)
+    eq({ { message = "Copied 2 lines", level = vim.log.levels.INFO } }, seen)
   end)
 
   t.it("a yank into another register, or a delete, shows nothing", function()
