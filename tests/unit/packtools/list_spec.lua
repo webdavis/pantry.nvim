@@ -39,4 +39,13 @@ t.describe("packtools list", function()
     t.eq({ "one.nvim", "two.nvim", "flash.nvim" }, names(entries))
     t.eq({ { plugin = "flash.nvim", message = "sits under the key flash; list it without a key" } }, problems)
   end)
+
+  t.it("reports a name listed twice and keeps the first entry", function()
+    local list = make_sut()
+
+    local entries, problems = list.check({ "a/flash.nvim", "b/other.nvim", { src = "b/flash.nvim", when = "startup" } })
+
+    t.eq({ { "flash.nvim", "other.nvim" }, "late" }, { names(entries), entries[1].when })
+    t.eq({ { plugin = "flash.nvim", field = "name", message = "is listed twice; the first entry is kept" } }, problems)
+  end)
 end)

@@ -17,7 +17,12 @@ end
 
 local add = function(checked, item, place)
   local normal, found = entry.check(item, place)
-  checked.entries[#checked.entries + 1] = normal
+  if normal and checked.named[normal.name] then
+    found[#found + 1] = { plugin = normal.name, field = "name", message = "is listed twice; the first entry is kept" }
+  elseif normal then
+    checked.named[normal.name] = true
+    checked.entries[#checked.entries + 1] = normal
+  end
   for _, problem in ipairs(found) do
     checked.problems[#checked.problems + 1] = problem
   end
@@ -25,7 +30,7 @@ local add = function(checked, item, place)
 end
 
 M.check = function(written)
-  local checked = { entries = {}, problems = {} }
+  local checked = { entries = {}, problems = {}, named = {} }
   local last = table.maxn(written)
   for place = 1, last do
     if written[place] ~= nil then
