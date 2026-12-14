@@ -271,6 +271,9 @@ nvim --headless "+lua require('pantry.packtools').json('restore')" +qa
 
 Neovim exits with 1 when the name is not one of these, or when a `restore`, `build` or `clean` row
 failed.
+While `restore` or `build` waits for build steps, a line on stderr names each step still running and
+for how long, such as `packtools: still building avante.nvim (4m30s)`; stdout holds only the JSON. The
+line comes every 30 seconds, or every `n` seconds with `json(name, { progress_seconds = n })`.
 Setup itself installs any plugin from the lock file that is not on disk yet, so `restore` on an empty
 data folder installs everything at the lock file's revisions and runs every build step once; `restore`
 does not run again a step that failed during that install.
