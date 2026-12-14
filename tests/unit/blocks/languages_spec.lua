@@ -194,6 +194,27 @@ t.describe("blocks names", function()
     t.eq({ "servers", "[0]", "tls", "list", "[0]" }, names)
   end)
 
+  t.it("names LaTeX environments and sections by their titles", function()
+    local names = names_at("latex", "sample.tex", 10)
+
+    t.eq({
+      "document",
+      "Field Guide",
+      "Measurements",
+      "Distances",
+      "Triangles",
+      "Right triangles",
+      "Theorem",
+      "Formula",
+    }, names)
+  end)
+
+  t.it("names Typst sections by their headings", function()
+    local names = names_at("typst", "sample.typ", 5)
+
+    t.eq({ "Field Guide", "Catalog", "Entries" }, names)
+  end)
+
   t.it("names the tables and keys of TOML", function()
     local names = names_at("toml", "sample.toml", 7)
 

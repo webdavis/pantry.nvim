@@ -185,7 +185,7 @@ goes back to its usual height when the cursor moves.
 - In code, the names of the blocks: `Parser > run > for`.
 - In JSON and YAML, a `jq` path: `.servers[2].tls`. A key that is not a plain name is quoted:
   `."a.b"`.
-- In Markdown, the headings: `Install > With lazy.nvim`.
+- In Markdown, LaTeX and Typst, the section titles: `Install > With lazy.nvim`.
 
 ## Focus
 

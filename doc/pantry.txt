@@ -1573,7 +1573,7 @@ jar does not replace a key that you mapped before setup.
 
 The path goes to the |quoteplus| register. In code it names the blocks, such
 as `Parser > run > for`. In JSON and YAML it is a `jq` path, such as
-`.servers[2].tls`. In Markdown it names the headings.
+`.servers[2].tls`. In Markdown, LaTeX and Typst it names the section titles.
 
 When |pantry-focus| is on, the number of the pinned line that opens the lit
 block has its own colour.
