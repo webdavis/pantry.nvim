@@ -5,7 +5,7 @@ local file = function(source)
 end
 
 local same = function(a, b)
-  if a == b then
+  if a == b or not a or not b then
     return true
   end
   local a_file, b_file = file(a), file(b)

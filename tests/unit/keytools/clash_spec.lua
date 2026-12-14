@@ -77,4 +77,15 @@ t.describe("keytools clash check", function()
       end, findings)
     )
   end)
+
+  t.it("finds no clash between a seed with no known source and a later set", function()
+    local clash = make_sut()
+
+    local findings = clash.findings({
+      { mode = "n", keys = "gx" },
+      { mode = "n", keys = "gx", source = "/p/a.lua:9" },
+    })
+
+    t.eq({}, findings)
+  end)
 end)
