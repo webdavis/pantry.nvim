@@ -34,7 +34,9 @@ M.start = function(argv, opts)
       end
     end,
   })
-  return { buf = buf, job = job, pid = vim.fn.jobpid(job) }
+  -- A program that already ended has no process id, and no process left to stop.
+  local alive, pid = pcall(vim.fn.jobpid, job)
+  return { buf = buf, job = job, pid = alive and pid or nil }
 end
 
 local STOP_AFTER = 5000

@@ -63,6 +63,27 @@ t.describe("ansible run", function()
     ansible.wait_notice("ansible #2 site.yml dry run done")
   end)
 
+  t.it("a program that ends before Neovim has set up its run still ends the run with a notice", function()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({ command = { "true" } })
+    -- A busy Neovim can learn that a quick program ended before jobstart returns.
+    n.exec_lua([[
+      local jobstart = vim.fn.jobstart
+      vim.fn.jobstart = function(...)
+        local job = jobstart(...)
+        while pcall(vim.fn.jobpid, job) do
+          vim.uv.run("once")
+        end
+        return job
+      end
+    ]])
+    n.command("edit " .. root .. "/site.yml")
+
+    n.command("Ansible run")
+
+    ansible.wait_notice("ansible #1 site.yml done")
+  end)
+
   t.it("run saves the changed files of the project first", function()
     local root = ansible.project({ ["site.yml"] = { "- hosts: all" }, ["vars.yml"] = { "a: 1" } })
     ansible.setup({ command = { "true" } })
