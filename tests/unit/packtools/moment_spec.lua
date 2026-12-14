@@ -49,4 +49,12 @@ t.describe("packtools moment", function()
 
     t.eq({ 0, 1 }, { before, count.runs })
   end)
+
+  t.it("runs at once when Neovim has finished starting", function()
+    local count = counter()
+
+    moment.arm(count.run, probe({ screen = true, started = true }))
+
+    t.eq(1, count.runs)
+  end)
 end)
