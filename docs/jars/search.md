@@ -52,8 +52,9 @@ The jar labels only the matches it has found. `next()`, `prev()`, `go()`, `list(
 `quickfix()` always count every match.
 
 The jar checks one line at a time. If a pattern can span lines, such as `foo\nbar`, the badge and
-`status()` show `spans lines, not counted`. The jar hides the labels and scrollbar. It does not open
-a match list or quickfix list for that pattern. Use Neovim's `n` and `N` to jump to the matches.
+`status()` show `spans lines, not counted`. The jar hides the labels and scrollbar. `list()` and
+`quickfix()` say `the pattern spans lines, no list`. Use Neovim's `n` and `N` to jump to the
+matches.
 
 The scrollbar is a small floating window, not text in the buffer. The thumb follows the lines on
 screen, so it stays right when lines wrap and when folds are closed. The scrollbar covers the last

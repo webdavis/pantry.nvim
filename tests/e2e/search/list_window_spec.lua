@@ -159,6 +159,23 @@ t.describe("search list window", function()
     eq({ "No search pattern yet", 'No matches for "bar"', 'No matches for "bar"' }, n.exec_lua("return _G.notices"))
   end)
 
+  t.it("a pattern that spans lines says it has no list", function()
+    n.exec_lua([[
+    _G.notices = {}
+    vim.notify = function(message)
+      table.insert(_G.notices, message)
+    end
+  ]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "end", "end" })
+    n.fn.setreg("/", [[end\nend]])
+
+    list()
+    n.exec_lua([[require("pantry.search").quickfix()]])
+
+    eq(1, #n.api.nvim_list_wins())
+    eq({ "the pattern spans lines, no list", "the pattern spans lines, no list" }, n.exec_lua("return _G.notices"))
+  end)
+
   t.it("a row keeps the syntax colours of its source line", function()
     searched({ "x = 1", "  local foo = 'a'" }, "foo")
     n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })

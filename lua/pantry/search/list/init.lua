@@ -18,6 +18,7 @@ M.new = function(prepare)
     end
     local find = prepare(pattern)
     if not find then
+      vim.notify("the pattern spans lines, no list")
       return nil
     end
     local bufs = opts.all_buffers and items.listed() or { vim.api.nvim_get_current_buf() }
