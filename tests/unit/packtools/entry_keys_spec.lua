@@ -13,15 +13,49 @@ t.describe("packtools entry keys", function()
   t.it("keeps each key with its options, in normal mode unless it names another", function()
     local put = function() end
 
-    t.eq({
+    t.eq(
       {
-        { lhs = "p", rhs = "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put after" },
-        { lhs = "<leader>p", rhs = put, mode = { "n" }, silent = true, nowait = true, expr = false },
+        {
+          { lhs = "p", rhs = "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put after" },
+          { lhs = "<leader>p", rhs = put, mode = { "n" }, silent = true, nowait = true, expr = false },
+        },
+        {},
       },
-      {},
-    }, checked({
-      { "p", "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put after" },
-      { "<leader>p", put, silent = true, nowait = true, expr = false },
-    }))
+      checked({
+        { "p", "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put after" },
+        { "<leader>p", put, silent = true, nowait = true, expr = false },
+      })
+    )
+  end)
+
+  t.it("refuses each bad key by its place and keeps the good ones", function()
+    local problem = function(message)
+      return { plugin = "yanky.nvim", field = "keys", message = message }
+    end
+
+    t.eq(
+      {
+        { { lhs = "p", rhs = "<Plug>(YankyPutAfter)", mode = { "n" } } },
+        {
+          problem("key 1 must be a table"),
+          problem("key 2 needs keys as its first item"),
+          problem("key 3 needs a function or text as its second item"),
+          problem("key 4 has a mode that is not text or a list of text"),
+          problem("key 5 has a desc that is not text"),
+          problem("key 6 has a silent that is not true or false"),
+          problem("key 7 has an unknown field buffer"),
+        },
+      },
+      checked({
+        "p",
+        { "", "x" },
+        { "p" },
+        { "p", "x", mode = 1 },
+        { "p", "x", desc = true },
+        { "p", "x", silent = "yes" },
+        { "p", "x", buffer = 0 },
+        { "p", "<Plug>(YankyPutAfter)" },
+      })
+    )
   end)
 end)

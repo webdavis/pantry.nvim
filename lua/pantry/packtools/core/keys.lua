@@ -1,4 +1,39 @@
+local validate = require("pantry.validate")
+
 local M = {}
+
+local flags = { silent = true, nowait = true, expr = true }
+
+local known = { [1] = true, [2] = true, desc = true, mode = true, silent = true, nowait = true, expr = true }
+
+local wrong_in = function(written)
+  if type(written) ~= "table" then
+    return "must be a table"
+  end
+  for field in pairs(written) do
+    if not known[field] then
+      return "has an unknown field " .. tostring(field)
+    end
+  end
+  if type(written[1]) ~= "string" or written[1] == "" then
+    return "needs keys as its first item"
+  end
+  if type(written[2]) ~= "string" and type(written[2]) ~= "function" then
+    return "needs a function or text as its second item"
+  end
+  local mode = written.mode
+  if mode ~= nil and type(mode) ~= "string" and not validate.argv(mode) then
+    return "has a mode that is not text or a list of text"
+  end
+  if written.desc ~= nil and type(written.desc) ~= "string" then
+    return "has a desc that is not text"
+  end
+  for flag in vim.spairs(flags) do
+    if written[flag] ~= nil and type(written[flag]) ~= "boolean" then
+      return ("has a %s that is not true or false"):format(flag)
+    end
+  end
+end
 
 local key_of = function(written)
   local mode = written.mode or "n"
@@ -17,11 +52,16 @@ M.read = function(value)
   if value == nil then
     return nil, {}
   end
-  local keys = {}
-  for _, written in ipairs(value) do
-    keys[#keys + 1] = key_of(written)
+  local keys, problems = {}, {}
+  for at, written in ipairs(value) do
+    local wrong = wrong_in(written)
+    if wrong then
+      problems[#problems + 1] = ("key %d %s"):format(at, wrong)
+    else
+      keys[#keys + 1] = key_of(written)
+    end
   end
-  return keys, {}
+  return keys, problems
 end
 
 return M
