@@ -49,4 +49,17 @@ t.describe("packtools packadd", function()
 
     t.eq({ true, nil }, { vim.g.packadd_after, vim.g.packadd_ftdetect })
   end)
+
+  t.it("sources a plugin's ftdetect files inside the filetypedetect group", function()
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir .. "/ftdetect", "p")
+    vim.fn.writefile({ "autocmd BufRead,BufNewFile *.packtoolsft setfiletype packtoolsft" }, dir .. "/ftdetect/ft.vim")
+    t.finally(function()
+      vim.api.nvim_clear_autocmds({ group = "filetypedetect", pattern = "*.packtoolsft" })
+    end)
+
+    packadd.detect({ name = "detector", dir = dir, when = "late" })
+
+    t.eq(2, #vim.api.nvim_get_autocmds({ group = "filetypedetect", pattern = "*.packtoolsft" }))
+  end)
 end)
