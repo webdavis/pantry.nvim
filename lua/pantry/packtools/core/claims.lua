@@ -12,6 +12,15 @@ local fields = {
       return #parts > 0 and vim.tbl_extend("force", key, { mode = parts }) or nil
     end,
   },
+  {
+    field = "cmds",
+    slots = function(name)
+      return { { id = name, said = "command " .. name, part = name } }
+    end,
+    kept = function(_, parts)
+      return parts[1]
+    end,
+  },
 }
 
 local unclaimed = function(entry, field, slots, owners, problems)
