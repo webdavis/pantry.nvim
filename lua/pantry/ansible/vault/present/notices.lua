@@ -88,6 +88,10 @@ M.not_plain_file = function()
   return "ansible: this is not a plain file of an Ansible project."
 end
 
+M.decrypt_question = function(name)
+  return ("%s will be plain text on disk. Decrypt it?"):format(name)
+end
+
 M.dropped = function(names)
   local several = #names > 1
   return ("ansible: closed the decrypted %s; %s unsaved changes are lost."):format(
