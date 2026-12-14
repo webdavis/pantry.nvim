@@ -50,4 +50,17 @@ t.describe("packtools loading on demand through the real vim.pack", function()
 
     t.eq({ 2, 3, true, "one two", true }, n.exec_lua("return vim.g.ran"))
   end)
+
+  t.it("leaves a used plugin unloaded after the late batch until it is used", function()
+    local repo = repos.repository(home, "used", { ["plugin/used.lua"] = { "vim.g.used = true" } })
+    setup({
+      { src = repo, when = "used" },
+      repos.repository(home, "late", { ["plugin/late.lua"] = { "vim.g.late = true" } }),
+    })
+    local before = n.exec_lua("return { vim.g.late, vim.g.used }")
+
+    n.exec_lua([[require("pantry.packtools").load("used")]])
+
+    t.eq({ { true }, true }, { before, n.exec_lua("return vim.g.used") })
+  end)
 end)
