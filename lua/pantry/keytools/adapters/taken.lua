@@ -38,7 +38,10 @@ M.of = function(record)
   end
   found = nil
   vim.go.operatorfunc = "v:lua.require'pantry.keytools.adapters.taken'.record"
-  if record.id then
+  if record.through then
+    local rest = table.concat(record.keys, "", #record.through.keys + 1)
+    quietly("normal g@" .. vim.keycode(runner.copy(record.through) .. rest))
+  elseif record.id then
     quietly("normal g@" .. vim.keycode(runner.copy(record)))
   else
     quietly("normal! g@" .. vim.keycode(table.concat(record.keys)))
