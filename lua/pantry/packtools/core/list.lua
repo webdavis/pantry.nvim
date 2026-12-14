@@ -1,3 +1,4 @@
+local claims = require("pantry.packtools.core.claims")
 local entry = require("pantry.packtools.core.entry")
 
 local M = {}
@@ -45,6 +46,7 @@ M.check = function(written)
     local message = "sits under the key " .. tostring(key) .. "; list it without a key"
     checked.problems[#checked.problems + 1] = { plugin = normal and normal.name or tostring(key), message = message }
   end
+  vim.list_extend(checked.problems, claims.settle(checked.entries))
   return checked.entries, checked.problems
 end
 
