@@ -40,4 +40,17 @@ t.describe("keytools reader with live values", function()
 
     t.eq({ { { hide = true }, { pass = "z=" } }, 0 }, { actions(log), asked })
   end)
+
+  t.it("passes z= on as typed, asking for no choices, while a macro replays", function()
+    local reader, log = make_sut({ own("n", { "z", "=" }), own("n", { "z", "z" }) }, { "=" }, {
+      choices = suggesting,
+      replaying = function()
+        return true
+      end,
+    })
+
+    reader.follow("n", "z")
+
+    t.eq({ { hide = true }, { pass = "z=" } }, actions(log))
+  end)
 end)
