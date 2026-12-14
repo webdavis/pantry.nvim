@@ -20,6 +20,9 @@ local fake_pack = function(installed)
     for name, rev in pairs(pack.after) do
       installed[name].rev = rev
     end
+    if pack.fail then
+      error(pack.fail, 0)
+    end
   end
   pack.del = function(names, opts)
     pack.calls[#pack.calls + 1] = { "del", names, opts }
@@ -139,6 +142,21 @@ t.describe("packtools actions", function()
 
     t.eq({ "update", { "oil", "flash" }, { force = true } }, pack.calls[2])
     t.eq({ { plugin = "oil", from = "aaa", to = "ccc" } }, changed)
+  end)
+
+  t.it("gives a plugin vim.pack failed to update as a row with its message", function()
+    local actions, pack = make_sut({
+      installed = { oil = { rev = "aaa" }, flash = { rev = "bbb" } },
+    })
+    pack.after = { oil = "ccc" }
+    pack.fail = "vim.pack:\n\n`flash`:\nv9 is not a branch, tag or commit"
+
+    local changed = actions.update({ "oil", "flash" })
+
+    t.eq({
+      { plugin = "oil", from = "aaa", to = "ccc" },
+      { plugin = "flash", message = "v9 is not a branch, tag or commit" },
+    }, changed)
   end)
 
   t.it("restores every plugin to the revision in the lock file without asking the network", function()

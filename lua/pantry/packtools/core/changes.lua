@@ -1,11 +1,21 @@
 local M = {}
 
+local failed = function(rows, ok, failure)
+  if ok then
+    return rows
+  end
+  for plugin, message in tostring(failure):gmatch("`([^`\n]+)`:\n([^\n]+)") do
+    rows[#rows + 1] = { plugin = plugin, message = message }
+  end
+  return rows
+end
+
 M.new = function(ports, plugins)
   local changes = {}
 
   local changed = function(run)
     local before = plugins.revisions()
-    run()
+    local ok, failure = pcall(run)
     local after = plugins.revisions()
     local rows = {}
     for name, rev in vim.spairs(after) do
@@ -13,7 +23,7 @@ M.new = function(ports, plugins)
         rows[#rows + 1] = { plugin = name, from = before[name], to = rev }
       end
     end
-    return rows
+    return failed(rows, ok, failure)
   end
 
   changes.update = function(wanted)
