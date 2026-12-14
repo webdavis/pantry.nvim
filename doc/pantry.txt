@@ -2137,6 +2137,11 @@ run-last   repeat the last run of the project, with its mode and hosts
 view       show or hide the run view
 runs       show the run view with the cursor in its list of runs
 stop       stop the current run, after a [y/N] question
+options    open the options screen: hosts, tags, extra vars, verbosity and
+           dry run; `R` saves them and runs
+task       run only the task under the cursor, or the selected tasks, on
+           hosts you mark
+failures   open the quickfix list of the failed tasks of the current run
 
 Before a run, the jar saves the changed files of the project. When one
 cannot be saved, the run does not start.
@@ -2152,6 +2157,24 @@ output. Hiding the view never stops a run.
 The jar sends one notice when a run ends and one when a hidden run waits for
 a password. The list of runs comes back after a restart, as metadata only.
 Quitting Neovim stops every run.
+
+                                                    *pantry-ansible-results*
+When a run ends, each task's name line shows how it went after the text,
+such as `failed 1 · changed 1 · ok 1  72s`, or `!1 +1 =1 72s` in a narrow
+window. A line with no room shows nothing. A new run or a change to the file
+clears them. `K` on such a line opens a card of each host: `Enter` shows the
+whole message, `d` opens the host's change as a diff in a new tab and `q`
+closes. On other lines `K` does what it did before. Failed tasks go to a new
+quickfix list; your current list stays current.
+
+The options of each playbook are kept in `ansible-options.json` under
+`stdpath("state")/pantry`, without the values of extra vars, which each run
+asks for again. `run` and `dry-run` use them; `run` always runs for real and a
+remembered dry run applies only to `R` on the options screen. `task` writes
+`.pantry-task-<number>.yml` beside the file, and for a role a playbook beside
+its `roles` folder that gathers no facts, and removes them when the run ends.
+It refuses a task inside a block, tasks of two plays, handlers and roles with
+dependencies, so it never runs more than you chose.
 
                                                     *pantry.ansible.status()*
 require("pantry.ansible").status({width})
