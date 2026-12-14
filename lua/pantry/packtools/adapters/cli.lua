@@ -8,6 +8,11 @@ M.print = function(actions, name, write)
     write(vim.json.encode(rows, { sort_keys = true }))
     return ok
   end
+  if name == "clean" then
+    local rows = actions.clean()
+    write(vim.json.encode(rows, { sort_keys = true }))
+    return require("pantry.packtools.core.worked")(rows)
+  end
   if not readable[name] then
     write(vim.json.encode({ error = ("%s is not one of health, list, log, times"):format(name) }))
     return false
