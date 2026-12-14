@@ -48,6 +48,10 @@ M.defined_in = function(name, path, row)
   return ("%s is in the vault %s:%d"):format(name, path, row)
 end
 
+M.changed_on_disk = function(name)
+  return ("ansible: %s changed on disk since it was read, so it is not saved. :w! saves over it."):format(name)
+end
+
 M.dropped = function(names)
   local several = #names > 1
   return ("ansible: closed the decrypted %s; %s unsaved changes are lost."):format(
