@@ -1,0 +1,31 @@
+local t = require("test.testutil")
+
+local make_sut = function(entries)
+  local seen = { loads = {}, listings = 0 }
+  local ports = {
+    loader = {
+      load = function(entry, why)
+        seen.loads[#seen.loads + 1] = { entry.name, why }
+      end,
+    },
+    listing = function()
+      seen.listings = seen.listings + 1
+      return {
+        { plugin = "oil", modules = { "oil" } },
+        { plugin = "obsidian", modules = { "obsidian" } },
+      }
+    end,
+  }
+  return require("pantry.packtools.wakeup").new(ports, entries), seen
+end
+
+t.describe("packtools wakeup", function()
+  t.it("loads the plugin that holds a module require cannot find", function()
+    local wakeup, seen = make_sut({ { name = "oil" } })
+
+    local woke = wakeup.find("oil.actions")
+
+    t.eq(true, woke)
+    t.eq({ { "oil", "wake" } }, seen.loads)
+  end)
+end)
