@@ -141,7 +141,7 @@ t.describe("keytools popup adapter", function()
     t.eq(0x646464, faded)
   end)
 
-  t.it("is never taller than three quarters of the editor", function()
+  t.it("is never taller, border included, than nine tenths of the editor", function()
     local popup = make_sut()
     local rows = {}
     for index = 1, 100 do
@@ -150,7 +150,7 @@ t.describe("keytools popup adapter", function()
 
     popup.show({ rows = rows, width = 30 })
 
-    t.eq(math.floor(vim.o.lines * 3 / 4), vim.api.nvim_win_get_config(floats()[1]).height)
+    t.eq(math.floor(vim.o.lines * 9 / 10) - 2, vim.api.nvim_win_get_config(floats()[1]).height)
   end)
 
   t.it("shows the rows only after the given time, unless cancelled first", function()
