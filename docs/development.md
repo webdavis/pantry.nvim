@@ -85,8 +85,9 @@ resolves. Every jar keeps this contract:
 Before it loads any jar, `pantry.setup` checks that its argument and each jar's value are tables.
 It also checks that `enabled` is a boolean. It calls `setup(opts)` for each jar it names, unless the
 jar's table has `enabled = false`. When `enabled = false` is for a jar that an earlier call set up,
-it calls that jar's `disable()` and drops the jar from `pantry.enabled`. A jar that the call does
-not name stays as it is.
+it calls that jar's `disable()` and drops the jar from `pantry.enabled`. A jar without `disable()`
+is only dropped from `pantry.enabled`. 
+A jar that the call does not name stays as it is.
 
 ## Pull requests
 

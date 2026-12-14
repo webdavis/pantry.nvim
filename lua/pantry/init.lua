@@ -14,7 +14,10 @@ M.setup = function(config)
       require("pantry." .. name).setup(opts)
       M.enabled[name] = true
     elseif M.enabled[name] then
-      require("pantry." .. name).disable()
+      local jar = require("pantry." .. name)
+      if jar.disable then
+        jar.disable()
+      end
       M.enabled[name] = nil
     end
   end
