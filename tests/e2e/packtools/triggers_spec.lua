@@ -63,4 +63,25 @@ t.describe("packtools loading on demand through the real vim.pack", function()
 
     t.eq({ { true }, true }, { before, n.exec_lua("return vim.g.used") })
   end)
+
+  t.it("runs a woken plugin's module once and keeps what its setup did", function()
+    local woken = repos.repository(home, "woken", {
+      ["lua/woken.lua"] = { "vim.g.woken_runs = (vim.g.woken_runs or 0) + 1", "return {}" },
+    })
+    local waker = repos.repository(home, "waker", { ["plugin/waker.lua"] = { "" } })
+
+    n.exec_lua(
+      [[
+      local woken, waker = ...
+      require("pantry.packtools").setup({ plugins = {
+        { src = woken, when = "used", setup = function() require("woken").ready = true end },
+        { src = waker, setup = function() vim.g.ready = require("woken").ready end },
+      } })
+    ]],
+      woken,
+      waker
+    )
+
+    t.eq({ 1, true }, n.exec_lua("return { vim.g.woken_runs, vim.g.ready }"))
+  end)
 end)

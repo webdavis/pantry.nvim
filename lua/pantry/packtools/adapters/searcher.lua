@@ -19,6 +19,12 @@ M.new = function()
       if not find(name) then
         return nil
       end
+      local woken = package.loaded[name]
+      if woken ~= nil then
+        return function()
+          return woken
+        end
+      end
       for _, other in ipairs(package.loaders) do
         if other ~= step then
           local loaded = other(name)
