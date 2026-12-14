@@ -56,6 +56,9 @@ M.new = function(ports)
   end
 
   reader.follow = function(mode, first, count, register)
+    if mode ~= "n" then
+      count, register = nil, nil
+    end
     local key_table, pending_table = ports.key_table(mode), nil
     local after_operator
 

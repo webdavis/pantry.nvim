@@ -222,4 +222,12 @@ t.describe("keytools reader", function()
 
     t.eq({ { hide = true }, { run = "<Space>gb" } }, log)
   end)
+
+  t.it("passes no count or register outside normal mode, where Neovim has already used them", function()
+    local reader, log = make_sut({ own("x", { "i", "w" }) }, { "w" })
+
+    reader.follow("x", "i", 2, "a")
+
+    t.eq({ { hide = true }, { pass = "iw" } }, actions(log))
+  end)
 end)
