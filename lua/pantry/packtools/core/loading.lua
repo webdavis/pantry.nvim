@@ -1,7 +1,7 @@
 local builds = require("pantry.packtools.core.builds")
 local commands = require("pantry.packtools.core.commands")
 local catchup = require("pantry.packtools.core.catchup")
-local keys = require("pantry.packtools.core.keys")
+local key_maps = require("pantry.packtools.core.key_maps")
 local list = require("pantry.packtools.core.list")
 local loader = require("pantry.packtools.core.loader")
 local plan = require("pantry.packtools.core.plan")
@@ -13,7 +13,8 @@ local M = {}
 
 M.new = function(ports)
   local loading = {}
-  local entries, problems, early, mapped, standing, armed = {}, {}, {}, {}, {}, nil
+  local entries, problems, early, standing, armed = {}, {}, {}, {}, nil
+  local unmap_keys = function() end
   loading.records = records.new()
   local caught = catchup.new(ports.autocmds)
   local loads = loader.new({
@@ -55,18 +56,11 @@ M.new = function(ports)
       armed.stop()
     end
     ports.changes.stop()
-    for at, entry in ipairs(entries) do
-      if entry.keys then
-        ports.forget(at)
-      end
-    end
-    for _, mapping in ipairs(mapped) do
-      ports.unmap(mapping)
-    end
+    unmap_keys()
     for _, stand_in in ipairs(standing) do
       ports.commands.remove(stand_in)
     end
-    entries, mapped, standing = {}, {}, {}
+    entries, standing = {}, {}
   end
 
   loading.start = function(plugins)
@@ -92,24 +86,7 @@ M.new = function(ports)
       loads.load(entry, "startup")
     end
     wake(entries)
-    for at, entry in ipairs(entries) do
-      for _, key in ipairs(entry.keys or {}) do
-        local mapping = keys.mapping(key, {
-          load = function()
-            loads.load(entry, "key")
-          end,
-          loaded = function()
-            return loads.loaded(entry)
-          end,
-          deferred = function(run)
-            return ports.deferred(at, run)
-          end,
-          pending = ports.pending,
-        })
-        ports.map(mapping)
-        mapped[#mapped + 1] = mapping
-      end
-    end
+    unmap_keys = key_maps.arm(entries, loads, ports)
     armed = schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm })
     armed.arm(split)
     standing = commands.arm(entries, split.startup, {
