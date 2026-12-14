@@ -27,4 +27,12 @@ M.ask = function(label)
   return label == "default" and "Vault password: " or ("Vault password for %s: "):format(label)
 end
 
+M.dropped = function(names)
+  local several = #names > 1
+  return ("ansible: closed the decrypted %s; %s unsaved changes are lost."):format(
+    table.concat(names, ", "),
+    several and "their" or "its"
+  )
+end
+
 return M

@@ -73,6 +73,13 @@ M.new = function(deps)
         deps.notify(words.no_append())
       end,
     })
+    vim.api.nvim_create_autocmd("BufWipeout", {
+      group = group,
+      buffer = buf,
+      callback = function()
+        open[buf] = nil
+      end,
+    })
   end
 
   local show = function(buf, plain)
@@ -80,6 +87,10 @@ M.new = function(deps)
     local levels = vim.bo[buf].undolevels
     vim.bo[buf].undolevels = -1
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    -- U keeps the last line changed alone until another line is changed alone, so two lines are changed alone.
+    for row = 0, math.min(1, #lines - 1) do
+      vim.api.nvim_buf_set_lines(buf, row, row + 1, false, { lines[row + 1] })
+    end
     vim.bo[buf].undolevels = levels
     vim.bo[buf].eol = eol
     vim.bo[buf].modified = false
@@ -102,6 +113,14 @@ M.new = function(deps)
     open[buf] = { root = root, label = label, source = source, hash = deps.hash(plain) }
   end
 
+  local close = function(buf)
+    local path = vim.api.nvim_buf_get_name(buf)
+    local lines = vim.fn.filereadable(path) == 1 and vim.fn.readfile(path) or {}
+    show(buf, text.join(lines, true))
+    vim.b[buf].pantry_ansible_vault = nil
+    vim.bo[buf].swapfile = vim.go.swapfile
+  end
+
   files.start = function(next_group)
     group = next_group
     vim.api.nvim_create_autocmd("BufReadPost", {
@@ -110,13 +129,30 @@ M.new = function(deps)
         decrypt(event.buf)
       end,
     })
+    for buf in pairs(open) do
+      guard(buf)
+    end
   end
 
-  files.stop = function()
+  files.stop = function(carry)
+    if carry then
+      return {}
+    end
+    local dropped = {}
+    for buf in pairs(open) do
+      if vim.api.nvim_buf_is_loaded(buf) then
+        if vim.bo[buf].modified then
+          dropped[#dropped + 1] = name_of(vim.api.nvim_buf_get_name(buf))
+        end
+        close(buf)
+      end
+    end
     for entry in pairs(excluded) do
       vim.opt.shada:remove(entry)
     end
-    excluded = {}
+    open, excluded = {}, {}
+    table.sort(dropped)
+    return dropped
   end
 
   return files
