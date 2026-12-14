@@ -4,6 +4,13 @@ local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
 t.describe("search syntax", function()
+  local lua_buffer = function(lines)
+    local buf = buffer(lines)
+    vim.treesitter.start(buf, "lua")
+    vim.treesitter.get_parser(buf):parse()
+    return buf
+  end
+
   t.it("a match is in a comment, in a string or in code by its captures", function()
     eq("comments", syntax.kind({ "comment", "spell" }))
     eq("comments", syntax.kind({ "comment.documentation" }))
@@ -21,8 +28,7 @@ t.describe("search syntax", function()
   end)
 
   t.it("keep() leaves only the matches of the chosen kind", function()
-    local buf = buffer({ "local foo = 'foo' -- foo" })
-    vim.treesitter.start(buf, "lua")
+    local buf = lua_buffer({ "local foo = 'foo' -- foo" })
     local found = {
       { row = 0, col = 6, end_col = 9 },
       { row = 0, col = 13, end_col = 16 },
@@ -35,8 +41,7 @@ t.describe("search syntax", function()
   end)
 
   t.it("keep() looks at matches a hundred at a time and stops once its time budget is spent", function()
-    local buf = buffer(vim.split(("-- foo\n"):rep(150), "\n", { trimempty = true }))
-    vim.treesitter.start(buf, "lua")
+    local buf = lua_buffer(vim.split(("-- foo\n"):rep(150), "\n", { trimempty = true }))
     local found = {}
     for row = 0, 149 do
       found[row + 1] = { row = row, col = 3, end_col = 6 }
