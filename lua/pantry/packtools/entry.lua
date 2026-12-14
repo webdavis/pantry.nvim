@@ -15,8 +15,15 @@ M.check = function(written, _)
     written = { src = written }
   end
   local origin = origin_of(written)
+  local found = {}
+  local name = origin.name
+  if type(written.name) == "string" then
+    name = written.name
+  elseif written.name ~= nil then
+    found[#found + 1] = { field = "name", message = "must be text" }
+  end
   local normal = {
-    name = written.name or origin.name,
+    name = name,
     src = origin.src,
     dir = origin.dir,
     version = written.version,
@@ -24,7 +31,10 @@ M.check = function(written, _)
     setup = written.setup,
     wake = written.wake ~= false,
   }
-  return normal, {}
+  for _, problem in ipairs(found) do
+    problem.plugin = name
+  end
+  return normal, found
 end
 
 return M

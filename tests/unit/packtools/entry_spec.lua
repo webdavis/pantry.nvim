@@ -43,4 +43,13 @@ t.describe("packtools entry", function()
 
     t.eq({ name = "pns", dir = "~/code/pns/", when = "late", wake = true }, checked)
   end)
+
+  t.it("reports a name that is not text and names the entry after its source", function()
+    local entry = make_sut()
+
+    local checked = { entry.check({ src = "folke/flash.nvim", name = 42 }, 3) }
+
+    local problem = { plugin = "flash.nvim", field = "name", message = "must be text" }
+    t.eq({ "flash.nvim", { problem } }, { checked[1].name, checked[2] })
+  end)
 end)
