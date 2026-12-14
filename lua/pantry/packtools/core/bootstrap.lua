@@ -1,3 +1,5 @@
+local worked = require("pantry.packtools.core.worked")
+
 local M = {}
 
 local row_of = function(build)
@@ -19,10 +21,7 @@ M.new = function(ports, changing, reading)
     for _, build in ipairs(ports.builds.rows()) do
       rows[#rows + 1] = row_of(build)
     end
-    local ok = not vim.iter(rows):any(function(row)
-      return row.message ~= nil
-    end)
-    return rows, ok
+    return rows, worked(rows)
   end
 end
 
