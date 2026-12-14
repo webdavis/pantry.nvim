@@ -30,9 +30,9 @@ end
 
 local sections = {
   { group = "most" },
-  { group = "rarely", title = "RARELY USED", strength = "78" },
-  { group = "never", title = "NOT USED YET", strength = "42" },
-  { group = "nothing", title = "NOTHING HERE", strength = "42" },
+  { group = "rarely", title = "rarely used", strength = "78" },
+  { group = "never", title = "not used yet", faint = true, strength = "42" },
+  { group = "nothing", title = "nothing here", faint = true, strength = "42" },
 }
 
 local group_of = function(row)
@@ -61,8 +61,12 @@ local section_rows = function(rows, section, widths, look)
     end
   end
   if section.title and #shown > 0 then
-    local title =
-      { { " " }, { "── ", "KeytoolsRule" }, { section.title, "KeytoolsTitle" }, { " ──", "KeytoolsRule" } }
+    local title = {
+      { " " },
+      { "── ", "KeytoolsRule" },
+      { section.title, section.faint and "KeytoolsTitle55" or "KeytoolsTitle" },
+      { " ──", "KeytoolsRule" },
+    }
     table.insert(shown, 1, title)
     table.insert(shown, 1, {})
   end

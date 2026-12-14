@@ -111,11 +111,16 @@ t.describe("keytools popup layout", function()
       t.eq({
         { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
         {},
-        { { " " }, { "── ", "KeytoolsRule" }, { "RARELY USED", "KeytoolsTitle" }, { " ──", "KeytoolsRule" } },
+        { { " " }, { "── ", "KeytoolsRule" }, { "rarely used", "KeytoolsTitle" }, { " ──", "KeytoolsRule" } },
         { { " " }, { "b", "KeytoolsKey78" }, { "  Blame", "KeytoolsText78" } },
         { { " " }, { "g", "KeytoolsKey78" }, { "  \u{f07b} Git", "KeytoolsGroup78" } },
         {},
-        { { " " }, { "── ", "KeytoolsRule" }, { "NOT USED YET", "KeytoolsTitle" }, { " ──", "KeytoolsRule" } },
+        {
+          { " " },
+          { "── ", "KeytoolsRule" },
+          { "not used yet", "KeytoolsTitle55" },
+          { " ──", "KeytoolsRule" },
+        },
         { { " " }, { "c", "KeytoolsKey42" }, { "  Commit", "KeytoolsText42" } },
       }, { unpack(shown.rows, 3, 10) })
     end
@@ -153,7 +158,7 @@ t.describe("keytools popup layout", function()
     end
   )
 
-  t.it("puts the objects that would take nothing in a last section titled NOTHING HERE, at 42%", function()
+  t.it("puts the objects that would take nothing in a last section titled nothing here, at 42%", function()
     local layout = make_sut()
 
     local shown = layout.of({
@@ -165,7 +170,7 @@ t.describe("keytools popup layout", function()
     t.eq({
       { { " " }, { "w", "KeytoolsKey" }, { "  word", "KeytoolsText" }, { "  harpoon", "KeytoolsTaken" } },
       {},
-      { { " " }, { "── ", "KeytoolsRule" }, { "NOTHING HERE", "KeytoolsTitle" }, { " ──", "KeytoolsRule" } },
+      { { " " }, { "── ", "KeytoolsRule" }, { "nothing here", "KeytoolsTitle55" }, { " ──", "KeytoolsRule" } },
       { { " " }, { '"', "KeytoolsKey42" }, { "  quotes", "KeytoolsText42" } },
       { { " " }, { "t", "KeytoolsKey42" }, { "  tag", "KeytoolsText42" } },
     }, { unpack(shown.rows, 3, 7) })
