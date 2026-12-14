@@ -49,6 +49,14 @@ t.describe("keytools config", function()
     t.eq(true, options.hints)
   end)
 
+  t.it("draws key names as symbols by default", function()
+    local config = make_sut()
+
+    local options = config.resolve(nil)
+
+    t.eq(true, options.symbols)
+  end)
+
   t.it("checks only the modes given", function()
     local config = make_sut()
 
