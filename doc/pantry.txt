@@ -2457,7 +2457,7 @@ require("pantry.ansible").status({width})
 		Return the statusline segment of the current run, such as
 		`ansible #7 site.yml  12/40 Install fail2ban`. A {width} under 40
 		gives the short form. It is empty five seconds after the last run
-		ends.
+		ends. During a dry run, the segment says `dry run`.
 
                                                      *pantry-ansible-options*
 keys		Table of keys to actions, such as
