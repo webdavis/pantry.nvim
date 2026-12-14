@@ -1,4 +1,5 @@
 local entries_of = require("pantry.keytools.core.menu.entries")
+local every_key = require("pantry.keytools.core.menu.every_key")
 local menu_rows = require("pantry.keytools.core.menu.menu_rows")
 local menu_view = require("pantry.keytools.core.menu.menu_view")
 local names_of = require("pantry.keytools.core.menu.names")
@@ -75,6 +76,7 @@ M.new = function(ports)
     while true do
       local entries = listed or follow(keys)
       local rows = listed or named(keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order))
+      rows = #keys == 0 and view.filter and every_key.rows(follow) or rows
       if after_operator and #keys == after_operator + 1 and OBJECTS[keys[#keys]] then
         with_objects(rows, entries)
       end

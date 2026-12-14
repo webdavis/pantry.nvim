@@ -83,4 +83,15 @@ t.describe("keytools reader for every key", function()
 
     t.eq({ "Y neovim" }, shown)
   end)
+
+  t.it("offers every key at every level to the filter, each written with its whole sequence", function()
+    local reader, trail = trail_of(
+      { mapping("n", { "<Space>", "g", "a" }, { desc = "Add" }), mapping("n", { "x" }, { desc = "Cut" }) },
+      { "/", "<Esc>", "<Esc>" }
+    )
+
+    reader.follow("n", nil)
+
+    t.eq({ "", "all keys", "<Space>gax" }, trail[2])
+  end)
 end)
