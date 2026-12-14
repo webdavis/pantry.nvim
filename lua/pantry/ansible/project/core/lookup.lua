@@ -130,4 +130,42 @@ M.role_info = function(idx, dir)
   return info
 end
 
+M.uses = function(idx, what)
+  if what.kind == "role" then
+    return vim.tbl_filter(function(ref)
+      return ref.name == what.ref.name
+    end, idx.roles)
+  elseif what.kind == "handler" or what.kind == "handler_def" then
+    local names = { [what.name] = true }
+    for _, handler in ipairs(M.handlers(idx, what.name)) do
+      for _, name in ipairs(names_of(handler)) do
+        names[name] = true
+      end
+    end
+    return vim.tbl_filter(function(notify)
+      return names[notify.name]
+    end, idx.notifies)
+  elseif what.kind == "variable" then
+    return vim.tbl_filter(function(use)
+      return use.name == what.name
+    end, idx.uses)
+  elseif what.kind == "file" or what.kind == "template" then
+    local path = what.path or what.ref.found
+    return vim.tbl_filter(function(ref)
+      return path ~= nil and ref.found == path
+    end, idx.refs)
+  end
+  return {}
+end
+
+M.subject = function(idx, path, row, col)
+  local what =
+    M.at(idx, path, row, col, { role = true, handler = true, handler_def = true, variable = true, file = true })
+  if what then
+    return what
+  elseif idx.kinds[path] == "template" then
+    return { kind = "template", path = path }
+  end
+end
+
 return M
