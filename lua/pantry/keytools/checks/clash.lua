@@ -1,11 +1,23 @@
 local M = {}
 
+local file = function(source)
+  return source:match("^(.*):%d+$")
+end
+
+local same = function(a, b)
+  if a == b then
+    return true
+  end
+  local a_file, b_file = file(a), file(b)
+  return not (a_file and b_file) and (a_file or a) == (b_file or b)
+end
+
 M.findings = function(sets)
   local seen, findings = {}, {}
   for _, set in ipairs(sets) do
     local key = table.concat({ set.mode, set.buffer or "", set.keys }, "\0")
     local earlier = seen[key]
-    if earlier and earlier.source ~= set.source then
+    if earlier and not same(earlier.source, set.source) then
       findings[#findings + 1] = {
         check = "clash",
         mode = set.mode,

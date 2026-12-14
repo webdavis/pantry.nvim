@@ -47,4 +47,18 @@ t.describe("keytools clash check", function()
 
     t.eq({}, findings)
   end)
+
+  t.it(
+    "compares only the files when a source has no line, so the seed's file setting a key again is no clash",
+    function()
+      local clash = make_sut()
+
+      local findings = clash.findings({
+        { mode = "n", keys = "gx", source = "/p/a.lua" },
+        { mode = "n", keys = "gx", source = "/p/a.lua:9" },
+      })
+
+      t.eq({}, findings)
+    end
+  )
 end)
