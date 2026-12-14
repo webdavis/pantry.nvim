@@ -1,4 +1,3 @@
--- A build is due when its plugin is installed at a revision its build has not yet succeeded at.
 return function(entries, installed, succeeded)
   local due = {}
   for _, entry in ipairs(entries) do
