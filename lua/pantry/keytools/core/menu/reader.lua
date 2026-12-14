@@ -86,7 +86,7 @@ M.new = function(ports)
         cancel()
       end
       local entry = entries_of.find(entries, key)
-      if view.press(key, entry) then
+      if view.press(key, #keys > 0 and entry or nil) then
       elseif key == "<Esc>" or key == "<BS>" and #keys == top then
         return ports.hide()
       elseif key == "<BS>" and not entry then

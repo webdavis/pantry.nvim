@@ -94,4 +94,12 @@ t.describe("keytools reader for every key", function()
 
     t.eq({ "", "all keys", "<Space>gax" }, trail[2])
   end)
+
+  t.it("filters on / at the top, though / is one of the keys listed there", function()
+    local reader, _, log = trail_of({ Reader.own("n", { "/" }) }, { "/", "x", "<Esc>", "<Esc>" })
+
+    reader.follow("n", nil)
+
+    t.eq({ { hide = true } }, Reader.actions(log))
+  end)
 end)
