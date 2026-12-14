@@ -33,4 +33,12 @@ t.describe("packtools listed commands a plugin defines without a bang", function
 
     t.eq("let g:ran = 'Pa'", n.exec_lua("return vim.api.nvim_get_commands({}).Pa.definition"))
   end)
+
+  t.it("lets the plugin define every listed command when the first use of one loads it", function()
+    plain(home, never, { "Pa", "Pb" })
+
+    n.command("Pa")
+
+    t.eq("let g:ran = 'Pb'", n.exec_lua("return vim.api.nvim_get_commands({}).Pb.definition"))
+  end)
 end)
