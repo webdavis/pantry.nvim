@@ -6,7 +6,7 @@ local M = {}
 
 local NAME = "pantry.ansible"
 
-local FALLBACK = {
+local BUILTIN = {
   gf = function()
     vim.api.nvim_feedkeys((vim.v.count > 0 and vim.v.count or "") .. "gf", "ni", false)
   end,
@@ -18,6 +18,22 @@ local FALLBACK = {
     end
   end,
 }
+
+local earlier = function(buf, key)
+  local found = vim.api.nvim_buf_call(buf, function()
+    return vim.fn.maparg(key, "n", false, true)
+  end)
+  if not next(found) then
+    return BUILTIN[key]
+  end
+  return function()
+    if found.callback then
+      found.callback()
+    else
+      vim.api.nvim_feedkeys(vim.keycode(found.rhs), found.noremap == 1 and "n" or "m", false)
+    end
+  end
+end
 
 M.new = function(parts)
   local jar = {}
@@ -113,19 +129,15 @@ M.new = function(parts)
         perform(name)
       end, { buffer = buf, desc = "ansible: " .. actions[name].desc })
     end
-    for _, part in ipairs(parts) do
-      if part.attach then
-        part.attach(buf, keymaps)
-      end
-    end
     for key, finds in pairs(lookups) do
+      local otherwise = earlier(buf, key)
       keymaps.map("n", key, function()
         for _, find in ipairs(finds) do
           if find(buf) then
             return
           end
         end
-        FALLBACK[key](buf)
+        otherwise(buf)
       end, { buffer = buf, desc = "ansible: " .. key })
     end
     attached[buf] = keymaps
