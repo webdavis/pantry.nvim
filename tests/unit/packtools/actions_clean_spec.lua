@@ -37,4 +37,20 @@ t.describe("packtools clean action", function()
 
     t.eq({ {}, 1 }, { actions.clean(), #pack.calls })
   end)
+
+  t.it("deletes nothing while the list has a problem, and says why", function()
+    local actions, pack = make_sut({
+      problems = { { plugin = "tokyonight.nvim", field = "src", message = "is missing" } },
+      installed = { ["tokyonight.nvim"] = { rev = "aaa" } },
+    })
+
+    local cleaned = actions.clean()
+
+    t.eq({ { { plugin = "all plugins", message = "the plugin list has problems, so nothing was cleaned" } }, 0 }, {
+      cleaned,
+      #vim.tbl_filter(function(call)
+        return call[1] == "del"
+      end, pack.calls),
+    })
+  end)
 end)

@@ -66,6 +66,9 @@ M.new = function(ports, plugins)
   end
 
   changes.clean = function()
+    if #ports.problems() > 0 then
+      return { { plugin = "all plugins", message = "the plugin list has problems, so nothing was cleaned" } }
+    end
     local inactive = vim.tbl_filter(function(plugin)
       return not plugin.active
     end, plugins.unlisted())
