@@ -108,6 +108,9 @@ M.new = function(ports)
         keys, view = with(keys, key), menu_view.new()
       elseif entry.mapping and not entry.longer then
         ports.hide()
+        if ports.sticky[table.concat(keys)] then
+          ports.again(keys)
+        end
         if entries_of.neovims_own(entry.mapping) then
           return ports.pass(with(keys, key), count, register)
         end

@@ -43,7 +43,11 @@ M.make_sut = function(records, typed, fields)
     pass = function(passed, count, register)
       log[#log + 1] = { pass = table.concat(passed), count = count, register = register }
     end,
+    again = function(prefix_keys)
+      log[#log + 1] = { again = table.concat(prefix_keys) }
+    end,
     choices = function() end,
+    sticky = {},
     used = function() end,
     usage = function()
       return {}

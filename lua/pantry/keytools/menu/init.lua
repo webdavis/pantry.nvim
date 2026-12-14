@@ -41,6 +41,7 @@ local menu_for = function(options, counts, records)
     hide = popup.hide,
     run = runner.run,
     pass = runner.pass,
+    again = runner.again,
     replaying = function()
       return vim.fn.reg_executing() ~= ""
     end,

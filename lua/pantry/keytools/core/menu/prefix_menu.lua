@@ -66,6 +66,7 @@ M.new = function(ports, options)
     hide = ports.hide,
     run = ports.run,
     pass = ports.pass,
+    again = ports.again,
     replaying = ports.replaying,
     leader = function()
       return ports.typed(ports.leader() or "\\")
@@ -77,6 +78,10 @@ M.new = function(ports, options)
     order = options.order,
     groups = by_typed_keys(options.groups),
     icons = by_typed_keys(options.icons),
+    sticky = by_typed_keys(vim.iter(options.sticky or {}):fold({}, function(set, key)
+      set[key] = true
+      return set
+    end)),
   }).follow
 
   menu.follow = follow
