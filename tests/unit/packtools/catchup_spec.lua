@@ -30,6 +30,20 @@ t.describe("packtools catchup", function()
     t.eq({ { "OilNew", 3 }, { "OilNew", 7 } }, seen.replayed)
   end)
 
+  t.it("leaves the file a read trigger is reading to its own autocommands, but not a file type trigger's", function()
+    local replayed = {}
+    for _, event in ipairs({ "BufReadPre", "FileType" }) do
+      local groups = { "Old" }
+      local catchup, seen = make_sut(groups, { 3, 7 })
+      catchup.around({ name = "oil" }, function()
+        groups[2] = "OilNew"
+      end, { event = event, buf = 3 })
+      replayed[event] = seen.replayed
+    end
+
+    t.eq({ BufReadPre = { { "OilNew", 7 } }, FileType = { { "OilNew", 3 }, { "OilNew", 7 } } }, replayed)
+  end)
+
   t.it("reads no autocommands when no file is open", function()
     local catchup, seen = make_sut({ "Old" }, {})
 
