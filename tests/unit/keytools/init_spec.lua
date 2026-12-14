@@ -343,4 +343,17 @@ t.describe("keytools jar", function()
 
     t.eq("keytools prefix", desc)
   end)
+
+  t.it("works the prefix keys out again at once on refresh, dropping a key nothing follows any more", function()
+    local keytools = make_sut()
+    keytools.setup({ menu = true })
+
+    vim.keymap.set("n", "Qy", "x")
+    keytools.refresh()
+    local added = vim.fn.maparg("Q", "n", false, true).desc
+    vim.keymap.del("n", "Qy")
+    keytools.refresh()
+
+    t.eq({ "keytools prefix", "" }, { added, vim.fn.maparg("Q", "n") })
+  end)
 end)

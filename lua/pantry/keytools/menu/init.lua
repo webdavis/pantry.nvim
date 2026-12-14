@@ -55,13 +55,18 @@ M.start = function(options)
   prefix.enable(prefix_keys(options), function(mode, key)
     follow(mode, key, vim.v.count, vim.v.register)
   end)
-  changes.watch(function()
+  M.refresh = function()
     prefix.update(prefix_keys(options))
-  end)
+  end
+  changes.watch(M.refresh)
 end
+
+M.refresh = function() end
+local idle = M.refresh
 
 M.stop = function()
   changes.stop()
+  M.refresh = idle
   prefix.disable()
   runner.disable()
   popup.hide()

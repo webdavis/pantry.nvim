@@ -61,6 +61,10 @@ M.disable = function()
   enabled = false
 end
 
+M.refresh = function()
+  menu.refresh()
+end
+
 M.is_enabled = function()
   return enabled
 end
