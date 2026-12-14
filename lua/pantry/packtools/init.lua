@@ -1,6 +1,7 @@
 local config = require("pantry.packtools.config")
 local events = require("pantry.packtools.adapters.events")
 local files = require("pantry.packtools.adapters.files")
+local keymap = require("pantry.packtools.adapters.keymap")
 local loading = require("pantry.packtools.core.loading")
 local moment = require("pantry.packtools.adapters.moment")
 local notice = require("pantry.packtools.adapters.notice").new()
@@ -24,6 +25,7 @@ local jar = loading.new({
   moment = moment,
   listing = files.listing,
   on_path = files.on_path,
+  map = keymap,
   changes = {
     listen = function(on)
       require("pantry.packtools.adapters.changes").listen(on)

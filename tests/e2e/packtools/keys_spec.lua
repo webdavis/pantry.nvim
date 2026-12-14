@@ -1,0 +1,54 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local repos = require("tests.helpers.packtools_repos")
+local n = Helpers.n
+
+local typed = function(keys)
+  n.exec_lua("vim.api.nvim_feedkeys(vim.keycode(...), 'mtx', false)", keys)
+end
+
+local plugin = {
+  "vim.g.keyed = (vim.g.keyed or 0) + 1",
+  "vim.keymap.set('n', '<Plug>(PtCount)', '<cmd>lua vim.g.count = vim.v.count<cr>')",
+  "vim.keymap.set('n', '<Plug>(PtRegister)', '<cmd>lua vim.g.register = vim.v.register<cr>')",
+  "vim.keymap.set('x', '<Plug>(PtRange)', ':<C-u>lua vim.g.range = { vim.fn.line(\"\\'<\"), vim.fn.line(\"\\'>\") }<cr>')",
+  "vim.keymap.set('o', '<Plug>(PtDown)', 'j')",
+}
+
+local setup = [[
+  require("pantry.packtools").setup({
+    plugins = {
+      {
+        src = ...,
+        when = { event = "User", pattern = "Never" },
+        keys = {
+          { ",c", "<Plug>(PtCount)", desc = "Count" },
+          { ",r", "<Plug>(PtRegister)" },
+          { ",v", "<Plug>(PtRange)", mode = "x" },
+          { ",j", "<Plug>(PtDown)", mode = "o" },
+        },
+      },
+    },
+  })
+]]
+
+t.describe("packtools keys through the real vim.pack", function()
+  local home
+
+  t.before_each(function()
+    home = repos.home()
+    local repo = repos.repository(home, "keyed", { ["plugin/keyed.lua"] = plugin })
+    repos.start(home)
+    n.exec_lua(setup, repo)
+  end)
+
+  t.after_each(function()
+    vim.fn.delete(home, "rf")
+  end)
+
+  t.it("loads the plugin on a key and keeps the count typed before it", function()
+    typed("3,c")
+
+    t.eq({ 1, 3 }, { n.exec_lua("return vim.g.keyed"), n.exec_lua("return vim.g.count") })
+  end)
+end)
