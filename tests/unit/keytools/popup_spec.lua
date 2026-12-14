@@ -122,6 +122,22 @@ t.describe("keytools popup adapter", function()
     end
   )
 
+  t.it("fades the text an object would take toward the background", function()
+    local popup = make_sut()
+    vim.api.nvim_set_hl(0, "KeytoolsNormal", { bg = 0x000000 })
+    vim.api.nvim_set_hl(0, "KeytoolsTaken", { fg = 0xffffff })
+    local fg = function(name)
+      return vim.api.nvim_get_hl(0, { name = name }).fg
+    end
+
+    popup.show(layout)
+    local faded = { fg("KeytoolsTaken78"), fg("KeytoolsTaken42") }
+    vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
+    vim.api.nvim_set_hl(0, "KeytoolsTaken", {})
+
+    t.eq({ 0xc7c7c7, 0x6b6b6b }, faded)
+  end)
+
   t.it("fades the text from Normal's colour when the float colour has no text colour", function()
     local popup = make_sut()
     local normal = vim.api.nvim_get_hl(0, { name = "Normal" })
