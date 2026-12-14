@@ -90,4 +90,10 @@ t.describe("keytools taken adapter", function()
 
     t.eq({ 2, 4 }, { make_sut().of(own({ "i", "(" })), make_sut().of(own({ "i", "p" })) })
   end)
+
+  t.it("answers nothing when the object finds nothing to take", function()
+    buffer = scratch()
+
+    t.eq(nil, make_sut().of(own({ "i", '"' })))
+  end)
 end)
