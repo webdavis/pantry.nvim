@@ -31,9 +31,13 @@ M.of = function(typed, lookup)
     end
     local keys = written(typed, at, to)
     local record = records[keys]
-    if record then
-      table.insert(entries, 1, { mode = mode, keys = keys, desc = record.desc, owner = record.owner, matched = true })
-    end
+    table.insert(entries, 1, {
+      mode = mode,
+      keys = keys,
+      desc = record and record.desc,
+      owner = record and record.owner,
+      matched = record ~= nil,
+    })
     at = to + 1
   end
   return entries

@@ -29,4 +29,12 @@ t.describe("keytools history", function()
       { mode = "n", keys = "<Space>gb", desc = "Blame", owner = "config", matched = true },
     }, entries)
   end)
+
+  t.it("keeps a key that starts nothing known as an entry that matched nothing", function()
+    local history = make_sut()
+
+    local entries = history.of(typed("n", { "Q", "j" }), lookup)
+
+    t.eq({ "j", "Q", false }, { entries[1].keys, entries[2].keys, entries[2].matched })
+  end)
 end)
