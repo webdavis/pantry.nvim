@@ -19,8 +19,8 @@ end
 
 local sections = {
   { group = "most" },
-  { group = "rarely", title = "rarely", faded = "KeytoolsRare" },
-  { group = "never", title = "never", faded = "KeytoolsFaint" },
+  { group = "rarely", title = "RARELY USED", faded = "KeytoolsRare" },
+  { group = "never", title = "NOT USED YET", faded = "KeytoolsFaint" },
 }
 
 local section_rows = function(rows, section, key_width, look)
@@ -38,7 +38,10 @@ local section_rows = function(rows, section, key_width, look)
     end
   end
   if section.title and #shown > 0 then
-    table.insert(shown, 1, { { " " }, { section.title, "KeytoolsTitle" } })
+    local title =
+      { { " " }, { "── ", "KeytoolsRule" }, { section.title, "KeytoolsTitle" }, { " ──", "KeytoolsRule" } }
+    table.insert(shown, 1, title)
+    table.insert(shown, 1, {})
   end
   return shown
 end
