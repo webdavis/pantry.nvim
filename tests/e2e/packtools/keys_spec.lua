@@ -57,4 +57,12 @@ t.describe("packtools keys through the real vim.pack", function()
 
     t.eq("a", n.exec_lua("return vim.g.register"))
   end)
+
+  t.it("runs a visual key over the selected lines", function()
+    n.exec_lua("vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'a', 'b', 'c', 'd' })")
+
+    typed("jVj,v")
+
+    t.eq({ 2, 3 }, n.exec_lua("return vim.g.range"))
+  end)
 end)
