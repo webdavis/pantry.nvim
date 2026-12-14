@@ -318,4 +318,13 @@ t.describe("keytools jar", function()
       { #vim.api.nvim_buf_get_keymap(0, "n"), #vim.api.nvim_get_autocmds({ group = "pantry.keytools.prefix" }) }
     )
   end)
+
+  t.it("sets no prefix mapping on an excluded key", function()
+    local keytools = make_sut()
+
+    keytools.setup({ menu = true, exclude = { "z" } })
+    vim.api.nvim_exec_autocmds("SafeState", {})
+
+    t.eq({ "", "keytools prefix" }, { vim.fn.maparg("z", "n"), vim.fn.maparg("g", "n", false, true).desc })
+  end)
 end)
