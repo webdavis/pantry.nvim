@@ -56,4 +56,12 @@ t.describe("packtools when", function()
 
     t.eq({ "late", "has a pattern that is not text or a list of text" }, read)
   end)
+
+  t.it("loads late and gives a problem for an event description with a field other than event or pattern", function()
+    local when = make_sut()
+
+    local read = { when.read({ event = "FileType", ft = "swift" }) }
+
+    t.eq({ "late", "has an unknown field ft" }, read)
+  end)
 end)

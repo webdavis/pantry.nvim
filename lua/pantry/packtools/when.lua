@@ -27,6 +27,11 @@ local are_names = function(value)
 end
 
 local event_of = function(value)
+  for field in pairs(value) do
+    if field ~= "event" and field ~= "pattern" then
+      return "late", "has an unknown field " .. tostring(field)
+    end
+  end
   if not are_names(value.event) then
     return "late", "needs an event name or a list of event names"
   end
