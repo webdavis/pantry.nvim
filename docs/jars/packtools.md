@@ -54,11 +54,12 @@ The list keeps its order. Plugins that load at the same moment load in list orde
 twice keeps its first entry.
 
 A mistake in the list does not stop setup. packtools leaves that field out or skips that entry, and
-loads the rest. The same goes for a plugin vim.pack could not install. It shows one notice that fits
-on the message line, so no Press ENTER prompt stops Neovim: the problem itself, or with several, how
-many and where, such as `packtools: 3 problems (flash, oil, list); see actions().health()`. While
-Neovim starts with a screen, the notice waits until it has started. `health` gives every problem in
-full. A wrong packtools option, such as an unknown one, stops setup with an error that names it.
+loads the rest. The same goes for a plugin vim.pack could not install. It shows one notice: the
+problem itself, or with several, how many and where, such as
+`packtools: 3 problems (flash, oil, list); see actions().health()`. With a screen the notice is cut to
+fit on the message line, so no Press ENTER prompt stops Neovim, and while Neovim starts it waits until
+Neovim has started. With no screen the notice is printed whole. `health` gives every problem in full.
+A wrong packtools option, such as an unknown one, stops setup with an error that names it.
 
 ## When a plugin loads
 
@@ -102,12 +103,12 @@ list, `"n"` when left out), and `silent`, `nowait` and `expr` (true or false).
 },
 ```
 
-At setup each key becomes one real mapping, with its `desc`, that packtools never removes. Pressing
-it loads the plugin if it has not loaded, then runs `rhs`:
+At setup each key becomes one real mapping, with its `desc`. Pressing it loads the plugin if it has
+not loaded, then runs `rhs`:
 
 - A function is called after the load. With `expr = true`, what it returns runs as keys; such a key
   loads its plugin while Neovim evaluates the expression, so that plugin's `setup` cannot change text
-  or windows.
+  or windows. `expr` needs a function: a key with text and `expr = true` is refused.
 - Text, such as `<cmd>Git<cr>` or `<Plug>(…)`, runs as keys, other mappings included, exactly as a
   mapping to that text would: a count, a register, a visual selection, an operator waiting for its
   motion, and `.` all work. On the first press the mapping returns a `<Cmd>` that loads the plugin,
@@ -115,7 +116,11 @@ it loads the plugin if it has not loaded, then runs `rhs`:
   `setup` therefore runs as an ordinary command and may open windows or change text. After the first
   press the mapping returns the text alone. Nothing you typed is typed again.
 
-A bad key is a problem that names the plugin and the key's place. The other keys still map.
+A bad key is a problem that names the plugin and the key's place. The other keys still map. A key that
+two entries claim in the same mode stays with the first; the second gets a problem that names both
+plugins.
+
+A new setup or `disable()` removes each of these mappings, except one you have mapped again since.
 
 ## Commands
 
@@ -131,6 +136,12 @@ Command-line completion cannot offer these names before the plugin loads, becaus
 completes commands that exist.
 
 A plugin with neither a Lua module, a key nor a command can also be loaded with `load(name)`.
+
+A command from `cmds`, or `load(name)`, used in the init file after setup loads the plugin with its
+`plugin` and `after/plugin` files at once, so its commands exist on the next line; Neovim then does not
+read those files a second time. A `when = "startup"` plugin has loaded during setup, so `load(name)`
+does nothing for it and Neovim reads its `plugin` files after the init file; a command of it listed in
+`cmds` still reads them at once when the init file uses it.
 
 ## Build steps
 
@@ -200,6 +211,8 @@ include it. When you also list it, setup neither adds it again nor sources its f
 | `clean()`       | Deletes every installed plugin no longer in the list, except plugins added outside the list. While the list has a problem it deletes nothing and gives one row saying so.                                         |
 | `builds()`      | One row per build step run: `plugin`, `state` (`running`, `done` or `failed`) and `output`.                                                                                                                       |
 | `build(name)`   | Runs one plugin's build step again.                                                                                                                                                                               |
+| `bootstrap()`   | What `json('restore')` gives: `restore()`, then every due build step, waiting for every step; rows for the restore, each plugin not installed and each build step.                                                |
+| `build_due()`   | What `json('build')` gives: runs every due build step, waits for them and gives their rows.                                                                                                                       |
 
 `state` in `list()` is `installed`, `missing`, `local`, `unlisted` (installed but no longer listed) or
 `outside`. A row with a `message` field is a failure.
@@ -223,7 +236,8 @@ nvim --headless "+lua require('pantry.packtools').json('restore')" +qa
 Neovim exits with 1 when the name is not one of these, or when a `restore`, `build` or `clean` row
 failed.
 Setup itself installs any plugin from the lock file that is not on disk yet, so `restore` on an empty
-data folder installs everything at the lock file's revisions and runs every build step once.
+data folder installs everything at the lock file's revisions and runs every build step once; `restore`
+does not run again a step that failed during that install.
 
 vim.pack installs a plugin missing from disk from the address in the lock file, and installs every
 plugin the lock file holds, listed or not. `health` flags a lock file address that differs from the
@@ -237,8 +251,8 @@ plugin that is in the lock file but not in the list, from disk and from the lock
 | `actions()`    | Gives the actions above.                                                                                                   |
 | `json(name)`   | Prints an action's rows as JSON, as above.                                                                                 |
 | `load(name)`   | Loads a listed plugin now if it has not loaded. A name that is not listed is a problem notice.                             |
-| `disable()`    | Removes the wake-up step, the event and command triggers, the late load and the build watch. Keys and loaded plugins stay. |
+| `disable()`    | Removes the wake-up step, the event and command triggers, the keys, the late load, the build watch. Loaded plugins stay.   |
 | `is_enabled()` | Says whether the jar is set up and not disabled.                                                                           |
 
 Each setup starts again from its options: a plugin left out of the list is no longer woken or
-loaded. Plugins already loaded stay loaded.
+loaded, by its keys or by `load(name)`. Plugins already loaded stay loaded.
