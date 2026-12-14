@@ -65,6 +65,7 @@ M.needs_ansible = ansible.needs_ansible
 local PASSWORD_SOURCES = {
   file = { "vault_password_file = pw.txt" },
   identity = { "vault_identity_list = dev@pw.txt" },
+  identities = { "vault_identity_list = dev@pw.txt, prod@pw.txt" },
   none = {},
 }
 

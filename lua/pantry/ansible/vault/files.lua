@@ -140,16 +140,8 @@ M.new = function(deps)
       deps.notify(words.not_opened(name_of(path), source))
       return
     end
-    guard(buf)
     show(buf, plain)
-    open[buf] = {
-      root = root,
-      label = label,
-      source = source,
-      hash = deps.hash(plain),
-      file = vim.fn.resolve(path),
-      stamp = stamp(path),
-    }
+    files.adopt(buf, { root = root, label = label, source = source }, plain)
   end
 
   local close = function(buf)
@@ -160,6 +152,18 @@ M.new = function(deps)
     vim.bo[buf].buftype = ""
     vim.bo[buf].swapfile = vim.go.swapfile
     vim.bo[buf].undofile = vim.go.undofile
+  end
+
+  files.adopt = function(buf, vault, plain)
+    local path = vim.fn.resolve(vim.api.nvim_buf_get_name(buf))
+    guard(buf)
+    open[buf] = vim.tbl_extend("force", vault, { hash = deps.hash(plain), file = path, stamp = stamp(path) })
+  end
+
+  files.whole_text = whole_text
+
+  files.vault = function(buf)
+    return open[buf]
   end
 
   files.lines = function(path)

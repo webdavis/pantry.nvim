@@ -63,6 +63,18 @@ M.new = function(deps)
     system = deps.system,
   })
   local warning = require("pantry.ansible.vault.exposed").new({ project = deps.project })
+  local convert = require("pantry.ansible.vault.convert").new({
+    lock = lock,
+    secrets = secrets,
+    files = files,
+    notify = notify,
+    project = deps.project,
+    identities = deps.identities,
+    input = deps.input,
+    replace = deps.replace,
+    forget_undo = deps.forget_undo,
+    checked = warning.check,
+  })
 
   local only_vault_answers = function(buf, key)
     if not vim.b[buf].pantry_ansible_vault then
@@ -94,6 +106,11 @@ M.new = function(deps)
   part.actions["vault diff"] = {
     desc = "Show what changed in this vault since the last commit, decrypted",
     run = diff.show,
+  }
+
+  part.actions["vault encrypt"] = {
+    desc = "Encrypt this plain file as a vault",
+    run = convert.encrypt,
   }
 
   part.validate = function() end

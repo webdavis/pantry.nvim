@@ -7,6 +7,17 @@ local read = function(path)
   return vim.fn.filereadable(path) == 1 and vim.fn.readfile(path) or {}
 end
 
+local environment = function()
+  return {
+    ANSIBLE_VAULT_PASSWORD_FILE = vim.env.ANSIBLE_VAULT_PASSWORD_FILE,
+    ANSIBLE_VAULT_IDENTITY_LIST = vim.env.ANSIBLE_VAULT_IDENTITY_LIST,
+  }
+end
+
+local settings = function(root)
+  return read(vim.env.ANSIBLE_CONFIG or vim.fs.joinpath(root, "ansible.cfg"))
+end
+
 local starts_as_vault = function(path)
   local file = io.open(path, "rb")
   local head = file and file:read(15)
@@ -44,11 +55,18 @@ return require("pantry.ansible.vault.part").new({
     })
   end,
   has_password_source = function(root)
-    local env = {
-      ANSIBLE_VAULT_PASSWORD_FILE = vim.env.ANSIBLE_VAULT_PASSWORD_FILE,
-      ANSIBLE_VAULT_IDENTITY_LIST = vim.env.ANSIBLE_VAULT_IDENTITY_LIST,
-    }
-    return config.has_password_source(env, read(vim.env.ANSIBLE_CONFIG or vim.fs.joinpath(root, "ansible.cfg")))
+    return config.has_password_source(environment(), settings(root))
+  end,
+  identities = function(root)
+    return config.identities(environment(), settings(root))
+  end,
+  input = function(prompt, default)
+    local asked, answer = pcall(vim.fn.input, prompt, default)
+    vim.cmd.redraw()
+    return asked and answer or ""
+  end,
+  forget_undo = function(path)
+    vim.uv.fs_unlink(vim.fn.undofile(path))
   end,
   ask = function(prompt)
     local asked, answer = pcall(vim.fn.inputsecret, prompt)
