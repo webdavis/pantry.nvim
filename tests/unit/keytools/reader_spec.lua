@@ -122,4 +122,12 @@ t.describe("keytools reader", function()
 
     t.eq({ { hide = true }, { pass = "<Space>gQ", count = 3, register = "a" } }, actions(log))
   end)
+
+  t.it("runs the longest mapping typed so far and passes the keys after it on when nothing follows", function()
+    local reader, log = make_sut({ mapping("n", { "g", "c" }), mapping("n", { "g", "c", "c" }) }, { "c", "j" })
+
+    reader.follow("n", "g", 3, "a")
+
+    t.eq({ { hide = true }, { run = "gc", count = 3, register = "a", after = { "j" } } }, actions(log))
+  end)
 end)

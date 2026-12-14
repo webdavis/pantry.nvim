@@ -55,19 +55,22 @@ M.new = function(ports)
         return ports.hide()
       end
       local entry = find(entries, key)
-      if not entry and key == "<CR>" and pending then
-        ports.hide()
-        return ports.run(pending, count, register)
-      end
       if not entry then
         ports.hide()
-        return ports.pass(with(keys, key), count, register)
+        if not pending then
+          return ports.pass(with(keys, key), count, register)
+        end
+        local after = { unpack(keys, #pending.keys + 1) }
+        if key ~= "<CR>" or #after > 0 then
+          after[#after + 1] = key
+        end
+        return ports.run(pending, count, register, nil, #after > 0 and after or nil)
       end
       if entry.mapping and not entry.longer then
         ports.hide()
         return ports.run(entry.mapping, count, register)
       end
-      keys, pending = with(keys, key), entry.mapping
+      keys, pending = with(keys, key), entry.mapping or pending
     end
   end
 
