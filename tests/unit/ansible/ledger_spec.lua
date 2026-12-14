@@ -22,4 +22,26 @@ t.describe("ansible ledger", function()
     eq(2, last.id)
     eq(nil, ledger.last(runs, "/new"))
   end)
+
+  t.it("the current run is one waiting for input, before the selected one, before the earliest", function()
+    local runs = {
+      { id = 1, root = "/lab" },
+      { id = 2, root = "/lab" },
+      { id = 3, root = "/lab", waiting = true },
+    }
+
+    eq(3, ledger.current(runs, 2).id)
+  end)
+
+  t.it("without a run waiting, the selected run is current while it is going", function()
+    local runs = { { id = 1 }, { id = 2 }, { id = 3, result = "done" } }
+
+    eq({ 2, 1 }, { ledger.current(runs, 2).id, ledger.current(runs, 3).id })
+  end)
+
+  t.it("no run is current when every run has ended", function()
+    local runs = { { id = 1, result = "failed" }, { id = 2, result = "done" } }
+
+    eq(nil, ledger.current(runs, 2))
+  end)
 end)

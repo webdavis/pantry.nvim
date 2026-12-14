@@ -4,6 +4,9 @@ return require("pantry.ansible.run.part").new({
   notify = function(message, level)
     vim.notify(message, level)
   end,
+  confirm = function(question)
+    return vim.fn.confirm(question, "&Yes\n&No", 2) == 1
+  end,
   runnable = function(path)
     local ran, process = pcall(vim.system, { path, "--version" })
     return ran and process:wait(30000).code == 0

@@ -12,6 +12,7 @@ M.new = function(deps)
   local part = { options = { "command" }, defaults = {}, actions = {}, api = {} }
   local config = {}
   local runs = {}
+  local selected, group
 
   local program = function(root)
     local command = config.command
@@ -101,21 +102,53 @@ M.new = function(deps)
     end, "a program name or a list of words")
   end
 
-  part.setup = function(next_config)
-    config = next_config
-  end
+  part.actions.stop = {
+    desc = "Stop the current run",
+    run = function()
+      local run = ledger.current(runs, selected)
+      if not run then
+        deps.notify("ansible: no run is going", vim.log.levels.WARN)
+      elseif deps.confirm(("Stop #%d %s?"):format(run.id, run.name)) then
+        run.stopping = true
+        deps.terminal.interrupt(run.term)
+      end
+    end,
+  }
 
-  part.disable = function(carry)
-    if carry then
-      return
-    end
-    for _, run in ipairs(runs) do
+  local stop_all = function()
+    local stopped = runs
+    runs = {}
+    for _, run in ipairs(stopped) do
       if not run.result then
         deps.terminal.stop(run.term)
       end
+    end
+    return stopped
+  end
+
+  part.setup = function(next_config)
+    config = next_config
+    group = vim.api.nvim_create_augroup("pantry.ansible.run", {})
+    vim.api.nvim_create_autocmd("VimLeavePre", {
+      group = group,
+      callback = function()
+        stop_all()
+      end,
+    })
+  end
+
+  part.disable = function(carry)
+    if group then
+      vim.api.nvim_del_augroup_by_id(group)
+      group = nil
+    end
+    if carry then
+      return
+    end
+    for _, run in ipairs(stop_all()) do
       deps.terminal.close(run.term)
     end
-    runs, config = {}, {}
+    config = {}
   end
 
   part.health = function(report)
