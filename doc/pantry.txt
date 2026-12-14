@@ -849,6 +849,9 @@ the jar gives up                        `python did not install`
 the install succeeds, all are there     `55 parsers installed`
 the install fails or parsers missing    `53 of 55 parsers installed`, failed
 
+When parsers are missing at the end, the message names them, such as
+`53 of 55 parsers installed, missing: go, zig`.
+
 When every parser in `ensure_installed` is already installed, the jar shows
 nothing.
 

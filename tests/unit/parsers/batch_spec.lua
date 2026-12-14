@@ -112,7 +112,7 @@ t.describe("parsers batch", function()
     eq({ { "lua", "python" } }, sut.installs)
   end)
 
-  t.it("a batch that ends with parsers missing says how many are installed, as failed", function()
+  t.it("a batch that ends with parsers missing names them, as failed", function()
     local sut = make_sut()
     sut.installed = { "lua" }
     batch({ "lua", "python", "rust", "go" }, sut.deps)
@@ -121,7 +121,7 @@ t.describe("parsers batch", function()
     sut.finish()
     sut.tick()
 
-    eq({ text = "2 of 4 parsers installed", status = "failed", percent = 50 }, sut.messages[1][2])
+    eq({ text = "2 of 4 parsers installed, missing: rust, go", status = "failed", percent = 50 }, sut.messages[1][2])
     eq(0, #sut.timers)
   end)
 

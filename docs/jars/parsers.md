@@ -65,6 +65,9 @@ message changes in place.
 | The install succeeds with every parser there   | `55 parsers installed`                     |
 | The install fails or ends with parsers missing | `53 of 55 parsers installed`, as a failure |
 
+When parsers are missing at the end, the message names them, such as
+`53 of 55 parsers installed, missing: go, zig`.
+
 When every parser in `ensure_installed` is already installed, the jar shows nothing.
 
 The progress shows in three places:
