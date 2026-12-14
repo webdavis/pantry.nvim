@@ -28,7 +28,7 @@ t.describe("packtools jar", function()
   t.it("is on after setup and off after disable", function()
     local packtools = make_sut()
 
-    packtools.setup({})
+    packtools.setup({ plugins = {} })
     local after_setup = packtools.is_enabled()
     packtools.disable()
 
@@ -38,16 +38,24 @@ t.describe("packtools jar", function()
   t.it("changes nothing when an option is bad", function()
     local packtools = make_sut()
 
-    local ok = pcall(packtools.setup, {}, { lazy = true })
+    local ok = pcall(packtools.setup, { lazy = true })
 
     t.eq({ false, false }, { ok, packtools.is_enabled() })
+  end)
+
+  t.it("takes its plugin list from the options pantry gives it", function()
+    local dir, name = plugin()
+
+    require("pantry").setup({ packtools = { plugins = { { dir = dir, when = "startup" } } } })
+
+    t.eq(true, vim.g[name])
   end)
 
   t.it("loads a startup plugin during setup", function()
     local packtools = make_sut()
     local dir, name = plugin()
 
-    packtools.setup({ { dir = dir, when = "startup" } })
+    packtools.setup({ plugins = { { dir = dir, when = "startup" } } })
 
     t.eq(true, vim.g[name])
   end)
@@ -56,7 +64,7 @@ t.describe("packtools jar", function()
     local packtools = make_sut()
     local dir, name = plugin()
 
-    packtools.setup({ { dir = dir } })
+    packtools.setup({ plugins = { { dir = dir } } })
 
     t.eq(true, vim.g[name])
   end)
@@ -65,7 +73,7 @@ t.describe("packtools jar", function()
     local packtools = make_sut()
     local dir, name = plugin()
 
-    packtools.setup({ { dir = dir, when = { event = "User", pattern = "PacktoolsJarEvent" } } })
+    packtools.setup({ plugins = { { dir = dir, when = { event = "User", pattern = "PacktoolsJarEvent" } } } })
     local before = vim.g[name]
     vim.api.nvim_exec_autocmds("User", { pattern = "PacktoolsJarEvent" })
 
@@ -76,7 +84,7 @@ t.describe("packtools jar", function()
     local packtools = make_sut()
     local dir, name = plugin()
 
-    packtools.setup({ { dir = dir, when = { event = "User", pattern = "PacktoolsNeverFired" } } })
+    packtools.setup({ plugins = { { dir = dir, when = { event = "User", pattern = "PacktoolsNeverFired" } } } })
 
     t.eq({ "awake", true }, { require(name), vim.g[name] })
   end)
@@ -90,7 +98,7 @@ t.describe("packtools jar", function()
     end
 
     local ok, wrong =
-      pcall(packtools.setup, { { dir = dir, when = "startup" }, { dir = dir .. "-other", wake = "no" } })
+      pcall(packtools.setup, { plugins = { { dir = dir, when = "startup" }, { dir = dir .. "-other", wake = "no" } } })
     vim.notify = real
 
     assert(ok, wrong)
@@ -106,11 +114,11 @@ t.describe("packtools jar", function()
     local packtools = make_sut()
     local dir = plugin()
     local listed = { { dir = dir, when = { event = "User", pattern = "PacktoolsTwice" } } }
-    packtools.setup({})
+    packtools.setup({ plugins = {} })
     local loaders = #package.loaders
 
-    packtools.setup(listed)
-    packtools.setup(listed)
+    packtools.setup({ plugins = listed })
+    packtools.setup({ plugins = listed })
 
     t.eq(
       { loaders, 1 },
@@ -121,9 +129,9 @@ t.describe("packtools jar", function()
   t.it("removes the wake-up step and the triggers on disable", function()
     local packtools = make_sut()
     local dir, name = plugin()
-    packtools.setup({})
+    packtools.setup({ plugins = {} })
     local loaders = #package.loaders
-    packtools.setup({ { dir = dir, when = { event = "User", pattern = "PacktoolsDisabled" } } })
+    packtools.setup({ plugins = { { dir = dir, when = { event = "User", pattern = "PacktoolsDisabled" } } } })
 
     packtools.disable()
     vim.api.nvim_exec_autocmds("User", { pattern = "PacktoolsDisabled" })
@@ -135,7 +143,7 @@ t.describe("packtools jar", function()
     local packtools = make_sut()
     local dir = plugin()
 
-    packtools.setup({ { dir = dir, when = "startup" }, { dir = dir .. "-late" } })
+    packtools.setup({ plugins = { { dir = dir, when = "startup" }, { dir = dir .. "-late" } } })
 
     local loaded = vim.tbl_filter(function(name)
       return name == "pantry.packtools.actions"

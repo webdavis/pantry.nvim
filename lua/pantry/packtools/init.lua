@@ -38,10 +38,10 @@ local stop = function()
   moment.stop()
 end
 
-M.setup = function(written, opts)
-  config.resolve(opts)
+M.setup = function(opts)
+  local options = config.resolve(opts)
   stop()
-  local entries, problems = list.check(written)
+  local entries, problems = list.check(options.plugins or {})
   notice.problems(problems)
   pack.new(vim.pack, notice.problem).add(entries)
   local split = plan.split(entries)
