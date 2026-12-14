@@ -8,7 +8,10 @@ M.new = function(deps)
     deps.notify(message, level or vim.log.levels.WARN)
   end
 
-  local secrets = require("pantry.ansible.vault.secrets").new({ has_password_source = deps.has_password_source })
+  local secrets = require("pantry.ansible.vault.secrets").new({
+    has_password_source = deps.has_password_source,
+    ask = deps.ask,
+  })
   local lock = require("pantry.ansible.vault.lock").new({
     secrets = secrets,
     system = deps.system,

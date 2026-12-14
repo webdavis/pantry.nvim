@@ -5,6 +5,8 @@ local because = function(problem)
     return "wrong vault password"
   elseif problem.none then
     return "no vault password"
+  elseif problem.line_break then
+    return "a vault password cannot contain a line break"
   end
   return problem.reason
 end
@@ -19,6 +21,10 @@ end
 
 M.no_append = function()
   return "ansible: a vault is not appended to another file."
+end
+
+M.ask = function(label)
+  return label == "default" and "Vault password: " or ("Vault password for %s: "):format(label)
 end
 
 return M

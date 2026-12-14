@@ -26,6 +26,11 @@ return require("pantry.ansible.vault.part").new({
     }
     return config.has_password_source(env, read(vim.env.ANSIBLE_CONFIG or vim.fs.joinpath(root, "ansible.cfg")))
   end,
+  ask = function(prompt)
+    local asked, answer = pcall(vim.fn.inputsecret, prompt)
+    vim.cmd.redraw()
+    return asked and answer or ""
+  end,
   system = function(argv, opts)
     local started, process = pcall(vim.system, argv, vim.tbl_extend("force", opts, { detach = true }))
     if not started then

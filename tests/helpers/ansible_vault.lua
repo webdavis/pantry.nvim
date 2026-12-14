@@ -175,6 +175,20 @@ M.editor_in = function(root)
   }
 end
 
+M.wait_for_prompt = function()
+  local asked = vim.wait(30000, function()
+    return n.fn.getcmdtype():match("^[@-]$") ~= nil
+  end, 20)
+  assert(asked, "waited for a prompt")
+end
+
+M.wait_decrypted = function(path)
+  ansible.wait_for(
+    "return vim.b.pantry_ansible_vault == true and vim.fn.resolve(vim.api.nvim_buf_get_name(0)) == vim.fn.resolve(arg)",
+    path
+  )
+end
+
 M.wait_notice = ansible.wait_notice
 
 M.setup = function(opts)
