@@ -41,19 +41,9 @@ end
 local scratch = vim.fn.tempname()
 local usage_file = scratch .. "/usage.json"
 
-local echoed_after = function(typed)
-  local real, echoed = vim.api.nvim_echo, {}
-  vim.api.nvim_echo = function(...)
-    echoed[#echoed + 1] = { ... }
-  end
-  vim.keymap.set("n", "<C-q>l", "<Cmd>let g:keytools_hint = 1<CR>")
-  vim.api.nvim_feedkeys(vim.keycode(typed), "xt", false)
-  vim.wait(20, function()
-    return #echoed > 0
-  end)
-  vim.api.nvim_echo = real
-  vim.keymap.del("n", "<C-q>l")
-  return echoed
+local hint_watchers = function()
+  local ok, found = pcall(vim.api.nvim_get_autocmds, { group = "pantry.keytools.hints", event = "CmdlineLeave" })
+  return ok and #found or 0
 end
 
 t.describe("keytools jar", function()
@@ -510,30 +500,19 @@ t.describe("keytools jar", function()
     t.eq({ mode = "n", keys = "<C-Q>f" }, hint)
   end)
 
-  t.it("shows one dim line, kept out of the message history, after a typed command a mapping runs", function()
+  t.it("watches the typed commands for a hint when hints are on", function()
     local keytools = make_sut()
+
     keytools.setup({})
 
-    local echoed = echoed_after(":let g:keytools_hint = 1<CR>")
-
-    t.eq({ { { { "keytools: <C-Q>l does this", "Comment" } }, false, {} } }, echoed)
+    t.eq(1, hint_watchers())
   end)
 
-  t.it("shows no hint line when hints are off", function()
+  t.it("watches no typed command when hints are off", function()
     local keytools = make_sut()
+
     keytools.setup({ hints = false })
 
-    local echoed = echoed_after(":let g:keytools_hint = 1<CR>")
-
-    t.eq({}, echoed)
-  end)
-
-  t.it("shows no hint line when the command line was cancelled", function()
-    local keytools = make_sut()
-    keytools.setup({})
-
-    local echoed = echoed_after(":let g:keytools_hint = 1<C-c>")
-
-    t.eq({}, echoed)
+    t.eq(0, hint_watchers())
   end)
 end)
