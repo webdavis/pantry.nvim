@@ -22,11 +22,16 @@ M.check = function(written, _)
   elseif written.name ~= nil then
     found[#found + 1] = { field = "name", message = "must be text" }
   end
+  local version = written.version
+  if version ~= nil and type(version) ~= "string" then
+    version = nil
+    found[#found + 1] = { field = "version", message = "must be text" }
+  end
   local normal = {
     name = name,
     src = origin.src,
     dir = origin.dir,
-    version = written.version,
+    version = version,
     when = when.read(written.when),
     setup = written.setup,
     wake = written.wake ~= false,
