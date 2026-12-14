@@ -83,4 +83,16 @@ t.describe("keytools prefix adapter", function()
 
     t.eq({ keys = "<C-Q>", nowait = 1, desc = prefix.desc }, first_for(buffer, "n", "<C-Q>"))
   end)
+
+  t.it("removes its mappings and autocommands on disable", function()
+    local prefix = make_sut()
+    prefix.enable({ { mode = "x", key = "<C-Q>" } }, function() end)
+    buffer = entered()
+
+    prefix.disable()
+    vim.api.nvim_exec_autocmds("SafeState", {})
+
+    t.eq({}, vim.api.nvim_buf_get_keymap(buffer, "x"))
+    t.eq(false, (pcall(vim.api.nvim_get_autocmds, { group = "pantry.keytools.prefix" })))
+  end)
 end)
