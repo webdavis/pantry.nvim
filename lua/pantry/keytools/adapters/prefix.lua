@@ -69,6 +69,17 @@ M.enable = function(keys, on_prefix)
       own(event.buf)
     end,
   })
+  vim.api.nvim_create_autocmd("LspAttach", {
+    group = group,
+    callback = function(event)
+      own(event.buf)
+      vim.schedule(function()
+        if group and vim.api.nvim_buf_is_valid(event.buf) then
+          own(event.buf)
+        end
+      end)
+    end,
+  })
   vim.api.nvim_create_autocmd("SafeState", {
     group = group,
     callback = function()

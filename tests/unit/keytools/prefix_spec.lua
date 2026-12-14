@@ -64,4 +64,23 @@ t.describe("keytools prefix adapter", function()
 
     t.eq("x", vim.fn.maparg("<C-q>", "n"))
   end)
+
+  t.it("takes the lead again after a language server sets file-local mappings on attach", function()
+    local prefix = make_sut()
+    prefix.enable({ { mode = "n", key = "<C-Q>" } }, function() end)
+    buffer = entered()
+    local server = vim.api.nvim_create_autocmd("LspAttach", {
+      callback = function(event)
+        vim.keymap.set("n", "<C-q>d", "x", { buffer = event.buf })
+      end,
+    })
+
+    vim.api.nvim_exec_autocmds("LspAttach", { buffer = buffer, data = { client_id = 1 } })
+    vim.wait(20, function()
+      return false
+    end)
+    vim.api.nvim_del_autocmd(server)
+
+    t.eq({ keys = "<C-Q>", nowait = 1, desc = prefix.desc }, first_for(buffer, "n", "<C-Q>"))
+  end)
 end)
