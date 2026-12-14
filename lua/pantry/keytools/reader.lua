@@ -16,13 +16,16 @@ M.new = function(ports)
     if ports.replaying() then
       return nil
     end
-    if timing.of(mode, keys, ports.leader()) == "now" then
-      if not ports.waiting() then
-        ports.show(rows)
-      end
+    if timing.of(mode, keys, ports.leader()) == "pause" then
+      return ports.show_after(ports.pause, rows)
+    end
+    if ports.waiting() then
       return nil
     end
-    return ports.show_after(ports.pause, rows)
+    if ports.settle > 0 then
+      return ports.show_after(ports.settle, rows)
+    end
+    ports.show(rows)
   end
 
   reader.follow = function(mode, first, count, register)

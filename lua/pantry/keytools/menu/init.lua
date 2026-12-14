@@ -43,6 +43,7 @@ local reader_for = function(options)
       return menu_keys.typed(vim.g.mapleader or "\\")
     end,
     pause = options.pause,
+    settle = options.settle,
   })
 end
 

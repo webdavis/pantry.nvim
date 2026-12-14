@@ -52,6 +52,7 @@ local make_sut = function(records, typed, fields)
       return "<Space>"
     end,
     pause = 300,
+    settle = 0,
   }, fields or {})
   return require("pantry.keytools.reader").new(ports), log
 end
@@ -278,5 +279,13 @@ t.describe("keytools reader", function()
 
     local after_g = { { key = "g", kind = "mapping" }, { key = "u", kind = "both", count = 1 } }
     t.eq({ show_after = 300, rows = after_g }, log[4])
+  end)
+
+  t.it("shows a list that shows at once only after settle ms, and drops it when a key comes first", function()
+    local reader, log = make_sut({ mapping("n", { "<Space>", "a" }) }, { "<Esc>" }, { settle = 80 })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { show_after = 80, rows = { { key = "a", kind = "mapping" } } }, { cancel = true }, { hide = true } }, log)
   end)
 end)
