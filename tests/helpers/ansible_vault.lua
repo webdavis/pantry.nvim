@@ -93,6 +93,14 @@ M.decrypt = function(path)
   return vim.split(result.stdout, "\n", { trimempty = true })
 end
 
+M.decrypt_text = function(root, lines)
+  local path = root .. "/.check.vault"
+  vim.fn.writefile(lines, path)
+  local plain = M.decrypt(path)
+  vim.uv.fs_unlink(path)
+  return plain
+end
+
 M.header = function(path)
   return vim.fn.readfile(path, "", 1)[1]
 end

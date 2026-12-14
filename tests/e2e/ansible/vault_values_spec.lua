@@ -84,4 +84,29 @@ t.describe("ansible vault values", function()
       "return #vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= '' end, vim.api.nvim_list_wins()) == 0"
     )
   end)
+
+  t.it(":Ansible vault edit changes an inline value in place, encrypted, and writes nothing to disk", function()
+    v.needs_ansible()
+    local root = open_vars()
+    n.api.nvim_win_set_cursor(0, { 2, 0 })
+    n.command("Ansible vault edit")
+    local shown = v.lines()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "MARKER-edited-88" })
+
+    n.command("write")
+
+    v.wait_for("return vim.api.nvim_get_current_win() == 1000")
+    local lines = v.lines()
+    eq({
+      { v.SECRETS.inline },
+      "db_password: !vault |",
+      { "MARKER-edited-88" },
+      {},
+    }, {
+      shown,
+      lines[2],
+      v.decrypt_text(root, vim.tbl_map(vim.trim, vim.list_slice(lines, 3))),
+      v.files_holding(v.MARKER, v.child_places(root)),
+    })
+  end)
 end)

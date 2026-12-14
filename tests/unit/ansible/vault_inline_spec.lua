@@ -25,6 +25,7 @@ t.describe("ansible vault inline values", function()
       key = "db_password",
       label = "prod",
       vault = { "$ANSIBLE_VAULT;1.2;AES256;prod", "6162", "6364" },
+      indent = "      ",
     }
     eq({ value, value, value }, found)
   end)
@@ -35,5 +36,11 @@ t.describe("ansible vault inline values", function()
 
   t.it("a !vault tag without vault text under it finds nothing", function()
     eq(nil, inline.at({ "token: !vault |", "other: 1" }, 1))
+  end)
+
+  t.it("a value is written back as a !vault block under its key, with the indent it had", function()
+    local block = inline.block("  - ", "db_password", { "$ANSIBLE_VAULT;1.1;AES256", "6566" }, "      ")
+
+    eq({ "  - db_password: !vault |", "      $ANSIBLE_VAULT;1.1;AES256", "      6566" }, block)
   end)
 end)
