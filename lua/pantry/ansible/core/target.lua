@@ -12,6 +12,9 @@ local is_template = function(path)
 end
 
 M.acts_in = function(buffer)
+  if buffer.project == true and buffer.vault == true then
+    return true
+  end
   if buffer.type then
     return vim.startswith(buffer.type, "ansible.")
   end

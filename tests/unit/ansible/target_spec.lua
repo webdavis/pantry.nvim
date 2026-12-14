@@ -68,4 +68,14 @@ t.describe("ansible target", function()
 
     eq({ true, true, false, false }, acts)
   end)
+
+  t.it("the jar acts in a decrypted vault inside an Ansible project, whatever yamlect named it", function()
+    local acts = {
+      target.acts_in({ path = "/lab/secrets.yml", vault = true, project = true }),
+      target.acts_in({ path = "/lab/secrets.yml", type = "github.workflow", vault = true, project = true }),
+      target.acts_in({ path = "/tmp/secrets.yml", vault = true, project = false }),
+    }
+
+    eq({ true, true, false }, acts)
+  end)
 end)

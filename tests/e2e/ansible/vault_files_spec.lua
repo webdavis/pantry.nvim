@@ -169,4 +169,14 @@ t.describe("ansible vault files", function()
 
     eq(v.VAULTS.default, vim.fn.readfile(root .. "/vault.yml"))
   end)
+
+  t.it("the jar's keys map in a decrypted vault, even one yamlect did not name Ansible", function()
+    v.needs_ansible()
+    local root = v.project({ ["secrets"] = v.VAULTS.default })
+    v.setup({ keys = { ["<leader>ar"] = "run" } })
+
+    n.command("edit " .. root .. "/secrets")
+
+    eq(1, n.fn.maparg("<Bslash>ar", "n", false, true).buffer)
+  end)
 end)
