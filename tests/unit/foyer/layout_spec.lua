@@ -65,7 +65,8 @@ t.describe("foyer layout", function()
 
     local drawn = make_sut(sections, { gaps = true, options = { hint = true } })
 
-    eq({ "", "pantry   main", "", "Recent", "1  one.lua", "", "q close   Enter open   j/k select" }, texts(drawn))
+    eq({ "", "pantry   main", "", "Recent", "1  one.lua", "", "" }, texts(drawn))
+    eq({ line = 7, col = 3, width = 40, text = "q close   Enter open   j/k select" }, drawn.footer)
   end)
 
   t.it("the lines a change adds and removes sit against the right edge, and a zero is not drawn", function()
@@ -197,10 +198,10 @@ t.describe("foyer layout", function()
     )
   end)
 
-  t.it("titles and the header are Title, and counts, the branch and the footer are context", function()
+  t.it("titles and the header are Title, and counts and the branch are context", function()
     local sections = { { title = "Changed", counted = true, rows = { file("one.lua", { status = "M", added = 1 }) } } }
 
-    local drawn = make_sut(sections, { options = { hint = true } })
+    local drawn = make_sut(sections)
 
     eq({
       { line = 0, from = 3, to = 9, group = "PantryFoyerTitle" },
@@ -208,8 +209,13 @@ t.describe("foyer layout", function()
       { line = 1, from = 3, to = 10, group = "PantryFoyerTitle" },
       { line = 1, from = 10, to = 14, group = "PantryFoyerContext" },
       { line = 2, from = 41, to = 43, group = "PantryFoyerContext" },
-      { line = 3, from = 3, to = 36, group = "PantryFoyerContext" },
     }, drawn.highlights)
+  end)
+
+  t.it("a footer cut to the width of a narrow column keeps its start", function()
+    local drawn = make_sut({}, { options = { width = 12, hint = true } })
+
+    eq("q close   E…", drawn.footer.text)
   end)
 
   t.it("the column is as wide as width, and narrower in a narrow window, with a margin on each side", function()

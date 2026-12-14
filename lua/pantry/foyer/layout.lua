@@ -121,7 +121,7 @@ local block = function(model, options, plan, keys, width)
   end
   if options.hint then
     gap()
-    add({ { FOOTER, CONTEXT } })
+    add({})
   end
   return lines
 end
@@ -145,6 +145,9 @@ M.draw = function(model, options, window, plan, assigned)
       table.insert(drawn.rows, { line = #drawn.lines + 1, col = #left, to = #left + width, key = key, row = line.row })
     end
     table.insert(drawn.lines, text)
+  end
+  if options.hint then
+    drawn.footer = { line = #drawn.lines, col = #left, width = width, text = fit.right(FOOTER, width) }
   end
   return drawn
 end

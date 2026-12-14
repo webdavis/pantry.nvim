@@ -31,4 +31,8 @@ M.nearest = function(lines, line)
   return best
 end
 
+M.topline = function(line, room)
+  return line <= room and 1 or line - room + 1
+end
+
 return M

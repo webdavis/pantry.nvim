@@ -61,8 +61,7 @@ t.describe("foyer setup", function()
       "Changed (1)",
       "Tasks  TASKS.md",
       "2  Write the docs",
-      "q close   Enter open   j/k select",
-    }, { drawn[1], drawn[2], drawn[4], drawn[5], drawn[#drawn] })
+    }, { drawn[1], drawn[2], drawn[4], drawn[5] })
 
     local screen = n.api.nvim_get_current_buf()
 

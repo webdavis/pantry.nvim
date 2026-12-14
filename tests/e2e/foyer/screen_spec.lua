@@ -387,9 +387,81 @@ t.describe("foyer screen", function()
     press("<CR>")
 
     eq({ "pantry   main", "Changed (6 of 13)", "1  M  1.lua" }, vim.list_slice(cut, 1, 3))
-    eq({ "   7 more", "q close   Enter open   j/k select" }, vim.list_slice(cut, 9))
+    eq({ "   7 more" }, vim.list_slice(cut, 9))
     eq({ "Changed (13)", "7  M  7.lua" }, { lines()[2], vim.trim(vim.api.nvim_get_current_line()) })
     eq("0  M  10.lua", lines()[12])
+  end)
+
+  local footer = function()
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      local config = vim.api.nvim_win_get_config(win)
+      if config.relative == "win" and config.win == window then
+        local text = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, 1, false)[1]
+        return {
+          row = config.row,
+          col = config.col,
+          width = config.width,
+          text = text,
+          focusable = config.focusable,
+          win = win,
+        }
+      end
+    end
+  end
+
+  t.it("the footer sits under the rows, and stays on the last line of a window too short for them", function()
+    local fake = tools()
+    fake.status = porcelain("main", ".M one.lua")
+    show({ hint = true }, fake)
+    local under = footer()
+    resize(46, 4)
+    vim.cmd("doautocmd WinResized")
+
+    under.win = nil
+    eq({ row = 6, col = 3, width = 40, text = "q close   Enter open   j/k select", focusable = false }, under)
+    eq({ 3, "q close   Enter open   j/k select" }, { footer().row, footer().text })
+  end)
+
+  t.it("the footer comes back when its window is closed, as :only closes it", function()
+    show({ hint = true, pins = PIN.pins })
+
+    vim.api.nvim_win_close(footer().win, true)
+    vim.wait(100, function()
+      return footer() ~= nil
+    end)
+
+    eq("q close   Enter open   j/k select", (footer() or {}).text)
+  end)
+
+  t.it("the footer keeps one highlight however often it is placed again", function()
+    show({ hint = true, pins = PIN.pins })
+
+    for _ = 1, 8 do
+      vim.api.nvim_exec_autocmds("WinScrolled", {})
+    end
+    local buf = vim.api.nvim_win_get_buf(footer().win)
+
+    eq(1, #vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, {}))
+  end)
+
+  t.it("a redraw shows the header again when the selected row fits with it", function()
+    resize(46, 8)
+    local fake = tools()
+    fake.status = porcelain("main", ".M one.lua", ".M two.lua", ".M three.lua")
+    show({ hint = true, pins = { r = "README.md", a = "AGENTS.md", t = "TASKS.md" } }, fake)
+    vim.fn.winrestview({ topline = 4 })
+
+    vim.cmd("doautocmd WinResized")
+
+    eq(1, vim.fn.line("w0"))
+  end)
+
+  t.it("the footer goes with the screen", function()
+    show({ hint = true, pins = PIN.pins })
+
+    press("q")
+
+    eq(nil, footer())
   end)
 
   t.it("with nothing to choose, :Foyer says so and keeps the buffer", function()

@@ -1,6 +1,8 @@
 local changed = require("pantry.foyer.changed")
 local current = require("pantry.foyer.current")
+local cursor = require("pantry.foyer.cursor")
 local cut = require("pantry.foyer.cut")
+local footers = require("pantry.foyer.footer")
 local git = require("pantry.foyer.git")
 local keys = require("pantry.keys")
 local layout = require("pantry.foyer.layout")
@@ -26,6 +28,7 @@ local BARE = {
   statuscolumn = "",
   winbar = "",
   fillchars = "eob: ",
+  scrolloff = 1,
 }
 
 local FIRST_PAINT_WAIT = 150
@@ -109,7 +112,7 @@ M.close = function()
     stop()
   end
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.b[buf].pantry_foyer then
+    if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].pantry_foyer then
       leave(buf)
     end
   end
@@ -141,6 +144,7 @@ M.show = function(config, tools, at_start)
     end
   end
   local mappings = keys.new()
+  local footer = footers.new()
   local buf
   local waited = false
 
@@ -206,16 +210,24 @@ M.show = function(config, tools, at_start)
     local selected = current.find(state.rows, state.target)
       or (was and current.nearest(state.rows, was.line))
       or state.rows[1]
+    local room = window.height - (drawn.footer and 1 or 0)
+    vim.api.nvim_win_call(win, function()
+      vim.fn.winrestview({ topline = cursor.topline(selected and selected.line or 1, room) })
+    end)
     if selected then
       state.target = selected.row.target
       current.place(buf, win, selected)
+    end
+    state.footer = drawn.footer
+    if drawn.footer then
+      footer.show(win, drawn.footer)
     end
     map_rows(buf, mappings, drawn.rows, open)
   end
 
   local jobs = {}
   local closed = false
-  local resized
+  local window_events = {}
   local close
   close = function()
     if closed then
@@ -223,8 +235,9 @@ M.show = function(config, tools, at_start)
     end
     closed = true
     waiting[close] = nil
-    if resized then
-      vim.api.nvim_del_autocmd(resized)
+    footer.hide()
+    for _, autocmd in ipairs(window_events) do
+      vim.api.nvim_del_autocmd(autocmd)
     end
     for _, cancel in ipairs(jobs) do
       cancel()
@@ -284,9 +297,16 @@ M.show = function(config, tools, at_start)
         open(selected.row)
       end
     end)
-    resized = vim.api.nvim_create_autocmd("WinResized", {
+    window_events[1] = vim.api.nvim_create_autocmd("WinResized", {
       callback = while_open(function()
         draw(true)
+      end),
+    })
+    window_events[2] = vim.api.nvim_create_autocmd("WinScrolled", {
+      callback = while_open(function()
+        if state.footer then
+          footer.show(vim.fn.win_findbuf(buf)[1], state.footer)
+        end
       end),
     })
     vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
