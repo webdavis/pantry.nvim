@@ -12,4 +12,12 @@ t.describe("keytools timing", function()
 
     t.eq("now", when)
   end)
+
+  t.it("shows the list at once after two keys, such as yi", function()
+    local timing = make_sut()
+
+    local when = timing.of("n", { "y", "i" }, "<Space>")
+
+    t.eq("now", when)
+  end)
 end)
