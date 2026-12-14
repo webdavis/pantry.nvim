@@ -6,7 +6,7 @@ local FOLDER = "\u{f07b}"
 local DESC = 18
 
 local beside_take = function(row, look)
-  if not row.taken or look.cells(row.desc or "") <= DESC then
+  if not row.value or look.cells(row.desc or "") <= DESC then
     return row
   end
   return vim.tbl_extend("force", row, { desc = row_fit.cut({ { row.desc } }, DESC, look.cells)[1][1] })
@@ -45,12 +45,12 @@ local sections = {
 }
 
 local group_of = function(row)
-  return row.object and not row.taken and "nothing" or row.group or "most"
+  return row.object and not row.value and "nothing" or row.group or "most"
 end
 
-local taken_of = function(row, desc_width, strength, look)
-  local taken = type(row.taken) == "number" and row.taken .. " lines" or row.taken
-  return { (" "):rep(desc_width - look.cells(row.desc or "") + 2) .. taken, "KeytoolsTaken" .. strength }
+local value_of = function(row, desc_width, strength, look)
+  local value = type(row.value) == "number" and row.value .. " lines" or row.value
+  return { (" "):rep(desc_width - look.cells(row.desc or "") + 2) .. value, "KeytoolsTaken" .. strength }
 end
 
 local section_rows = function(rows, section, widths, look)
@@ -66,7 +66,7 @@ local section_rows = function(rows, section, widths, look)
         }
         local gap = (" "):rep(math.max(1, math.min(2, 2 + start)))
         vim.list_extend(shown_row, text_of(row, section.strength or "", gap, widths.icons))
-        shown_row[#shown_row + 1] = row.taken and taken_of(row, widths.desc, section.strength or "", look) or nil
+        shown_row[#shown_row + 1] = row.value and value_of(row, widths.desc, section.strength or "", look) or nil
         shown[#shown + 1] = shown_row
       end
     end
@@ -102,7 +102,7 @@ M.of = function(rows, look)
   for _, row in ipairs(rows) do
     local size = look.cells(M.key_of(row, look.label))
     widths.key = size <= 2 and math.max(widths.key, size) or widths.key
-    widths.desc = row.taken and math.max(widths.desc, look.cells(row.desc or "")) or widths.desc
+    widths.desc = row.value and math.max(widths.desc, look.cells(row.desc or "")) or widths.desc
     widths.icons = widths.icons or row.icon ~= nil
   end
   local shown = {}

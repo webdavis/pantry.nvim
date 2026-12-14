@@ -52,7 +52,7 @@ end
 
 M.rows = function(rows)
   return vim.tbl_map(function(row)
-    return row.object and vim.tbl_extend("force", row, { taken = M.of(row.object) }) or row
+    return row.object and vim.tbl_extend("force", row, { value = M.of(row.object) }) or row
   end, rows)
 end
 

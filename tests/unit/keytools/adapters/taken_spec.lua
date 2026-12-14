@@ -129,7 +129,7 @@ t.describe("keytools taken adapter", function()
 
     local rows = make_sut().rows({ { key = "(", object = brackets }, { key = '"', object = quotes }, { key = "x" } })
 
-    t.eq({ { key = "(", object = brackets, taken = "a, b" }, { key = '"', object = quotes }, { key = "x" } }, rows)
+    t.eq({ { key = "(", object = brackets, value = "a, b" }, { key = '"', object = quotes }, { key = "x" } }, rows)
   end)
 
   t.it("keeps only the first 80 characters of a long take", function()
