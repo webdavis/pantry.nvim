@@ -22,4 +22,16 @@ t.describe("keytools cli adapter", function()
 
     t.eq({ 1, { "/p/b.lua:7: clash: n gx: gx was set twice" } }, { count, lines })
   end)
+
+  t.it("prints only the findings of the checks it is given", function()
+    local cli = make_sut()
+    local lines, write = writer()
+
+    local count = cli.print({
+      { check = "wait", mode = "n", keys = "g", source = "/p/a.lua", message = "g waits" },
+      { check = "clash", mode = "n", keys = "gx", source = "/p/b.lua:7", message = "gx was set twice" },
+    }, { "clash" }, write)
+
+    t.eq({ 1, { "/p/b.lua:7: clash: n gx: gx was set twice" } }, { count, lines })
+  end)
 end)

@@ -1,10 +1,14 @@
 local M = {}
 
 M.print = function(findings, checks, write)
+  local count = 0
   for _, finding in ipairs(findings) do
-    write(("%s: %s: %s %s: %s"):format(finding.source, finding.check, finding.mode, finding.keys, finding.message))
+    if vim.list_contains(checks, finding.check) then
+      write(("%s: %s: %s %s: %s"):format(finding.source, finding.check, finding.mode, finding.keys, finding.message))
+      count = count + 1
+    end
   end
-  return #findings
+  return count
 end
 
 return M
