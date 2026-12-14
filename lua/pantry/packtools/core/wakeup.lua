@@ -4,17 +4,17 @@ local M = {}
 
 M.new = function(ports, entries)
   local wakeup = {}
-  local named = {}
-  for _, entry in ipairs(entries) do
-    named[entry.name] = entry
-  end
-
-  local index
+  local owners = modules.new(ports.exists)
 
   wakeup.find = function(name)
-    index = index or modules.index(ports.listing())
-    local entry = named[modules.owner(index, name)]
-    if not entry or entry.wake == false then
+    local asleep = {}
+    for _, entry in ipairs(entries) do
+      if entry.wake ~= false and not ports.loader.loaded(entry) then
+        asleep[#asleep + 1] = entry
+      end
+    end
+    local entry = owners.owner(asleep, name)
+    if not entry then
       return false
     end
     ports.loader.load(entry, "wake")

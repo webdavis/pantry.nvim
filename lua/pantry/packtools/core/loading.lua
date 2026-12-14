@@ -43,10 +43,7 @@ M.new = function(ports)
   })
 
   local wake = function(listed)
-    local listing = function()
-      return ports.listing(listed)
-    end
-    ports.searcher.add(wakeup.new({ loader = loads, listing = listing }, listed).find)
+    ports.searcher.add(wakeup.new({ loader = loads, exists = ports.holds }, listed).find)
   end
 
   loading.stop = function()
