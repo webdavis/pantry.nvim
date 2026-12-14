@@ -10,22 +10,28 @@ local make_sut = function(label)
 end
 
 t.describe("keytools popup layout", function()
-  t.it("starts with the keys pressed so far and the current group's name", function()
-    local layout = make_sut()
+  t.it(
+    "starts with the keys pressed so far, the group's name in capitals at the right edge, and a thin line",
+    function()
+      local layout = make_sut()
 
-    local shown = layout.of({}, { "<Space>", "g" }, "git")
+      local shown = layout.of({}, { "<Space>", "g" }, "git")
 
-    t.eq({
-      { " " },
-      { "<Space>", "KeytoolsKey" },
-      { " › ", "KeytoolsFaint" },
-      { "g", "KeytoolsKey" },
-      { "   ", "KeytoolsFaint" },
-      { "git", "KeytoolsGroup" },
-    }, shown.rows[1])
-  end)
+      t.eq({
+        {
+          { " " },
+          { "<Space>", "KeytoolsKey" },
+          { " › ", "KeytoolsFaint" },
+          { "g", "KeytoolsKey" },
+          { (" "):rep(14) },
+          { "GIT", "KeytoolsHeader" },
+        },
+        { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
+      }, { shown.rows[1], shown.rows[2] })
+    end
+  )
 
-  t.it("lists a row per key under a blank row, each key right-aligned to the widest key", function()
+  t.it("lists a row per key under the line, each key right-aligned to the widest key", function()
     local layout = make_sut()
 
     local shown = layout.of({
@@ -34,7 +40,7 @@ t.describe("keytools popup layout", function()
     }, { "<Space>" })
 
     t.eq({
-      {},
+      { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
       { { " " }, { "<CR>", "KeytoolsKey" }, { "  Run", "KeytoolsText" } },
       { { "    " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
     }, { shown.rows[2], shown.rows[3], shown.rows[4] })
@@ -178,7 +184,7 @@ t.describe("keytools popup layout", function()
 
     local shown = layout.of({}, { "<Space>", "g" }, "Snacks (Git): git")
 
-    t.eq({ "git", "KeytoolsGroup" }, shown.rows[1][6])
+    t.eq({ "GIT", "KeytoolsHeader" }, shown.rows[1][6])
   end)
 
   t.it("draws key names through the label in the rows, the trail and the legend", function()
