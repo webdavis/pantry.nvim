@@ -31,7 +31,7 @@ t.describe("packtools with a plugin vim.pack added before setup", function()
       for _, row in ipairs(actions.list()) do
         states[row.name] = row.state
       end
-      return { states, actions.health(), actions.delete() }
+      return { states, actions.health(), actions.clean() }
     ]])
 
     t.eq({ { { pantry = "outside", other = "installed" }, {}, {} }, 1 }, {

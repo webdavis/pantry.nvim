@@ -65,7 +65,7 @@ M.new = function(ports, plugins)
     return vim.list_extend(rows, off_lock())
   end
 
-  changes.delete = function()
+  changes.clean = function()
     local inactive = vim.tbl_filter(function(plugin)
       return not plugin.active
     end, plugins.unlisted())
