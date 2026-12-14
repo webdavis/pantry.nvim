@@ -8,9 +8,9 @@ M.once = function(when, run)
     group = vim.api.nvim_create_augroup(group, { clear = false }),
     pattern = when.pattern,
     nested = true,
-    callback = function()
+    callback = function(args)
       vim.api.nvim_del_autocmd(id)
-      run()
+      run({ event = args.event, buf = args.buf })
     end,
   })
 end

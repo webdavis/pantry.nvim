@@ -12,13 +12,16 @@ M.new = function(ports)
     return ok
   end
 
-  loader.load = function(entry, why)
+  loader.load = function(entry, why, trigger)
     if loaded[entry.name] then
       return
     end
     loaded[entry.name] = true
     local at = ports.clock()
-    if not step(entry, "files", ports.packadd) then
+    local files = function()
+      ports.packadd(entry, trigger)
+    end
+    if not step(entry, "files", files) then
       loaded[entry.name] = nil
       return
     end

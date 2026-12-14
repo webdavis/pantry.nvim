@@ -14,10 +14,10 @@ M.new = function(ports)
   loading.records = records.new()
   local caught = catchup.new(ports.autocmds)
   local loads = loader.new({
-    packadd = function(entry)
+    packadd = function(entry, trigger)
       caught.around(function()
         ports.packadd(entry)
-      end)
+      end, trigger)
     end,
     clock = ports.clock,
     notice = ports.notice.problem,

@@ -3,7 +3,11 @@ local M = {}
 M.new = function(ports)
   local catchup = {}
 
-  catchup.around = function(load)
+  local skips = function(trigger, buffer)
+    return trigger ~= nil and trigger.event ~= "FileType" and trigger.buf == buffer
+  end
+
+  catchup.around = function(load, trigger)
     local before = {}
     for _, group in ipairs(ports.groups()) do
       before[group] = true
@@ -12,7 +16,9 @@ M.new = function(ports)
     for _, group in ipairs(ports.groups()) do
       if not before[group] then
         for _, buffer in ipairs(ports.buffers()) do
-          ports.replay(group, buffer)
+          if not skips(trigger, buffer) then
+            ports.replay(group, buffer)
+          end
         end
       end
     end

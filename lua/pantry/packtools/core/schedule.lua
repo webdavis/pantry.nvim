@@ -5,8 +5,8 @@ M.new = function(ports)
 
   schedule.arm = function(split)
     for _, entry in ipairs(split.events) do
-      ports.events.once(entry.when, function()
-        ports.loader.load(entry, "event")
+      ports.events.once(entry.when, function(trigger)
+        ports.loader.load(entry, "event", trigger)
       end)
     end
     ports.moment(function()

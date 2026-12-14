@@ -100,4 +100,28 @@ t.describe("packtools through the real vim.pack", function()
 
     t.eq({ "ftdetect", "plugin" }, vim.g.real_pack)
   end)
+
+  t.it("runs a file plugin's autocommands once on the file that wakes it", function()
+    names = { "realfile" }
+    local repo = repository(home, "realfile", {
+      ["plugin/realfile.lua"] = {
+        sourced("plugin")[1],
+        "local group = vim.api.nvim_create_augroup('RealPackFile', {})",
+        "for _, event in ipairs({ 'BufReadPost', 'FileType' }) do",
+        "  vim.api.nvim_create_autocmd(event, { group = group, callback = function()",
+        "    vim.g.real_pack = vim.list_extend(vim.g.real_pack, { event })",
+        "  end })",
+        "end",
+      },
+    })
+    t.finally(function()
+      vim.api.nvim_del_augroup_by_name("RealPackFile")
+    end)
+
+    make_sut().setup({ plugins = { { src = repo, when = { event = "BufReadPre", pattern = "*.txt" } } } })
+    vim.fn.writefile({}, home .. "/note.txt")
+    vim.cmd.split(vim.fn.fnameescape(home .. "/note.txt"))
+
+    t.eq({ "plugin", "FileType", "BufReadPost" }, vim.g.real_pack)
+  end)
 end)
