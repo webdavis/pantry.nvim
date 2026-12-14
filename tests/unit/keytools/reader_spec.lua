@@ -1,0 +1,63 @@
+local t = require("test.testutil")
+local key_table = require("pantry.keytools.key_table")
+
+local mapping = function(mode, keys, fields)
+  return vim.tbl_extend("force", { mode = mode, keys = keys, id = table.concat(keys) }, fields or {})
+end
+
+local make_sut = function(records, typed, fields)
+  local log = {}
+  local keys = key_table.new(records)
+  local ports = vim.tbl_extend("force", {
+    key_table = function(mode)
+      return {
+        follow = function(prefix)
+          return keys.follow(mode, prefix)
+        end,
+      }
+    end,
+    read_key = function()
+      return assert(table.remove(typed, 1), "read a key nobody typed")
+    end,
+    show = function(rows)
+      log[#log + 1] = { show = rows }
+    end,
+    show_after = function(ms, rows)
+      log[#log + 1] = { show_after = ms, rows = rows }
+      return function()
+        log[#log + 1] = { cancel = true }
+      end
+    end,
+    hide = function()
+      log[#log + 1] = { hide = true }
+    end,
+    run = function(record, count, register, before, after)
+      log[#log + 1] =
+        { run = table.concat(record.keys), count = count, register = register, before = before, after = after }
+    end,
+    pass = function(passed, count, register)
+      log[#log + 1] = { pass = table.concat(passed), count = count, register = register }
+    end,
+    replaying = function()
+      return false
+    end,
+    leader = function()
+      return "<Space>"
+    end,
+    pause = 300,
+  }, fields or {})
+  return require("pantry.keytools.reader").new(ports), log
+end
+
+t.describe("keytools reader", function()
+  t.it("shows what can follow the leader at once, and hides on <Esc> without running anything", function()
+    local reader, log = make_sut(
+      { mapping("n", { "<Space>", "a" }, { desc = "Add", owner = "config" }), mapping("x", { "<Space>", "b" }) },
+      { "<Esc>" }
+    )
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { show = { { key = "a", desc = "Add", kind = "mapping", owner = "config" } } }, { hide = true } }, log)
+  end)
+end)
