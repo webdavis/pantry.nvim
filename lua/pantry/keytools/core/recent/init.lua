@@ -13,11 +13,11 @@ local longest_in = function(lookup)
 end
 
 local written = function(typed, from, to)
-  local keys = {}
+  local pressed = {}
   for at = from, to do
-    keys[#keys + 1] = typed[at].key
+    pressed[#pressed + 1] = typed[at].key
   end
-  return table.concat(keys)
+  return table.concat(pressed)
 end
 
 local modes = { v = "x", V = "x", ["\22"] = "x", s = "s", S = "s", ["\19"] = "s", i = "i", R = "i", c = "c", t = "t" }
@@ -35,11 +35,11 @@ M.of = function(typed, lookup)
     while to > at and not records[written(typed, at, to)] do
       to = to - 1
     end
-    local keys = written(typed, at, to)
-    local record = records[keys]
+    local sequence = written(typed, at, to)
+    local record = records[sequence]
     table.insert(entries, 1, {
       mode = mode,
-      keys = keys,
+      keys = sequence,
       desc = record and record.desc,
       owner = record and record.owner,
       matched = record ~= nil,
