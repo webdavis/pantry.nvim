@@ -48,6 +48,26 @@ t.describe("packtools notice", function()
     t.eq("packtools: nope: install " .. ("x"):rep(300), seen[1][1])
   end)
 
+  t.it("cuts a long problem to the room of one line on a screen, where a longer one would stop Neovim", function()
+    local notice = make_sut()
+    local uis = vim.api.nvim_list_uis
+    vim.api.nvim_list_uis = function()
+      return { {} }
+    end
+    t.finally(function()
+      vim.api.nvim_list_uis = uis
+    end)
+
+    local seen = shown(function()
+      notice.problem({ plugin = "nope", field = "install", message = ("x"):rep(300) })
+      vim.api.nvim_exec_autocmds("VimEnter", {})
+      vim.wait(50)
+    end)
+
+    local line = seen[1][1]
+    t.eq({ vim.v.echospace, "…" }, { vim.fn.strdisplaywidth(line), vim.fn.strcharpart(line, vim.v.echospace - 1) })
+  end)
+
   t.it("shows a problem it has already shown no more", function()
     local notice = make_sut()
     local problem = { plugin = "neogit", field = "when", message = "must be startup or late" }
