@@ -2,6 +2,7 @@ local M = {}
 
 local defaults = { modes = { "n", "x", "o" }, record = false, lint = { "clash" } }
 local readable = { n = true, x = true, o = true, i = true, t = true }
+local checks = { builtin = true, clash = true, replaced = true, undescribed = true, wait = true }
 
 local each_one_of = function(path, list, allowed, expected)
   for index, value in ipairs(list or {}) do
@@ -18,6 +19,7 @@ M.resolve = function(opts)
   each_one_of("pantry.keytools.modes", opts.modes, readable, 'one of "n", "x", "o", "i", "t"')
   vim.validate("pantry.keytools.record", opts.record, "boolean", true)
   vim.validate("pantry.keytools.lint", opts.lint, vim.islist, true, "a list of check names")
+  each_one_of("pantry.keytools.lint", opts.lint, checks, 'one of "builtin", "clash", "replaced", "undescribed", "wait"')
   return vim.tbl_deep_extend("force", defaults, opts)
 end
 

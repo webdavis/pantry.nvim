@@ -65,4 +65,16 @@ t.describe("keytools config", function()
     t.eq(false, ok)
     t.matches("pantry%.keytools%.lint: expected a list of check names", problem)
   end)
+
+  t.it("rejects a lint check it does not know, naming its place in the list", function()
+    local config = make_sut()
+
+    local ok, problem = pcall(config.resolve, { lint = { "wait", "typo" } })
+
+    t.eq(false, ok)
+    t.matches(
+      'pantry%.keytools%.lint%[2%]: expected one of "builtin", "clash", "replaced", "undescribed", "wait"',
+      problem
+    )
+  end)
 end)
