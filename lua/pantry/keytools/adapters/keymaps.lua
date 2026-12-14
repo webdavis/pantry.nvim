@@ -14,21 +14,22 @@ end
 
 local origin = function(map)
   if not map.callback then
-    return map.rhs, script(map.sid)
+    return map.rhs, script(map.sid), (map.lnum or 0) > 0 and map.lnum or nil
   end
   local defined = debug.getinfo(map.callback, "S")
   local file = runtime_file((defined.source:gsub("^@", "")))
-  return ("%s:%d"):format(file, defined.linedefined), file
+  return ("%s:%d"):format(file, defined.linedefined), file, defined.linedefined
 end
 
 local record = function(mode, map)
-  local id, source = origin(map)
+  local id, source, line = origin(map)
   return {
     mode = mode,
     keys = keys.split(vim.fn.keytrans(map.lhsraw)),
     desc = map.desc,
     id = id,
     source = source,
+    line = line,
     buffer = map.buffer ~= 0 and map.buffer or nil,
   }
 end
