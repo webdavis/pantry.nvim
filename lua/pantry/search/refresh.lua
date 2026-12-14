@@ -31,15 +31,16 @@ return function(view_of, scrollbar, number, limit, publish, is_running)
         local shown = opts.numbers ~= false and view_of(win, opts)
         if shown and shown.matches then
           local buf = vim.api.nvim_win_get_buf(win)
-          numbered[buf] = numbered[buf] or {}
-          for _, mark in ipairs(numbers.marks(shown, vim.fn.line("w0", win) - 1, vim.fn.line("w$", win) - 1)) do
-            numbered[buf][mark.row .. ":" .. mark.col] = mark
-          end
+          local top, bottom = vim.fn.line("w0", win) - 1, vim.fn.line("w$", win) - 1
+          numbered[buf] = number.on_screen(shown, top, bottom, numbered[buf])
         end
       end
     end
-    if not probe.inserting() then
-      number(numbered)
+    if not (probe.inserting() or probe.typing()) then
+      for buf, marks in pairs(numbered) do
+        number.show(buf, marks)
+      end
+      number.keep(numbered)
     end
     publish(status.text(seen))
   end

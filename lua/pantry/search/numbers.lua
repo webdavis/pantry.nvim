@@ -33,28 +33,41 @@ end
 -- Neovim draws no inline text from a decoration provider, so the numbers are real marks kept in step with the view.
 M.new = function(buffer_cache)
   local drawn = buffer_cache(clear)
+  local number = {}
 
-  return function(wanted)
+  number.show = function(buf, marks)
+    local key = key_of(marks)
+    if drawn[buf] and drawn[buf].key == key then
+      return
+    end
+    vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+    for _, mark in pairs(marks) do
+      vim.api.nvim_buf_set_extmark(buf, ns, mark.row, mark.col, {
+        virt_text = { { mark.text, "PantrySearchNumber" } },
+        virt_text_pos = "inline",
+      })
+    end
+    drawn[buf] = { buf = buf, key = key }
+  end
+
+  number.keep = function(bufs)
     for buf, entry in pairs(drawn) do
-      if not wanted[buf] then
+      if not bufs[buf] then
         drawn[buf] = nil
         clear(entry)
       end
     end
-    for buf, marks in pairs(wanted) do
-      local key = key_of(marks)
-      if not drawn[buf] or drawn[buf].key ~= key then
-        vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-        for _, mark in pairs(marks) do
-          vim.api.nvim_buf_set_extmark(buf, ns, mark.row, mark.col, {
-            virt_text = { { mark.text, "PantrySearchNumber" } },
-            virt_text_pos = "inline",
-          })
-        end
-        drawn[buf] = { buf = buf, key = key }
-      end
-    end
   end
+
+  number.on_screen = function(view, top, bottom, into)
+    into = into or {}
+    for _, mark in ipairs(M.marks(view, top, bottom)) do
+      into[mark.row .. ":" .. mark.col] = mark
+    end
+    return into
+  end
+
+  return number
 end
 
 return M

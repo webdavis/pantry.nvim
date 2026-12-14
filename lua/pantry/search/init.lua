@@ -36,21 +36,15 @@ local new_session = function()
   local wrapping = wrap.new()
   local check = redraw.new(registry.win(), vim.api.nvim__redraw)
   local following = follow.new(view_of, check, wrapping, invalidate_native, dialect)
-  local attach_provider = provider.new(view_of, registry.win(), registry.win(), registry.win(), registry.win())
+  local number = numbers.new(registry.buf)
+  local attach_provider = provider.new(view_of, registry.win(), registry.win(), registry.win(), registry.win(), number)
   local completion = complete.new()
   local search_limit = limit.new(vim.o)
   local instance = { view_of = view_of, scope = scoped, nav = nav.new(prepare, wrapping), list = list.new(prepare) }
   local running, queued = false, false
-  local update = refresh(
-    view_of,
-    scrollbar.new(registry.win),
-    numbers.new(registry.buf),
-    search_limit,
-    publish,
-    function()
-      return running
-    end
-  )
+  local update = refresh(view_of, scrollbar.new(registry.win), number, search_limit, publish, function()
+    return running
+  end)
 
   local refresh_soon = function()
     if queued then

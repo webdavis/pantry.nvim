@@ -76,6 +76,18 @@ t.describe("search draw", function()
     eq({ "", {} }, { errors, misplaced })
   end)
 
+  t.it("numbers follow the search being typed", function()
+    n.exec_lua([[require("pantry.search").setup({ numbers = true })]])
+    show({ "fee table", "x" })
+    Helpers.type_keys("/fee<CR>")
+
+    Helpers.type_keys("/tab")
+    local typed = screen.line(1)
+    Helpers.type_keys("<Esc>")
+
+    eq("fee tab‹1›le  1/1", typed)
+  end)
+
   t.it("the count shows at the end of the line only when its screen cells fit", function()
     show({ "界界界界界界 x foo", "界界界界界 foo" })
     n.api.nvim_set_option_value("columns", 20, {})

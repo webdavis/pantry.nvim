@@ -1,12 +1,13 @@
 local badge = require("pantry.search.badge")
 local folds = require("pantry.search.folds")
 local labels = require("pantry.search.labels")
+local probe = require("pantry.search.probe")
 
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("pantry.search")
 
-M.new = function(view_of, views, closed, tops, spaces)
+M.new = function(view_of, views, closed, tops, spaces, number)
   local draw_badge = function(win, buf, row)
     vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
       virt_text = { { badge.text(views[win]), "PantrySearchBadge" } },
@@ -53,6 +54,10 @@ M.new = function(view_of, views, closed, tops, spaces)
         views[win], tops[win] = seen, top
         spaces[win] = { width = info.width - info.textoff, wrap = vim.wo[win].wrap, leftcol = info.leftcol }
         closed[win] = seen and seen.matches and opts.folds ~= false and folds.closed(win, top, bottom) or {}
+        if seen and seen.matches and opts.numbers ~= false and probe.typing() then
+          local buf = vim.api.nvim_win_get_buf(win)
+          number.show(buf, number.on_screen(seen, top, bottom))
+        end
         return views[win] ~= nil
       end,
       on_range = function(_, win, buf, row, col, end_row, end_col)

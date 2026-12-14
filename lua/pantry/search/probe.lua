@@ -41,6 +41,11 @@ end
 
 M.tick = vim.api.nvim_buf_get_changedtick
 
+M.typing = function()
+  local cmdtype = vim.fn.getcmdtype()
+  return cmdtype == "/" or cmdtype == "?"
+end
+
 M.inserting = function()
   local mode = vim.api.nvim_get_mode().mode:sub(1, 1)
   return mode == "i" or mode == "R"
