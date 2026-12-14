@@ -4,15 +4,17 @@ local defined = function(name)
   return vim.api.nvim_get_commands({})[name] or vim.api.nvim_buf_get_commands(0, {})[name]
 end
 
-local line_of = function(name, args)
-  local line = { cmd = name, bang = args.bang, mods = args.smods, args = args.args ~= "" and { args.args } or {} }
-  local real = defined(name)
-  if args.range > 0 and real.count then
-    line.count = args.line2
-  elseif args.range > 0 then
-    line.range = args.range == 1 and { args.line2 } or { args.line1, args.line2 }
+local range_of = function(args)
+  if args.range == 2 then
+    return ("%d,%d"):format(args.line1, args.line2)
   end
-  return line
+  return args.range == 1 and tostring(args.line2) or ""
+end
+
+-- The line runs as text, so Neovim parses a bar, a count and a register against the plugin's own command.
+local line_of = function(name, args)
+  local bang = args.bang and "!" or ""
+  return ("%s %s%s%s %s"):format(args.mods, range_of(args), name, bang, args.args)
 end
 
 M.add = function(name, on)
@@ -26,7 +28,7 @@ M.add = function(name, on)
     if not wake() then
       return on.missing()
     end
-    vim.api.nvim_cmd(line_of(name, args), {})
+    vim.cmd(line_of(name, args))
   end
   vim.api.nvim_create_user_command(name, stand_in.callback, {
     nargs = "*",
