@@ -58,6 +58,13 @@ M.holds_part = function(name)
   return ("ansible: %s holds only the lines last written to it, so it is not saved. :w! writes all of it."):format(name)
 end
 
+M.read_only = function(name, label)
+  return ("ansible: %s opens read-only: the project names no password for the vault ID %s, so it cannot be saved."):format(
+    name,
+    label
+  )
+end
+
 M.changed_on_disk = function(name)
   return ("ansible: %s changed on disk since it was read, so it is not saved. :w! saves over it."):format(name)
 end
@@ -84,6 +91,22 @@ end
 
 M.not_encrypted = function(name)
   return ("%s is named like a vault but is not encrypted. :Ansible vault encrypt encrypts it."):format(name)
+end
+
+M.unknown_id = function(picked, labels)
+  return ("ansible: no vault ID %s. The vault IDs are %s."):format(picked, table.concat(labels, ", "))
+end
+
+M.ask_id = function(labels)
+  return ("Vault ID (%s): "):format(table.concat(labels, ", "))
+end
+
+M.encrypted = function(name, label)
+  return ("ansible: %s is encrypted with the vault ID %s."):format(name, label)
+end
+
+M.not_plain_file = function()
+  return "ansible: this is not a plain file of an Ansible project."
 end
 
 M.dropped = function(names)

@@ -78,6 +78,46 @@ t.describe("ansible vault files", function()
     })
   end)
 
+  t.it("a vault whose vault ID has no password source in the project opens read-only and says why", function()
+    v.needs_ansible()
+    local root = v.project({
+      ["ansible.cfg"] = { "[defaults]", "vault_identity_list = prod@pw.txt" },
+      ["vault.yml"] = v.VAULTS.dev,
+    })
+    v.setup()
+    n.command("set columns=160")
+
+    n.command("edit " .. root .. "/vault.yml")
+
+    eq({
+      { v.SECRETS.dev[1] },
+      true,
+      {
+        "ansible: vault.yml opens read-only: the project names no password for the vault ID dev, so it cannot be saved.",
+      },
+    }, { v.lines(), n.api.nvim_get_option_value("readonly", { buf = 0 }), v.notices() })
+  end)
+
+  t.it(
+    "a vault with a vault ID the project does not name saves under that ID with the project's password file",
+    function()
+      v.needs_ansible()
+      local root = v.project({ ["vault.yml"] = v.VAULTS.dev })
+      v.setup()
+      n.command("edit " .. root .. "/vault.yml")
+      v.wait_decrypted(root .. "/vault.yml")
+      n.command("normal! Goextra: MARKER-typed-31")
+
+      n.command("write")
+
+      eq({ "$ANSIBLE_VAULT;1.2;AES256;dev", { v.SECRETS.dev[1], "extra: MARKER-typed-31" }, {} }, {
+        v.header(root .. "/vault.yml"),
+        v.decrypt(root .. "/vault.yml"),
+        v.notices(),
+      })
+    end
+  )
+
   t.it("a save leaves a vault with other hard links as it was and says why", function()
     v.needs_ansible()
     local root = v.project({ ["vault.yml"] = v.VAULTS.default })

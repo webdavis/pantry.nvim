@@ -30,8 +30,19 @@ M.new = function(deps)
     return plain, problem or source
   end
 
+  -- Ansible opens a vault whose ID the project does not name with any password it has, but encrypts only with a named one.
+  local unnamed = function(root, label, source)
+    return not source.password and not vim.tbl_contains(deps.identities(root), label)
+  end
+
+  lock.sealable = function(root, label, source)
+    return not unnamed(root, label, source) or deps.password_file(root) ~= nil
+  end
+
   lock.seal = function(root, label, source, plain)
-    local cipher, problem = run(root, command.encrypt(label, source.password, deps.script), source.password, plain)
+    local file = unnamed(root, label, source) and deps.password_file(root) or nil
+    local args = command.encrypt(label, source.password, deps.script, file)
+    local cipher, problem = run(root, args, source.password, plain)
     if cipher and text.label(cipher:match("^[^\n]*")) ~= label then
       return nil, { reason = "ansible-vault gave no vault text with the ID " .. label }
     end

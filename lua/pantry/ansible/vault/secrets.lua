@@ -38,6 +38,18 @@ M.new = function(deps)
     return { password = password }
   end
 
+  secrets.pick_label = function(root)
+    local labels = deps.identities(root)
+    if #labels == 1 then
+      return labels[1]
+    end
+    local picked = vim.trim(deps.input(words.ask_id(labels), labels[1]))
+    if picked ~= "" and not vim.tbl_contains(labels, picked) then
+      return nil, words.unknown_id(picked, labels)
+    end
+    return picked ~= "" and picked or nil
+  end
+
   secrets.forget = function(root, label)
     known[key(root, label)] = nil
   end

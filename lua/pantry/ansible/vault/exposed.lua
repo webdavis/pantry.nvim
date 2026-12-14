@@ -22,6 +22,8 @@ M.new = function(deps)
     vim.diagnostic.set(namespace, buf, found)
   end
 
+  warning.check = check
+
   warning.start = function(group)
     vim.api.nvim_create_autocmd({ "BufReadPost", "BufWritePost" }, {
       group = group,

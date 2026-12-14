@@ -74,10 +74,17 @@ M.new = function(deps)
       return
     end
     local root = deps.root(buf)
-    local source, missing = deps.secrets.source(root, "default", true)
+    local label, unknown = deps.secrets.pick_label(root)
+    if not label then
+      if unknown then
+        deps.notify(unknown)
+      end
+      return
+    end
+    local source, missing = deps.secrets.source(root, label, true)
     local sealed, problem = nil, missing
     if source then
-      sealed, problem = deps.lock.seal(root, "default", source, found.value)
+      sealed, problem = deps.lock.seal(root, label, source, found.value)
     end
     if not sealed then
       deps.notify(words.value_kept(found.key, problem))

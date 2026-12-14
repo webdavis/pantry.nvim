@@ -90,6 +90,24 @@ M.new = function(deps)
     end
   end
 
+  -- A plain buffer again takes the file's time as read, so :checktime reloads nothing the jar wrote itself.
+  local settle = function(buf)
+    local id = vim.api.nvim_create_autocmd("FileChangedShell", {
+      buffer = buf,
+      callback = function()
+        vim.v.fcs_choice = ""
+      end,
+    })
+    local own = vim.fn.getbufvar(buf, "&l:autoread")
+    vim.api.nvim_buf_call(buf, function()
+      -- 'autoread' reloads without asking FileChangedShell.
+      vim.cmd("setlocal noautoread")
+      vim.cmd.checktime(buf)
+      vim.cmd(own == -1 and "set autoread<" or ("setlocal %sautoread"):format(own == 1 and "" or "no"))
+    end)
+    vim.api.nvim_del_autocmd(id)
+  end
+
   local forget = function(buf)
     vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
     vim.b[buf].pantry_ansible_vault = nil
@@ -166,16 +184,12 @@ M.new = function(deps)
       deps.notify(words.not_opened(name_of(path), source))
       return
     end
-    guard(buf)
     show(buf, plain)
-    open[buf] = {
-      root = root,
-      label = label,
-      source = source,
-      hash = deps.hash(plain),
-      file = vim.fn.resolve(path),
-      stamp = stamp(path),
-    }
+    files.adopt(buf, { root = root, label = label, source = source }, plain)
+    if not deps.lock.sealable(root, label, source) then
+      vim.bo[buf].readonly = true
+      deps.notify(words.read_only(vim.fs.basename(path), label))
+    end
   end
 
   local close = function(buf)
@@ -187,7 +201,16 @@ M.new = function(deps)
     allow_keys(buf)
     vim.bo[buf].swapfile = vim.go.swapfile
     vim.bo[buf].undofile = vim.go.undofile
+    settle(buf)
   end
+
+  files.adopt = function(buf, vault, plain)
+    local path = vim.fn.resolve(vim.api.nvim_buf_get_name(buf))
+    guard(buf)
+    open[buf] = vim.tbl_extend("force", vault, { hash = deps.hash(plain), file = path, stamp = stamp(path) })
+  end
+
+  files.whole_text = whole_text
 
   files.vault = function(buf)
     return open[buf]

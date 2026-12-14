@@ -56,6 +56,22 @@ t.describe("ansible vault values", function()
     eq(false, n.api.nvim_buf_is_valid(buf))
   end)
 
+  t.it(":Ansible vault encrypt-value encrypts under the project's vault ID", function()
+    v.needs_ansible()
+    local root = v.project({ ["vars.yml"] = { "api_token: MARKER-plain-23" } }, { password = "identity" })
+    v.setup()
+    n.command("edit " .. root .. "/vars.yml")
+
+    n.command("Ansible vault encrypt-value")
+
+    local lines = v.lines()
+    eq({ "  $ANSIBLE_VAULT;1.2;AES256;dev", { "MARKER-plain-23" }, {} }, {
+      lines[2],
+      v.decrypt_text(root, vim.tbl_map(vim.trim, vim.list_slice(lines, 2))),
+      v.notices(),
+    })
+  end)
+
   t.it(":Ansible vault encrypt-value leaves the plain value in no undo step and no undo file", function()
     v.needs_ansible()
     local root = v.project({ ["vars.yml"] = { "---" } })
