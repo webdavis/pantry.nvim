@@ -36,4 +36,12 @@ t.describe("packtools command line through a stand-in", function()
 
     t.eq({ "a", 1 }, n.exec_lua("return { vim.g.ran, vim.g.after }"))
   end)
+
+  t.it("gives the bar and what follows to the plugin's command when it takes no bar", function()
+    commanded(home, "{ nargs = '*' }")
+
+    n.command("Pt a | b")
+
+    t.eq("a | b", n.exec_lua("return vim.g.ran"))
+  end)
 end)
