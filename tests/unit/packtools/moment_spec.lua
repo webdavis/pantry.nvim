@@ -77,4 +77,14 @@ t.describe("packtools moment", function()
 
     t.eq(0, count.runs)
   end)
+
+  t.it("keeps only the latest wait when it is armed twice", function()
+    local first, second = counter(), counter()
+
+    moment.arm(first.run, probe({ screen = true }))
+    moment.arm(second.run, probe({ screen = true }))
+    vim.api.nvim_exec_autocmds("SafeState", {})
+
+    t.eq({ 0, 1 }, { first.runs, second.runs })
+  end)
 end)
