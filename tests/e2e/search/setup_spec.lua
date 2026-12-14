@@ -37,6 +37,20 @@ t.describe("search setup", function()
     eq("NonText", link("PantrySearchHint"))
   end)
 
+  t.it("disable() removes the links it set and leaves groups the user set", function()
+    n.exec_lua([[require("pantry.search").setup({})]])
+    n.command("highlight PantrySearchHint guifg=#ff0000 | highlight! link PantrySearchFold Title")
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq({ nil, nil, 0xff0000, "Title" }, {
+      link("PantrySearchPosition"),
+      link("PantrySearchListMatch"),
+      n.api.nvim_get_hl(0, { name = "PantrySearchHint" }).fg,
+      link("PantrySearchFold"),
+    })
+  end)
+
   t.it("the search command line stays as Neovim has it unless complete is on", function()
     n.exec_lua([[require("pantry.search").setup({})]])
     eq(0, n.fn.exists("#pantry.search.complete#CmdlineChanged"))

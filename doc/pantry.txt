@@ -1136,6 +1136,8 @@ Each group links to a standard group, and a colorscheme can set its own:
 `PantrySearchScrollbarThumb`, `PantrySearchScrollbar`,
 `PantrySearchScrollbarCurrent`, `PantrySearchWrap`, `PantrySearchListMatch`,
 `PantrySearchListLine`, `PantrySearchListFile` and `PantrySearchListTitle`.
+|pantry.search.disable()| removes each of these links that is still in
+place.
 
                                                       *pantry-search-options*
 position

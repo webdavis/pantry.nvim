@@ -211,6 +211,7 @@ is larger but no more than 9999. `disable()` restores your last value unless you
 ## Colors
 
 The jar draws with these highlight groups. A colorscheme can set its own colors for them.
+`disable()` removes each link below that is still in place.
 
 | Group                          | Draws                                    | Links to                    |
 | ------------------------------ | ---------------------------------------- | --------------------------- |
