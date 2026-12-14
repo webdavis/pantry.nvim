@@ -29,7 +29,7 @@ M.of = function(record)
   end
   found = nil
   vim.go.operatorfunc = "v:lua.require'pantry.keytools.adapters.taken'.record"
-  quietly("normal! g@" .. table.concat(record.keys))
+  quietly("normal! g@" .. vim.keycode(table.concat(record.keys)))
   vim.go.operatorfunc = operatorfunc
   for mark, at in pairs(marks) do
     vim.api.nvim_buf_set_mark(0, mark, at[1], at[2], {})

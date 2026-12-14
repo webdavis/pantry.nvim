@@ -96,4 +96,11 @@ t.describe("keytools taken adapter", function()
 
     t.eq(nil, make_sut().of(own({ "i", '"' })))
   end)
+
+  t.it("reads an object whose key has a name, such as <, and types nothing after it", function()
+    buffer = scratch({ "x <a, b> y" }, { 1, 4 })
+    local search = vim.fn.getcharsearch()
+
+    t.eq({ "a, b", search }, { make_sut().of(own({ "i", "<lt>" })), vim.fn.getcharsearch() })
+  end)
 end)
