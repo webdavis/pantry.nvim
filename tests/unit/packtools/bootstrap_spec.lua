@@ -113,4 +113,17 @@ t.describe("packtools bootstrap", function()
       false,
     }, { rows, ok })
   end)
+
+  t.it("leaves a build that already ran while restoring, so a failing one runs once", function()
+    local actions, settled, builds = make_sut({
+      entries = { { name = "nvim-mcp", src = "file:///repos/nvim-mcp", build = "make" } },
+      installed = { { spec = { name = "nvim-mcp" }, path = "/pack/nvim-mcp" } },
+      heads = { ["/pack/nvim-mcp"] = "bbb" },
+      builds = { { plugin = "nvim-mcp", state = "failed", output = "make: not found" } },
+    })
+
+    actions.bootstrap()
+
+    t.eq({ builds.busy }, settled)
+  end)
 end)

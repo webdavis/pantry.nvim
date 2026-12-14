@@ -29,7 +29,11 @@ M.new = function(ports, changing, reading, building)
   return function()
     local rows = changing.restore()
     ports.settle(ports.builds.busy)
-    if #building.due() > 0 then
+    local ran = {}
+    for _, build in ipairs(ports.builds.rows()) do
+      ran[build.plugin] = true
+    end
+    if #building.due(ran) > 0 then
       ports.settle(ports.builds.busy)
     end
     for _, row in ipairs(reading.list()) do

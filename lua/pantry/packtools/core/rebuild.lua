@@ -17,10 +17,13 @@ M.new = function(ports, plugins)
     return vim.deepcopy(ports.builds.rows())
   end
 
-  rebuild.due = function()
+  rebuild.due = function(ran)
+    local waiting = vim.tbl_filter(function(build)
+      return not (ran or {})[build.entry.name]
+    end, due(ports.entries(), plugins.installed(), ports.succeeded()))
     return vim.tbl_map(function(build)
       return vim.deepcopy(ports.builds.start(build.entry, build.path))
-    end, due(ports.entries(), plugins.installed(), ports.succeeded()))
+    end, waiting)
   end
 
   rebuild.build = function(name)
