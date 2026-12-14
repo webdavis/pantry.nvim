@@ -2,6 +2,7 @@ local t = require("test.testutil")
 local changed = require("pantry.foyer.changed")
 local model = require("pantry.foyer.model")
 local project_files = require("pantry.foyer.project")
+local porcelain = require("tests.helpers.foyer").porcelain
 local eq = t.eq
 
 t.describe("foyer model", function()
@@ -51,7 +52,7 @@ t.describe("foyer model", function()
   end
 
   t.it("the header names the project folder and the branch", function()
-    eq({ folder = "pantry", branch = "main" }, build({}, { status = "## main\0" }).header)
+    eq({ folder = "pantry", branch = "main" }, build({}, { status = porcelain("main") }).header)
   end)
 
   t.it("outside a repository the header is the folder alone", function()
@@ -60,7 +61,7 @@ t.describe("foyer model", function()
 
   t.it("the sections come in order: Changed, Recent, Tasks, Project files, and empty ones are left out", function()
     local built = build({ pins = { r = "README.md" } }, {
-      status = "## main\0 M one.lua\0",
+      status = porcelain("main", ".M one.lua"),
       recent = { "/work/pantry/two.lua" },
       tasks = { name = "TASKS.md", items = { { text = "Write the docs" } } },
     })
@@ -76,7 +77,7 @@ t.describe("foyer model", function()
 
   t.it("a changed row carries its path inside the project, its status letter and its line counts", function()
     local built = build({}, {
-      status = "## main\0MM lua/one.lua\0 M two.lua\0",
+      status = porcelain("main", "MM lua/one.lua", ".M two.lua"),
       unstaged = "4\t1\tlua/one.lua\0",
       staged = "2\t0\tlua/one.lua\0",
     })
@@ -87,13 +88,13 @@ t.describe("foyer model", function()
   end)
 
   t.it("no line is counted until git has answered for both the staged and the unstaged lines", function()
-    local built = build({}, { status = "## main\0MM one.lua\0", unstaged = "4\t1\tone.lua\0" })
+    local built = build({}, { status = porcelain("main", "MM one.lua"), unstaged = "4\t1\tone.lua\0" })
 
     eq(nil, section(built, "Changed").rows[1].added)
   end)
 
   t.it("the changed section counts its files and is capped by limit", function()
-    local built = build({ limit = 1 }, { status = "## main\0 M one.lua\0 M two.lua\0" })
+    local built = build({ limit = 1 }, { status = porcelain("main", ".M one.lua", ".M two.lua") })
 
     eq(
       { true, 1, 2 },
@@ -104,7 +105,7 @@ t.describe("foyer model", function()
   t.it("recent files that are also changed take the one changed row", function()
     local built = build(
       {},
-      { status = "## main\0 M one.lua\0", recent = { "/work/pantry/one.lua", "/work/pantry/two.lua" } }
+      { status = porcelain("main", ".M one.lua"), recent = { "/work/pantry/one.lua", "/work/pantry/two.lua" } }
     )
 
     eq({ "/work/pantry/two.lua" }, targets(section(built, "Recent")))
@@ -137,7 +138,7 @@ t.describe("foyer model", function()
 
   t.it("limit counts the changed and the recent rows together", function()
     local built = build({ limit = 2 }, {
-      status = "## main\0 M one.lua\0",
+      status = porcelain("main", ".M one.lua"),
       recent = { "/work/pantry/two.lua", "/work/pantry/three.lua" },
     })
 
@@ -146,7 +147,7 @@ t.describe("foyer model", function()
 
   t.it("untracked = false leaves untracked files out of Changed and out of Recent", function()
     local built = build({ untracked = false }, {
-      status = "## main\0 M one.lua\0?? notes.txt\0",
+      status = porcelain("main", ".M one.lua", "?? notes.txt"),
       recent = { "/work/pantry/notes.txt", "/work/pantry/two.lua" },
     })
 
@@ -161,7 +162,7 @@ t.describe("foyer model", function()
 
     local built = build({}, {
       root = "/var/pantry",
-      status = "## main\0 M lua/one.lua\0",
+      status = porcelain("main", ".M lua/one.lua"),
       recent = { "/var/pantry/lua/one.lua" },
       realpath = realpath,
     })

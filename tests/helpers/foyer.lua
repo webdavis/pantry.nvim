@@ -33,6 +33,16 @@ M.make_tools = function(overrides)
   return fake
 end
 
+M.porcelain = function(head, ...)
+  local entries = { "# branch.oid 0123456789abcdef", "# branch.head " .. head }
+  for _, file in ipairs({ ... }) do
+    local status, path = file:match("^(%S%S) (.*)$")
+    local entry = status == "??" and ("? " .. path) or ("1 " .. status .. " N... 100644 100644 100644 0 0 " .. path)
+    table.insert(entries, entry)
+  end
+  return table.concat(entries, "\0") .. "\0"
+end
+
 local git = function(root, ...)
   local identity = { "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false" }
   local command = vim.list_extend(vim.list_extend({ "git", "-C", root }, identity), { ... })

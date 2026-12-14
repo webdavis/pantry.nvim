@@ -1210,6 +1210,10 @@ and Changed never lists them.
 The screen shows only what it knows: no counts before git answers, and no
 `↑ ↓` counts when they are zero.
 
+A detached HEAD shows `detached at` and the short commit, such as
+`detached at 4dd910b`. A repository with no commit yet shows its branch
+and `(no commits)`.
+
 A row of Recent shows the path inside the project, in the order you
 opened the files, the last one first. A path too long for its row first
 loses its line counts. Then it loses whole folders from the left, and

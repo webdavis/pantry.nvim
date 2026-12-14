@@ -1,6 +1,6 @@
 local M = {}
 
-M.status = { "status", "--porcelain", "-z", "--branch", "--untracked-files=all" }
+M.status = { "status", "--porcelain=v2", "-z", "--branch", "--untracked-files=all" }
 M.ignore = { "check-ignore", "--stdin", "-z" }
 M.unstaged = { "diff", "--numstat", "-z", "--no-relative" }
 M.staged = { "diff", "--cached", "--numstat", "-z", "--no-relative" }

@@ -120,6 +120,9 @@ The screen shows only what it knows. Until git answers, a row has no line counts
 binary files have no line counts. The commits ahead of and behind the remote show only when they are
 not zero.
 
+A detached HEAD shows `detached at` and the short commit, such as `detached at 4dd910b`. A repository
+with no commit yet shows its branch and `(no commits)`.
+
 Each row of `Recent` shows the path inside the project. The files are in the order you opened them,
 the last one first. With `ignored = false`, files that git ignores are left out. Git is asked in the
 background, and the section appears when it answers. Outside a git repository the option does
