@@ -26,4 +26,15 @@ t.describe("keytools typed keys", function()
       { key = "k", mode = "n" },
     }, typed.list())
   end)
+
+  t.it("keeps only the last 200 typed keys", function()
+    local typed = make_sut()
+    typed.start()
+
+    type_keys("<Esc>" .. ("j"):rep(198) .. "<Esc>ab")
+    vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "x", false)
+
+    local list = typed.list()
+    t.eq({ 200, "j", "<Esc>", "b" }, { #list, list[1].key, list[198].key, list[200].key })
+  end)
 end)
