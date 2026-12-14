@@ -10,11 +10,12 @@ local line_of = function(problem)
   return table.concat(parts, " ")
 end
 
--- A message longer than one line stops Neovim at a Press ENTER prompt; health keeps the whole text.
+-- With a screen, a message longer than one line stops Neovim at a Press ENTER prompt; health keeps the whole text.
 local show = function(line)
   local room = vim.v.echospace
+  local screen = #vim.api.nvim_list_uis() > 0
   line = line:gsub("\n", " ")
-  if vim.fn.strdisplaywidth(line) > room then
+  if screen and vim.fn.strdisplaywidth(line) > room then
     line = vim.fn.strcharpart(line, 0, room - 1) .. "…"
   end
   -- An error while the init file or an autocommand runs gets a header line naming it, so a screen hears of it

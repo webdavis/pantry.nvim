@@ -39,17 +39,13 @@ t.describe("packtools notice", function()
     t.eq({ { "packtools: 3 problems (flash, 3, list); see actions().health()", vim.log.levels.ERROR } }, seen)
   end)
 
-  t.it("cuts a problem to the room on the message line, so no Press ENTER prompt stops Neovim", function()
+  t.it("keeps a long problem whole without a screen, where no Press ENTER prompt can stop Neovim", function()
     local notice = make_sut()
     local seen = shown(function()
       notice.problem({ plugin = "nope", field = "install", message = ("x"):rep(300) })
     end)
 
-    local line = seen[1][1]
-    t.eq(
-      { vim.v.echospace, "…" },
-      { vim.fn.strdisplaywidth(line), vim.fn.strcharpart(line, vim.fn.strchars(line) - 1) }
-    )
+    t.eq("packtools: nope: install " .. ("x"):rep(300), seen[1][1])
   end)
 
   t.it("shows a problem it has already shown no more", function()
