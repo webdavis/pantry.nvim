@@ -35,7 +35,8 @@ pantry.setup({config})
     Each call sets up a named jar again from its defaults. An option you
     leave out goes back to its default. A jar with `enabled = false`
     stays off. When an earlier call set that jar up, pantry turns it off
-    with its `disable()`.
+    with its `disable()`. A jar without `disable()` only stops counting
+    as on.
 
     Setup stops with an error when {config} or an option has the wrong
     type. The error names it, such as `pantry.autosave.mode`. Nothing turns
