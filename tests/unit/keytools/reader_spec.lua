@@ -265,4 +265,18 @@ t.describe("keytools reader", function()
       { hide = true },
     }, log)
   end)
+
+  t.it("forgets an operator that <BS> takes back", function()
+    local reader, log = make_sut({
+      own("n", { "g", "u" }, { arg = "motion" }),
+      own("n", { "g", "u", "u" }),
+      own("n", { "g", "g" }),
+      own("o", { "i", "w" }),
+    }, { "u", "<BS>", "<Esc>" })
+
+    reader.follow("n", "g")
+
+    local after_g = { { key = "g", kind = "mapping" }, { key = "u", kind = "both", count = 1 } }
+    t.eq({ show_after = 300, rows = after_g }, log[4])
+  end)
 end)

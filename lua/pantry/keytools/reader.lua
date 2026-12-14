@@ -79,6 +79,9 @@ M.new = function(ports)
         if pending and #pending.keys > #keys then
           pending = nil
         end
+        if after_operator and after_operator > #keys then
+          after_operator = nil
+        end
       elseif not entry then
         ports.hide()
         if not pending then
