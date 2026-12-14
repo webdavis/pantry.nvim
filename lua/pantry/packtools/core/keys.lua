@@ -33,6 +33,9 @@ local wrong_in = function(written)
       return ("has a %s that is not true or false"):format(flag)
     end
   end
+  if written.expr and type(written[2]) == "string" then
+    return "has expr, which needs a function"
+  end
 end
 
 local key_of = function(written)

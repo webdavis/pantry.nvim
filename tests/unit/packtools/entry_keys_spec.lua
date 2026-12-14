@@ -62,4 +62,11 @@ t.describe("packtools entry keys", function()
   t.it("refuses keys that are not a list", function()
     t.eq({ nil, { { plugin = "yanky.nvim", field = "keys", message = "must be a list of keys" } } }, checked("p"))
   end)
+
+  t.it("refuses expr on a key whose rhs is text", function()
+    t.eq(
+      { {}, { { plugin = "yanky.nvim", field = "keys", message = "key 1 has expr, which needs a function" } } },
+      checked({ { ",q", "v:count == 0 ? 'gj' : 'j'", expr = true } })
+    )
+  end)
 end)
