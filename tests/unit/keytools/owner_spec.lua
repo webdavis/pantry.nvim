@@ -56,4 +56,12 @@ t.describe("keytools owner", function()
 
     t.eq(nil, name)
   end)
+
+  t.it("names no owner for a file outside every root, even one whose path starts like a root", function()
+    local owner = make_sut()
+
+    local name = owner.name("/x/site/pack/core/opt/gitsigns.nvim-old/a.lua", roots)
+
+    t.eq(nil, name)
+  end)
 end)
