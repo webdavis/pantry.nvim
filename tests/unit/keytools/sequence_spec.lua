@@ -12,4 +12,12 @@ t.describe("keytools sequence", function()
 
     t.eq({ "<Space>", "g", "b" }, keys)
   end)
+
+  t.it("keeps a modifier key name whole", function()
+    local sequence = make_sut()
+
+    local keys = sequence.split("<C-w>v")
+
+    t.eq({ "<C-w>", "v" }, keys)
+  end)
 end)
