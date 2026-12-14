@@ -12,4 +12,8 @@ t.describe("packtools builds due", function()
       due({ treesitter }, installed, { ["nvim-treesitter"] = "aaa" })
     )
   end)
+
+  t.it("skips a build already recorded at the installed revision", function()
+    t.eq({}, due({ treesitter }, installed, { ["nvim-treesitter"] = "bbb" }))
+  end)
 end)
