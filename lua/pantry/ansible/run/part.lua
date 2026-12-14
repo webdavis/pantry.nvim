@@ -1,0 +1,121 @@
+local health_lines = require("pantry.ansible.present.health")
+local launch = require("pantry.ansible.core.launch")
+local notices = require("pantry.ansible.present.notices")
+local project = require("pantry.ansible.core.project")
+local target = require("pantry.ansible.core.target")
+local is_argv = require("pantry.validate").argv
+
+local M = {}
+
+M.new = function(deps)
+  local part = { options = { "command" }, defaults = {}, actions = {}, api = {} }
+  local config = {}
+  local runs = {}
+
+  local program = function(root)
+    local command = config.command
+    return project.playbook(type(command) == "string" and { command } or command, deps.facts(root))
+  end
+
+  local finish = function(run, code)
+    if not vim.tbl_contains(runs, run) then
+      return
+    end
+    run.exit = code
+    run.duration = deps.now() - run.started
+    run.result = run.stopping and "stopped" or (code == 0 and "done" or "failed")
+    deps.notify(notices.ended(run))
+  end
+
+  local start = function(spec)
+    local run = vim.tbl_extend("force", spec, { id = #runs + 1, started = deps.now() })
+    local argv = launch.argv(program(spec.root), spec.path, spec.mode)
+    local term, problem = deps.terminal.start(argv, {
+      cwd = spec.root,
+      on_exit = function(code)
+        finish(run, code)
+      end,
+    })
+    if not term then
+      deps.notify("ansible: " .. problem, vim.log.levels.ERROR)
+      return
+    end
+    run.term = term
+    runs[#runs + 1] = run
+  end
+
+  local launch_from = function(buf, mode)
+    local path = vim.api.nvim_buf_get_name(buf)
+    local found = target.of({ path = path, type = vim.b[buf].yamlect_type, yamlect = deps.yamlect() })
+    if found.problem then
+      deps.notify(notices.cannot_run(found.problem, vim.fs.basename(path)), vim.log.levels.WARN)
+      return
+    end
+    start({
+      root = deps.root(path),
+      kind = found.kind,
+      path = found.path,
+      name = found.name,
+      mode = mode,
+    })
+  end
+
+  part.actions.run = {
+    desc = "Run the playbook or role",
+    run = function(buf)
+      launch_from(buf, "run")
+    end,
+  }
+
+  part.actions["dry-run"] = {
+    desc = "Dry run the playbook or role with --check --diff",
+    run = function(buf)
+      launch_from(buf, "check")
+    end,
+  }
+
+  part.validate = function(opts)
+    vim.validate("pantry.ansible.command", opts.command, function(command)
+      return command == nil or (type(command) == "string" and command ~= "") or is_argv(command)
+    end, "a program name or a list of words")
+  end
+
+  part.setup = function(next_config)
+    config = next_config
+  end
+
+  part.disable = function(carry)
+    if carry then
+      return
+    end
+    for _, run in ipairs(runs) do
+      if not run.result then
+        deps.terminal.stop(run.term)
+      end
+      deps.terminal.close(run.term)
+    end
+    runs, config = {}, {}
+  end
+
+  part.health = function(report)
+    local root = deps.root("")
+    local argv = program(root)
+    local facts = deps.facts(root)
+    local managed = not config.command and (facts.uv_lock and "uv" or facts.venv and "venv") or nil
+    local lines = health_lines.lines({
+      root = root,
+      argv = argv,
+      found = deps.executable(argv[1]),
+      managed = managed,
+      runnable = managed and deps.runnable(vim.fs.joinpath(root, ".venv", "bin", "ansible-playbook")),
+      yamlect = deps.yamlect(),
+    })
+    for _, line in ipairs(lines) do
+      report[line[1]](line[2])
+    end
+  end
+
+  return part
+end
+
+return M

@@ -1,0 +1,60 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local ansible = require("tests.helpers.ansible")
+local n = Helpers.n
+local eq = t.eq
+
+t.describe("ansible run", function()
+  Helpers.new_child()
+
+  t.it("run plays the playbook in a hidden terminal, keeps the cursor in the file and says when it ends", function()
+    ansible.needs_ansible()
+    local root =
+      ansible.project({ ["site.yml"] = ansible.playbook({ "- name: Say hello", "  debug:", "    msg: hi" }) })
+    ansible.setup({ keys = { ["<leader>ar"] = "run" } })
+    n.command("edit " .. root .. "/site.yml")
+    local windows = n.fn.winnr("$")
+
+    Helpers.type_keys("<Bslash>ar")
+
+    eq({ root .. "/site.yml", windows }, { n.api.nvim_buf_get_name(0), n.fn.winnr("$") })
+    ansible.wait_notice("ansible #1 site.yml done · exit 0")
+  end)
+
+  t.it("dry run runs with --check, so a copy changes nothing", function()
+    ansible.needs_ansible()
+    local root = ansible.project({})
+    vim.fn.writefile(
+      ansible.playbook({ "- name: Copy", "  copy:", '    content: "hi"', "    dest: " .. root .. "/out.txt" }),
+      root .. "/site.yml"
+    )
+    ansible.setup()
+    n.command("edit " .. root .. "/site.yml")
+
+    n.command("Ansible dry-run")
+
+    ansible.wait_notice("ansible #1 site.yml dry run done · exit 0")
+    eq(0, vim.fn.filereadable(root .. "/out.txt"))
+  end)
+
+  t.it("a failing playbook says failed and its exit", function()
+    ansible.needs_ansible()
+    local root = ansible.project({ ["site.yml"] = ansible.playbook({ "- name: Fail", "  fail:", "    msg: broken" }) })
+    ansible.setup()
+    n.command("edit " .. root .. "/site.yml")
+
+    n.command("Ansible run")
+
+    ansible.wait_notice("ansible #1 site.yml failed · exit 2")
+  end)
+
+  t.it("run in a file yamlect did not name Ansible starts nothing and says why", function()
+    local root = ansible.project({ ["notes.yml"] = { "a: 1" } })
+    ansible.setup({ command = { "false" } })
+    n.command("edit " .. root .. "/notes.yml")
+
+    n.command("Ansible run")
+
+    eq({ "ansible: yamlect did not name notes.yml an Ansible file." }, ansible.notices())
+  end)
+end)

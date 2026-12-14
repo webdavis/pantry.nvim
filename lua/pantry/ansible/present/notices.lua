@@ -1,0 +1,20 @@
+local words = require("pantry.ansible.present.run")
+
+local M = {}
+
+M.ended = function(run)
+  local text = ("ansible %s %s  %s"):format(words.title(run), words.outcome(run), words.clock(run.duration))
+  return text, run.result == "done" and vim.log.levels.INFO or vim.log.levels.WARN
+end
+
+local CANNOT_RUN = {
+  no_yamlect = "%s is not named Ansible. Turn on the yamlect jar so that it names Ansible files.",
+  not_ansible = "yamlect did not name %s an Ansible file.",
+  not_runnable = "%s is not a playbook or a file of a role, so it cannot run alone.",
+}
+
+M.cannot_run = function(problem, name)
+  return "ansible: " .. CANNOT_RUN[problem]:format(name)
+end
+
+return M
