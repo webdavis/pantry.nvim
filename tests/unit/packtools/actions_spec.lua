@@ -170,4 +170,11 @@ t.describe("packtools actions", function()
     t.eq({ { plugin = "old" } }, deleted)
   end)
 
+
+  t.it("leaves vim.pack alone when no plugin is left to delete", function()
+    local actions, pack = make_sut({ entries = { oil }, installed = { oil = { rev = "aaa" } } })
+
+    t.eq({ {}, 1 }, { actions.delete(), #pack.calls })
+  end)
+
 end)
