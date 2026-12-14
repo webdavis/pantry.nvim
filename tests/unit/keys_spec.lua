@@ -77,4 +77,15 @@ t.describe("owned keymaps", function()
 
     eq({}, vim.api.nvim_buf_get_keymap(buf, "n"))
   end)
+
+  t.it("unmapping keeps the mapping the user set while the key was mapped", function()
+    vim.keymap.set("n", "gy", function() end, { buffer = buf })
+    local maps = keys.new()
+    maps.map("n", "gy", function() end, { buffer = buf })
+    vim.keymap.set("n", "gy", "p", { buffer = buf })
+
+    maps.unmap()
+
+    eq("p", vim.api.nvim_buf_get_keymap(buf, "n")[1].rhs)
+  end)
 end)
