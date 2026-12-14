@@ -76,6 +76,7 @@ M.new = function(parts)
         path = path,
         type = vim.b[buf].yamlect_type,
         project = vim.fs.root(path, "ansible.cfg") ~= nil,
+        vault = vim.b[buf].pantry_ansible_vault == true,
       })
   end
 
