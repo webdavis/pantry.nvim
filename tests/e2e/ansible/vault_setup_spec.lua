@@ -93,4 +93,24 @@ t.describe("ansible vault setup", function()
 
     eq(before, n.api.nvim_get_option_value("shada", {}))
   end)
+
+  t.it("checkhealth names the project's ansible-vault and password source without running the source", function()
+    local root = v.project({
+      ["ansible.cfg"] = { "[defaults]", "vault_password_file = pw.sh" },
+      ["pw.sh"] = { "#!/bin/sh", "touch ran", "echo " .. v.PASSWORD },
+    })
+    vim.fn.setfperm(root .. "/pw.sh", "rwxr-xr-x")
+    v.setup()
+    n.command("cd " .. root)
+
+    n.command("checkhealth pantry")
+
+    local report = table.concat(v.lines(), "\n")
+    eq({ true, true, false, false }, {
+      report:find("vault: " .. root .. " runs", 1, true) ~= nil,
+      report:find("vault: " .. root .. " names a vault password source", 1, true) ~= nil,
+      report:find(v.PASSWORD, 1, true) ~= nil,
+      vim.uv.fs_stat(root .. "/ran") ~= nil,
+    })
+  end)
 end)

@@ -1,3 +1,4 @@
+local health_lines = require("pantry.ansible.vault.present.health")
 local clip = require("pantry.ansible.present.text").clip
 local words = require("pantry.ansible.vault.present.notices")
 
@@ -150,7 +151,19 @@ M.new = function(deps)
     end
   end
 
-  part.health = function() end
+  part.health = function(report)
+    local root = deps.project(vim.fs.joinpath(vim.fn.getcwd(), "ansible.cfg"))
+    local argv = root and deps.program(root)
+    local lines = health_lines.lines({
+      root = root,
+      argv = argv,
+      found = argv and vim.fn.executable(argv[1]) == 1,
+      password = root and deps.has_password_source(root),
+    })
+    for _, line in ipairs(lines) do
+      report[line[1]](line[2])
+    end
+  end
 
   return part
 end
