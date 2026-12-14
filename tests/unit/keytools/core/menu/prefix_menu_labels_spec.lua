@@ -64,4 +64,11 @@ t.describe("keytools prefix menu labels", function()
 
     t.eq({ "b balanced ( [ {" }, shown)
   end)
+
+  t.it("keeps a mapping's own description over a label, and gives a mapping without one the label's", function()
+    local labels = { o = { ib = "balanced ( [ {", iq = "quote" } }
+    local records = { mapping("o", { "i" }), mapping("o", { "i", "b" }, "block"), mapping("o", { "i", "q" }) }
+
+    t.eq({ "b block", "q quote" }, rows_after(records, labels, "o", "i"))
+  end)
 end)
