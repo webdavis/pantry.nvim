@@ -27,4 +27,10 @@ M.name = function(source, roots)
   return found
 end
 
+M.named = function(records, roots)
+  return vim.tbl_map(function(record)
+    return vim.tbl_extend("force", record, { owner = M.name(record.source, roots) })
+  end, records)
+end
+
 return M

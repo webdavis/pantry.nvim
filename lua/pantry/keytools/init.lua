@@ -60,10 +60,7 @@ M.is_enabled = function()
 end
 
 M.keys = function(buffer)
-  local roots = plugins.roots()
-  return vim.tbl_map(function(record)
-    return vim.tbl_extend("force", record, { owner = owner.name(record.source, roots) })
-  end, keymaps.read(options.modes, buffer))
+  return owner.named(keymaps.read(options.modes, buffer), plugins.roots())
 end
 
 M.findings = findings
