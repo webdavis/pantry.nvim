@@ -37,4 +37,23 @@ t.describe("keytools history", function()
 
     t.eq({ "j", "Q", false }, { entries[1].keys, entries[2].keys, entries[2].matched })
   end)
+
+  t.it("looks each sequence up in the mode Neovim was in at its first key", function()
+    local history = make_sut()
+    local modes = {
+      o = { iw = { desc = "inner word" } },
+      x = { iw = { desc = "select inner word" } },
+      i = { ["<C-W>"] = { desc = "delete word" } },
+    }
+    local keys = vim.list_extend(typed("no", { "i", "w" }), typed("V", { "i", "w" }))
+
+    local entries = history.of(vim.list_extend(keys, typed("i", { "<C-W>" })), modes)
+
+    t.eq(
+      { "i delete word", "x select inner word", "o inner word" },
+      vim.tbl_map(function(entry)
+        return entry.mode .. " " .. entry.desc
+      end, entries)
+    )
+  end)
 end)

@@ -20,10 +20,16 @@ local written = function(typed, from, to)
   return table.concat(keys)
 end
 
+local modes = { v = "x", V = "x", ["\22"] = "x", s = "s", S = "s", ["\19"] = "s", i = "i", R = "i", c = "c", t = "t" }
+
+local mode_of = function(mode)
+  return mode:sub(1, 2) == "no" and "o" or modes[mode:sub(1, 1)] or "n"
+end
+
 M.of = function(typed, lookup)
   local longest, entries, at = longest_in(lookup), {}, 1
   while at <= #typed do
-    local mode = typed[at].mode
+    local mode = mode_of(typed[at].mode)
     local records = lookup[mode] or {}
     local to = math.min(#typed, at + longest - 1)
     while to > at and not records[written(typed, at, to)] do
