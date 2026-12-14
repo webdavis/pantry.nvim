@@ -24,6 +24,7 @@ rest never load.
 | [search](docs/jars/search.md)                 | See the match count at the end of the line. Turn on match numbers and a scrollbar. Lists matches for single-line searches.                    |
 | [sticky-context](docs/jars/sticky-context.md) | See the opening lines of scrolled blocks, plus facts such as function coverage and the last test result                                 |
 | [yamlect](docs/jars/yamlect.md)               | Name YAML files such as Ansible playbooks and GitHub Actions workflows so linters and language servers can tell them apart                    |
+| [ansible](docs/jars/ansible.md)               | Run playbooks and roles in a real terminal, watch the task and hosts in a run view, and see the run in your statusline                      |
 
 Each jar's page lists its keys and options.
 
@@ -62,6 +63,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
     ["sticky-context"] = {},
     parsers = {},
     yamlect = {},
+    ansible = {},
   },
 }
 ```
@@ -90,6 +92,7 @@ require("pantry").setup({
   ["sticky-context"] = {},
   parsers = {},
   yamlect = {},
+  ansible = {},
 })
 ```
 

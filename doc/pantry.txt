@@ -19,6 +19,7 @@ CONTENTS                                                     *pantry-contents*
  14. search .............................................. |pantry-search|
  15. sticky-context .............................. |pantry-sticky-context|
  16. yamlect ............................................ |pantry-yamlect|
+ 17. ansible ............................................ |pantry-ansible|
 
 ==============================================================================
 INTRODUCTION                                                          *pantry*
@@ -2107,5 +2108,60 @@ pantry.yamlect.is_enabled()
 
 Calling setup() again checks already named buffers with the new rules.
 Overrides stay in effect if their type is still registered.
+
+==============================================================================
+ANSIBLE                                                       *pantry-ansible*
+
+pantry.ansible runs playbooks and roles in a real terminal. The cursor stays
+in your file. The jar acts only in files that the yamlect jar names Ansible,
+and in Jinja templates inside an Ansible project. Without yamlect,
+`:Ansible run` says what is missing and runs nothing.
+
+Each project runs `uv run ansible-playbook` when it has `uv.lock`, else
+`.venv/bin/ansible-playbook`, else the one on your `PATH`. The `command`
+option replaces it. A project is the nearest folder with `ansible.cfg`, else
+the folder of the file. `:checkhealth pantry` names the Ansible that the
+project in the working directory runs.
+
+                                                              *:Ansible*
+:Ansible {action}	Run one of these actions:
+
+Action     What it does ~
+run        run the playbook; in a file of a role, ask for hosts and run
+           only that role on them
+dry-run    the same, with --check --diff
+run-last   repeat the last run of the project, with its mode and hosts
+view       show or hide the run view
+runs       show the run view with the cursor in its list of runs
+stop       stop the current run, after a [y/N] question
+
+Before a run, the jar saves the changed files of the project. When one
+cannot be saved, the run does not start.
+
+The run view shows three lines at the top: the run, the play, the task and
+the hosts of that task. The live terminal is in the middle and the keys are
+at the bottom. The list of runs is on the left. In the view, `i` types into
+the run, `j` and `k` pick a run, <Tab> goes between the list and the output,
+`r` runs the picked run again, `x` stops it and `q` hides the view. In an
+editor narrower than 60 columns the list folds away and `l` swaps it with the
+output. Hiding the view never stops a run.
+
+The jar sends one notice when a run ends and one when a hidden run waits for
+a password. The list of runs comes back after a restart, as metadata only.
+Quitting Neovim stops every run.
+
+                                                    *pantry.ansible.status()*
+require("pantry.ansible").status({width})
+		Return the statusline segment of the current run, such as
+		`ansible #7 site.yml  12/40 Install fail2ban`. A {width} under 40
+		gives the short form. It is empty five seconds after the last run
+		ends.
+
+                                                     *pantry-ansible-options*
+keys		Table of keys to actions, such as
+		`{ ["<leader>ar"] = "run" }`. The keys are buffer-local.
+		Default: `{}`.
+command		A program name or a list of words that replaces
+		`ansible-playbook`. Default: none.
 
  vim:tw=78:ts=8:ft=help:norl:
