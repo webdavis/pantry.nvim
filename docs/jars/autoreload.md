@@ -115,6 +115,7 @@ require("pantry").setup({
 
 Setting the jar up again replaces the earlier setup, so changed options take full effect. An option
 of the wrong type stops setup with an error that names it, such as `pantry.autoreload.highlight`.
+A misspelled option stops setup the same way, such as `pantry.autoreload.notfy`.
 
 ## Functions
 

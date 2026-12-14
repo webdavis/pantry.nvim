@@ -700,7 +700,8 @@ loaded the change that someone else made on disk.
 
 Setting the jar up again replaces the earlier setup. An option of the wrong
 type stops setup with an error that names it, such as
-`pantry.autoreload.highlight`.
+`pantry.autoreload.highlight`. A misspelled option stops setup the same
+way, such as `pantry.autoreload.notfy`.
 
                                              *pantry.autoreload.disable()*
                                           *pantry.autoreload.is_enabled()*

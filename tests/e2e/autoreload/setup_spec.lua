@@ -77,11 +77,15 @@ t.describe("autoreload setup", function()
       "pantry.autoreload.highlight.timeout",
       "pantry.autoreload.highlight.timeout",
       "pantry.autoreload.notify",
+      "pantry.autoreload.notfy",
+      "pantry.autoreload.highlight.timout",
     }, {
       rejected({ highlight = true }),
       rejected({ highlight = { timeout = "fast" } }),
       rejected({ highlight = { timeout = -1 } }),
       rejected({ notify = "yes" }),
+      rejected({ notfy = false }),
+      rejected({ highlight = { timout = 5 } }),
     })
     eq(false, is_enabled())
   end)

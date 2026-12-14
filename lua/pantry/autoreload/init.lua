@@ -33,11 +33,21 @@ M.is_enabled = function()
   return following ~= nil
 end
 
+local check_known = function(path, values, known)
+  for key in pairs(values) do
+    vim.validate(path .. "." .. tostring(key), key, function(name)
+      return known[name] == true
+    end, false, "a known option")
+  end
+end
+
 local validate = function(opts)
+  check_known("pantry.autoreload", opts, { enabled = true, highlight = true, notify = true })
   vim.validate("pantry.autoreload.highlight", opts.highlight, function(value)
     return value == false or type(value) == "table"
   end, true, "false or a table")
   if type(opts.highlight) == "table" then
+    check_known("pantry.autoreload.highlight", opts.highlight, { timeout = true })
     vim.validate("pantry.autoreload.highlight.timeout", opts.highlight.timeout, function(timeout)
       return type(timeout) == "number" and timeout >= 0 and timeout % 1 == 0
     end, true, "a whole number of milliseconds")
