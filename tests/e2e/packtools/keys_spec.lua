@@ -114,4 +114,18 @@ t.describe("packtools keys through the real vim.pack", function()
 
     t.eq(vim.NIL, n.exec_lua("return vim.g.keyed"))
   end)
+
+  t.it("leaves no <Plug> mapping of its own once the jar is disabled", function()
+    typed("3,c")
+
+    n.exec_lua("require('pantry.packtools').disable()")
+
+    t.eq(
+      {},
+      n.exec_lua([[
+      local lhs = vim.tbl_map(function(map) return map.lhs end, vim.fn.maplist())
+      return vim.tbl_filter(function(found) return found:find("packtools", 1, true) end, lhs)
+    ]])
+    )
+  end)
 end)

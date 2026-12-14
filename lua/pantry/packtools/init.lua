@@ -29,6 +29,7 @@ local jar = loading.new({
   map = keymap.map,
   unmap = keymap.unmap,
   deferred = keymap.deferred,
+  forget = keymap.forget,
   pending = keymap.pending,
   commands = require("pantry.packtools.adapters.commands"),
   changes = {

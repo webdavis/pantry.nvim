@@ -32,6 +32,7 @@ return function(on_path)
       seen.deferred = run
       return "<run " .. name .. ">"
     end,
+    forget = step("forget"),
     pending = function()
       return "n", 3, "a", ""
     end,

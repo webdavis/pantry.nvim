@@ -18,10 +18,19 @@ end
 
 local modes = { "n", "x", "s", "o", "i", "c", "t" }
 
+local plug_of = function(id)
+  return ("<Plug>(packtools-load-%d)"):format(id)
+end
+
 M.deferred = function(id, run)
-  local plug = ("<Plug>(packtools-load-%d)"):format(id)
-  vim.keymap.set(modes, plug, run)
-  return plug
+  vim.keymap.set(modes, plug_of(id), run)
+  return plug_of(id)
+end
+
+M.forget = function(id)
+  if vim.fn.maparg(plug_of(id), "n") ~= "" then
+    vim.keymap.del(modes, plug_of(id))
+  end
 end
 
 return M

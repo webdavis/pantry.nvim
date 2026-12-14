@@ -51,6 +51,11 @@ M.new = function(ports)
     ports.events.clear()
     ports.moment.stop()
     ports.changes.stop()
+    for at, entry in ipairs(entries) do
+      if entry.keys then
+        ports.forget(at)
+      end
+    end
     for _, mapping in ipairs(mapped) do
       ports.unmap(mapping)
     end
