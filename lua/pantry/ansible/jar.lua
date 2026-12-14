@@ -1,3 +1,4 @@
+local complete = require("pantry.ansible.core.complete")
 local keys = require("pantry.keys")
 local target = require("pantry.ansible.core.target")
 
@@ -179,10 +180,8 @@ M.new = function(parts)
     vim.api.nvim_create_user_command("Ansible", command, {
       nargs = 1,
       desc = "Run an Ansible action",
-      complete = function(lead)
-        return vim.tbl_filter(function(name)
-          return vim.startswith(name, lead)
-        end, names)
+      complete = function(_, line, column)
+        return complete.words(names, line:sub(1, column):match("^%S+%s+(.*)$") or "")
       end,
     })
     group = vim.api.nvim_create_augroup(NAME, {})
