@@ -75,4 +75,28 @@ t.describe("ansible completion", function()
 
     eq({ "", vim.NIL, 0 }, found)
   end)
+
+  t.it("variable completion offers no name that only the decrypted text of an open vault holds", function()
+    v.needs_ansible()
+    local root = v.project({
+      ["group_vars/all/vault.yml"] = v.VAULTS.default,
+      ["group_vars/all/main.yml"] = { "vault_shown: 1" },
+      ["site.yml"] = { "- hosts: all", "  tasks:", '    - debug: msg="{{ vault_ }}"' },
+    })
+    ansible.setup()
+    n.command("edit " .. root .. "/group_vars/all/vault.yml")
+    v.wait_decrypted(root .. "/group_vars/all/vault.yml")
+    n.command("edit " .. root .. "/site.yml")
+    n.fn.cursor(3, 28)
+    n.feed("i")
+
+    local found = n.exec_lua("return require('pantry.ansible').completions()")
+
+    eq(
+      { "vault_shown" },
+      vim.tbl_map(function(item)
+        return item.word
+      end, found.items)
+    )
+  end)
 end)
