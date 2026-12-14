@@ -1,5 +1,7 @@
 local doc = require("pantry.ansible.project.present.doc")
+local evaluate = require("pantry.ansible.project.core.evaluate")
 local hover = require("pantry.ansible.project.present.hover")
+local jinja = require("pantry.ansible.project.core.jinja")
 local index = require("pantry.ansible.project.core.index")
 local inventory = require("pantry.ansible.project.core.inventory")
 local lookup = require("pantry.ansible.project.core.lookup")
@@ -18,6 +20,7 @@ M.new = function(deps)
   local terminals = {}
   local trusted = {}
   local keys = {}
+  local pick_host
 
   local notify = function(message, level)
     deps.notify(text.clip(message, deps.width()), level or vim.log.levels.WARN)
@@ -40,14 +43,35 @@ M.new = function(deps)
     return ":Ansible " .. action
   end
 
-  local trust = function(root, go)
-    if trusted[root] then
+  local trust = function(root, roles, go)
+    if trusted[root] == "roles" or trusted[root] == (roles and "roles" or "plain") then
       return go()
     end
-    if deps.confirm(messages.TRUST) then
-      trusted[root] = true
+    if deps.confirm(messages.trust(roles)) then
+      trusted[root] = roles and "roles" or "plain"
       go()
     end
+  end
+
+  local query_for = function(idx, context, host, expression)
+    local names = {}
+    for _, use in ipairs(jinja.uses(expression, false)) do
+      names[use.name] = true
+    end
+    return {
+      context = context,
+      host = host,
+      expression = expression,
+      source = context.path and deps.files.lines(context.path) or {},
+      roles = idx ~= nil and evaluate.needs_roles(idx.defs, names),
+    }
+  end
+
+  local known = function(idx, path, row, name)
+    local root, host = idx.project.root, chosen[idx.project.root]
+    local query = host and query_for(idx, evaluate.context(idx, path, row), host, evaluate.braced(name))
+    local result = query and deps.inspect.evaluated(root, query)
+    return result and vim.tbl_extend("force", result, { host = host })
   end
 
   local cursor = function()
@@ -140,7 +164,10 @@ M.new = function(deps)
     elseif what.kind == "module" or what.kind == "keyword" then
       return docs(root, what)
     elseif what.kind == "variable" then
-      return hover.variable(root, what.name, lookup.definitions(idx, what.name))
+      local defs = lookup.definitions(idx, what.name)
+      local result = known(idx, path, row, what.name)
+      local runtime = lookup.runtime(idx, what.name)
+      return hover.variable(root, what.name, defs, result, idx.encrypted, key_for("evaluate"), runtime)
     elseif what.kind == "hosts" then
       local matches = not idx.inventory.dynamic and inventory.match(idx.inventory, what.pattern) or nil
       return hover.hosts(what.pattern, matches, key_for("hosts"))
@@ -162,6 +189,54 @@ M.new = function(deps)
   end
 
   part.lookups = { K = look, gf = go }
+
+  local evaluate_for_host = function(buf, expression)
+    if vim.b[buf].pantry_ansible_vault then
+      notify(messages.IN_VAULT)
+      return
+    end
+    local path = vim.api.nvim_buf_get_name(buf)
+    local root = deps.root(path)
+    if not expression or vim.trim(expression) == "" then
+      notify(messages.NO_EXPRESSION)
+      return
+    end
+    local idx = read(buf)
+    local row = cursor()
+    local context = idx and evaluate.context(idx, path, row) or { dir = root }
+    local braced = evaluate.braced(vim.trim(expression))
+    pick_host(root, idx, "pick", function(host)
+      local query = query_for(idx, context, host, braced)
+      trust(root, query.roles, function()
+        local lines = answer(function(done)
+          deps.inspect.evaluate(root, query, function(result)
+            done(vim.tbl_extend("force", result, { host = host }))
+          end)
+        end, function(result)
+          return hover.evaluated(braced, result, idx and idx.encrypted)
+        end)
+        if #lines > 0 then
+          deps.float.show(lines)
+        end
+      end)
+    end, context.hosts)
+  end
+
+  part.actions.evaluate = {
+    desc = "Evaluate the Jinja expression here for a host",
+    modes = { "n", "x" },
+    run = function(buf)
+      local mode = vim.fn.mode()
+      if mode:match("^[vV\22]") then
+        local region = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = mode })
+        vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+        evaluate_for_host(buf, table.concat(region, "\n"))
+        return
+      end
+      local _, col = cursor()
+      evaluate_for_host(buf, jinja.at(vim.api.nvim_get_current_line(), col + 1))
+    end,
+  }
 
   local reading = function(run)
     return function(buf)
@@ -219,7 +294,7 @@ M.new = function(deps)
     end),
   }
 
-  local pick_host = function(root, idx, purpose, picked, pattern)
+  pick_host = function(root, idx, purpose, picked, pattern)
     local token, early, waiting = {}, nil, true
     local show = function(answer)
       local position
@@ -251,7 +326,7 @@ M.new = function(deps)
       show({ ok = true, value = idx.inventory })
       return
     end
-    trust(root, function()
+    trust(root, false, function()
       deps.inspect.inventory(root, function(answer)
         if waiting then
           early = answer
@@ -269,7 +344,7 @@ M.new = function(deps)
     run = function(buf)
       local root = deps.root(vim.api.nvim_buf_get_name(buf))
       pick_host(root, read(buf), "ssh", function(host)
-        trust(root, function()
+        trust(root, false, function()
           local start = deps.terminal({ hosts_view.connecting(host) })
           local query = { context = { dir = root }, host = host, expression = ssh.EXPRESSION, source = {} }
           deps.inspect.evaluate(root, query, function(result)

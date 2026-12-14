@@ -51,4 +51,51 @@ t.describe("ansible reading a project", function()
     eq({}, project.marks(root))
     eq({}, vim.fn.glob(root .. "/.pantry-eval-*", true, true))
   end)
+
+  t.it("evaluate runs the project's code only after a yes, and asks again for a value that needs the roles", function()
+    ansible.needs_ansible()
+    local root = project.trapped()
+    project.tools(root)
+    ansible.setup({ keys = { ["<leader>ae"] = "evaluate" } })
+    n.command("edit " .. root .. "/site.yml")
+    local ask = function()
+      ansible.wait_for("return vim.api.nvim_get_mode().mode == 'c'")
+      return n.fn.getcmdprompt()
+    end
+    local evaluate = function(word, answer)
+      n.fn.search(word)
+      Helpers.type_keys("v", "e", "<Bslash>ae")
+      local asked = ask()
+      Helpers.type_keys(answer, "<CR>")
+      return asked
+    end
+
+    local first = evaluate("greeting }}", "n")
+    local refused = project.marks(root)
+    evaluate("greeting }}", "y")
+    ansible.wait_for("return vim.api.nvim_get_current_line():find('localhost', 1, true) ~= nil")
+    Helpers.type_keys("<CR>")
+    ansible.wait_for("return #vim.api.nvim_get_proc_children(vim.fn.getpid()) == 0")
+    n.command("fclose!")
+    n.fn.search("web_port")
+    Helpers.type_keys("v", "e", "<Bslash>ae")
+    ansible.wait_for("return vim.api.nvim_get_current_line():find('localhost', 1, true) ~= nil")
+    Helpers.type_keys("<CR>")
+    local roles = ask()
+    Helpers.type_keys("y", "<CR>")
+    ansible.wait_for("return #vim.api.nvim_get_proc_children(vim.fn.getpid()) == 0")
+
+    eq("This runs the project's inventory and plugins. Continue? [y/N] ", first)
+    eq({}, refused)
+    eq(
+      "This runs the project's inventory and plugins, and loads the play's roles for the value. Continue? [y/N] ",
+      roles
+    )
+    eq(
+      { "MARK-filter", "MARK-inventory" },
+      vim.tbl_filter(function(mark)
+        return mark ~= "MARK-callback"
+      end, project.marks(root))
+    )
+  end)
 end)

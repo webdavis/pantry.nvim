@@ -51,13 +51,16 @@ end
 t.describe("ansible K reads the project", function()
   Helpers.new_child()
 
-  t.it("K on a variable lists its definitions", function()
+  t.it("K on a variable lists its definitions and names the key that evaluates it", function()
     scratch()
     n.fn.cursor(5, 37)
 
     n.feed("K")
 
-    t.matches("^%*%*port%*%*\n\nDefinitions, the one that wins first:\n%- play vars  site.yml:3  80", float_text())
+    t.matches(
+      "^%*%*port%*%*\n`:Ansible evaluate` shows its value for a host%.\n\nDefinitions, the one that wins first:\n%- play vars  site.yml:3  80",
+      float_text()
+    )
   end)
 
   t.it("K on hosts lists the hosts the pattern matches in the inventory, read as text", function()

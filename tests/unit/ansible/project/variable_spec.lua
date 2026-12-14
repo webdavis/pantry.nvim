@@ -8,7 +8,7 @@ local eq = t.eq
 t.describe("ansible K on a variable and on hosts", function()
   t.before_each(p.needs_yaml)
 
-  t.it("a variable lists every definition, the winner first", function()
+  t.it("a variable lists every definition, the winner first, and a final value an evaluation gave", function()
     local idx = p.index({
       ["site.yml"] = "- hosts: all\n  roles: [web]\n  tasks:\n    - set_fact:\n        port: 82\n",
       ["roles/web/defaults/main.yml"] = "port: 8080\n",
@@ -16,10 +16,18 @@ t.describe("ansible K on a variable and on hosts", function()
       ["inventory.ini"] = "[web]\nbob port=81\n",
     })
 
-    local lines = hover.variable(p.ROOT, "port", lookup.definitions(idx, "port"))
+    local lines = hover.variable(
+      p.ROOT,
+      "port",
+      lookup.definitions(idx, "port"),
+      { ok = true, host = "bob", value = 82 },
+      false,
+      "x"
+    )
 
     eq({
       "**port**",
+      "Final value for bob: `82`",
       "",
       "Definitions, the one that wins first:",
       "- set_fact  site.yml:5  82",
@@ -39,6 +47,18 @@ t.describe("ansible K on a variable and on hosts", function()
     local lines = hover.final({ ok = true, host = "bob", value = { users = { "ann", "bo" }, port = 80 } })
 
     eq({ "Final value for bob:", "```yaml", "port: 80", "users:", "  - ann", "  - bo", "```" }, lines)
+  end)
+
+  t.it("without an evaluation, a variable names the key that evaluates it", function()
+    local lines = hover.variable(p.ROOT, "port", {}, nil, false, "<leader>ae")
+
+    eq({ "**port**", "`<leader>ae` shows its value for a host.", "", "Defined nowhere in the project." }, lines)
+  end)
+
+  t.it("a variable Ansible sets at run time says so", function()
+    local lines = hover.variable(p.ROOT, "item", {}, nil, false, "<leader>ae", true)
+
+    eq({ "**item**", "`<leader>ae` shows its value for a host.", "", "Set by Ansible at run time." }, lines)
   end)
 
   t.it("a hosts pattern matches the hosts of the inventory, read as text", function()

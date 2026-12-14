@@ -84,30 +84,46 @@ end
 
 local VAULT = "It comes from a vault, and the jar never decrypts a vault."
 
-M.final = function(result, encrypted)
+local valued = function(result, encrypted, label)
   if not result then
-    return { "Asking Ansible for the final value…" }
+    return { ("Asking Ansible for the %s…"):format(label:lower()) }
   elseif not result.ok then
     local problem = value.from_vault(result.problem) and VAULT or result.problem
     if encrypted and problem:find("is undefined", 1, true) then
       problem = problem .. ". It may come from a vault file, and the jar never decrypts a vault."
     end
-    return { ("No final value for %s. %s"):format(result.host or "a host", problem) }
+    return { ("No %s for %s. %s"):format(label:lower(), result.host or "a host", problem) }
   end
   local shown = value.lines(result.value)
   if #shown == 1 then
-    return { ("Final value for %s: `%s`"):format(result.host, shown[1]) }
+    return { ("%s for %s: `%s`"):format(label, result.host, shown[1]) }
   end
-  local lines = { ("Final value for %s:"):format(result.host), "```yaml" }
+  local lines = { ("%s for %s:"):format(label, result.host), "```yaml" }
   vim.list_extend(lines, shown)
   lines[#lines + 1] = "```"
   return lines
 end
 
-M.variable = function(root, name, defs)
-  local lines = { ("**%s**"):format(name), "" }
+M.final = function(result, encrypted)
+  return valued(result, encrypted, "Final value")
+end
+
+M.evaluated = function(expression, result, encrypted)
+  local lines = { ("**%s**"):format(expression) }
+  vim.list_extend(lines, valued(result, encrypted, "Value"))
+  return lines
+end
+
+M.variable = function(root, name, defs, result, encrypted, key, runtime)
+  local lines = { ("**%s**"):format(name) }
+  if result then
+    vim.list_extend(lines, M.final(result, encrypted))
+  else
+    lines[#lines + 1] = ("`%s` shows its value for a host."):format(key)
+  end
+  lines[#lines + 1] = ""
   if #defs == 0 then
-    lines[#lines + 1] = "Defined nowhere in the project."
+    lines[#lines + 1] = runtime and "Set by Ansible at run time." or "Defined nowhere in the project."
     return lines
   end
   lines[#lines + 1] = "Definitions, the one that wins first:"
