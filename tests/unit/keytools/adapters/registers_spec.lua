@@ -25,4 +25,10 @@ t.describe("keytools registers adapter", function()
     t.eq({ { name = "a", text = "alpha\nline\n" }, { name = "b", text = "beta" } }, named(list, { a = true, b = true }))
     t.eq({}, named(list, { ["+"] = true, ["*"] = true }))
   end)
+
+  t.it("keeps only the first 200 characters of a long register", function()
+    vim.fn.setreg("a", ("é"):rep(500))
+
+    t.eq(("é"):rep(200), named(make_sut().list(), { a = true })[1].text)
+  end)
 end)
