@@ -27,4 +27,12 @@ t.describe("packtools entry", function()
       { name = "flash.nvim", src = flash, version = "v2.1.0", when = "startup", setup = setup, wake = false }
     t.eq({ normal, {} }, checked)
   end)
+
+  t.it("names an entry by its written name", function()
+    local entry = make_sut()
+
+    local checked = entry.check({ src = "folke/flash.nvim", name = "flash" }, 1)
+
+    t.eq("flash", checked.name)
+  end)
 end)

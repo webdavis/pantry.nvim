@@ -9,7 +9,7 @@ M.check = function(written, _)
   end
   local read = source.read(written.src)
   local normal = {
-    name = read.name,
+    name = written.name or read.name,
     src = read.src,
     version = written.version,
     when = when.read(written.when),
