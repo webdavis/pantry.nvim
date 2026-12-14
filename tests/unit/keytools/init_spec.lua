@@ -41,6 +41,21 @@ end
 local scratch = vim.fn.tempname()
 local usage_file = scratch .. "/usage.json"
 
+local echoed_after = function(typed)
+  local real, echoed = vim.api.nvim_echo, {}
+  vim.api.nvim_echo = function(...)
+    echoed[#echoed + 1] = { ... }
+  end
+  vim.keymap.set("n", "<C-q>l", "<Cmd>let g:keytools_hint = 1<CR>")
+  vim.api.nvim_feedkeys(vim.keycode(typed), "xt", false)
+  vim.wait(50, function()
+    return #echoed > 0
+  end)
+  vim.api.nvim_echo = real
+  vim.keymap.del("n", "<C-q>l")
+  return echoed
+end
+
 t.describe("keytools jar", function()
   t.after_each(function()
     make_sut().disable()
@@ -482,19 +497,9 @@ t.describe("keytools jar", function()
 
   t.it("shows one dim line, kept out of the message history, after a typed command a mapping runs", function()
     local keytools = make_sut()
-    local real, echoed = vim.api.nvim_echo, {}
-    vim.api.nvim_echo = function(...)
-      echoed[#echoed + 1] = { ... }
-    end
-    vim.keymap.set("n", "<C-q>l", "<Cmd>let g:keytools_hint = 1<CR>")
     keytools.setup({})
 
-    vim.api.nvim_feedkeys(vim.keycode(":let g:keytools_hint = 1<CR>"), "xt", false)
-    vim.wait(50, function()
-      return #echoed > 0
-    end)
-    vim.api.nvim_echo = real
-    vim.keymap.del("n", "<C-q>l")
+    local echoed = echoed_after(":let g:keytools_hint = 1<CR>")
 
     t.eq({ { { { "keytools: <C-Q>l does this", "Comment" } }, false, {} } }, echoed)
   end)
