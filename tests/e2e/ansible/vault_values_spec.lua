@@ -56,6 +56,47 @@ t.describe("ansible vault values", function()
     eq(false, n.api.nvim_buf_is_valid(buf))
   end)
 
+  t.it(":Ansible vault encrypt-value leaves the plain value in no undo step and no undo file", function()
+    v.needs_ansible()
+    local root = v.project({ ["vars.yml"] = { "---" } })
+    v.setup()
+    n.command("set undofile")
+    n.command("edit " .. root .. "/vars.yml")
+    n.command("normal! oapi_token: MARKER-plain-24")
+    n.command("write")
+
+    n.command("Ansible vault encrypt-value")
+    n.command("write")
+    n.command("silent! normal! uuu")
+
+    eq({ {}, {} }, {
+      v.files_holding("MARKER-plain-24", v.child_places(root)),
+      vim.tbl_filter(function(line)
+        return line:find("MARKER", 1, true) ~= nil
+      end, v.lines()),
+    })
+  end)
+
+  t.it(":Ansible vault encrypt-value leaves the plain value to no U and no undo file", function()
+    v.needs_ansible()
+    local root = v.project({ ["vars.yml"] = { "---", "api_token: MARKER-plain-25" } })
+    v.setup()
+    n.command("set undofile")
+    n.command("edit " .. root .. "/vars.yml")
+    n.api.nvim_win_set_cursor(0, { 2, 0 })
+
+    n.command("Ansible vault encrypt-value")
+    n.command("write")
+    n.command("silent! normal! U")
+
+    eq({ {}, {} }, {
+      v.files_holding("MARKER-plain-25", v.child_places(root)),
+      vim.tbl_filter(function(line)
+        return line:find("MARKER", 1, true) ~= nil
+      end, v.lines()),
+    })
+  end)
+
   t.it("K on an inline !vault value shows it in a float, and nowhere else", function()
     v.needs_ansible()
     open_vars()
@@ -107,6 +148,23 @@ t.describe("ansible vault values", function()
       lines[2],
       v.decrypt_text(root, vim.tbl_map(vim.trim, vim.list_slice(lines, 3))),
       v.files_holding(v.MARKER, v.child_places(root)),
+    })
+  end)
+
+  t.it(":Ansible vault encrypt-value turns the plain value under the cursor into an inline !vault value", function()
+    v.needs_ansible()
+    local root = v.project({ ["group_vars/all/vars.yml"] = { "---", '  - api_token: "MARKER-plain-21"' } })
+    v.setup()
+    n.command("edit " .. root .. "/group_vars/all/vars.yml")
+    n.api.nvim_win_set_cursor(0, { 2, 0 })
+
+    n.command("Ansible vault encrypt-value")
+
+    local lines = v.lines()
+    eq({ "  - api_token: !vault |", "      $ANSIBLE_VAULT;1.1;AES256", { "MARKER-plain-21" } }, {
+      lines[2],
+      lines[3],
+      v.decrypt_text(root, vim.tbl_map(vim.trim, vim.list_slice(lines, 3))),
     })
   end)
 end)

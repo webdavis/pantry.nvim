@@ -60,4 +60,19 @@ t.describe("ansible vault secrets", function()
 
     eq({ { password = "three" }, { password = "four" }, 4 }, { again, cleared, #asked })
   end)
+
+  t.it("a password to encrypt something new is typed twice, and two different answers give none", function()
+    local secrets, asked = make_sut({ "one", "two", "one", "one" })
+
+    local differ = { secrets.source("/lab", "default", true) }
+    local same = { secrets.source("/lab", "default", true) }
+    local known = { secrets.source("/lab", "default", true) }
+
+    eq({
+      { nil, { differ = true } },
+      { { password = "one" } },
+      { { password = "one" } },
+      { "Vault password: ", "Repeat the vault password: ", "Vault password: ", "Repeat the vault password: " },
+    }, { differ, same, known, asked })
+  end)
 end)

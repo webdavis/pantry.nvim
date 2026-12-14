@@ -26,6 +26,9 @@ return require("pantry.ansible.vault.part").new({
     }
     return config.has_password_source(env, read(vim.env.ANSIBLE_CONFIG or vim.fs.joinpath(root, "ansible.cfg")))
   end,
+  forget_undo = function(path)
+    vim.uv.fs_unlink(vim.fn.undofile(path))
+  end,
   ask = function(prompt)
     local asked, answer = pcall(vim.fn.inputsecret, prompt)
     vim.cmd.redraw()

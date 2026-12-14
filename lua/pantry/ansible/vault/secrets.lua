@@ -11,23 +11,25 @@ M.new = function(deps)
   end
 
   -- Ansible strips the spaces around a password. A line break would end the password early.
-  local ask = function(prompt)
-    local password = vim.trim(deps.ask(prompt))
+  local ask = function(label, new)
+    local password = vim.trim(deps.ask(words.ask(label)))
     if password == "" then
       return nil, { none = true }
     elseif password:find("[\r\n]") then
       return nil, { line_break = true }
+    elseif new and vim.trim(deps.ask(words.ask_again())) ~= password then
+      return nil, { differ = true }
     end
     return password
   end
 
-  secrets.source = function(root, label)
+  secrets.source = function(root, label, new)
     if deps.has_password_source(root) then
       return {}
     end
     local password, problem = known[key(root, label)], nil
     if not password then
-      password, problem = ask(words.ask(label))
+      password, problem = ask(label, new)
     end
     if not password then
       return nil, problem

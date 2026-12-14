@@ -66,6 +66,35 @@ M.new = function(deps)
     end
   end
 
+  values.encrypt = function(buf)
+    local row = vim.api.nvim_win_get_cursor(0)[1]
+    local found = inline.plain(vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1])
+    if not found then
+      deps.notify(words.no_plain())
+      return
+    end
+    local root = deps.root(buf)
+    local source, missing = deps.secrets.source(root, "default", true)
+    local sealed, problem = nil, missing
+    if source then
+      sealed, problem = deps.lock.seal(root, "default", source, found.value)
+    end
+    if not sealed then
+      deps.notify(words.value_kept(found.key, problem))
+      return
+    end
+    local indent = found.prefix:gsub("%S", " ") .. "  "
+    -- Undo would bring the plain value back, and 'undofile' would write it to disk.
+    local levels = vim.bo[buf].undolevels
+    vim.bo[buf].undolevels = -1
+    local block = inline.block(found.prefix, found.key, text.split(sealed), indent)
+    vim.api.nvim_buf_set_lines(buf, row - 1, row, false, block)
+    -- U keeps the last line changed alone, here the plain one, until another line is changed alone.
+    vim.api.nvim_buf_set_lines(buf, row, row + 1, false, { block[2] })
+    vim.bo[buf].undolevels = levels
+    deps.forget_undo(vim.api.nvim_buf_get_name(buf))
+  end
+
   return values
 end
 

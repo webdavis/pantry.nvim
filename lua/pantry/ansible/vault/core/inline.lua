@@ -44,4 +44,29 @@ M.block = function(prefix, key, vault, indent)
   return lines
 end
 
+local PLAIN = "^(%s*%-?%s*)([^%s#][^#:]-)%s*:%s+(.-)%s*$"
+local ESCAPES = { ['"'] = '"', ["\\"] = "\\", n = "\n", t = "\t" }
+
+local unquote = function(rest)
+  local double = rest:match('^"(.*)"$')
+  if double then
+    return (double:gsub("\\(.)", ESCAPES))
+  end
+  local single = rest:match("^'(.*)'$")
+  if single then
+    return (single:gsub("''", "'"))
+  end
+  if not rest:match("^[\"'!&*|>{%[@`]") then
+    return (rest:gsub("%s+#.*$", ""))
+  end
+end
+
+M.plain = function(line)
+  local prefix, key, rest = line:match(PLAIN)
+  local value = rest and rest ~= "" and unquote(rest)
+  if value then
+    return { prefix = prefix, key = key, value = value }
+  end
+end
+
 return M
