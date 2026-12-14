@@ -32,6 +32,8 @@ M.open = function(source, laid, title, line)
   local origin_buf = vim.api.nvim_win_get_buf(source)
   local origin = vim.api.nvim_win_call(source, vim.fn.winsaveview)
   local win = vim.api.nvim_open_win(buf, true, { split = "below", win = -1, height = height })
+  vim.api.nvim_set_hl(ns, "Search", {})
+  vim.api.nvim_win_set_hl_ns(win, ns)
   local under_cursor = function()
     return vim.api.nvim_win_is_valid(source) and laid.places[vim.api.nvim_win_get_cursor(win)[1]]
   end

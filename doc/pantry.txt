@@ -1079,13 +1079,14 @@ pantry.search.list({opts})
     Open a list of the matches in a split at the bottom, titled
     `matches for "pattern" (N)`. Each row starts with the line and the
     column of its match, such as `12:5`. Then it shows the text of the
-    line without its indent, with the matched part highlighted.
-    When a match takes in some of the indent, the row keeps that part.
-    The list opens on the row of the current match. Moving in the list
-    shows each match in the window you came from. <CR> jumps to the match
-    and closes the list. `q` closes the list and puts the window back as it
-    was. With `opts.all_buffers = true` the list holds the matches of every
-    listed buffer, grouped under file names. The jar sets the filetype
+    line without its indent. When a match takes in some of the indent,
+    the row keeps that part. Only the match of the row is highlighted, and
+    Neovim's search highlight stays out of the list. The list opens on the
+    row of the current match. Moving in the list shows each match in the
+    window you came from. <CR> jumps to the match and closes the list. `q`
+    closes the list and puts the window back as it was. With
+    `opts.all_buffers = true` the list holds the matches of every listed
+    buffer, grouped under file names. The jar sets the filetype
     `pantry-search` last, so a |FileType| autocommand for it runs in the
     list window and can change its options or remap `q` and <CR>.
 

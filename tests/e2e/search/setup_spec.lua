@@ -24,7 +24,7 @@ t.describe("search setup", function()
       PantrySearchScrollbar = "Search",
       PantrySearchScrollbarCurrent = "CurSearch",
       PantrySearchWrap = "IncSearch",
-      PantrySearchListMatch = "Search",
+      PantrySearchListMatch = "CurSearch",
       PantrySearchListLine = "LineNr",
       PantrySearchListFile = "Directory",
       PantrySearchListTitle = "Title",

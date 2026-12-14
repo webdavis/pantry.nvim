@@ -1,5 +1,6 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
+local Screen = require("test.functional.ui.screen")
 local n = Helpers.n
 local eq = t.eq
 
@@ -185,5 +186,29 @@ t.describe("search list window", function()
     list()
     Helpers.type_keys("q")
     eq({ true, true }, { n.exec_lua("return _G.seen"), n.exec_lua("return _G.mine") })
+  end)
+
+  t.it("a row marks only its own match, apart from the search highlight", function()
+    local ui = Screen.new(30, 12, nil, n.get_session())
+    ui:add_extra_attr_ids({
+      search = { background = Screen.colors.Blue1 },
+      count = { foreground = Screen.colors.LightBlue },
+      title = { bold = true, foreground = Screen.colors.Magenta1 },
+    })
+    n.command("highlight Search guibg=Blue | highlight CurSearch guibg=Red | highlight CursorLine guibg=NONE")
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "fee fee" })
+    Helpers.type_keys("/fee<CR>")
+
+    n.exec_lua([[require("pantry.search").list()]])
+
+    ui:expect([[
+      {search:fee} {30:fee} {count: 2/2}                  |
+      {1:~                             }|*6
+      {2:[No Name] [+]                 }|
+      {title:matches for "fee" (2)         }|
+      {8:^1:5}  fee {30:fee}                  |
+      {3:[Scratch] [-]                 }|
+      /fee                          |
+    ]])
   end)
 end)
