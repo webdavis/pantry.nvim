@@ -12,7 +12,10 @@ M.new = function(ports)
     local at = ports.clock()
     ports.packadd(entry)
     if entry.setup then
-      entry.setup()
+      local ok, wrong = pcall(entry.setup)
+      if not ok then
+        ports.notice({ plugin = entry.name, field = "setup", message = tostring(wrong) })
+      end
     end
     ports.records.add({ plugin = entry.name, at = at, took = ports.clock() - at, why = why })
   end

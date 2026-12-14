@@ -45,4 +45,20 @@ t.describe("packtools loader", function()
 
     t.eq({ "oil" }, seen.added)
   end)
+
+  t.it("reports a setup that fails and loads the next plugin", function()
+    local loader, seen, records = make_sut()
+
+    loader.load({
+      name = "broken",
+      setup = function()
+        error("boom", 0)
+      end,
+    }, "late")
+    loader.load({ name = "oil" }, "late")
+
+    t.eq({ { plugin = "broken", field = "setup", message = "boom" } }, seen.problems)
+    t.eq({ "broken", "oil" }, seen.added)
+    t.eq(2, #records.slowest())
+  end)
 end)
