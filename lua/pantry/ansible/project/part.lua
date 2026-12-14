@@ -1,7 +1,9 @@
+local doc = require("pantry.ansible.project.present.doc")
 local hover = require("pantry.ansible.project.present.hover")
 local index = require("pantry.ansible.project.core.index")
 local lookup = require("pantry.ansible.project.core.lookup")
 local messages = require("pantry.ansible.project.present.messages")
+local output = require("pantry.ansible.project.core.output")
 local text = require("pantry.ansible.present.text")
 
 local M = {}
@@ -65,11 +67,32 @@ M.new = function(deps)
     end
   end
 
-  local float = function(lines)
-    vim.lsp.util.open_floating_preview(lines, "markdown", {
-      focus_id = "pantry.ansible.hover",
-      max_width = math.max(20, math.min(80, vim.o.columns - 4)),
-    })
+  local answer = function(request, label, format)
+    local cached = deps.ask.cached(request.root, request.key)
+    if cached then
+      return format(cached)
+    end
+    local shown = deps.float.show(doc.loading(label))
+    deps.ask.run(request, function(result)
+      deps.float.replace(shown, result.ok and format(result) or doc.failed(label, result.problem))
+    end)
+    return {}
+  end
+
+  local json = function(stdout)
+    local decoded = output.decode(stdout)
+    return { ok = decoded ~= nil, value = decoded, problem = "Ansible gave no answer." }
+  end
+
+  local docs = function(root, what)
+    local args = what.kind == "keyword" and { "-j", "-t", "keyword", what.name } or { "-j", what.name }
+    local request = { root = root, key = ("doc %s %s"):format(what.kind, what.name), tool = "ansible-doc", args = args }
+    request.cwd = deps.quiet
+    request.env = { ANSIBLE_CONFIG = vim.fs.joinpath(deps.quiet, "ansible.cfg") }
+    request.parse = json
+    return answer(request, what.name, function(result)
+      return doc[what.kind](what.name, result.value)
+    end)
   end
 
   local preview = function(path)
@@ -88,6 +111,8 @@ M.new = function(deps)
       return hover.role(root, what.ref, what.ref.found and lookup.role_info(idx, what.ref.found))
     elseif what.kind == "handler" then
       return hover.handlers(root, what.name, lookup.handlers(idx, what.name), deps.files.lines)
+    elseif what.kind == "module" or what.kind == "keyword" then
+      return docs(root, what)
     end
   end
 
@@ -98,7 +123,9 @@ M.new = function(deps)
     if not lines then
       return fallback()
     end
-    float(lines)
+    if #lines > 0 then
+      deps.float.show(lines)
+    end
   end
 
   local fallback = function(buf, previous, lhs)
@@ -143,12 +170,22 @@ M.new = function(deps)
 
   part.validate = function() end
 
-  part.setup = function() end
+  local group
+
+  part.setup = function()
+    group = vim.api.nvim_create_augroup("pantry.ansible.project", {})
+    vim.api.nvim_create_autocmd("VimLeavePre", { group = group, callback = deps.ask.stop })
+  end
 
   part.disable = function()
+    if group then
+      vim.api.nvim_del_augroup_by_id(group)
+      group = nil
+    end
     for buf in pairs(attached) do
       part.detach(buf)
     end
+    deps.ask.stop()
     deps.files.forget()
   end
 
