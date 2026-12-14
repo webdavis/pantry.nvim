@@ -4,7 +4,7 @@ local ansible = require("tests.helpers.ansible")
 local n = Helpers.n
 local eq = t.eq
 
-local SLOW = ansible.playbook({ "- name: Wait", "  command: sleep 30" })
+local SLOW = { "sh", "-c", "echo 'TASK [Wait] ***'; sleep 30" }
 
 local floats = function()
   return n.exec_lua([[
@@ -21,8 +21,8 @@ local floats = function()
 end
 
 local start_slow_run = function()
-  local root = ansible.project({ ["site.yml"] = SLOW })
-  ansible.setup({ keys = { ["<leader>av"] = "view" } })
+  local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+  ansible.setup({ keys = { ["<leader>av"] = "view" }, command = SLOW })
   n.command("edit " .. root .. "/site.yml")
   n.command("Ansible run")
   return root
@@ -34,7 +34,6 @@ t.describe("ansible run view", function()
   t.it(
     "view shows the run's terminal under its fixed lines, beside the list of runs, focused in normal mode",
     function()
-      ansible.needs_ansible()
       start_slow_run()
 
       Helpers.type_keys("<Bslash>av")
@@ -50,7 +49,6 @@ t.describe("ansible run view", function()
   )
 
   t.it("q hides the view, returns to the file and leaves the run going", function()
-    ansible.needs_ansible()
     local root = start_slow_run()
     Helpers.type_keys("<Bslash>av")
 
@@ -61,7 +59,6 @@ t.describe("ansible run view", function()
   end)
 
   t.it("going to another window hides the view, and :Ansible view shows and hides it", function()
-    ansible.needs_ansible()
     local root = start_slow_run()
     Helpers.type_keys("<Bslash>av")
 
@@ -76,7 +73,6 @@ t.describe("ansible run view", function()
   end)
 
   t.it("x in the view stops its run after the question, and the top line says how it ended", function()
-    ansible.needs_ansible()
     start_slow_run()
     ansible.wait_for("return vim.iter(vim.api.nvim_list_bufs()):any(function(buf) " .. [[
       return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n"):find("TASK %[Wait%]") ~= nil

@@ -4,7 +4,8 @@ local ansible = require("tests.helpers.ansible")
 local n = Helpers.n
 local eq = t.eq
 
-local SLOW = ansible.playbook({ "- name: Wait", "  command: sleep 30" })
+-- The exit at the end keeps sleep a process of its own beside the shell.
+local SLOW = { "sh", "-c", "echo 'TASK [Wait] ***'; sleep 30; exit" }
 
 local run_processes = function()
   return n.exec_lua([[
@@ -23,8 +24,8 @@ local run_processes = function()
 end
 
 local start_slow_run = function()
-  local root = ansible.project({ ["site.yml"] = SLOW })
-  ansible.setup({ keys = { ["<leader>ax"] = "stop" } })
+  local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+  ansible.setup({ keys = { ["<leader>ax"] = "stop" }, command = SLOW })
   n.command("edit " .. root .. "/site.yml")
   n.command("Ansible run")
   ansible.wait_for("return vim.iter(vim.api.nvim_list_bufs()):any(function(buf) " .. [[
@@ -37,7 +38,6 @@ t.describe("ansible stop", function()
   Helpers.new_child()
 
   t.it("stop asks first, and yes interrupts the run", function()
-    ansible.needs_ansible()
     start_slow_run()
 
     n.api.nvim_input("<Bslash>ax")
@@ -47,7 +47,6 @@ t.describe("ansible stop", function()
   end)
 
   t.it("no at the question leaves the run going", function()
-    ansible.needs_ansible()
     start_slow_run()
 
     n.api.nvim_input("<Bslash>ax")
@@ -70,7 +69,6 @@ t.describe("ansible stop", function()
   end)
 
   t.it("quitting Neovim stops every process of a run that is still going", function()
-    ansible.needs_ansible()
     start_slow_run()
     local pids = run_processes()
 

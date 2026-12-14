@@ -24,6 +24,18 @@ M.needs_ansible = function()
   t.skip(M.ansible() == nil, "Ansible is not installed: install ansible-core or uv to run this test")
 end
 
+local FAKE = vim.fn.fnamemodify("tests/helpers/ansible_playbook.lua", ":p")
+
+-- A command that stands in for ansible-playbook. Each step is { event = ... }, an event of the callback to send,
+-- or { gate = path }, which waits until that file exists.
+M.fake = function(steps, code)
+  return { vim.v.progpath, "--clean", "-l", FAKE, vim.json.encode({ steps = steps, code = code or 0 }) }
+end
+
+M.recap = function(failures)
+  return { event = { event = "stats", hosts = { localhost = { failures = failures, unreachable = 0 } } } }
+end
+
 M.playbook = function(tasks, play)
   local lines = {
     "- name: " .. (play or "Scratch play"),

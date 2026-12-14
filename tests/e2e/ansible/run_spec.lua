@@ -8,10 +8,8 @@ t.describe("ansible run", function()
   Helpers.new_child()
 
   t.it("run plays the playbook in a hidden terminal, keeps the cursor in the file and says when it ends", function()
-    ansible.needs_ansible()
-    local root =
-      ansible.project({ ["site.yml"] = ansible.playbook({ "- name: Say hello", "  debug:", "    msg: hi" }) })
-    ansible.setup({ keys = { ["<leader>ar"] = "run" } })
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({ keys = { ["<leader>ar"] = "run" }, command = ansible.fake({ ansible.recap(0) }) })
     n.command("edit " .. root .. "/site.yml")
     local windows = n.fn.winnr("$")
 
@@ -38,9 +36,8 @@ t.describe("ansible run", function()
   end)
 
   t.it("a failing playbook says failed and its exit", function()
-    ansible.needs_ansible()
-    local root = ansible.project({ ["site.yml"] = ansible.playbook({ "- name: Fail", "  fail:", "    msg: broken" }) })
-    ansible.setup()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({ command = ansible.fake({ ansible.recap(1) }, 2) })
     n.command("edit " .. root .. "/site.yml")
 
     n.command("Ansible run")
@@ -49,10 +46,8 @@ t.describe("ansible run", function()
   end)
 
   t.it("run last repeats the project's last run with its mode, from any file of the project", function()
-    ansible.needs_ansible()
-    local root =
-      ansible.project({ ["site.yml"] = ansible.playbook({ "- name: Say hello", "  debug:", "    msg: hi" }) })
-    ansible.setup()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({ command = { "true" } })
     n.command("edit " .. root .. "/site.yml")
     n.command("Ansible dry-run")
     ansible.wait_notice("ansible #1 site.yml dry run done")

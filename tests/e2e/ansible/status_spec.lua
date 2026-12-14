@@ -12,17 +12,23 @@ t.describe("ansible status", function()
   Helpers.new_child()
 
   t.it("a statusline that places status() shows the run's task, then how it ended", function()
-    ansible.needs_ansible()
-    local root = ansible.project({
-      ["site.yml"] = ansible.playbook({ "- name: Wait", "  command: sleep 2" }),
+    local gate = vim.fn.tempname()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({
+      command = ansible.fake({
+        { event = { event = "play", name = "Scratch play", tasks = 1 } },
+        { event = { event = "task", id = "wait", name = "Wait", counted = true } },
+        { gate = gate },
+        ansible.recap(0),
+      }),
     })
-    ansible.setup()
     n.command([[set statusline=%{%v:lua.require'pantry.ansible'.status()%}]])
     n.command("edit " .. root .. "/site.yml")
 
     n.command("Ansible run")
 
     ansible.wait_for([[return vim.api.nvim_eval_statusline(vim.o.statusline, {}).str:find("1/1 Wait") ~= nil]])
+    vim.fn.writefile({}, gate)
     ansible.wait_notice("ansible #1 site.yml done")
     t.matches("^ansible #1 site%.yml  done  1 ok  00:0%d$", statusline())
   end)

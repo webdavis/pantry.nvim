@@ -68,9 +68,7 @@ t.describe("ansible live lines", function()
   end)
 
   t.it("without the callback the view says terminal only and the run still ends with a notice", function()
-    ansible.needs_ansible()
-    local command = vim.list_extend({ "env", "-u", "PANTRY_ANSIBLE_SOCKET" }, ansible.ansible())
-    open(ansible.playbook({ "- name: Say hello", "  debug:", "    msg: hi" }), { command = command })
+    open({ "- hosts: all" }, { command = { "sh", "-c", "echo 'PLAY [Scratch play] ***'" } })
 
     ansible.wait_notice("ansible #1 site.yml done · exit 0")
 
