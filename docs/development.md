@@ -127,6 +127,9 @@ jar's table has `enabled = false`. When `enabled = false` is for a jar that an e
 it calls that jar's `disable()` and drops the jar from `pantry.enabled`. A jar without `disable()`
 is only dropped from `pantry.enabled`. A jar that the call does not name stays as it is.
 
+`pantry.setup` sets up the `messages` jar first, so it records what the other jars print. It sets up
+the other jars in alphabetical order by name.
+
 `pantry.setup` sets up each jar on its own. When the setup of one jar fails, it still sets up the
 other jars. Then it raises one error. The error names each jar that failed and gives its message.
 `pantry.setup` turns each jar that failed off with its `disable()`, so nothing that the failed setup

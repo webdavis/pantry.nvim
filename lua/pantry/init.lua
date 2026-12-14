@@ -24,7 +24,15 @@ M.setup = function(config)
     end
     return ok, result
   end
-  for name, opts in pairs(config) do
+  local names = vim.tbl_keys(config)
+  table.sort(names, function(a, b)
+    if (a == "messages") ~= (b == "messages") then
+      return a == "messages"
+    end
+    return a < b
+  end)
+  for _, name in ipairs(names) do
+    local opts = config[name]
     if opts.enabled ~= false then
       local found, jar = try(name, require, "pantry." .. name)
       if found and try(name, jar.setup, opts) then
