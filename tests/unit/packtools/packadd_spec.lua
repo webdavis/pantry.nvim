@@ -8,8 +8,15 @@ local plugin_in = function(root, name)
 end
 
 t.describe("packtools packadd", function()
+  local packpath, runtimepath
+
+  t.before_each(function()
+    packpath, runtimepath = vim.o.packpath, vim.o.runtimepath
+  end)
+
   t.after_each(function()
     vim.g.packadd_seen = nil
+    vim.o.packpath, vim.o.runtimepath = packpath, runtimepath
   end)
 
   t.it("sources an installed plugin's files", function()

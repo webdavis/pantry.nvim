@@ -2,7 +2,12 @@ local t = require("test.testutil")
 
 local make_sut = function()
   local searcher = require("pantry.packtools.adapters.searcher").new()
-  t.finally(searcher.remove)
+  local runtimepath = vim.o.runtimepath
+  t.finally(function()
+    searcher.remove()
+    vim.o.runtimepath = runtimepath
+    package.loaded.sleeper_mod = nil
+  end)
   return searcher
 end
 
