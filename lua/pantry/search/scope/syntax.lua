@@ -14,11 +14,24 @@ M.kind = function(captures)
   return "code"
 end
 
-local captures_at = function(buf, match)
+local names = function(captures)
   return vim.tbl_map(function(capture)
     return capture.capture
-  end, vim.treesitter.get_captures_at_pos(buf, match.row, match.col))
+  end, captures)
 end
+
+M.captures = function(ts)
+  if ts.get_captures then
+    return function(buf, match)
+      return names(ts.get_captures(buf, { match.row, match.col }))
+    end
+  end
+  return function(buf, match)
+    return names(ts.get_captures_at_pos(buf, match.row, match.col))
+  end
+end
+
+local captures_at = M.captures(vim.treesitter)
 
 M.keep = function(buf, matches, setting)
   if setting == "all" then
