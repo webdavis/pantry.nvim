@@ -302,4 +302,20 @@ t.describe("keytools jar", function()
     t.eq(before, all())
     t.eq(true, during > #before)
   end)
+
+  t.it("leaves one copy of each prefix mapping and autocommand when setup runs again", function()
+    local keytools = make_sut()
+    keytools.setup({ menu = true })
+    vim.api.nvim_exec_autocmds("SafeState", {})
+    local once =
+      { #vim.api.nvim_buf_get_keymap(0, "n"), #vim.api.nvim_get_autocmds({ group = "pantry.keytools.prefix" }) }
+
+    keytools.setup({ menu = true })
+    vim.api.nvim_exec_autocmds("SafeState", {})
+
+    t.eq(
+      once,
+      { #vim.api.nvim_buf_get_keymap(0, "n"), #vim.api.nvim_get_autocmds({ group = "pantry.keytools.prefix" }) }
+    )
+  end)
 end)
