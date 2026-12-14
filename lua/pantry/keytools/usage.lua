@@ -26,4 +26,17 @@ M.add = function(counts, key, day)
   counts[key][day] = (counts[key][day] or 0) + 1
 end
 
+M.trimmed = function(counts, today, days)
+  local from, kept = first_day(today, days), {}
+  for key, days_counted in pairs(counts) do
+    for day, count in pairs(days_counted) do
+      if day >= from then
+        kept[key] = kept[key] or {}
+        kept[key][day] = count
+      end
+    end
+  end
+  return kept
+end
+
 return M

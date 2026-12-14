@@ -42,4 +42,13 @@ t.describe("keytools usage", function()
 
     t.eq({ ["n gx"] = { ["2026-12-14"] = 2, ["2026-12-15"] = 1 }, ["x gc"] = { ["2026-12-15"] = 1 } }, counts)
   end)
+
+  t.it("drops the days older than the last days, and a key left with none", function()
+    local usage = make_sut()
+    local counts = { ["n gx"] = { ["2026-12-14"] = 2, ["2026-11-14"] = 1 }, ["n gc"] = { ["2026-11-01"] = 3 } }
+
+    local kept = usage.trimmed(counts, "2026-12-14", 30)
+
+    t.eq({ ["n gx"] = { ["2026-12-14"] = 2 } }, kept)
+  end)
 end)
