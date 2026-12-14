@@ -92,6 +92,7 @@ Its folder is the root for project and setup rule globs.
 
 ```lua
 -- .yamlect.lua
+---@type pantry.yamlect.Types
 local is = ...
 return {
   { glob = "ops/*.yml", type = is.ansible.playbook },
@@ -102,6 +103,11 @@ return {
 The file returns the same kind of list as `rules`. If a rule is invalid, yamlect keeps the good
 rules and reports the bad one. `:Yamlect explain` shows the project rules path, its trust state,
 and any problems. `:checkhealth pantry` also reports the state and skipped rules.
+
+The `---@type` line is optional. It gives completion for type names, and the Lua language server
+warns about a typo such as `is.ansible.playbok`. The server needs pantry's `lua` folder in its
+`workspace.library`. With lazydev.nvim, add the library entry
+`{ path = "pantry.nvim", words = { "pantry%.yamlect" } }`.
 
 Project rules run as Lua in your Neovim session. Review them before trusting them. When Neovim is
 idle in Normal mode on a real YAML file, yamlect asks once per session and root, unless you are

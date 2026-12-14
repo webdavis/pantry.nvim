@@ -1831,10 +1831,18 @@ yamlect searches for `.yamlect.lua` upwards from the YAML file's folder,
 stopping at the project root. The folder containing the first match is
 the root for project and setup rule globs. The file returns a rule list:
 >lua
+    ---@type pantry.yamlect.Types
     local is = ...
     return {
       { glob = "ops/*.yml", type = is.ansible.playbook },
     }
+<
+The `---@type` line is optional. It gives completion for type names, and
+the Lua language server warns about a typo such as `is.ansible.playbok`.
+The server needs pantry's `lua` folder in its `workspace.library`. With
+lazydev.nvim, add the library entry:
+>lua
+    { path = "pantry.nvim", words = { "pantry%.yamlect" } }
 <
 Review project rules before trusting them. They run as Lua in your Neovim
 session. yamlect's step limit guards against accidental loops; it is not
