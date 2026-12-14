@@ -63,4 +63,55 @@ t.describe("clipboard provider that works", function()
 
     eq({ { message = "Copied line", level = vim.log.levels.INFO } }, c.notices())
   end)
+
+  local failing_probe = function()
+    n.exec_lua([[
+      vim.api.nvim_create_autocmd("SourcePost", {
+        pattern = "*/autoload/provider/clipboard.vim",
+        callback = function()
+          vim.fn.system("exit 3")
+        end,
+      })
+    ]])
+  end
+
+  t.it("a shell command that fails while Neovim looks for the provider does not fail the first motion", function()
+    failing_probe()
+    c.setup()
+    c.map_operator("gy")
+    c.open({ "one" })
+
+    c.press("gyiw")
+
+    eq({ { message = "Copied 3 characters", level = vim.log.levels.INFO } }, c.notices())
+  end)
+end)
+
+t.describe("clipboard without a provider", function()
+  c.new_child()
+
+  t.before_each(function()
+    n.exec_lua([[vim.g.loaded_clipboard_provider = 1]])
+  end)
+
+  t.it("a copy warns that there is no provider and leaves the unnamed register as it was", function()
+    c.setup('{ keys = { gy = "line" } }')
+    c.open({ "one" })
+    c.press("yy")
+
+    c.press("gy")
+
+    eq({ { message = "Not copied: no clipboard provider", level = vim.log.levels.WARN } }, c.notices())
+    eq("one\n", n.fn.getreg('"'))
+  end)
+
+  t.it("the operator warns that there is no provider", function()
+    c.setup()
+    c.map_operator("gy")
+    c.open({ "two words" })
+
+    c.press("gyiw")
+
+    eq({ { message = "Not copied: no clipboard provider", level = vim.log.levels.WARN } }, c.notices())
+  end)
 end)

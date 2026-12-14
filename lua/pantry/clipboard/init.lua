@@ -19,14 +19,18 @@ local read_highlight = function()
 end
 
 -- Only a provider that runs a command sets v:shell_error, so a failure left by an earlier system() is cleared first.
+-- Looking for the provider can run a failing probe, so that happens before the clearing.
 local forget_failure = function()
+  vim.fn.has("clipboard")
   if vim.v.shell_error ~= 0 then
     vim.fn.system("")
   end
 end
 
 local failure = function()
-  if vim.v.shell_error ~= 0 then
+  if vim.fn.has("clipboard") == 0 then
+    return "no clipboard provider"
+  elseif vim.v.shell_error ~= 0 then
     return "the clipboard command failed"
   end
 end
@@ -34,7 +38,9 @@ end
 local deps = {
   write = function(text, regtype)
     forget_failure()
-    vim.fn.setreg("+", text, regtype or "")
+    if vim.fn.has("clipboard") == 1 then
+      vim.fn.setreg("+", text, regtype or "")
+    end
     local failed = failure()
     if not failed then
       vim.fn.setreg('"', { points_to = "+" })

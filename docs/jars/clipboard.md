@@ -171,6 +171,9 @@ above:
 - When the clipboard command fails, a warning says `Not copied: the clipboard command failed`. The
   copy does not flash. A clipboard that copies in the background, such as `xclip`, reports its own
   failure later.
+- When Neovim has no clipboard provider, as often over SSH or in a container, a warning says
+  `Not copied: no clipboard provider`. The copy leaves every register as it was. `:h clipboard`
+  lists the providers.
 - A copy from visual mode leaves visual mode and keeps the cursor where it was.
 
 ## Copy a motion
