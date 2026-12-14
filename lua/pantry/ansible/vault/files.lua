@@ -32,6 +32,10 @@ M.new = function(deps)
     local plain = written_text(event)
     local own = event.event == "BufWriteCmd"
       and vim.fn.resolve(target) == vim.fn.resolve(vim.api.nvim_buf_get_name(event.buf))
+    if own and vault.hash == deps.hash(plain) and vim.uv.fs_stat(target) then
+      vim.bo[event.buf].modified = false
+      return
+    end
     local cipher, problem = deps.lock.seal(vault.root, vault.label, vault.source, plain)
     local saved = cipher ~= nil
     if saved then
@@ -43,6 +47,7 @@ M.new = function(deps)
       return
     end
     if own then
+      vault.hash = deps.hash(plain)
       vim.bo[event.buf].modified = false
     end
   end
@@ -87,7 +92,7 @@ M.new = function(deps)
     end
     guard(buf)
     show(buf, plain)
-    open[buf] = { root = root, label = label, source = source }
+    open[buf] = { root = root, label = label, source = source, hash = deps.hash(plain) }
   end
 
   files.start = function(next_group)

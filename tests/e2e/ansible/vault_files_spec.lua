@@ -157,4 +157,16 @@ t.describe("ansible vault files", function()
       { v.header(path), v.decrypt(path), n.api.nvim_get_option_value("modified", { buf = 0 }) }
     )
   end)
+
+  t.it("a save that changes nothing leaves the file as it was", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+    v.setup()
+    n.command("edit " .. root .. "/vault.yml")
+    n.command("normal! xu")
+
+    n.command("write")
+
+    eq(v.VAULTS.default, vim.fn.readfile(root .. "/vault.yml"))
+  end)
 end)

@@ -38,6 +38,9 @@ return require("pantry.ansible.vault.part").new({
     return result
   end,
   replace = require("pantry.ansible.vault.disk").replace,
+  hash = function(text)
+    return vim.fn.sha256(text)
+  end,
   notify = function(message, level)
     local source = debug.getinfo(vim.notify, "S").source
     if not (source:match("vim/_editor%.lua$") or source:match("vim/_core/editor")) then
