@@ -189,7 +189,60 @@ M.wait_decrypted = function(path)
   )
 end
 
+M.inline = function(key, indent)
+  indent = indent or ""
+  local lines = { indent .. key .. ": !vault |" }
+  for _, line in ipairs(M.VAULTS.inline) do
+    lines[#lines + 1] = indent .. "  " .. line
+  end
+  return lines
+end
+
+M.floats = function()
+  return n.exec_lua([[
+    local found = {}
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      if vim.api.nvim_win_get_config(win).relative ~= "" then
+        found[#found + 1] = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
+      end
+    end
+    return found
+  ]])
+end
+
+M.wait_float = function()
+  ansible.wait_for([[
+    return vim.iter(vim.api.nvim_list_wins()):any(function(win)
+      return vim.api.nvim_win_get_config(win).relative ~= ""
+    end)
+  ]])
+end
+
+M.leaks = function()
+  return n.exec_lua(
+    [[
+    local found = {}
+    if vim.api.nvim_exec2("messages", { output = true }).output:find(..., 1, true) then
+      found[#found + 1] = "messages"
+    end
+    for name in ('"0123456789-abcdefghijklmnopqrstuvwxyz:/.'):gmatch(".") do
+      if vim.fn.getreg(name):find(..., 1, true) then
+        found[#found + 1] = "register " .. name
+      end
+    end
+    for _, notice in ipairs(_G.notices or {}) do
+      if notice[1]:find(..., 1, true) then
+        found[#found + 1] = "notice"
+      end
+    end
+    return found
+  ]],
+    M.MARKER
+  )
+end
+
 M.wait_notice = ansible.wait_notice
+M.wait_for = ansible.wait_for
 
 M.setup = function(opts)
   ansible.setup(opts)

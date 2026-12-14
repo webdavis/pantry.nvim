@@ -5,9 +5,22 @@ local M = {}
 
 local NAME = "pantry.ansible"
 
+local FALLBACK = {
+  gf = function()
+    vim.api.nvim_feedkeys((vim.v.count > 0 and vim.v.count or "") .. "gf", "ni", false)
+  end,
+  K = function(buf)
+    if #vim.lsp.get_clients({ bufnr = buf, method = "textDocument/hover" }) > 0 then
+      vim.lsp.buf.hover()
+    else
+      vim.api.nvim_feedkeys("K", "ni", false)
+    end
+  end,
+}
+
 M.new = function(parts)
   local jar = {}
-  local actions, known = {}, { enabled = true, keys = true }
+  local actions, known, lookups = {}, { enabled = true, keys = true }, {}
   for _, part in ipairs(parts) do
     for name, action in pairs(part.actions) do
       actions[name] = action
@@ -17,6 +30,10 @@ M.new = function(parts)
     end
     for name, call in pairs(part.api or {}) do
       jar[name] = call
+    end
+    for key, find in pairs(part.lookups or {}) do
+      lookups[key] = lookups[key] or {}
+      table.insert(lookups[key], find)
     end
   end
   local names = vim.tbl_keys(actions)
@@ -98,6 +115,16 @@ M.new = function(parts)
       if part.attach then
         part.attach(buf, keymaps)
       end
+    end
+    for key, finds in pairs(lookups) do
+      keymaps.map("n", key, function()
+        for _, find in ipairs(finds) do
+          if find(buf) then
+            return
+          end
+        end
+        FALLBACK[key](buf)
+      end, { buffer = buf, desc = "ansible: " .. key })
     end
     attached[buf] = keymaps
   end
