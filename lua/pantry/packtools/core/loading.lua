@@ -54,7 +54,6 @@ M.new = function(ports)
   loading.start = function(plugins)
     loading.stop()
     entries, problems = list.check(plugins)
-    ports.notice.problems(problems)
     if loading.builds.watch(entries) then
       ports.changes.listen(loading.builds.changed, loading.builds.busy)
     end
@@ -62,7 +61,8 @@ M.new = function(ports)
     local fresh = vim.tbl_filter(function(entry)
       return not early[entry.name]
     end, entries)
-    ports.pack.add(fresh)
+    vim.list_extend(problems, ports.pack.add(fresh))
+    ports.notice.problems(problems)
     for _, entry in ipairs(fresh) do
       local ok, wrong = pcall(ports.detect, entry)
       if not ok then

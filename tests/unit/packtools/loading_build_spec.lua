@@ -14,7 +14,7 @@ t.describe("packtools loading builds", function()
 
     loading.start({ { src = "linw1995/nvim-mcp", build = "make" } })
 
-    t.eq({ { "changes.listen" }, { "add", { "nvim-mcp" } } }, { seen.steps[5], seen.steps[6] })
+    t.eq({ { "changes.listen" }, { "add", { "nvim-mcp" } } }, { seen.steps[4], seen.steps[5] })
   end)
 
   t.it("watches nothing when no entry has a build", function()

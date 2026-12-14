@@ -17,7 +17,7 @@ local late = { src = "a/later" }
 local event = { src = "a/evented", when = { event = "User", pattern = "Go" } }
 
 t.describe("packtools loading", function()
-  t.it("stops, reports, adds to the pack, loads startup entries, then arms wake-up, events and the moment", function()
+  t.it("stops, adds to the pack, reports, loads startup entries, then arms wake-up, events and the moment", function()
     local loading, seen = make_sut()
 
     loading.start({ startup, late, event })
@@ -26,8 +26,8 @@ t.describe("packtools loading", function()
       { "searcher.remove" },
       { "events.clear" },
       { "moment.stop" },
-      { "problems", {} },
       { "add", { "early", "later", "evented" } },
+      { "problems", {} },
       { "packadd", "early" },
       { "searcher.add" },
       { "events.once", "Go" },

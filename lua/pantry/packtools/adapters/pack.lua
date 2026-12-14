@@ -22,7 +22,7 @@ local problems_of = function(raised)
   return problems
 end
 
-M.new = function(pack, notice)
+M.new = function(pack)
   local adapter = {}
 
   adapter.add = function(entries)
@@ -33,15 +33,10 @@ M.new = function(pack, notice)
       end
     end
     if #specs == 0 then
-      return
+      return {}
     end
     local ok, failure = pcall(pack.add, specs, { load = function() end, confirm = false })
-    if ok then
-      return
-    end
-    for _, problem in ipairs(problems_of(tostring(failure))) do
-      notice(problem)
-    end
+    return ok and {} or problems_of(tostring(failure))
   end
 
   return adapter

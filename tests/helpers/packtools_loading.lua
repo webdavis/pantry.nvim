@@ -12,6 +12,7 @@ return function(on_path)
         step("add")(vim.tbl_map(function(entry)
           return entry.name
         end, entries))
+        return seen.install_failures or {}
       end,
     },
     packadd = function(entry)

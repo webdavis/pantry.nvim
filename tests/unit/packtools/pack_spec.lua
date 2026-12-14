@@ -10,10 +10,12 @@ local make_sut = function(failure)
       end
     end,
   }
-  local notice = function(problem)
-    seen.problems[#seen.problems + 1] = problem
-  end
-  return require("pantry.packtools.adapters.pack").new(pack, notice), seen
+  local adapter = require("pantry.packtools.adapters.pack").new(pack)
+  return {
+    add = function(entries)
+      seen.problems = adapter.add(entries)
+    end,
+  }, seen
 end
 
 t.describe("packtools pack", function()
