@@ -22,7 +22,12 @@ local sections = {
   { group = "most" },
   { group = "rarely", title = "RARELY USED", strength = "78" },
   { group = "never", title = "NOT USED YET", strength = "42" },
+  { group = "nothing", title = "NOTHING HERE", strength = "42" },
 }
+
+local group_of = function(row)
+  return row.object and not row.taken and "nothing" or row.group or "most"
+end
 
 local taken_of = function(row, desc_width, strength, look)
   local taken = type(row.taken) == "number" and row.taken .. " lines" or row.taken
@@ -33,7 +38,7 @@ local section_rows = function(rows, section, widths, look)
   local shown = {}
   for _, groups in ipairs({ false, true }) do
     for _, row in ipairs(rows) do
-      if (row.group or "most") == section.group and (row.kind ~= "mapping") == groups then
+      if group_of(row) == section.group and (row.kind ~= "mapping") == groups then
         local key = M.key_of(row, look.label)
         local start = 1 + widths.key - look.cells(key)
         shown[#shown + 1] = {
@@ -55,9 +60,9 @@ local section_rows = function(rows, section, widths, look)
 end
 
 local only_section = function(rows)
-  local group = rows[1] and (rows[1].group or "most")
+  local group = rows[1] and group_of(rows[1])
   for _, row in ipairs(rows) do
-    if (row.group or "most") ~= group then
+    if group_of(row) ~= group then
       return nil
     end
   end

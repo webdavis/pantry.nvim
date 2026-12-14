@@ -153,6 +153,24 @@ t.describe("keytools popup layout", function()
     end
   )
 
+  t.it("puts the objects that would take nothing in a last section titled NOTHING HERE, at 42%", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = '"', desc = "quotes", kind = "mapping", object = {} },
+      { key = "t", desc = "tag", kind = "mapping", object = {}, group = "rarely" },
+      { key = "w", desc = "word", kind = "mapping", object = {}, taken = "harpoon" },
+    }, { "y", "i" })
+
+    t.eq({
+      { { " " }, { "w", "KeytoolsKey" }, { "  word", "KeytoolsText" }, { "  harpoon", "KeytoolsTaken" } },
+      {},
+      { { " " }, { "── ", "KeytoolsRule" }, { "NOTHING HERE", "KeytoolsTitle" }, { " ──", "KeytoolsRule" } },
+      { { " " }, { '"', "KeytoolsKey42" }, { "  quotes", "KeytoolsText42" } },
+      { { " " }, { "t", "KeytoolsKey42" }, { "  tag", "KeytoolsText42" } },
+    }, { unpack(shown.rows, 3, 7) })
+  end)
+
   t.it("ends with a thin line and the keys that close the popup, go back and filter, centred", function()
     local layout = make_sut()
 
