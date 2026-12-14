@@ -66,7 +66,8 @@ local make_sut = function(given)
       return given.log or {}
     end,
     exists = function(path)
-      return vim.tbl_contains(given.folders or {}, path)
+      local plugin = installed[path:match("^/pack/(.+)$") or ""]
+      return vim.tbl_contains(given.folders or {}, path) or (plugin ~= nil and not plugin.deleted)
     end,
   })
   return actions, pack

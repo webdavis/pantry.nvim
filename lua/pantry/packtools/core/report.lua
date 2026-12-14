@@ -33,7 +33,7 @@ M.new = function(ports, plugins)
       local row = { name = entry.name, when = when_of(entry.when), loaded = done[entry.name] == true }
       if entry.dir then
         row.state, row.source = "local", entry.dir
-      elseif plugin then
+      elseif plugin and ports.exists(plugin.path) then
         row.state, row.source, row.version = "installed", entry.src, plugin.rev
       else
         row.state, row.source, row.version = "missing", entry.src, entry.version

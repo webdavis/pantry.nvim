@@ -105,4 +105,10 @@ t.describe("packtools actions that read", function()
 
     t.eq(1, pack.heads)
   end)
+
+  t.it("lists a plugin whose folder was deleted as missing", function()
+    local actions = make_sut({ entries = { oil }, installed = { oil = { lock = "aaa", deleted = true } } })
+
+    t.eq("missing", actions.list()[1].state)
+  end)
 end)
