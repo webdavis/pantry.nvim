@@ -30,6 +30,8 @@ return require("pantry.ansible.results.part").new({
     notify = notify,
   }),
   fallback = require("pantry.ansible.results.fallback"),
+  quickfix = require("pantry.ansible.results.quickfix"),
+  notify = notify,
   cursor_line = function()
     return vim.api.nvim_win_get_cursor(0)[1]
   end,
