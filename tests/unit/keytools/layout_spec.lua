@@ -1,7 +1,12 @@
 local t = require("test.testutil")
 
-local make_sut = function()
-  return require("pantry.keytools.layout").new({ cells = vim.fn.strdisplaywidth })
+local make_sut = function(label)
+  return require("pantry.keytools.layout").new({
+    cells = vim.fn.strdisplaywidth,
+    label = label or function(key)
+      return key
+    end,
+  })
 end
 
 t.describe("keytools popup layout", function()
@@ -148,5 +153,26 @@ t.describe("keytools popup layout", function()
     local shown = layout.of({}, { "<Space>", "g" }, "Snacks (Git): git")
 
     t.eq({ "git", "KeytoolsGroup" }, shown.rows[1][6])
+  end)
+
+  t.it("draws key names through the label in the rows, the trail and the legend", function()
+    local layout = make_sut(require("pantry.keytools.label").new(true))
+
+    local shown = layout.of({
+      { key = "<CR>", desc = "Run", kind = "mapping" },
+      { key = "a", desc = "Add", kind = "mapping" },
+    }, { "<Space>", "g" })
+
+    t.eq({
+      { { " " }, { "␣", "KeytoolsKey" }, { " › ", "KeytoolsFaint" }, { "g", "KeytoolsKey" } },
+      { { " " }, { "↵", "KeytoolsKey" }, { "  Run", "KeytoolsText" } },
+      {
+        { " " },
+        { "⎋", "KeytoolsRare" },
+        { " close   ", "KeytoolsFaint" },
+        { "⌫", "KeytoolsRare" },
+        { " back", "KeytoolsFaint" },
+      },
+    }, { shown.rows[1], shown.rows[3], shown.rows[#shown.rows] })
   end)
 end)

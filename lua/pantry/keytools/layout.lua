@@ -38,13 +38,13 @@ local without_owner = function(text)
   return (text:gsub("^[^:]+: ", ""))
 end
 
-local trail = function(keys, name)
+local trail = function(keys, name, label)
   local chunks = { { " " } }
   for index, key in ipairs(keys) do
     if index > 1 then
       chunks[#chunks + 1] = { " › ", "KeytoolsFaint" }
     end
-    chunks[#chunks + 1] = { key, "KeytoolsKey" }
+    chunks[#chunks + 1] = { label(key), "KeytoolsKey" }
   end
   if name then
     chunks[#chunks + 1] = { "   ", "KeytoolsFaint" }
@@ -61,13 +61,19 @@ local text_of = function(row, faded)
   return { "  " .. FOLDER .. " " .. (row.desc and desc or row.count .. " keys"), faded or "KeytoolsGroup" }
 end
 
-local legend = {
-  { " " },
-  { "esc", "KeytoolsRare" },
-  { " close   ", "KeytoolsFaint" },
-  { "backspace", "KeytoolsRare" },
-  { " back", "KeytoolsFaint" },
-}
+local legend = function(label)
+  local named = function(key, word)
+    local shown = label(key)
+    return shown == key and word or shown
+  end
+  return {
+    { " " },
+    { named("<Esc>", "esc"), "KeytoolsRare" },
+    { " close   ", "KeytoolsFaint" },
+    { named("<BS>", "backspace"), "KeytoolsRare" },
+    { " back", "KeytoolsFaint" },
+  }
+end
 
 local sections = {
   { group = "most" },
@@ -75,14 +81,15 @@ local sections = {
   { group = "never", title = "never", faded = "KeytoolsFaint" },
 }
 
-local section_rows = function(rows, section, key_width, cells)
+local section_rows = function(rows, section, key_width, look)
   local shown = {}
   for _, groups in ipairs({ false, true }) do
     for _, row in ipairs(rows) do
       if (row.group or "most") == section.group and (row.kind ~= "mapping") == groups then
+        local key = look.label(row.key)
         shown[#shown + 1] = {
-          { " " .. (" "):rep(key_width - cells(row.key)) },
-          { row.key, section.faded or "KeytoolsKey" },
+          { " " .. (" "):rep(key_width - look.cells(key)) },
+          { key, section.faded or "KeytoolsKey" },
           text_of(row, section.faded),
         }
       end
@@ -110,13 +117,13 @@ M.new = function(look)
   layout.of = function(rows, keys, name)
     local key_width = 0
     for _, row in ipairs(rows) do
-      key_width = math.max(key_width, look.cells(row.key))
+      key_width = math.max(key_width, look.cells(look.label(row.key)))
     end
-    local shown = { trail(keys, name), {} }
+    local shown = { trail(keys, name, look.label), {} }
     for _, section in ipairs(only_section(rows) or sections) do
-      vim.list_extend(shown, section_rows(rows, section, key_width, look.cells))
+      vim.list_extend(shown, section_rows(rows, section, key_width, look))
     end
-    vim.list_extend(shown, { {}, legend })
+    vim.list_extend(shown, { {}, legend(look.label) })
     local width = MIN
     for _, row in ipairs(shown) do
       width = math.max(width, row_cells(row, look.cells) + 1)
