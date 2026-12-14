@@ -9,6 +9,7 @@ M.findings = function(key_table, mode, buffer)
         check = "wait",
         mode = mode,
         keys = written,
+        source = record.source,
         message = written .. " waits for the next key because longer mappings start with it",
       }
     end

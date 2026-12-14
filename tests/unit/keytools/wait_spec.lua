@@ -6,10 +6,10 @@ local make_sut = function()
 end
 
 t.describe("keytools wait check", function()
-  t.it("finds a mapping that also starts a longer mapping in its mode", function()
+  t.it("finds a mapping that also starts a longer mapping in its mode, with its source", function()
     local wait = make_sut()
     local keys = key_table.new({
-      { mode = "n", keys = { "<Space>", "p" } },
+      { mode = "n", keys = { "<Space>", "p" }, source = "/p/a.lua" },
       { mode = "n", keys = { "<Space>", "p", "p" } },
       { mode = "n", keys = { "<Space>", "f" } },
       { mode = "x", keys = { "<Space>", "f", "f" } },
@@ -22,6 +22,7 @@ t.describe("keytools wait check", function()
         check = "wait",
         mode = "n",
         keys = "<Space>p",
+        source = "/p/a.lua",
         message = "<Space>p waits for the next key because longer mappings start with it",
       },
     }, findings)
