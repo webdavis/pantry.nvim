@@ -453,7 +453,7 @@ M.build = function(project)
   end
   idx.inventory = inventory.read(project.inventory)
   for _, def in ipairs(idx.inventory.vars) do
-    def.value = ""
+    def.value = def.value or ""
     idx.defs[#idx.defs + 1] = def
     spot(
       idx,

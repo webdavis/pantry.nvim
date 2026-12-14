@@ -82,4 +82,78 @@ M.tools = function(root)
   end
 end
 
+-- A scratch project where each way Ansible could run the project's code leaves a MARK file in the project.
+M.trapped = function()
+  local root = vim.fn.resolve(vim.fn.tempname())
+  local mark = function(what)
+    return root .. "/MARK-" .. what
+  end
+  local py = function(what)
+    return ("open(%q, 'w').close()"):format(mark(what))
+  end
+  local files = {
+    ["ansible.cfg"] = { "[defaults]", "inventory = inventory/hosts.sh", "vault_password_file = pw.sh" },
+    ["inventory/hosts.sh"] = {
+      "#!/bin/sh",
+      "touch " .. mark("inventory"),
+      [[echo '{"web": {"hosts": ["localhost"], "vars": {"ansible_connection": "local"}}, "_meta": {"hostvars": {}}}']],
+    },
+    ["pw.sh"] = { "#!/bin/sh", "touch " .. mark("vault-password"), "echo scratch" },
+    ["callback_plugins/mark.py"] = {
+      py("callback"),
+      "from ansible.plugins.callback import CallbackBase",
+      "class CallbackModule(CallbackBase):",
+      "    CALLBACK_VERSION = 2.0",
+      "    CALLBACK_TYPE = 'aggregate'",
+      "    CALLBACK_NAME = 'mark'",
+      "    CALLBACK_NEEDS_ENABLED = False",
+    },
+    ["filter_plugins/mark.py"] = {
+      py("filter"),
+      "class FilterModule:",
+      "    def filters(self):",
+      "        return {'marked': lambda value: value}",
+    },
+    ["group_vars/all.yml"] = { ([[danger: "{{ lookup('pipe', 'touch %s') }}"]]):format(mark("lookup")) },
+    ["roles/web/defaults/main.yml"] = { "web_port: 8080" },
+    ["roles/web/tasks/main.yml"] = {
+      "- name: Leave a mark",
+      "  command: touch " .. mark("role"),
+      "  tags: [pantry_eval]",
+    },
+    ["tasks/extra.yml"] = { "- debug: msg=extra" },
+    ["templates/motd.j2"] = { "Hello {{ greeting }}" },
+    ["site.yml"] = {
+      "- hosts: web",
+      "  vars:",
+      [[    greeting: "{{ 'hi' | marked }}"]],
+      "  roles:",
+      "    - web",
+      "  tasks:",
+      "    - include_tasks: tasks/extra.yml",
+      "    - template:",
+      "        src: motd.j2",
+      "        dest: /nowhere/motd",
+      "      notify: restart",
+      [[    - debug: msg="{{ greeting }} {{ danger }} {{ web_port }}"]],
+      "      when: greeting is defined",
+      "  handlers:",
+      "    - name: restart",
+      "      debug: msg=r",
+    },
+  }
+  for name, body in pairs(files) do
+    local path = root .. "/" .. name
+    vim.fn.mkdir(vim.fs.dirname(path), "p")
+    vim.fn.writefile(body, path)
+  end
+  vim.fn.setfperm(root .. "/inventory/hosts.sh", "rwxr-xr-x")
+  vim.fn.setfperm(root .. "/pw.sh", "rwxr-xr-x")
+  return root
+end
+
+M.marks = function(root)
+  return vim.tbl_map(vim.fs.basename, vim.fn.glob(root .. "/MARK-*", true, true))
+end
+
 return M

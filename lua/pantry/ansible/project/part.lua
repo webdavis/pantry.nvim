@@ -1,15 +1,16 @@
 local doc = require("pantry.ansible.project.present.doc")
 local hover = require("pantry.ansible.project.present.hover")
 local index = require("pantry.ansible.project.core.index")
+local inventory = require("pantry.ansible.project.core.inventory")
 local lookup = require("pantry.ansible.project.core.lookup")
 local messages = require("pantry.ansible.project.present.messages")
-local output = require("pantry.ansible.project.core.output")
 local text = require("pantry.ansible.present.text")
 
 local M = {}
 
 M.new = function(deps)
   local part = { options = {}, defaults = {}, actions = {}, api = {} }
+  local chosen = {}
 
   local notify = function(message, level)
     deps.notify(text.clip(message, deps.width()), level or vim.log.levels.WARN)
@@ -67,31 +68,30 @@ M.new = function(deps)
     return true
   end
 
-  local answer = function(request, label, format)
-    local cached = deps.ask.cached(request.root, request.key)
-    if cached then
-      return format(cached)
-    end
-    local shown = deps.float.show(doc.loading(label))
-    deps.ask.run(request, function(result)
-      deps.float.replace(shown, result.ok and format(result) or doc.failed(label, result.problem))
+  local answer = function(start, format)
+    local shown, early
+    start(function(result)
+      if shown then
+        deps.float.replace(shown, format(result))
+      else
+        early = format(result)
+      end
     end)
+    if early then
+      return early
+    end
+    shown = deps.float.show(format(nil))
     return {}
   end
 
-  local json = function(stdout)
-    local decoded = output.decode(stdout)
-    return { ok = decoded ~= nil, value = decoded, problem = "Ansible gave no answer." }
-  end
-
   local docs = function(root, what)
-    local args = what.kind == "keyword" and { "-j", "-t", "keyword", what.name } or { "-j", what.name }
-    local request = { root = root, key = ("doc %s %s"):format(what.kind, what.name), tool = "ansible-doc", args = args }
-    request.cwd = deps.quiet
-    request.env = { ANSIBLE_CONFIG = vim.fs.joinpath(deps.quiet, "ansible.cfg") }
-    request.parse = json
-    return answer(request, what.name, function(result)
-      return doc[what.kind](what.name, result.value)
+    return answer(function(done)
+      deps.inspect.docs(root, what, done)
+    end, function(result)
+      if not result then
+        return doc.loading(what.name)
+      end
+      return result.ok and doc[what.kind](what.name, result.value) or doc.failed(what.name, result.problem)
     end)
   end
 
@@ -103,7 +103,7 @@ M.new = function(deps)
     return { lines = ok and lines or {} }
   end
 
-  local describe = function(idx, what)
+  local describe = function(idx, path, row, what)
     local root = idx.project.root
     if what.kind == "file" then
       return hover.file(root, what.ref, what.ref.found and preview(what.ref.found))
@@ -113,13 +113,19 @@ M.new = function(deps)
       return hover.handlers(root, what.name, lookup.handlers(idx, what.name), deps.files.lines)
     elseif what.kind == "module" or what.kind == "keyword" then
       return docs(root, what)
+    elseif what.kind == "variable" then
+      return hover.variable(root, what.name, lookup.definitions(idx, what.name))
+    elseif what.kind == "hosts" then
+      local matches = not idx.inventory.dynamic and inventory.match(idx.inventory, what.pattern) or nil
+      return hover.hosts(what.pattern, matches)
     end
   end
 
   local look = function(buf)
     local idx, path = read(buf)
-    local what = idx and lookup.at(idx, path, cursor())
-    local lines = what and describe(idx, what)
+    local row, col = cursor()
+    local what = idx and lookup.at(idx, path, row, col)
+    local lines = what and describe(idx, path, row, what)
     if not lines then
       return false
     end
@@ -136,8 +142,15 @@ M.new = function(deps)
   local group
 
   part.setup = function()
+    deps.sweep()
     group = vim.api.nvim_create_augroup("pantry.ansible.project", {})
     vim.api.nvim_create_autocmd("VimLeavePre", { group = group, callback = deps.ask.stop })
+    vim.api.nvim_create_autocmd("BufWritePost", {
+      group = group,
+      callback = function(event)
+        deps.ask.forget(deps.root(vim.api.nvim_buf_get_name(event.buf)))
+      end,
+    })
   end
 
   part.disable = function()
