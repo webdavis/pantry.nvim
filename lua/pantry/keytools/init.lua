@@ -73,7 +73,9 @@ M.findings = findings
 
 M.health = function()
   local found = enabled and findings(vim.api.nvim_get_current_buf()) or nil
-  health.write(vim.health, { "builtin", "replaced", "undescribed", "wait" }, found)
+  local checks = options.record and { "builtin", "clash", "replaced", "undescribed", "wait" }
+    or { "builtin", "replaced", "undescribed", "wait" }
+  health.write(vim.health, checks, found)
 end
 
 return M

@@ -225,4 +225,22 @@ t.describe("keytools jar", function()
       )
     )
   end)
+
+  t.it("counts the clashes in the health report while it records", function()
+    local keytools = make_sut()
+    keytools.setup({ modes = { "t" }, record = true })
+    map("<C-q>c", "a", "Clash")
+    vim.keymap.set("t", "<C-q>c", "b", { desc = "Clash" })
+
+    local lines = health_lines(keytools)
+
+    t.eq({
+      "ok keytools is on",
+      "ok builtin: no findings",
+      "warn clash: 1 finding",
+      "ok replaced: no findings",
+      "ok undescribed: no findings",
+      "ok wait: no findings",
+    }, lines)
+  end)
 end)
