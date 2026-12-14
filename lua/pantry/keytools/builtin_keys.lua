@@ -2,6 +2,8 @@ local sequence = require("pantry.keytools.sequence")
 
 local M = {}
 
+local tables = { ["2."] = { "n" } }
+
 local written = function(chars)
   return (chars:gsub("CTRL%-(.)", function(key)
     return "<C-" .. key:lower() .. ">"
@@ -17,11 +19,14 @@ local joined = function(desc, more)
 end
 
 M.read = function(lines)
-  local records, last = {}, nil
+  local records, modes, last = {}, nil, nil
   for _, line in ipairs(lines) do
+    local heading = line:match("^(%d+%.%d*) ")
     local chars, rest = line:match("^|[^|]+|\t+([^\t]+)\t+(.*)$")
-    if chars then
-      last = { mode = "n", keys = sequence.split(written(chars)), desc = text(rest) }
+    if heading then
+      modes, last = tables[heading], nil
+    elseif chars and modes then
+      last = { mode = modes[1], keys = sequence.split(written(chars)), desc = text(rest) }
       records[#records + 1] = last
     elseif line:match("^\t") then
       if last then

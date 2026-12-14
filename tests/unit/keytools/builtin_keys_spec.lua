@@ -40,4 +40,19 @@ t.describe("keytools builtin keys", function()
 
     t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number" } }, records)
   end)
+
+  t.it("reads no rows of the tables for other modes", function()
+    local builtin_keys = make_sut()
+
+    local records = builtin_keys.read({
+      "1. Insert mode\t\t\t\t\t\t*insert-index*",
+      "|i_CTRL-A|\tCTRL-A\t\tinsert previously inserted text",
+      normal,
+      "|CTRL-A|\tCTRL-A\t\t2  add N to number",
+      "3. Visual mode\t\t\t\t\t\t*visual-index*",
+      "|v_CTRL-A|\tCTRL-A\t\t2  add N to number in the highlighted text",
+    })
+
+    t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number" } }, records)
+  end)
 end)
