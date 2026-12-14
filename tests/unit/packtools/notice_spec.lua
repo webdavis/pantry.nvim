@@ -39,9 +39,22 @@ t.describe("packtools notice", function()
     t.eq({ { "packtools: 3 problems (flash, 3, list); see actions().health()", vim.log.levels.ERROR } }, seen)
   end)
 
+  t.it("cuts a problem to the room on the message line, so no Press ENTER prompt stops Neovim", function()
+    local notice = make_sut()
+    local seen = shown(function()
+      notice.problem({ plugin = "nope", field = "install", message = ("x"):rep(300) })
+    end)
+
+    local line = seen[1][1]
+    t.eq(
+      { vim.v.echospace, "…" },
+      { vim.fn.strdisplaywidth(line), vim.fn.strcharpart(line, vim.fn.strchars(line) - 1) }
+    )
+  end)
+
   t.it("shows a problem it has already shown no more", function()
     local notice = make_sut()
-    local problem = { plugin = "neogit", field = "when", message = "must be startup, late or an event description" }
+    local problem = { plugin = "neogit", field = "when", message = "must be startup or late" }
 
     local seen = shown(function()
       notice.problem(problem)
@@ -49,7 +62,7 @@ t.describe("packtools notice", function()
     end)
 
     t.eq({
-      "packtools: neogit: when must be startup, late or an event description",
+      "packtools: neogit: when must be startup or late",
       "packtools: neogit: wake must be true or false",
     }, { seen[1][1], seen[2][1] })
   end)

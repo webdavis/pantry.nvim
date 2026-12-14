@@ -10,11 +10,20 @@ local line_of = function(problem)
   return table.concat(parts, " ")
 end
 
+-- A message longer than one line stops Neovim at a Press ENTER prompt; health keeps the whole text.
+local show = function(line)
+  local room = vim.v.echospace
+  line = line:gsub("\n", " ")
+  if vim.fn.strdisplaywidth(line) > room then
+    line = vim.fn.strcharpart(line, 0, room - 1) .. "…"
+  end
+  vim.notify(line, vim.log.levels.ERROR)
+end
+
 M.new = function()
   local notice = {}
   local shown = {}
 
-  -- More than one line would stop Neovim at a Press ENTER prompt, so several problems become one line.
   notice.problems = function(problems)
     local lines, places = {}, {}
     for _, problem in ipairs(problems) do
@@ -26,10 +35,9 @@ M.new = function()
       end
     end
     if #lines == 1 then
-      vim.notify(lines[1], vim.log.levels.ERROR)
+      show(lines[1])
     elseif #lines > 1 then
-      local summary = "packtools: %d problems (%s); see actions().health()"
-      vim.notify(summary:format(#lines, table.concat(places, ", ")), vim.log.levels.ERROR)
+      show(("packtools: %d problems (%s); see actions().health()"):format(#lines, table.concat(places, ", ")))
     end
   end
 
