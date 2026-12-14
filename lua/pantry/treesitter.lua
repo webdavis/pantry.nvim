@@ -1,6 +1,17 @@
 local M = {}
 
-local LANGUAGES = { ps1 = "powershell", tex = "latex", plaintex = "latex" }
+local LANGUAGES = {
+  ps1 = "powershell",
+  tex = "latex",
+  plaintex = "latex",
+  typescriptreact = "tsx",
+  javascriptreact = "javascript",
+  sh = "bash",
+  cs = "c_sharp",
+  gitconfig = "git_config",
+  dosini = "ini",
+  jsonc = "json",
+}
 
 M.language = function(filetype)
   return LANGUAGES[filetype] or vim.treesitter.language.get_lang(filetype)

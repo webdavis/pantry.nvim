@@ -28,4 +28,22 @@ t.describe("treesitter", function()
 
     t.eq("word", node_type)
   end)
+
+  for filetype, parser in pairs({
+    typescriptreact = "tsx",
+    javascriptreact = "javascript",
+    sh = "bash",
+    cs = "c_sharp",
+    gitconfig = "git_config",
+    dosini = "ini",
+    jsonc = "json",
+  }) do
+    t.it(("reads the tree of a %s buffer with the %s parser"):format(filetype, parser), function()
+      local language = in_buffer(filetype, { "" }, function(buf)
+        return select(2, treesitter.root(buf))
+      end)
+
+      t.eq(parser, language)
+    end)
+  end
 end)
