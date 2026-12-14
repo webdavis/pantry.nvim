@@ -48,4 +48,12 @@ t.describe("packtools list", function()
     t.eq({ { "flash.nvim", "other.nvim" }, "late" }, { names(entries), entries[1].when })
     t.eq({ { plugin = "flash.nvim", field = "name", message = "is listed twice; the first entry is kept" } }, problems)
   end)
+
+  t.it("reports a list that is not a table and gives no entries", function()
+    local list = make_sut()
+
+    local checked = { list.check("folke/flash.nvim") }
+
+    t.eq({ {}, { { message = "the plugin list must be a table" } } }, checked)
+  end)
 end)

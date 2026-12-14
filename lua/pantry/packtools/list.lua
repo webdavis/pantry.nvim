@@ -30,6 +30,9 @@ local add = function(checked, item, place)
 end
 
 M.check = function(written)
+  if type(written) ~= "table" then
+    return {}, { { message = "the plugin list must be a table" } }
+  end
   local checked = { entries = {}, problems = {}, named = {} }
   local last = table.maxn(written)
   for place = 1, last do
