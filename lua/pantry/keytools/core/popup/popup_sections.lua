@@ -50,7 +50,8 @@ end
 
 local value_of = function(row, desc_width, strength, look)
   local value = type(row.value) == "number" and row.value .. " lines" or row.value
-  return { (" "):rep(desc_width - look.cells(row.desc or "") + 2) .. value, "KeytoolsTaken" .. strength }
+  local gap = desc_width > 0 and desc_width - look.cells(row.desc or "") + 2 or 0
+  return { (" "):rep(gap) .. value, "KeytoolsTaken" .. strength }
 end
 
 local section_rows = function(rows, section, widths, look)

@@ -104,4 +104,12 @@ t.describe("keytools popup layout sections", function()
       { "  x", "KeytoolsTaken" },
     }, shown.rows[3])
   end)
+
+  t.it("starts a value two cells after the key when no row has a description", function()
+    local layout = make_sut()
+
+    local shown = layout.of({ { key = "a", kind = "mapping", value = "word" } }, { '"' })
+
+    t.eq({ { " " }, { "a", "KeytoolsKey" }, { "  ", "KeytoolsText" }, { "word", "KeytoolsTaken" } }, shown.rows[3])
+  end)
 end)
