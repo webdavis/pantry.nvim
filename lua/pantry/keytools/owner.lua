@@ -6,6 +6,7 @@ local named = function(roots)
     list[#list + 1] = { root = root, name = root:match("[^/]+$") }
   end
   list[#list + 1] = { root = roots.config, name = "config" }
+  list[#list + 1] = { root = roots.runtime, name = "neovim" }
   return list
 end
 

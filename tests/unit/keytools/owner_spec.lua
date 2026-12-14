@@ -40,4 +40,12 @@ t.describe("keytools owner", function()
 
     t.eq("config", name)
   end)
+
+  t.it("names a file under Neovim's runtime as neovim", function()
+    local owner = make_sut()
+
+    local name = owner.name("/usr/share/nvim/runtime/lua/vim/_defaults.lua", roots)
+
+    t.eq("neovim", name)
+  end)
 end)
