@@ -124,16 +124,23 @@ A new setup or `disable()` removes each of these mappings, except one you have m
 
 ## Commands
 
-`cmds` is a list of command names. When one of them is used before the plugin has loaded, Neovim's
-`CmdUndefined` event loads the plugin, and Neovim then runs the command itself, with its range, count,
-bang, arguments and modifiers.
+`cmds` is a list of command names. At setup each becomes a stand-in user command, so Neovim finds it
+even when another command starts with the same name, such as `Gitsigns` for `Git`. The first use of a
+stand-in removes it, loads the plugin and runs the plugin's command with the same range or count,
+bang, arguments and modifiers. Nothing is typed again. Everything after the name goes to the plugin's
+command, a `|` and what follows it included. When the plugin did not define the command, a notice
+names the plugin.
 
 ```lua
 { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 ```
 
-Command-line completion cannot offer these names before the plugin loads, because Neovim only
-completes commands that exist.
+Completing a stand-in's arguments loads the plugin and offers the plugin command's completions. A new
+setup or `disable()` removes each stand-in that is still there.
+
+A plugin that loads during setup or that was on the path before setup gets no stand-in: Neovim reads
+its files after the init file and they may refuse to define a command that exists. Its commands load
+it through Neovim's `CmdUndefined` event instead.
 
 A plugin with neither a Lua module, a key nor a command can also be loaded with `load(name)`.
 

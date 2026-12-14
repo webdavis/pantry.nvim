@@ -2260,10 +2260,17 @@ setup or `disable()` removes each mapping, except one mapped again since.
       } },
 <
                                                        *pantry-packtools-cmds*
-`cmds` lists command names. The first use of one before the plugin loads
-fires |CmdUndefined|, which loads the plugin; Neovim then runs the command
-itself with its range, bang, arguments and modifiers. Completion cannot offer
-the names before the load.
+`cmds` lists command names. At setup each becomes a stand-in user command, so
+Neovim finds it even when another command starts with the same name, such as
+`Gitsigns` for `Git`. The first use of a stand-in removes it, loads the
+plugin and runs the plugin's command with the same range or count, bang,
+arguments and modifiers; nothing is typed again. Everything after the name,
+a `|` included, goes to the plugin's command. When the plugin did not define
+the command, a notice names the plugin. Completing a stand-in's arguments
+loads the plugin and offers its command's completions. A new setup or
+`disable()` removes each stand-in still there. A plugin that loads during
+setup or was on the path before setup gets no stand-in; its commands load it
+through |CmdUndefined|.
 >lua
     { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 <
