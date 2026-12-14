@@ -10,7 +10,19 @@ t.describe("keytools config", function()
 
     local options = config.resolve(nil)
 
-    t.eq({ modes = { "n", "x", "o" }, record = false, lint = { "clash" } }, options)
+    t.eq({ modes = { "n", "x", "o" }, record = false, lint = { "clash" } }, {
+      modes = options.modes,
+      record = options.record,
+      lint = options.lint,
+    })
+  end)
+
+  t.it("leaves the prefix menu off, with a pause of 300 ms and no excluded key, by default", function()
+    local config = make_sut()
+
+    local options = config.resolve(nil)
+
+    t.eq({ false, 300, {} }, { options.menu, options.pause, options.exclude })
   end)
 
   t.it("checks only the modes given", function()
