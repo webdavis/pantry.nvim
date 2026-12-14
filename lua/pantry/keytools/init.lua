@@ -16,26 +16,18 @@ local M = {}
 
 local options = config.resolve({})
 local enabled = false
-local snapshot, builtins
 
-local current = function(buffer)
-  return keys.table(keymaps.read(options.modes, buffer))
-end
+local checker = keys.checker({
+  read = keymaps.read,
+  index_lines = index.lines,
+  roots = plugins.roots,
+  record = recorder.start,
+  recorded = recorder.sets,
+  typed = menu_keys.typed,
+})
 
 local findings = function(buffer)
-  builtins = builtins or keys.builtins(index.lines())
-  return keys.report({
-    now = current(buffer),
-    earlier = snapshot,
-    modes = options.modes,
-    buffer = buffer,
-    checks = keys.checks(builtins, plugins.roots().runtime),
-    sets = options.record and recorder.sets() or nil,
-    allowed = vim.iter(options.allow):fold({}, function(allowed, written)
-      allowed[menu_keys.typed(written)] = true
-      return allowed
-    end),
-  })
+  return checker.findings(options, buffer)
 end
 
 M.setup = function(opts)
@@ -44,11 +36,7 @@ M.setup = function(opts)
   menu.stop()
   counting.stop()
   hint_line.stop()
-  local existing = keymaps.read(options.modes)
-  snapshot = keys.table(existing)
-  if options.record then
-    recorder.start(keys.first_sets(existing))
-  end
+  checker.start(options)
   counting.start(options.usage)
   recent.start()
   if options.menu then
@@ -67,7 +55,7 @@ M.disable = function()
   counting.stop()
   hint_line.stop()
   recent.stop()
-  snapshot = nil
+  checker.stop()
   enabled = false
 end
 
@@ -88,7 +76,7 @@ M.is_enabled = function()
 end
 
 M.keys = function(buffer)
-  return keys.named(keymaps.read(options.modes, buffer), plugins.roots())
+  return checker.owned(options.modes, buffer)
 end
 
 M.usage = function(buffer)
@@ -98,8 +86,7 @@ end
 M.findings = findings
 
 M.free = function(mode, prefix)
-  local buffer = vim.api.nvim_get_current_buf()
-  return keys.free(keys.table(keymaps.read({ mode }, buffer)), mode, prefix, buffer)
+  return checker.free(mode, prefix, vim.api.nvim_get_current_buf())
 end
 
 M.lint = function()
@@ -110,7 +97,7 @@ end
 
 M.health = function()
   local found = enabled and findings(vim.api.nvim_get_current_buf()) or nil
-  keys.write_health(vim.health, keys.check_names(options.record), found)
+  checker.health(vim.health, options, found)
 end
 
 return M
