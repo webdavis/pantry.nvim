@@ -1,0 +1,140 @@
+local t = require("test.testutil")
+
+local make_sut = function()
+  return require("pantry.keytools")
+end
+
+local health_lines = function(keytools)
+  local real = vim.health
+  local lines = {}
+  local record = function(level)
+    return function(message)
+      lines[#lines + 1] = level .. " " .. message
+    end
+  end
+  vim.health = { ok = record("ok"), warn = record("warn"), info = record("info") }
+  local ok, problem = pcall(keytools.health)
+  vim.health = real
+  assert(ok, problem)
+  return lines
+end
+
+local mapped = {}
+
+local map = function(lhs, rhs, desc)
+  vim.keymap.set("t", lhs, rhs, { desc = desc })
+  mapped[lhs] = true
+end
+
+t.describe("keytools jar lists", function()
+  t.after_each(function()
+    make_sut().disable()
+    for lhs in pairs(mapped) do
+      vim.keymap.del("t", lhs)
+    end
+    mapped = {}
+  end)
+
+  t.it("lists every mapping with the plugin that owns it", function()
+    local keytools = make_sut()
+    local root = vim.fn.getcwd()
+    vim.opt.runtimepath:prepend(root)
+    map("<C-q>k", "k", "Key")
+    keytools.setup({ modes = { "t" } })
+
+    local keys = keytools.keys()
+    vim.opt.runtimepath:remove(root)
+
+    local found = vim.tbl_filter(function(record)
+      return table.concat(record.keys) == "<C-Q>k"
+    end, keys)
+    t.eq(
+      { vim.fs.basename(root) },
+      vim.tbl_map(function(record)
+        return record.owner
+      end, found)
+    )
+  end)
+
+  t.it("lists the findings of every check for a buffer, Neovim's own keys included", function()
+    local keytools = make_sut()
+    local buffer = vim.api.nvim_create_buf(false, true)
+    vim.keymap.set("n", "ZQ", "<Nop>", { buffer = buffer })
+    keytools.setup({ modes = { "n" } })
+
+    local findings = keytools.findings(buffer)
+    vim.api.nvim_buf_delete(buffer, { force = true })
+
+    t.eq(
+      { "builtin n ZQ", "undescribed n ZQ" },
+      vim.tbl_map(
+        function(finding)
+          return ("%s %s %s"):format(finding.check, finding.mode, finding.keys)
+        end,
+        vim.tbl_filter(function(finding)
+          return finding.keys == "ZQ"
+        end, findings)
+      )
+    )
+  end)
+
+  t.it("lists clashes among the findings while it records", function()
+    local keytools = make_sut()
+    keytools.setup({ modes = { "t" }, record = true })
+    map("<C-q>c", "a", "Clash")
+    vim.keymap.set("t", "<C-q>c", "b", { desc = "Clash" })
+
+    local findings = keytools.findings()
+
+    t.eq(
+      { "<C-Q>c" },
+      vim.tbl_map(
+        function(finding)
+          return finding.keys
+        end,
+        vim.tbl_filter(function(finding)
+          return finding.check == "clash"
+        end, findings)
+      )
+    )
+  end)
+
+  t.it("counts the clashes in the health report while it records", function()
+    local keytools = make_sut()
+    keytools.setup({ modes = { "t" }, record = true })
+    map("<C-q>c", "a", "Clash")
+    vim.keymap.set("t", "<C-q>c", "b", { desc = "Clash" })
+
+    local lines = health_lines(keytools)
+
+    t.eq({
+      "ok keytools is on",
+      "ok builtin: no findings",
+      "warn clash: 1 finding",
+      "ok replaced: no findings",
+      "ok undescribed: no findings",
+      "ok wait: no findings",
+    }, lines)
+  end)
+
+  t.it("lists the letters and digits still free under a written prefix", function()
+    local keytools = make_sut()
+    map("<Space>a", "a", "A")
+    map("<Space>b", "b", "B")
+    keytools.setup({ modes = { "t" } })
+
+    local free = keytools.free("t", "<Space>")
+
+    t.eq({ "c", "9", 60 }, { free[1], free[#free], #free })
+  end)
+
+  t.it("returns from the lint with zero when no finding fails it", function()
+    local keytools = make_sut()
+    map("<C-q>u", "u")
+    keytools.setup({ modes = { "t" }, lint = { "wait" } })
+
+    local count = keytools.lint()
+
+    t.eq(0, count)
+  end)
+end)
