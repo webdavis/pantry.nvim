@@ -42,6 +42,7 @@ local make_sut = function(records, typed, fields)
     pass = function(passed, count, register)
       log[#log + 1] = { pass = table.concat(passed), count = count, register = register }
     end,
+    used = function() end,
     replaying = function()
       return false
     end,
@@ -287,5 +288,25 @@ t.describe("keytools reader", function()
     reader.follow("n", "<Space>")
 
     t.eq({ { show_after = 80, rows = { { key = "a", kind = "mapping" } } }, { cancel = true }, { hide = true } }, log)
+  end)
+
+  t.it("notes a use of each mapping it runs, and none of a key it passes on", function()
+    local used = {}
+    local note = function(record)
+      used[#used + 1] = record.mode .. " " .. table.concat(record.keys)
+    end
+    local first = make_sut(
+      { mapping("n", { "g", "c" }), mapping("n", { "g", "c", "c" }) },
+      { "c", "j" },
+      { used = note }
+    )
+    local second = make_sut({ mapping("n", { "g", "x" }) }, { "x" }, { used = note })
+    local third = make_sut({ mapping("n", { "g", "x" }) }, { "Q" }, { used = note })
+
+    first.follow("n", "g")
+    second.follow("n", "g")
+    third.follow("n", "g")
+
+    t.eq({ "n gc", "n gx" }, used)
   end)
 end)

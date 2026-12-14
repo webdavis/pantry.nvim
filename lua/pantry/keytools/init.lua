@@ -49,7 +49,7 @@ M.setup = function(opts)
     recorder.start(sets.of(existing))
   end
   if options.menu then
-    menu.start(options)
+    menu.start(options, function() end)
   end
   enabled = true
 end

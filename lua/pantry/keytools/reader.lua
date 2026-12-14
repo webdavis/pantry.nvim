@@ -12,6 +12,11 @@ end
 M.new = function(ports)
   local reader = {}
 
+  local run = function(record, ...)
+    ports.used(record)
+    return ports.run(record, ...)
+  end
+
   local offer = function(mode, keys, rows)
     if ports.replaying() then
       return nil
@@ -95,13 +100,13 @@ M.new = function(ports)
         if key ~= "<CR>" or #after > 0 then
           after[#after + 1] = key
         end
-        return ports.run(pending, count, register, typed_before, #after > 0 and after or nil)
+        return run(pending, count, register, typed_before, #after > 0 and after or nil)
       elseif entry.mapping and not entry.longer then
         ports.hide()
         if entries_of.neovims_own(entry.mapping) then
           return ports.pass(with(keys, key), count, register)
         end
-        return ports.run(entry.mapping, count, register, before(entry.mapping))
+        return run(entry.mapping, count, register, before(entry.mapping))
       else
         keys = with(keys, key)
         if entries_of.operator(entry) then
