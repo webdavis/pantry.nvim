@@ -1,5 +1,19 @@
 local M = {}
 
+-- LuaJIT leaves this marker in package.loaded when a require fails while the module runs.
+local failed_mark = function()
+  local name = "pantry.packtools.failed"
+  package.preload[name] = function()
+    error("")
+  end
+  pcall(require, name)
+  local mark = package.loaded[name]
+  package.preload[name], package.loaded[name] = nil, nil
+  return mark
+end
+
+local mark = failed_mark()
+
 M.new = function()
   local searcher = {}
   local step
@@ -20,7 +34,7 @@ M.new = function()
         return nil
       end
       local woken = package.loaded[name]
-      if woken ~= nil then
+      if woken ~= nil and not rawequal(woken, mark) then
         return function()
           return woken
         end
