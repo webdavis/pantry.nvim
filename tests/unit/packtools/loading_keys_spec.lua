@@ -24,4 +24,17 @@ t.describe("packtools loading on a key", function()
       },
     }, mapping)
   end)
+
+  t.it("loads the plugin on a press, records why, and gives the text to run", function()
+    local loading, seen = make_sut()
+    loading.start({ yanky({ { "p", "<Plug>(YankyPutAfter)" } }) })
+
+    local keys = seen.mapped[1].callback()
+
+    t.eq({ "<Plug>(YankyPutAfter)", { "packadd", "yanky.nvim" }, "key" }, {
+      keys,
+      seen.steps[#seen.steps],
+      loading.records.slowest()[1].why,
+    })
+  end)
 end)
