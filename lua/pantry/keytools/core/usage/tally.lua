@@ -6,7 +6,8 @@ M.key = function(record)
   return record.mode .. " " .. table.concat(record.keys)
 end
 
-M.new = function(ports, days_kept)
+M.new = function(ports, options)
+  local file = options.file or ports.state .. "/pantry/keytools/usage.json"
   local saved, fresh = nil, {}
   local tally = {}
 
@@ -14,8 +15,8 @@ M.new = function(ports, days_kept)
     usage.add(fresh, M.key(record), ports.today())
   end
 
-  tally.of = function(records, options)
-    saved = saved or ports.read()
+  tally.of = function(records)
+    saved = saved or ports.read(file)
     local days = {}
     for _, record in ipairs(records) do
       local key = M.key(record)
@@ -28,9 +29,9 @@ M.new = function(ports, days_kept)
     return usage.of(days, ports.today(), options)
   end
 
-  tally.listed = function(records, options)
+  tally.listed = function(records)
     local listed = vim.tbl_map(function(record)
-      local used = tally.of({ record }, options)
+      local used = tally.of({ record })
       local written = table.concat(record.keys)
       return { mode = record.mode, keys = written, desc = record.desc, group = used.group, uses = used.uses }
     end, records)
@@ -41,7 +42,8 @@ M.new = function(ports, days_kept)
   end
 
   tally.save = function()
-    if next(fresh) and ports.write(usage.trimmed(usage.merged(ports.read(), fresh), ports.today(), days_kept)) then
+    local counts = next(fresh) and usage.trimmed(usage.merged(ports.read(file), fresh), ports.today(), options.days)
+    if counts and ports.write(file, counts) then
       saved = saved and usage.merged(saved, fresh)
       fresh = {}
     end

@@ -9,11 +9,11 @@ local make_sut = function(results, on_file)
     read = function()
       return on_file or {}
     end,
-    write = function(counts)
+    write = function(_, counts)
       writes[#writes + 1] = vim.deepcopy(counts)
       return table.remove(results, 1)
     end,
-  }, 30)
+  }, { file = "/state/usage.json", days = 30 })
   return tally, writes
 end
 
