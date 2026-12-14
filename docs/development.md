@@ -104,5 +104,4 @@ folder of every jar. It fails when one of them calls the editor or the system, s
 
 ## Pull requests
 
-Every pull request runs the tests and the format check on GitHub. Both must pass before it can
-merge.
+Every pull request runs `just check` on GitHub. It must pass before the pull request can merge.
