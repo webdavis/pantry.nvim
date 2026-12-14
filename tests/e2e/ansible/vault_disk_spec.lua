@@ -46,4 +46,15 @@ t.describe("ansible vault on disk", function()
 
     eq({}, v.files_holding(v.MARKER, v.child_places(root)))
   end)
+
+  t.it("a decrypted vault has 'undofile' off, so no command writes its undo history", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+    n.exec_lua("vim.o.undofile = true")
+    v.setup()
+
+    n.command("edit " .. root .. "/vault.yml")
+
+    eq(false, n.api.nvim_get_option_value("undofile", { buf = 0 }))
+  end)
 end)
