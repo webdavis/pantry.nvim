@@ -83,6 +83,12 @@ M.new = function(ports)
       if cancel then
         cancel()
       end
+      local chosen = key == "<CR>" and view.chosen
+      if chosen and chosen.folded and chosen.mapping then
+        keys = { unpack(chosen.folded, 1, #chosen.folded - 1) }
+        return ending.mapping(at(), chosen.mapping, chosen.folded[#chosen.folded])
+      end
+      key, view.filter = chosen and chosen.key or key, not chosen and view.filter or nil
       local entry = entries_of.find(entries, key)
       if view.press(key, #keys > 0 and entry or nil) then
       elseif key == "<Esc>" or key == "<BS>" and #keys == top then
