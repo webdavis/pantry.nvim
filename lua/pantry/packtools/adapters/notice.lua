@@ -10,17 +10,26 @@ local line_of = function(problem)
   return table.concat(parts, " ")
 end
 
+local real = {
+  started = function()
+    return vim.v.vim_did_enter == 1
+  end,
+  screen = function()
+    return #vim.api.nvim_list_uis() > 0
+  end,
+}
+
 -- With a screen, a message longer than one line stops Neovim at a Press ENTER prompt; health keeps the whole text.
-local show = function(line)
+local show = function(line, probe)
   local room = vim.v.echospace
-  local screen = #vim.api.nvim_list_uis() > 0
+  local screen = probe.screen()
   line = line:gsub("\n", " ")
   if screen and vim.fn.strdisplaywidth(line) > room then
     line = vim.fn.strcharpart(line, 0, room - 1) .. "…"
   end
   -- An error while the init file or an autocommand runs gets a header line naming it, so a screen hears of it
   -- once Neovim has entered and nothing is running.
-  if vim.v.vim_did_enter == 0 and #vim.api.nvim_list_uis() > 0 then
+  if not probe.started() and screen then
     vim.api.nvim_create_autocmd("VimEnter", {
       once = true,
       callback = function()
@@ -34,7 +43,8 @@ local show = function(line)
   vim.notify(line, vim.log.levels.ERROR)
 end
 
-M.new = function()
+M.new = function(probe)
+  probe = probe or real
   local notice = {}
   local shown = {}
 
@@ -49,9 +59,9 @@ M.new = function()
       end
     end
     if #lines == 1 then
-      show(lines[1])
+      show(lines[1], probe)
     elseif #lines > 1 then
-      show(("packtools: %d problems (%s); see actions().health()"):format(#lines, table.concat(places, ", ")))
+      show(("packtools: %d problems (%s); see actions().health()"):format(#lines, table.concat(places, ", ")), probe)
     end
   end
 
@@ -61,7 +71,7 @@ M.new = function()
 
   -- Without a screen the progress would only add lines to the output that scripts read.
   notice.progress = function(step)
-    if #vim.api.nvim_list_uis() > 0 then
+    if probe.screen() then
       vim.notify(line_of(step), vim.log.levels.INFO)
     end
   end
