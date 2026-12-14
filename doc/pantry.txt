@@ -883,10 +883,10 @@ ensure_installed
     A list of languages to install when the jar is set up.
 
 skip
-    Filetypes to leave alone, as keys with the value `true`. Your table
-    replaces the default. `checkhealth` is in the default because its
-    language is `vimdoc`, which would color a health report as a help file.
-    Default: `{ checkhealth = true }`.
+    A list of filetypes to leave alone. Your list replaces the default.
+    `checkhealth` is in the default because its language is `vimdoc`, which
+    would color a health report as a help file.
+    Default: `{ "checkhealth" }`.
 
 progress
     Set to `false` to show no install progress. Default: `true`.
@@ -906,7 +906,7 @@ folds
     require("pantry").setup({
       parsers = {
         ensure_installed = { "lua", "python", "rust" },
-        skip = { checkhealth = true, bigfile = true },
+        skip = { "checkhealth", "bigfile" },
 <
 
 ==============================================================================

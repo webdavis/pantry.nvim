@@ -88,8 +88,8 @@ t.describe("parsers attach", function()
     eq({ {}, {} }, { sut.started, sut.queued })
   end)
 
-  t.it("a skip table from the user replaces the default", function()
-    local sut = make_sut({ c = true })
+  t.it("a skip list from the user replaces the default", function()
+    local sut = make_sut({ "c" })
     sut.loaded.c = true
     sut.loaded.vimdoc = true
 

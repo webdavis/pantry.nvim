@@ -1,9 +1,9 @@
 local M = {}
 
 M.new = function(deps)
-  local skip = deps.skip or { checkhealth = true }
+  local skip = deps.skip or { "checkhealth" }
   return function(buf, filetype)
-    if skip[filetype] then
+    if vim.list_contains(skip, filetype) then
       return
     end
     local language = deps.language_for(filetype) or filetype

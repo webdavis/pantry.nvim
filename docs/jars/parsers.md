@@ -87,7 +87,7 @@ To show no progress, set `progress = false`.
 | Option             | Default                  | Meaning                                                 |
 | ------------------ | ------------------------ | ------------------------------------------------------- |
 | `ensure_installed` | none                     | A list of languages to install when the jar is set up   |
-| `skip`             | `{ checkhealth = true }` | Filetypes to leave alone, as keys with the value `true` |
+| `skip`             | `{ "checkhealth" }`      | A list of filetypes to leave alone                      |
 | `progress`         | `true`                   | Set to `false` to show no install progress              |
 | `highlight`        | `true`                   | Set to `false` so the jar starts no highlighting        |
 | `indent`           | `true`                   | Set to `false` to keep your own indent                  |
@@ -100,13 +100,13 @@ opens. With `folds = true`, also set `foldlevelstart = 99`, so files open unfold
 `checkhealth` is skipped by default because its language is `vimdoc`. Tree-sitter would color a
 health report as a help file.
 
-Your `skip` table replaces the default. To add a filetype and keep the default, list both:
+Your `skip` list replaces the default. To add a filetype and keep the default, list both:
 
 ```lua
 require("pantry").setup({
   parsers = {
     ensure_installed = { "lua", "python", "rust" },
-    skip = { checkhealth = true, bigfile = true },
+    skip = { "checkhealth", "bigfile" },
   },
 })
 ```

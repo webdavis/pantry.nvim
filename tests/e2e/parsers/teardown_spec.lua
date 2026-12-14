@@ -80,7 +80,7 @@ t.describe("parsers teardown", function()
     local buf = p.open("c", "int main(void) {}")
     local before = p.highlighted(buf)
 
-    p.setup({ skip = { c = true } })
+    p.setup({ skip = { "c" } })
     n.api.nvim_set_option_value("filetype", "c", { buf = buf })
 
     eq(true, before)
@@ -122,5 +122,14 @@ t.describe("parsers teardown", function()
       n.api.nvim_get_option_value("foldmethod", { win = left }),
       n.api.nvim_get_option_value("foldmethod", { win = right }),
     })
+  end)
+
+  t.it("setup with c skipped turns tree-sitter off in an open C buffer", function()
+    p.setup()
+    local buf = p.open("c", "int main(void) {}")
+
+    p.setup({ skip = { "c" } })
+
+    eq(false, p.highlighted(buf))
   end)
 end)

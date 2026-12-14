@@ -110,7 +110,7 @@ t.describe("parsers setup", function()
     p.setup({}, { "python" })
     local buf = p.open("python", "def main(): pass")
 
-    p.setup({ skip = { python = true } }, { "python" })
+    p.setup({ skip = { "python" } }, { "python" })
     p.build()
     local had_pending_check = p.tick()
 
@@ -166,14 +166,14 @@ t.describe("parsers setup", function()
     }, {
       rejected({ ensure_installed = "all" }),
       rejected({ ensure_installed = { "lua", 3 } }),
-      rejected({ skip = { "checkhealth" } }),
+      rejected({ skip = { checkhealth = true } }),
       rejected({ progress = "yes" }),
     })
     eq(false, p.is_enabled())
   end)
 
   t.it("setup rejects false without replacing the earlier setup", function()
-    p.setup({ skip = { c = true } })
+    p.setup({ skip = { "c" } })
 
     local message = t.pcall_err(n.exec_lua, "require('pantry.parsers').setup(false)")
     local buf = p.open("c", "int main(void) {}")

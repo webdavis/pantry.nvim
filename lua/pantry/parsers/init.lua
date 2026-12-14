@@ -18,12 +18,7 @@ local defer = require("pantry.defer")(vim.defer_fn)
 
 local validate = function(opts)
   vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, strings, true, "a list of language names")
-  vim.validate("pantry.parsers.skip", opts.skip, function(skip)
-    return type(skip) == "table"
-      and vim.iter(pairs(skip)):all(function(filetype, value)
-        return type(filetype) == "string" and type(value) == "boolean"
-      end)
-  end, true, "a set of filetypes like { checkhealth = true }")
+  vim.validate("pantry.parsers.skip", opts.skip, strings, true, "a list of filetypes")
   vim.validate("pantry.parsers.progress", opts.progress, "boolean", true)
   vim.validate("pantry.parsers.highlight", opts.highlight, "boolean", true)
   vim.validate("pantry.parsers.indent", opts.indent, "boolean", true)
