@@ -26,7 +26,7 @@ t.describe("packtools notice", function()
     t.eq({ { "packtools: oil: version must be text", vim.log.levels.ERROR } }, seen)
   end)
 
-  t.it("shows every problem of one check in one message", function()
+  t.it("shows several problems of one check as one line that names where they are", function()
     local notice = make_sut()
     local seen = shown(function()
       notice.problems({
@@ -36,16 +36,7 @@ t.describe("packtools notice", function()
       })
     end)
 
-    t.eq({
-      {
-        table.concat({
-          "packtools: flash: src is missing, and so is dir",
-          "packtools: 3: must be owner/repo, an address or a table",
-          "packtools: the plugin list must be a table",
-        }, "\n"),
-        vim.log.levels.ERROR,
-      },
-    }, seen)
+    t.eq({ { "packtools: 3 problems (flash, 3, list); see actions().health()", vim.log.levels.ERROR } }, seen)
   end)
 
   t.it("shows a problem it has already shown no more", function()
