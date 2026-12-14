@@ -14,6 +14,8 @@ local defaults = {
   symbols = true,
   groups = {},
   icons = {},
+  toggles = {},
+  sticky = {},
   allow = {},
 }
 local readable = { n = true, x = true, o = true, i = true, t = true }
@@ -51,6 +53,10 @@ M.resolve = function(opts)
   for prefix, name in pairs(opts.groups or {}) do
     vim.validate("pantry.keytools.groups." .. prefix, name, "string")
   end
+  vim.validate("pantry.keytools.toggles", opts.toggles, "table", true)
+  for keys, state in pairs(opts.toggles or {}) do
+    vim.validate("pantry.keytools.toggles." .. keys, state, "function")
+  end
   vim.validate("pantry.keytools.icons", opts.icons, "table", true)
   for keys, icon in pairs(opts.icons or {}) do
     vim.validate("pantry.keytools.icons." .. keys, icon, function(given)
@@ -61,7 +67,7 @@ M.resolve = function(opts)
   whole("pantry.keytools.settle", opts.settle, 0, 1000)
   vim.validate("pantry.keytools.lint", opts.lint, vim.islist, true, "a list of check names")
   each_one_of("pantry.keytools.lint", opts.lint, checks, 'one of "builtin", "clash", "replaced", "undescribed", "wait"')
-  for _, name in ipairs({ "exclude", "allow" }) do
+  for _, name in ipairs({ "exclude", "allow", "sticky" }) do
     vim.validate("pantry.keytools." .. name, opts[name], vim.islist, true, "a list of keys")
     for index, key in ipairs(opts[name] or {}) do
       vim.validate(("pantry.keytools.%s[%d]"):format(name, index), key, "string")

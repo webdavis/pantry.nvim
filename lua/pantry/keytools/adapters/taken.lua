@@ -50,10 +50,4 @@ M.of = function(record)
   return found and text_of(found)
 end
 
-M.rows = function(rows)
-  return vim.tbl_map(function(row)
-    return row.object and vim.tbl_extend("force", row, { taken = M.of(row.object) }) or row
-  end, rows)
-end
-
 return M

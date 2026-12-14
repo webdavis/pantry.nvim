@@ -11,6 +11,10 @@ local feed = function(keys, flags)
   vim.api.nvim_feedkeys(vim.keycode(keys), flags, false)
 end
 
+M.again = function(keys)
+  feed(table.concat(keys), "mi")
+end
+
 M.pass = function(keys, count, register)
   feed(typed_before(count, register) .. table.concat(keys), "ni")
 end
