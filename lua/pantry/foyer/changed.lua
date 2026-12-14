@@ -3,6 +3,9 @@ local M = {}
 local FIELDS_BEFORE_PATH = { ["1"] = 8, ["2"] = 9, u = 10 }
 
 local letter = function(status)
+  if status:find("D") then
+    return "D"
+  end
   local staged = status:sub(1, 1)
   return staged ~= "." and staged or status:sub(2, 2)
 end

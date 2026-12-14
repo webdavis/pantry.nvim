@@ -46,9 +46,11 @@ t.describe("foyer model", function()
   end
 
   local targets = function(found)
-    return vim.tbl_map(function(row)
-      return row.target
-    end, found and found.rows or {})
+    local listed = {}
+    for _, row in ipairs(found and found.rows or {}) do
+      table.insert(listed, row.target)
+    end
+    return listed
   end
 
   t.it("the header names the project folder and the branch", function()
@@ -105,6 +107,12 @@ t.describe("foyer model", function()
       { { path = "/work/pantry/node_modules/", text = "node_modules/", status = "?" } },
       section(built, "Changed").rows
     )
+  end)
+
+  t.it("a deleted file is a row that does nothing", function()
+    local built = build({}, { status = porcelain("main", "MD gone.lua") })
+
+    eq({ { path = "/work/pantry/gone.lua", text = "gone.lua", status = "D" } }, section(built, "Changed").rows)
   end)
 
   t.it("no line is counted until git has answered for both the staged and the unstaged lines", function()
@@ -195,7 +203,7 @@ t.describe("foyer model", function()
   end)
 
   t.it("the tasks section names its source and lists the first tasks, with due date and priority", function()
-    local item = { text = "Write the docs", due = "today", priority = 1 }
+    local item = { text = "Write the docs", due = "today", priority = 1, path = "TASKS.md" }
     local items = { item, { text = "Two", priority = "high" }, { text = "Three" }, { text = "Four" } }
 
     local found = section(build({}, { tasks = { name = "chores", items = items } }), "Tasks")
@@ -207,6 +215,20 @@ t.describe("foyer model", function()
     )
     eq("high", found.rows[2].right)
     eq(nil, found.rows[3].right)
+  end)
+
+  t.it("a task with no path does nothing, unless tasks.open opens it", function()
+    local items = { { text = "Call the bank" }, { text = "Fix the exit", path = "TASKS.md" } }
+    local open = function() end
+
+    local plain = section(build({}, { tasks = { name = "chores", items = items } }), "Tasks")
+    local opened = section(
+      build({ tasks = { limit = 3, title = "Tasks", open = open } }, { tasks = { name = "chores", items = items } }),
+      "Tasks"
+    )
+
+    eq({ "task 2" }, targets(plain))
+    eq({ "task 1", "task 2" }, targets(opened))
   end)
 
   t.it("a task source that failed shows what failed as a row that does nothing", function()

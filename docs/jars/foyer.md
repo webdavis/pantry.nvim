@@ -71,16 +71,16 @@ window closes it in the others.
 
    Changed (3)
    1  M  lua/pantry/foyer/screen.lua                                 +12 −4
-   2  D  src/old_widget.lua                                              −2
-   3  ?  review.txt
+      D  src/old_widget.lua                                              −2
+   2  ?  review.txt
 
    Recent
-   4  lib/account.lua
-   5  lib/ledger.lua
+   3  lib/account.lua
+   4  lib/ledger.lua
 
    Tasks  TASKS.md
-   6  Check payment totals
-   7  Reconcile December payout
+   5  Check payment totals
+   6  Reconcile December payout
 
    Project files
    J  justfile
@@ -113,8 +113,9 @@ Each row of `Changed` shows:
 - The lines it adds and removes, staged and unstaged together, against the right edge. A zero is not
   drawn.
 
-Untracked files come after every tracked change. An untracked folder takes one dim row, such as
-`node_modules/`, with no key. Files that git ignores are not changes, so `Changed` never lists them, whatever `ignored` says.
+A deleted file takes a dim row with no key, as there is nothing to open. Untracked files come after
+every tracked change. An untracked folder takes one dim row, such as `node_modules/`, with no key.
+Files that git ignores are not changes, so `Changed` never lists them, whatever `ignored` says.
 
 The screen shows only what it knows. Until git answers, a row has no line counts. Untracked and
 binary files have no line counts. The commits ahead of and behind the remote show only when they are
@@ -243,9 +244,9 @@ end,
 
 ### Opening a task
 
-A task opens its `path` at its `line`, and does nothing without a `path`. To open tasks another way,
-give `open(task, root)` a function. It is given the task, with its own fields, and the project
-folder:
+A task opens its `path` at its `line`. A task without a `path` takes a dim row with no key. To open
+tasks another way, give `open(task, root)` a function. It is given the task, with its own fields,
+and the project folder:
 
 ```lua
 open = function(task, root)

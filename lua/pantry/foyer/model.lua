@@ -16,7 +16,7 @@ local changed = function(config, facts)
     if config.untracked or file.status ~= "?" then
       local row, count = file_row(file.path, facts.root), counts[file.path] or {}
       row.status, row.added, row.removed = file.status, count.added, count.removed
-      if row.text:sub(-1) == "/" then
+      if file.status == "D" or vim.endswith(file.path, "/") then
         row.target = nil
       end
       table.insert(rows, row)
@@ -67,7 +67,8 @@ local tasks = function(options, answer)
     return section
   end
   for index, item in ipairs(vim.list_slice(answer.items, 1, options.limit)) do
-    table.insert(section.rows, { target = "task " .. index, item = item, text = item.text, right = right(item) })
+    local target = (item.path or options.open) and ("task " .. index) or nil
+    table.insert(section.rows, { target = target, item = item, text = item.text, right = right(item) })
   end
   return section
 end

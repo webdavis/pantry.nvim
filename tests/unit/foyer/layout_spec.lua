@@ -118,6 +118,25 @@ t.describe("foyer layout", function()
     eq({ "Tasks  chores", "1  Fix the exit                today  P1" }, vim.list_slice(texts(drawn), 2))
   end)
 
+  t.it("a row that does nothing is dim, has no key and is not placed", function()
+    local sections = {
+      {
+        title = "Changed",
+        counted = true,
+        rows = { { path = "/work/pantry/gone.lua", text = "gone.lua", status = "D" } },
+      },
+    }
+
+    local drawn = make_sut(sections)
+
+    eq("   D  gone.lua", texts(drawn)[3])
+    eq({
+      { line = 2, from = 6, to = 9, group = "PantryFoyerContext" },
+      { line = 2, from = 9, to = 17, group = "PantryFoyerContext" },
+    }, vim.list_slice(drawn.highlights, #drawn.highlights - 1))
+    eq({}, drawn.rows)
+  end)
+
   t.it("pins and actions show their own letters", function()
     local sections = {
       {
