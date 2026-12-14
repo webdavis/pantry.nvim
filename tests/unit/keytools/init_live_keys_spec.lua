@@ -76,4 +76,12 @@ t.describe("keytools jar with the keys of live values", function()
 
     t.eq({ without, {} }, { with, worked_out })
   end)
+
+  t.it("inserts a register after ctrl-r typed fast as Neovim does, working nothing out", function()
+    local with, without = with_and_without_the_jar(function()
+      typed("A <C-R>a<Esc>")
+    end)
+
+    t.eq({ without, {} }, { with, worked_out })
+  end)
 end)
