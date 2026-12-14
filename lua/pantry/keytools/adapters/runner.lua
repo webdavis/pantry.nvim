@@ -39,10 +39,12 @@ local copy_of = function(mapping)
   return copy.lhs
 end
 
-M.run = function(record, count, register)
+M.run = function(record, count, register, before, after)
   local mapping = vim.fn.maparg(table.concat(record.keys), record.mode, false, true)
   mapping.mode = record.mode
-  feed(typed_before(count, register) .. copy_of(mapping), "mi")
+  feed(table.concat(after or {}), "mi")
+  feed(copy_of(mapping), "mi")
+  feed(typed_before(count, register) .. table.concat(before or {}), "ni")
 end
 
 M.disable = function()

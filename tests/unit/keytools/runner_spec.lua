@@ -67,4 +67,16 @@ t.describe("keytools runner adapter", function()
       end, vim.api.nvim_buf_get_keymap(buffer, "n"))
     )
   end)
+
+  t.it("feeds the keys before the copy unmapped and the keys after it as typed", function()
+    local runner = make_sut()
+    buffer = scratch("one two three")
+    vim.keymap.set("o", "<C-q>w", "e", { buffer = buffer })
+    vim.keymap.set("n", "<C-q>x", "x", { buffer = buffer })
+
+    runner.run({ mode = "o", keys = { "<C-Q>", "w" }, buffer = buffer }, nil, nil, { "d" }, { "<C-Q>", "x" })
+    typed()
+
+    t.eq("two three", vim.api.nvim_get_current_line())
+  end)
 end)
