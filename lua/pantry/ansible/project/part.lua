@@ -229,7 +229,9 @@ M.new = function(deps)
     local idx = ready and read(buf)
     if idx then
       local row, col = cursor()
-      return complete.at(idx, vim.api.nvim_buf_get_lines(buf, 0, -1, false), row, col)
+      local listed = deps.ask.cached(idx.project.root, "inventory")
+      local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+      return complete.at(idx, lines, row, col, listed and listed.value)
     end
   end
 
