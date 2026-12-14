@@ -8,6 +8,7 @@ local lookup = require("pantry.ansible.project.core.lookup")
 local messages = require("pantry.ansible.project.present.messages")
 local outline = require("pantry.ansible.project.core.outline")
 local outline_view = require("pantry.ansible.project.present.outline")
+local rendered = require("pantry.ansible.project.present.preview")
 local hosts_view = require("pantry.ansible.project.present.hosts")
 local ssh = require("pantry.ansible.project.core.ssh")
 local text = require("pantry.ansible.present.text")
@@ -347,6 +348,36 @@ M.new = function(deps)
     end,
   }
 
+  part.actions.preview = {
+    desc = "Render this template for a host, beside it",
+    run = reading(function(idx, path, buf)
+      if idx.kinds[path] ~= "template" then
+        notify(messages.not_template(vim.fs.basename(path)))
+        return
+      end
+      local root = idx.project.root
+      local context = evaluate.context(idx, path, 0)
+      local names = {}
+      for _, use in ipairs(idx.uses) do
+        names[use.name] = names[use.name] or use.path == path
+      end
+      pick_host(root, idx, "pick", function(host)
+        local query = {
+          context = context,
+          host = host,
+          expression = evaluate.template(path),
+          source = {},
+          roles = evaluate.needs_roles(idx.defs, names),
+        }
+        trust(root, query.roles, function()
+          deps.inspect.evaluate(root, query, function(result)
+            deps.beside.show(buf, rendered.name(root, path, host), rendered.target(path), rendered.lines(result, host))
+          end)
+        end)
+      end, context.hosts)
+    end),
+  }
+
   part.validate = function() end
 
   local group
@@ -371,6 +402,7 @@ M.new = function(deps)
     end
     deps.ask.stop()
     deps.list.close()
+    deps.beside.close()
     deps.files.forget()
     for _, job in ipairs(terminals) do
       vim.fn.jobstop(job)

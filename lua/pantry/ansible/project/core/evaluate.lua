@@ -84,6 +84,10 @@ M.args = function(path, tag)
   return { path, "--tags", tag, "--skip-tags", "always", "--check" }
 end
 
+M.template = function(path)
+  return "{{ lookup('template', " .. vim.json.encode(path) .. ") }}"
+end
+
 M.braced = function(expression)
   if expression:find("{{", 1, true) or expression:find("{%", 1, true) then
     return expression

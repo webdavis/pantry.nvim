@@ -71,4 +71,8 @@ end
 
 M.NO_ENVIRONMENT = "The project's environment does not exist yet. Run uv sync in the project, then ask again."
 
+M.not_template = function(name)
+  return ("ansible: %s is no Jinja template of the project"):format(name)
+end
+
 return M
