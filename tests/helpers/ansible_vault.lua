@@ -97,6 +97,84 @@ M.header = function(path)
   return vim.fn.readfile(path, "", 1)[1]
 end
 
+local holds = function(path, text)
+  local file = io.open(path, "rb")
+  local found = file and file:read("*a"):find(text, 1, true) ~= nil
+  if file then
+    file:close()
+  end
+  return found
+end
+
+M.files_holding = function(text, places)
+  local found = {}
+  for _, place in ipairs(places) do
+    local paths = { place }
+    if vim.fn.isdirectory(place) == 1 then
+      paths = {}
+      for name, kind in vim.fs.dir(place, { depth = math.huge }) do
+        if kind == "file" then
+          paths[#paths + 1] = place .. "/" .. name
+        end
+      end
+    end
+    vim.list_extend(
+      found,
+      vim.tbl_filter(function(path)
+        return holds(path, text)
+      end, paths)
+    )
+  end
+  return found
+end
+
+M.child_places = function(root)
+  return {
+    root,
+    n.fn.stdpath("state"),
+    n.fn.stdpath("data"),
+    n.fn.stdpath("cache"),
+    vim.fs.dirname(n.fn.tempname()),
+    n.fn.getenv("NVIM_LOG_FILE"),
+  }
+end
+
+M.editor_in = function(root)
+  local home = root .. "/.editor"
+  local env = { TMPDIR = home .. "/tmp" }
+  for _, kind in ipairs({ "state", "data", "cache", "config" }) do
+    env["XDG_" .. kind:upper() .. "_HOME"] = home .. "/" .. kind
+  end
+  vim.fn.mkdir(env.TMPDIR, "p")
+  local socket = n.new_pipename()
+  local process = vim.system({
+    vim.v.progpath,
+    "--clean",
+    "--headless",
+    "--listen",
+    socket,
+    "-u",
+    "scripts/minimal_init.lua",
+    "-c",
+    "lua require('pantry').setup({ yamlect = {}, ansible = {} })",
+  }, { env = env })
+  local channel
+  vim.wait(10000, function()
+    local connected, id = pcall(vim.fn.sockconnect, "pipe", socket, { rpc = true })
+    channel = connected and id or nil
+    return channel ~= nil
+  end, 50)
+  return {
+    command = function(command)
+      vim.rpcrequest(channel, "nvim_command", command)
+    end,
+    kill = function()
+      vim.uv.kill(process.pid, "sigkill")
+      process:wait()
+    end,
+  }
+end
+
 M.setup = function(opts)
   ansible.setup(opts)
 end
