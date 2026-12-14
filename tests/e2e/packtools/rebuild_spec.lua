@@ -14,19 +14,22 @@ t.describe("packtools builds cut off before they finished", function()
 
   t.it("finishes a build killed mid-run when restore runs", function()
     local repo = repos.repository(home, "killed", { ["plugin/killed.lua"] = { "vim.g.killed = true" } })
+    local build = "if [ -e started ]; then echo built > built.txt; else echo $$ > started; exec sleep 600; fi"
     vim.fn.writefile({
       ("vim.opt.runtimepath:prepend(%q)"):format(vim.fn.getcwd()),
-      ("require('pantry.packtools').setup({ plugins = { { src = %q, build = 'sleep 2; echo built > built.txt' } } })"):format(
-        repo
-      ),
+      ("require('pantry.packtools').setup({ plugins = { { src = %q, build = %q } } })"):format(repo, build),
     }, home .. "/init.lua")
+    local started = home .. "/data/nvim/site/pack/core/opt/killed/started"
     local argv = { vim.v.progpath, "--headless", "-u", home .. "/init.lua" }
     local first = vim.system(argv, { env = repos.xdg(home) })
-    vim.wait(5000, function()
-      return vim.uv.fs_stat(home .. "/data/nvim/site/pack/core/opt/killed") ~= nil
-    end)
+    vim.wait(120000, function()
+      return vim.uv.fs_stat(started) ~= nil
+    end, 20)
     first:kill(9)
     first:wait()
+    t.finally(function()
+      vim.uv.kill(tonumber(vim.fn.readfile(started)[1]), 9)
+    end)
 
     local restore = "+lua require('pantry.packtools').json('restore')"
     local restored =
