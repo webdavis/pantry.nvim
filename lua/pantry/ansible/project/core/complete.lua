@@ -1,10 +1,13 @@
 local search = require("pantry.ansible.project.core.search")
 local tree = require("pantry.ansible.project.core.tree")
+local words = require("pantry.ansible.project.core.words")
 
 local M = {}
 
 local KINDS = { notify = "handler", roles = "role", role = "role", dependencies = "role", tags = "tag", hosts = "host" }
-local ROLE_INCLUDES = { include_role = true, import_role = true }
+for key in pairs(words.BARE) do
+  KINDS[key] = "variable"
+end
 
 local OWNER = "^%s*%-?%s*([%w_.]+):%s*$"
 
@@ -26,7 +29,7 @@ local owner = function(lines, row, before)
   local key, value = before:match("^%s*%-?%s*([%w_.]+):%s*(.*)$")
   if key == "name" then
     local parent = enclosing(lines, row, indent(before))
-    return parent and ROLE_INCLUDES[tree.short(parent)] and "role" or nil, #before - #value
+    return parent and words.ROLE_INCLUDES[tree.short(parent)] and "role" or nil, #before - #value
   elseif key then
     return key, #before - #value
   end
@@ -87,6 +90,13 @@ local candidates = {
   tag = function(idx, base)
     return unique(vim.list_extend({ "always", "never" }, vim.tbl_keys(idx.tags)), "tag", base)
   end,
+  variable = function(idx, base)
+    local names = vim.tbl_keys(words.MAGIC)
+    for _, def in ipairs(idx.defs) do
+      names[#names + 1] = def.name
+    end
+    return unique(names, "variable", base)
+  end,
   host = function(idx, base, known)
     local items, seen = {}, {}
     add(items, seen, idx.inventory.hosts, "host", base)
@@ -100,12 +110,13 @@ local candidates = {
 
 M.at = function(idx, lines, row, col, known)
   local before = lines[row + 1]:sub(1, col)
+  local open, close = before:match(".*(){[{%%]"), before:match(".*()[}%%]}")
   local key, from = owner(lines, row, before)
-  local kind = key and KINDS[key]
+  local kind = open and (not close or close < open) and "variable" or KINDS[key]
   if not kind then
     return nil
   end
-  local start = start_of(before, from, kind)
+  local start = kind == "variable" and col - #before:match("[%w_]*$") or start_of(before, from, kind)
   return { col = start, items = candidates[kind](idx, before:sub(start + 1), known) }
 end
 

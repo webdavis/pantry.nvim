@@ -104,6 +104,24 @@ t.describe("ansible completion", function()
     eq({ { word = "ec2-1", menu = "host" } }, found.items)
   end)
 
+  t.it("a variable of the project or a magic one inside {{ and after when: or that:", function()
+    local files = { ["group_vars/all.yml"] = "port: 22\nplays: 1\n" }
+
+    local found = {
+      offered({ '- debug: msg="{{ inventory_hostname }} {{ po' }, files),
+      offered({ "- debug: msg=hi", "  when: pl" }, files),
+      offered({ "- assert:", "    that:", "      - port > 0 and play_h" }, files),
+      offered({ '- debug: msg="{{ port }} po' }, files),
+    }
+
+    eq({
+      { 42, { "port variable" } },
+      { 8, { "play_hosts variable", "playbook_dir variable", "plays variable" } },
+      { 21, { "play_hosts variable" } },
+      nil,
+    }, found)
+  end)
+
   t.it("a line with no key it knows offers nothing", function()
     eq(nil, offered({ "- name: Install", "  debug: msg=hi" }))
   end)
