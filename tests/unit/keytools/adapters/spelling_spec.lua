@@ -15,6 +15,7 @@ t.describe("keytools spelling adapter", function()
   end)
 
   t.after_each(function()
+    vim.cmd("normal! \27")
     vim.wo.spell = false
     vim.api.nvim_buf_delete(buffer, { force = true })
     vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
@@ -32,5 +33,12 @@ t.describe("keytools spelling adapter", function()
     vim.api.nvim_win_set_cursor(0, { 1, 11 })
 
     t.eq(nil, make_sut().suggestions())
+  end)
+
+  t.it("suggests for the whole selected text in visual mode, as Neovim's own z= does", function()
+    vim.api.nvim_win_set_cursor(0, { 1, 4 })
+    vim.cmd("normal! v5l")
+
+    t.eq("quick ", make_sut().suggestions("x")[1])
   end)
 end)
