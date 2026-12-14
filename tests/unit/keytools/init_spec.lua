@@ -254,4 +254,14 @@ t.describe("keytools jar", function()
 
     t.eq({ "c", "9", 60 }, { free[1], free[#free], #free })
   end)
+
+  t.it("returns from the lint with zero when no finding fails it", function()
+    local keytools = make_sut()
+    map("<C-q>u", "u")
+    keytools.setup({ modes = { "t" }, lint = { "wait" } })
+
+    local count = keytools.lint()
+
+    t.eq(0, count)
+  end)
 end)

@@ -13,4 +13,14 @@ M.print = function(findings, checks, write)
   return count
 end
 
+M.stdout = function(line)
+  io.stdout:write(line, "\n")
+end
+
+M.exit = function(count)
+  if count > 0 then
+    vim.cmd.cquit(1)
+  end
+end
+
 return M

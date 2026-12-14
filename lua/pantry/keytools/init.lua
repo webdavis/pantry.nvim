@@ -1,6 +1,7 @@
 local Report = require("pantry.keytools.report")
 local builtin = require("pantry.keytools.checks.builtin")
 local builtin_keys = require("pantry.keytools.builtin_keys")
+local cli = require("pantry.keytools.adapters.cli")
 local clash = require("pantry.keytools.checks.clash")
 local config = require("pantry.keytools.config")
 local free = require("pantry.keytools.checks.free")
@@ -78,6 +79,12 @@ M.free = function(mode, prefix)
   local buffer = vim.api.nvim_get_current_buf()
   local keys = key_table.new(keymaps.read({ mode }, buffer))
   return free.keys(keys, mode, sequence.split(prefix), candidates, buffer)
+end
+
+M.lint = function()
+  local count = cli.print(findings(vim.api.nvim_get_current_buf()), options.lint, cli.stdout)
+  cli.exit(count)
+  return count
 end
 
 M.health = function()
