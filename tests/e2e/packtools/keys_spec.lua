@@ -94,4 +94,12 @@ t.describe("packtools keys through the real vim.pack", function()
       n.exec_lua("return vim.g.count"),
     })
   end)
+
+  t.it("loads nothing on a key once a new setup has left its plugin out", function()
+    n.exec_lua("require('pantry.packtools').setup({ plugins = {} })")
+
+    typed("3,c")
+
+    t.eq(vim.NIL, n.exec_lua("return vim.g.keyed"))
+  end)
 end)
