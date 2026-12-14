@@ -1,0 +1,56 @@
+local M = {}
+
+local alone = function(desc, from, to)
+  local before, after = desc:sub(from - 1, from - 1), desc:sub(to + 1, to + 1)
+  return (before == "" or before == " ") and (after == "" or after == " ")
+end
+
+local template = function(desc, part)
+  local found
+  local from, to = desc:find(part, 1, true)
+  while from do
+    if alone(desc, from, to) then
+      if found then
+        return nil
+      end
+      found = desc:sub(1, from - 1) .. "\0" .. desc:sub(to + 1)
+    end
+    from, to = desc:find(part, from + 1, true)
+  end
+  return found
+end
+
+local id_of = function(row)
+  local desc = row.kind == "mapping" and row.desc and template(row.desc, row.key)
+  return desc and table.concat({ row.group or "most", row.owner or "", desc }, "\1")
+end
+
+M.rows = function(rows)
+  local folds, ids = {}, {}
+  for _, row in ipairs(rows) do
+    local id = id_of(row)
+    ids[row] = id
+    if id then
+      folds[id] = folds[id] or {}
+      table.insert(folds[id], row)
+    end
+  end
+  local shown = {}
+  for _, row in ipairs(rows) do
+    local fold = folds[ids[row]]
+    if not fold or #fold < 2 then
+      shown[#shown + 1] = row
+    elseif fold[1] == row then
+      local keys = vim.tbl_map(function(member)
+        return member.key
+      end, fold)
+      local desc = template(row.desc, row.key):gsub("%z", function()
+        return table.concat(keys, " ")
+      end)
+      shown[#shown + 1] = vim.tbl_extend("force", row, { desc = desc, folded = true })
+    end
+  end
+  return shown
+end
+
+return M
