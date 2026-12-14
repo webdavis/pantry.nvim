@@ -109,4 +109,13 @@ t.describe("packtools actions", function()
     t.eq("BufRead,BufNewFile *.md", actions.list()[1].when)
   end)
 
+
+  t.it("reads vim.pack's plugins without asking the network", function()
+    local actions, pack = make_sut()
+
+    actions.list()
+
+    t.eq({ "get", nil, { info = false } }, pack.calls[1])
+  end)
+
 end)
