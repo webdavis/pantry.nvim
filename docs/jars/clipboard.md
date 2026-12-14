@@ -199,7 +199,9 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
   Outside a git repository, they start from the working directory. A file outside that directory
   keeps its absolute path.
 - `github_link` and `github_lines` use the SHA of the current commit. They need a GitHub `origin`
-  remote and a file present in that commit. A staged new file has no link yet.
+  remote and a file present in that commit. A staged new file has no link yet. When no remote
+  branch has the commit, they still copy the link and warn `the commit is not pushed yet`. The link
+  works after you push.
 - `commit` blames the buffer as it is now, so it finds the right line when you have not saved. A
   line that is not committed yet has no SHA.
 - When the buffer's file is a symlink, git runs beside the target. GitHub links, `commit` and
@@ -280,6 +282,8 @@ The function returns up to three values:
 - `nil` or `""` when there is nothing to copy. A second value says why, and the warning shows it.
 - A third value is the range in the buffer that the text came from, and that range flashes. Leave it
   out to flash nothing.
+- A fourth value is a warning. The text still goes to the clipboard, and the message warns, such
+  as `Copied github link: the commit is not pushed yet`.
 
 A range is a table with `from`, `to` and `regtype`:
 

@@ -1471,8 +1471,10 @@ links, commit lookups and paths from the Git root use that target. File
 names, absolute paths, folders and paths from the working directory use
 the buffer's path. A file outside the working directory keeps its absolute
 path when there is no Git root. A GitHub link needs a file in the current
-commit. A terminal, scratch buffer or other buffer that is not a file has
-no file. The URL keeps a closing bracket only when the URL opens it.
+commit. When no remote branch has the commit, the link is still copied, and
+the message warns `the commit is not pushed yet`. A terminal, scratch buffer
+or other buffer that is not a file has no file. The URL keeps a closing
+bracket only when the URL opens it.
 
                                                     *pantry.clipboard.copy()*
 pantry.clipboard.copy({what})
@@ -1483,7 +1485,8 @@ pantry.clipboard.copy({what})
     A third value beside the text is the range it came from, and that range
     flashes. A range is `{ from = { line, column }, to = { line, column },
     regtype = "v" }`, with the line from 1 and the column from 0. `"V"` as
-    its `regtype` means whole lines.
+    its `regtype` means whole lines. A fourth value is a warning: the text
+    is still copied, and the message warns with it.
     The table has `buf`, `path`, `real_path`, `cursor`, `count`,
     `first_line` and `last_line`. `real_path` is `path` with every symlink
     followed. In visual mode it also has `selection`, `regtype` and `range`.

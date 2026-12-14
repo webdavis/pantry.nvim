@@ -27,7 +27,7 @@ local returning = function(...)
   return {
     label = "paragraph",
     text = function()
-      return values[1], values[2], values[3]
+      return values[1], values[2], values[3], values[4]
     end,
   }
 end
@@ -61,6 +61,15 @@ t.describe("clipboard copy", function()
   t.it("a notice too wide for the message line drops the amount, then the name", function()
     eq("Copied inside double quotes", copy.notice({ label = "inside double quotes", text = "a\nb", regtype = "v" }, 30))
     eq("Copied", copy.notice({ label = "inside double quotes", text = "a\nb", regtype = "v" }, 20))
+  end)
+
+  t.it("a notice too wide for its warning drops the name, then cuts the warning", function()
+    local warning = "the commit is not pushed yet, the buffer has unsaved changes"
+    local copied = { label = "github link", text = "https://x#L3", warning = warning }
+
+    eq("Copied: " .. warning, copy.notice(copied, 68))
+    eq("Copied github link: " .. warning, copy.notice(copied, 80))
+    eq("Copied: the commit", copy.notice(copied, 18))
   end)
 
   t.it("a notice measures its width in screen cells, so a double-width name fits its cells", function()
@@ -142,5 +151,14 @@ t.describe("clipboard copy", function()
 
     eq({ { message = "Not copied: the clipboard command failed", level = vim.log.levels.WARN } }, seen.notices)
     eq({}, seen.flashed)
+  end)
+
+  t.it("a copy that warns with a fourth value copies, and the notice warns why", function()
+    local seen = fakes()
+
+    copy.run(returning("text", nil, nil, "the commit is not pushed yet"), {}, seen.deps)
+
+    eq({ { text = "text" } }, seen.written)
+    eq({ { message = "Copied paragraph: the commit is not pushed yet", level = vim.log.levels.WARN } }, seen.notices)
   end)
 end)

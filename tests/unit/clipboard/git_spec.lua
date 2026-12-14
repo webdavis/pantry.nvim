@@ -19,6 +19,7 @@ local github = function(remote)
     [tracked] = "100644 blob abcd\tlua/a.lua\0",
     ["rev-parse HEAD"] = "abc123",
     ["config --get remote.origin.url"] = remote,
+    ["branch -r --contains abc123"] = "origin/main",
   }
 end
 
@@ -36,6 +37,20 @@ t.describe("clipboard git", function()
     local link = copies.github_link.text(in_repo(github("git@github.com:owner/repo.git")))
 
     eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3", link)
+  end)
+
+  t.it("github_link copies the link to a commit no remote branch has, and warns it is not pushed yet", function()
+    local answers = github("git@github.com:owner/repo.git")
+    answers["branch -r --contains abc123"] = ""
+
+    local link, _, _, warning = copies.github_link.text(in_repo(answers))
+
+    eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3", link)
+    eq("the commit is not pushed yet", warning)
+  end)
+
+  t.it("github_link gives no warning for a pushed commit", function()
+    eq(nil, select(4, copies.github_link.text(in_repo(github("git@github.com:owner/repo.git")))))
   end)
 
   t.it("github_lines copies a GitHub link to the selected lines", function()

@@ -14,16 +14,25 @@ M.notice = function(copied, width)
   if copied.label and lines > 1 then
     table.insert(candidates, 1, ("Copied %s (%s)"):format(copied.label, amount))
   end
+  if copied.warning then
+    candidates = vim.tbl_map(function(message)
+      return message .. ": " .. copied.warning
+    end, candidates)
+  end
   for _, message in ipairs(candidates) do
     if vim.api.nvim_strwidth(message) <= width then
       return message
     end
   end
-  return ("Copied"):sub(1, width)
+  local message = candidates[#candidates]
+  while vim.api.nvim_strwidth(message) > width do
+    message = vim.fn.strcharpart(message, 0, vim.fn.strchars(message) - 1)
+  end
+  return message
 end
 
 M.run = function(found, ctx, deps)
-  local text, detail, range = found.text(ctx)
+  local text, detail, range, warning = found.text(ctx)
   if not text or text == "" then
     deps.notify("Nothing to copy" .. (detail and ": " .. detail or ""), vim.log.levels.WARN)
     return
@@ -34,8 +43,8 @@ M.run = function(found, ctx, deps)
     return
   end
   local lines = found.label and ctx.last_line and ctx.last_line - ctx.first_line + 1
-  local copied = { label = found.label, text = text, regtype = detail, lines = lines }
-  deps.notify(M.notice(copied, deps.width()), vim.log.levels.INFO)
+  local copied = { label = found.label, text = text, regtype = detail, lines = lines, warning = warning }
+  deps.notify(M.notice(copied, deps.width()), warning and vim.log.levels.WARN or vim.log.levels.INFO)
   if range then
     deps.flash(ctx.buf, range)
   end

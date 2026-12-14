@@ -38,12 +38,14 @@ local permalink = function(ctx)
     return nil, "the origin remote is not on GitHub"
   end
   local lines = location.lines(ctx):gsub("-", "-L")
-  return ("https://github.com/%s/blob/%s/%s#L%s"):format(
+  local link = ("https://github.com/%s/blob/%s/%s#L%s"):format(
     repository:gsub("%.git$", ""),
     commit,
     vim.uri_encode(file, "rfc3986"),
     lines
   )
+  local unpushed = ctx.git({ "branch", "-r", "--contains", commit }) == ""
+  return link, nil, nil, unpushed and "the commit is not pushed yet" or nil
 end
 
 local why_no_blame = function(ctx)
