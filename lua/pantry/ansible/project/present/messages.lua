@@ -1,0 +1,39 @@
+local M = {}
+
+M.missing = function(target)
+  local what = target.missing
+  if target.templated then
+    return ("ansible: %s depends on a variable, so Ansible finds it only when the play runs"):format(
+      what.ref.source or what.ref.name
+    )
+  elseif target.runtime then
+    return ("ansible: %s is set by Ansible at run time"):format(what.name)
+  elseif what.kind == "file" then
+    return ("ansible: no file %s where Ansible looks"):format(what.ref.source)
+  elseif what.kind == "role" then
+    return ("ansible: no role %s where Ansible looks"):format(what.ref.name)
+  elseif what.kind == "handler" then
+    return ("ansible: no handler named %s"):format(what.name)
+  end
+  return ("ansible: %s is defined nowhere in the project"):format(what.name)
+end
+
+M.list_title = function(what)
+  if what.kind == "handler" then
+    return "ansible: handlers named " .. what.name
+  elseif what.kind == "variable" then
+    return "ansible: definitions of " .. what.name
+  end
+  return "ansible: files named on this line"
+end
+
+M.target_text = function(target)
+  if target.level then
+    return ("%s  %s: %s"):format(target.level, target.name, target.vault and "encrypted" or target.value)
+  elseif target.listen then
+    return "handler " .. (target.name or table.concat(target.listen, ", "))
+  end
+  return ""
+end
+
+return M
