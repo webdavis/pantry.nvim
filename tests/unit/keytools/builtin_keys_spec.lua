@@ -73,4 +73,26 @@ t.describe("keytools builtin keys", function()
       end, records)
     )
   end)
+
+  t.it("reads the window, square bracket, g and z tables as normal mode", function()
+    local builtin_keys = make_sut()
+
+    local records = builtin_keys.read({
+      "2.2 Window commands\t\t\t\t\t\t*CTRL-W*",
+      "|CTRL-W_+|\tCTRL-W +\t   increase current window height N lines",
+      "2.3 Square bracket commands\t\t\t\t\t*[* *]*",
+      "|[#|\t\t[#\t\t1  cursor to N previous unmatched #if",
+      "2.4 Commands starting with 'g'\t\t\t\t\t\t*g*",
+      '|g#|\t\tg#\t\t1  like "#"',
+      "2.5 Commands starting with 'z'\t\t\t\t\t\t*z*",
+      "|z+|\t\tz+\t\t   cursor on line N",
+    })
+
+    t.eq({
+      { mode = "n", keys = { "<C-w>", "+" }, desc = "increase current window height N lines" },
+      { mode = "n", keys = { "[", "#" }, desc = "cursor to N previous unmatched #if" },
+      { mode = "n", keys = { "g", "#" }, desc = 'like "#"' },
+      { mode = "n", keys = { "z", "+" }, desc = "cursor on line N" },
+    }, records)
+  end)
 end)

@@ -2,7 +2,7 @@ local sequence = require("pantry.keytools.sequence")
 
 local M = {}
 
-local tables = { ["2."] = { "n" } }
+local tables = { ["2."] = { "n" }, ["2.2"] = { "n" }, ["2.3"] = { "n" }, ["2.4"] = { "n" }, ["2.5"] = { "n" } }
 
 local written = function(chars)
   return (
