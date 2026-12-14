@@ -41,4 +41,14 @@ t.describe("keytools store", function()
 
     t.eq({ ["n gx"] = { ["2026-12-14"] = 3 }, ["n gc"] = { ["2026-12-14"] = 1 } }, store.read(path))
   end)
+
+  t.it("drops the uses older than the last days when it writes", function()
+    local store = make_sut()
+    local path = folder .. "/usage.json"
+    store.write(path, { ["n gx"] = { ["2026-10-01"] = 2 } }, "2026-10-01", 30)
+
+    store.write(path, { ["n gc"] = { ["2026-12-14"] = 1 } }, "2026-12-14", 30)
+
+    t.eq({ ["n gc"] = { ["2026-12-14"] = 1 } }, store.read(path))
+  end)
 end)
