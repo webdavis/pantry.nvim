@@ -8,7 +8,7 @@ t.describe("parsers teardown", function()
   Helpers.new_child()
 
   t.it("disable restores folds saved for a hidden buffer", function()
-    p.setup()
+    p.setup({ folds = true })
     local buf = n.api.nvim_get_current_buf()
     n.api.nvim_set_option_value("foldmethod", "marker", { win = 0, scope = "local" })
     n.api.nvim_set_option_value("filetype", "c", { buf = buf })
@@ -22,7 +22,7 @@ t.describe("parsers teardown", function()
   end)
 
   t.it("disable restores folds that a split inherited", function()
-    p.setup()
+    p.setup({ folds = true })
     n.command("setlocal foldmethod=marker foldexpr=1")
     n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
     n.command("split")
@@ -34,7 +34,7 @@ t.describe("parsers teardown", function()
   end)
 
   t.it("disable restores folds that a tab split inherited", function()
-    p.setup()
+    p.setup({ folds = true })
     n.command("setlocal foldmethod=marker foldexpr=1")
     n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
     n.command("tab split")
@@ -62,7 +62,7 @@ t.describe("parsers teardown", function()
   end)
 
   t.it("disable preserves option values the user changed after attachment", function()
-    p.setup()
+    p.setup({ folds = true })
     n.api.nvim_set_option_value("filetype", "c", { buf = 0 })
     n.command("setlocal indentexpr=7 foldmethod=indent foldexpr=1 syntax=cpp spelloptions=camel")
 
@@ -75,15 +75,74 @@ t.describe("parsers teardown", function()
     eq("camel", n.api.nvim_get_option_value("spelloptions", { buf = 0 }))
   end)
 
-  t.it("setting up again removes highlighting from a newly ignored filetype", function()
+  t.it("setting up again removes highlighting from a newly skipped filetype", function()
     p.setup()
     local buf = p.open("c", "int main(void) {}")
     local before = p.highlighted(buf)
 
-    p.setup({ ignore = { c = true } })
+    p.setup({ skip = { "c" } })
     n.api.nvim_set_option_value("filetype", "c", { buf = buf })
 
     eq(true, before)
     eq(false, p.highlighted(buf))
+  end)
+
+  t.it("setting up again keeps tree-sitter on in an open buffer", function()
+    p.setup()
+    local buf = n.api.nvim_get_current_buf()
+    n.api.nvim_buf_set_lines(buf, 0, -1, false, { "int main(void) {}" })
+    n.api.nvim_set_option_value("filetype", "c", { buf = buf })
+
+    p.setup()
+
+    eq(true, p.highlighted(buf))
+    eq("v:lua.require'nvim-treesitter'.indentexpr()", n.api.nvim_get_option_value("indentexpr", { buf = buf }))
+  end)
+
+  t.it("setup turns tree-sitter on in a buffer opened before it", function()
+    local buf = p.open("c", "int main(void) {}")
+
+    p.setup()
+
+    eq(true, p.highlighted(buf))
+  end)
+
+  t.it("setting up again with folds off restores each window's own fold method", function()
+    p.setup({ folds = true })
+    n.command("edit " .. vim.fn.tempname() .. ".c")
+    n.command("setlocal foldmethod=marker")
+    n.command("vsplit")
+    n.command("setlocal foldmethod=indent")
+    n.command("doautocmd FileType c")
+    local left, right = unpack(n.api.nvim_tabpage_list_wins(0))
+
+    p.setup({ folds = false })
+
+    eq({ "indent", "marker" }, {
+      n.api.nvim_get_option_value("foldmethod", { win = left }),
+      n.api.nvim_get_option_value("foldmethod", { win = right }),
+    })
+  end)
+
+  t.it("setup with c skipped turns tree-sitter off in an open C buffer", function()
+    p.setup()
+    local buf = p.open("c", "int main(void) {}")
+
+    p.setup({ skip = { "c" } })
+
+    eq(false, p.highlighted(buf))
+  end)
+
+  t.it("disable restores folds in a tab that shows the buffer again", function()
+    p.setup({ folds = true })
+    n.command("edit " .. vim.fn.tempname() .. ".c")
+    local buf = n.api.nvim_get_current_buf()
+    n.command("tabnew")
+    n.command("buffer " .. buf)
+
+    n.exec_lua("require('pantry.parsers').disable()")
+
+    eq("manual", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
+    eq("0", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
   end)
 end)

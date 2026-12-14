@@ -18,14 +18,19 @@ The jar needs the `main` branch of
 parser on your machine. See
 [what it requires](https://github.com/nvim-treesitter/nvim-treesitter#requirements).
 
+Without nvim-treesitter, setup says `pantry.parsers needs the main branch of nvim-treesitter`. The
+jar then stays off.
+
 ## What it turns on
 
-When a buffer gets a filetype, the jar does this for it:
+Setup does this for each buffer that is open and has a filetype. After that, the jar does it
+when a buffer gets a filetype:
 
-- It starts tree-sitter highlighting.
-- It sets `indentexpr` to nvim-treesitter's indent.
-- It sets `foldmethod` to `expr` and `foldexpr` to tree-sitter folds, in each window that shows the
-  buffer.
+- It starts tree-sitter highlighting, unless `highlight = false`. Neovim still turns highlighting
+  on for Lua, Markdown, help and query files.
+- It sets `indentexpr` to nvim-treesitter's indent, unless `indent = false`.
+- With `folds = true`, it sets `foldmethod` to `expr` and `foldexpr` to tree-sitter folds, in each
+  window that shows the buffer.
 
 The jar uses any parser that Neovim can load. This includes the parsers Neovim ships and parsers
 that nvim-treesitter does not list.
@@ -60,6 +65,9 @@ message changes in place.
 | The install succeeds with every parser there   | `55 parsers installed`                     |
 | The install fails or ends with parsers missing | `53 of 55 parsers installed`, as a failure |
 
+When parsers are missing at the end, the message names them, such as
+`53 of 55 parsers installed, missing: go, zig`.
+
 When every parser in `ensure_installed` is already installed, the jar shows nothing.
 
 The progress shows in three places:
@@ -75,27 +83,34 @@ Add it to a statusline:
 vim.o.statusline = "%f %{%v:lua.vim.ui.progress_status()%}"
 ```
 
-To show no progress, set `progress = false`.
+To hide the jar's own progress, set `progress = false`. nvim-treesitter may still print its own
+install messages.
 
 ## Options
 
 | Option             | Default                  | Meaning                                                 |
 | ------------------ | ------------------------ | ------------------------------------------------------- |
 | `ensure_installed` | none                     | A list of languages to install when the jar is set up   |
-| `ignore`           | `{ checkhealth = true }` | Filetypes to leave alone, as keys with the value `true` |
-| `progress`         | `true`                   | Set to `false` to show no install progress              |
+| `skip`             | `{ "checkhealth" }`      | A list of filetypes to leave alone                      |
+| `progress`         | `true`                   | Set to `false` to hide the jar's own install progress   |
+| `highlight`        | `true`                   | Set to `false` so the jar starts no highlighting        |
+| `indent`           | `true`                   | Set to `false` to keep your own indent                  |
+| `folds`            | `false`                  | Set to `true` to fold by tree-sitter                    |
 | `enabled`          | `true`                   | Set to `false` to leave the jar out                     |
 
-`checkhealth` is ignored by default because its language is `vimdoc`. Tree-sitter would color a
+Folds are off by default. With Neovim's default `foldlevel`, every function is closed when a file
+opens. With `folds = true`, also set `foldlevelstart = 99`, so files open unfolded.
+
+`checkhealth` is skipped by default because its language is `vimdoc`. Tree-sitter would color a
 health report as a help file.
 
-Your `ignore` table replaces the default. To add a filetype and keep the default, list both:
+Your `skip` list replaces the default. To add a filetype and keep the default, list both:
 
 ```lua
 require("pantry").setup({
   parsers = {
     ensure_installed = { "lua", "python", "rust" },
-    ignore = { checkhealth = true, bigfile = true },
+    skip = { "checkhealth", "bigfile" },
   },
 })
 ```
@@ -109,7 +124,8 @@ for no longer turns tree-sitter on. Its progress message ends as cancelled, with
 install. `disable()` does the same.
 
 An option of the wrong type stops setup with an error that names it, such as
-`pantry.parsers.ignore`.
+`pantry.parsers.skip`. An unknown option, such as a misspelled one, stops setup the same
+way.
 
 ## Functions
 

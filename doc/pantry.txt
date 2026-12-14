@@ -813,11 +813,16 @@ filetype
 PARSERS                                                       *pantry-parsers*
 
 pantry.parsers turns tree-sitter on for each buffer that gets a filetype. It
-needs the `main` branch of nvim-treesitter.
+needs the `main` branch of nvim-treesitter. Setup also turns it on in each
+buffer that is open and has a filetype.
+
+Without nvim-treesitter, setup says `pantry.parsers needs the main branch of
+nvim-treesitter`. The jar then stays off.
 
 For each buffer, the jar starts tree-sitter highlighting and sets
-'indentexpr' to nvim-treesitter's indent. In each window that shows the
-buffer, it sets 'foldmethod' to `expr` and 'foldexpr' to tree-sitter folds.
+'indentexpr' to nvim-treesitter's indent. With `folds = true`, it also sets
+'foldmethod' to `expr` and 'foldexpr' to tree-sitter folds in each window
+that shows the buffer.
 The jar uses any parser that Neovim can load, also one that nvim-treesitter
 does not list.
 
@@ -844,6 +849,9 @@ the jar gives up                        `python did not install`
 the install succeeds, all are there     `55 parsers installed`
 the install fails or parsers missing    `53 of 55 parsers installed`, failed
 
+When parsers are missing at the end, the message names them, such as
+`53 of 55 parsers installed, missing: go, zig`.
+
 When every parser in `ensure_installed` is already installed, the jar shows
 nothing.
 
@@ -862,7 +870,8 @@ message ends as cancelled, with the text `no longer waiting for python` or
 |pantry.parsers.disable()| does the same.
 
 An option of the wrong type stops setup with an error that names it, such as
-`pantry.parsers.ignore`.
+`pantry.parsers.skip`. An unknown option, such as a misspelled one, stops
+setup the same way.
 
                                                 *pantry.parsers.disable()*
                                              *pantry.parsers.is_enabled()*
@@ -877,19 +886,32 @@ pantry.parsers.is_enabled()
 ensure_installed
     A list of languages to install when the jar is set up.
 
-ignore
-    Filetypes to leave alone, as keys with the value `true`. Your table
-    replaces the default. `checkhealth` is in the default because its
-    language is `vimdoc`, which would color a health report as a help file.
-    Default: `{ checkhealth = true }`.
+skip
+    A list of filetypes to leave alone. Your list replaces the default.
+    `checkhealth` is in the default because its language is `vimdoc`, which
+    would color a health report as a help file.
+    Default: `{ "checkhealth" }`.
 
 progress
-    Set to `false` to show no install progress. Default: `true`.
+    Set to `false` to hide the jar's own install progress. nvim-treesitter
+    may still print its own install messages. Default: `true`.
+
+highlight
+    Set to `false` so the jar starts no highlighting. Neovim still turns it
+    on for Lua, Markdown, help and query files. Default: `true`.
+
+indent
+    Set to `false` to keep your own 'indentexpr'. Default: `true`.
+
+folds
+    Set to `true` to fold by tree-sitter. Default: `false`. With Neovim's
+    default 'foldlevel', every function is closed when a file opens. With
+    `folds = true`, also set 'foldlevelstart' to 99, so files open unfolded.
 >lua
     require("pantry").setup({
       parsers = {
         ensure_installed = { "lua", "python", "rust" },
-        ignore = { checkhealth = true, bigfile = true },
+        skip = { "checkhealth", "bigfile" },
 <
 
 ==============================================================================

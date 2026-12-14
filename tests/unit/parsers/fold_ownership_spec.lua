@@ -27,6 +27,14 @@ t.describe("parsers fold ownership", function()
     eq({ "expr", "marker" }, { value, saved })
   end)
 
+  t.it("keeps ownership when a window enters with the applied value already copied in", function()
+    local previous, current, applied = "manual", "expr", "expr"
+
+    local value, saved = Ownership.transition(previous, current, applied, false)
+
+    eq({ nil, "manual" }, { value, saved })
+  end)
+
   t.it("keeps a fold option changed while parked", function()
     local previous, current, applied = "marker", "indent", "expr"
 

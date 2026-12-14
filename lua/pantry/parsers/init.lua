@@ -16,24 +16,33 @@ end
 
 local defer = require("pantry.defer")(vim.defer_fn)
 
+local known = { "ensure_installed", "skip", "progress", "highlight", "indent", "folds", "enabled" }
+
 local validate = function(opts)
+  for name in pairs(opts) do
+    vim.validate("pantry.parsers." .. tostring(name), name, function(value)
+      return vim.list_contains(known, value)
+    end, "a known option")
+  end
   vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, strings, true, "a list of language names")
-  vim.validate("pantry.parsers.ignore", opts.ignore, function(ignore)
-    return type(ignore) == "table"
-      and vim.iter(pairs(ignore)):all(function(filetype, skip)
-        return type(filetype) == "string" and type(skip) == "boolean"
-      end)
-  end, true, "a set of filetypes like { checkhealth = true }")
+  vim.validate("pantry.parsers.skip", opts.skip, strings, true, "a list of filetypes")
   vim.validate("pantry.parsers.progress", opts.progress, "boolean", true)
+  vim.validate("pantry.parsers.highlight", opts.highlight, "boolean", true)
+  vim.validate("pantry.parsers.indent", opts.indent, "boolean", true)
+  vim.validate("pantry.parsers.folds", opts.folds, "boolean", true)
 end
 
 M.setup = function(opts)
   vim.validate("pantry.parsers", opts, "table", true)
   opts = opts or {}
   validate(opts)
-  local treesitter = require("nvim-treesitter")
-  local config = require("nvim-treesitter.config")
   M.disable()
+  local found, config = pcall(require, "nvim-treesitter.config")
+  if not found then
+    vim.notify("pantry.parsers needs the main branch of nvim-treesitter", vim.log.levels.ERROR)
+    return
+  end
+  local treesitter = require("nvim-treesitter")
   local progress = Progress.new({ echo = vim.api.nvim_echo, enabled = opts.progress })
   local batch
   if opts.ensure_installed then
@@ -46,7 +55,12 @@ M.setup = function(opts)
       progress = progress,
     })
   end
-  local editor = Start.new(vim.treesitter)
+  local editor = Start.new(vim.treesitter, {
+    highlight = opts.highlight ~= false,
+    indent = opts.indent ~= false,
+    folds = opts.folds,
+    is_built = is_built,
+  })
   local queue = Queue.new({
     install = function(language)
       treesitter.install({ language })
@@ -57,7 +71,7 @@ M.setup = function(opts)
     progress = progress,
   })
   local attach = Attach.new({
-    ignore = opts.ignore,
+    skip = opts.skip,
     language_for = vim.treesitter.language.get_lang,
     start = editor.start,
     available = config.get_available,
@@ -129,6 +143,12 @@ M.setup = function(opts)
     end
     queue.close()
     editor.close()
+  end
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    local filetype = vim.bo[buf].filetype
+    if vim.api.nvim_buf_is_loaded(buf) and filetype ~= "" then
+      attach(buf, filetype)
+    end
   end
   if batch then
     batch.start()

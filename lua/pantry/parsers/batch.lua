@@ -4,11 +4,15 @@ return function(languages, deps)
   local total = #languages
   local finished, succeeded = false, false
 
-  local count = function()
+  local missing = function()
     local installed = deps.installed()
-    return #vim.tbl_filter(function(language)
-      return vim.list_contains(installed, language)
+    return vim.tbl_filter(function(language)
+      return not vim.list_contains(installed, language)
     end, languages)
+  end
+
+  local count = function()
+    return total - #missing()
   end
 
   local message
@@ -27,7 +31,11 @@ return function(languages, deps)
       if succeeded and done == total then
         message(("%d parsers installed"):format(total), "success", 100)
       else
-        message(("%d of %d parsers installed"):format(done, total), "failed", percent)
+        local text = ("%d of %d parsers installed"):format(done, total)
+        if done < total then
+          text = text .. ", missing: " .. table.concat(missing(), ", ")
+        end
+        message(text, "failed", percent)
       end
     else
       cancel_check = deps.defer(report, interval)
@@ -41,11 +49,11 @@ return function(languages, deps)
   local job = {}
 
   job.start = function()
-    local missing = count() < total
+    local incomplete = count() < total
     deps.install(languages, function(err, success)
       finished, succeeded = true, not err and success == true
     end)
-    if missing and not ended then
+    if incomplete and not ended then
       message = deps.progress()
       report()
     end

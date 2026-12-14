@@ -2,11 +2,11 @@ local t = require("test.testutil")
 local Attach = require("pantry.parsers.attach")
 local eq = t.eq
 
-local make_sut = function(ignore)
+local make_sut = function(skip)
   local sut = { loaded = {}, available = {}, started = {}, queued = {} }
   sut.aliases = { checkhealth = "vimdoc" }
   sut.attach = Attach.new({
-    ignore = ignore,
+    skip = skip,
     language_for = function(filetype)
       return sut.aliases[filetype]
     end,
@@ -88,8 +88,8 @@ t.describe("parsers attach", function()
     eq({ {}, {} }, { sut.started, sut.queued })
   end)
 
-  t.it("an ignore table from the user replaces the default", function()
-    local sut = make_sut({ c = true })
+  t.it("a skip list from the user replaces the default", function()
+    local sut = make_sut({ "c" })
     sut.loaded.c = true
     sut.loaded.vimdoc = true
 
