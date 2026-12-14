@@ -27,4 +27,15 @@ t.describe("ansible vault history", function()
 
     eq({}, v.files_holding(v.MARKER, v.child_places(root)))
   end)
+
+  t.it(":earlier and undo go back to the decrypted text, never to the encrypted one", function()
+    v.needs_ansible()
+    open_changed()
+
+    n.command("silent earlier 100f")
+    local earlier = v.lines()
+    n.command("silent! undo")
+
+    eq({ v.SECRETS.default, v.SECRETS.default, {} }, { earlier, v.lines(), v.leaks() })
+  end)
 end)
