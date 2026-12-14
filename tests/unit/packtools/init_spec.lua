@@ -51,4 +51,13 @@ t.describe("packtools jar", function()
 
     t.eq(true, vim.g[name])
   end)
+
+  t.it("loads a late plugin when the late batch's moment comes", function()
+    local packtools = make_sut()
+    local dir, name = plugin()
+
+    packtools.setup({ { dir = dir } })
+
+    t.eq(true, vim.g[name])
+  end)
 end)

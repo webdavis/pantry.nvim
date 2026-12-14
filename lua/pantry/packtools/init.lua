@@ -1,7 +1,9 @@
+local batch = require("pantry.packtools.batch")
 local catchup = require("pantry.packtools.catchup")
 local config = require("pantry.packtools.config")
 local list = require("pantry.packtools.list")
 local loader = require("pantry.packtools.loader")
+local moment = require("pantry.packtools.adapters.moment")
 local notice = require("pantry.packtools.adapters.notice")
 local pack = require("pantry.packtools.adapters.pack")
 local packadd = require("pantry.packtools.adapters.packadd")
@@ -33,6 +35,7 @@ M.setup = function(written, opts)
   for _, entry in ipairs(split.startup) do
     loads.load(entry, "startup")
   end
+  batch.new({ loader = loads, moment = moment.arm }).arm(split.late)
   enabled = true
 end
 
