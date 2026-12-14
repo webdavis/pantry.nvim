@@ -1,7 +1,7 @@
 local M = {}
 
-M.wanted = function(cmdtype)
-  return cmdtype == "/" or cmdtype == "?"
+M.wanted = function(cmdtype, lines)
+  return (cmdtype == "/" or cmdtype == "?") and lines <= 5000
 end
 
 M.swap = function(options)
@@ -70,7 +70,7 @@ M.new = function()
     vim.api.nvim_create_autocmd("CmdlineEnter", {
       group = group,
       callback = function(event)
-        if M.wanted(event.file) then
+        if M.wanted(event.file, vim.api.nvim_buf_line_count(0)) then
           saved = M.save({ wildmode = vim.o.wildmode, pattern = vim.fn.getreg("/"), hlsearch = vim.v.hlsearch })
           set(saved.set)
         end
@@ -79,7 +79,7 @@ M.new = function()
     vim.api.nvim_create_autocmd("CmdlineChanged", {
       group = group,
       callback = function(event)
-        if M.wanted(event.file) then
+        if saved and M.wanted(event.file, vim.api.nvim_buf_line_count(0)) then
           vim.fn.wildtrigger()
         end
       end,
@@ -87,7 +87,7 @@ M.new = function()
     vim.api.nvim_create_autocmd("CmdlineLeave", {
       group = group,
       callback = function(event)
-        if M.wanted(event.file) then
+        if event.file == "/" or event.file == "?" then
           restore(vim.v.event.abort)
         end
       end,

@@ -996,8 +996,9 @@ you press <CR>.
 
 With `complete = true`, the jar also opens Neovim's word suggestions by
 themselves while you type a `/` or `?` search, with |wildtrigger()|. It is
-off by default. The words come from the buffer, and nothing is chosen until
-you ask. The keys are Neovim's own:
+off by default. It stays off in a buffer over 5000 lines, where finding the
+words would stall the typing. The words come from the buffer, and nothing is
+chosen until you ask. The keys are Neovim's own:
 
 Key           Action ~
 <Tab>         take the next suggestion

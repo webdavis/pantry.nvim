@@ -67,8 +67,8 @@ With `'incsearch'` on, the labels appear for the pattern as you type it, before 
 position shows how many matches Enter would give.
 
 With `complete = true`, the jar also opens Neovim's word suggestions by themselves while you type a
-`/` or `?` search. It is off by default. The words come from the buffer. Nothing is chosen until
-you ask:
+`/` or `?` search. It is off by default. It stays off in a buffer over 5000 lines, where finding
+the words would stall the typing. The words come from the buffer. Nothing is chosen until you ask:
 
 | Key                 | Action                                                   |
 | ------------------- | -------------------------------------------------------- |

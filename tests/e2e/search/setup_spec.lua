@@ -123,6 +123,15 @@ t.describe("search setup", function()
     eq("longest:full", n.api.nvim_get_option_value("wildmode", {}))
   end)
 
+  t.it("a search in a buffer over 5000 lines opens no suggestions", function()
+    n.exec_lua([[vim.o.wildmode = "full"; require("pantry.search").setup({ complete = true })]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("x\n"):rep(5000), "\n"))
+
+    Helpers.type_keys("/")
+
+    eq("full", n.api.nvim_get_option_value("wildmode", {}))
+  end)
+
   t.it("does not raise 'maxsearchcount' after a status listener disables search", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
     n.exec_lua([[
