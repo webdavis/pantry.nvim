@@ -72,11 +72,18 @@ the values out only when the list shows, and cuts each one to the window.
 - After `'` and the backtick, the list holds the set marks, each with its line number and that
   line's text, or the file's name for a mark in another file.
 - After `z=` on a misspelled word, the list holds up to nine suggestions, numbered; a number puts
-  that suggestion in place of the word. On a word spelled right, Neovim's own `z=` runs.
+  that suggestion in place of the word. In visual mode the suggestions are for the selected text,
+  as Neovim's own `z=` does. On a word spelled right, Neovim's own `z=` runs. A key that is not a
+  number closes the list and does nothing.
 - A key named in `toggles` shows `on` or `off`, from the function given for it.
 
+The lists of registers, marks and suggestions are headed `REGISTERS`, `MARKS` and `SPELLING`;
+a name in `groups` for the same keys replaces it.
+
 Any key that is not in the list goes on to Neovim with the keys before it, so `"xp` and `'x` do
-what they do in Neovim even when the register or the mark is empty.
+what they do in Neovim even when the register or the mark is empty. Keys typed faster than the
+list shows, keys in a replayed macro and keys inside `:normal` work nothing out, so `"ap`, `'a`,
+`<C-R>a`, `"a3dd`, `z=` and a dot repeat behave exactly as Neovim's own keys.
 
 ### Menus that stay open
 
