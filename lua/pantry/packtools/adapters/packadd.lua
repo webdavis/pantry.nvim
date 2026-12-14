@@ -1,4 +1,5 @@
 local files = require("pantry.packtools.adapters.files")
+local sourcing = require("pantry.packtools.core.sourcing")
 
 local M = {}
 
@@ -16,14 +17,12 @@ M.load = function(entry)
     vim.cmd.packadd({ entry.name, bang = starting })
   end
   local root = files.root(entry)
-  if starting or not root then
+  if not root then
     return
   end
-  if entry.dir then
-    source_all(root, "plugin")
+  for _, folder in ipairs(sourcing.folders(entry, starting)) do
+    source_all(root, folder)
   end
-  source_all(root, "after/plugin")
-  source_all(root, "ftdetect")
 end
 
 return M
