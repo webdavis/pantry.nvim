@@ -43,4 +43,36 @@ t.describe("ansible vault inline values", function()
 
     eq({ "  - db_password: !vault |", "      $ANSIBLE_VAULT;1.1;AES256", "      6566" }, block)
   end)
+
+  t.it("a plain value is read the way YAML reads it, quotes, escapes and comments included", function()
+    local found = vim.tbl_map(inline.plain, {
+      "token: abc123 # rotate yearly",
+      '  - token: "a \\"quoted\\" \\\\ value"',
+      "token: 'it''s'",
+    })
+
+    eq({
+      { prefix = "", key = "token", value = "abc123" },
+      { prefix = "  - ", key = "token", value = 'a "quoted" \\ value' },
+      { prefix = "", key = "token", value = "it's" },
+    }, found)
+  end)
+
+  t.it("a line without one plain value gives nothing to encrypt", function()
+    local found = vim.tbl_map(inline.plain, {
+      "app:",
+      "token: !vault |",
+      "list: [a, b]",
+      "text: |",
+      "# token: abc",
+      'token: "open',
+    })
+
+    eq(
+      {},
+      vim.tbl_filter(function(each)
+        return each ~= vim.NIL and each ~= nil
+      end, found)
+    )
+  end)
 end)

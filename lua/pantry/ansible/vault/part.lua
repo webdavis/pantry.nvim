@@ -31,6 +31,7 @@ M.new = function(deps)
   local float = require("pantry.ansible.vault.float").new()
   local values = require("pantry.ansible.vault.values").new({
     lock = lock,
+    secrets = secrets,
     notify = notify,
     float = float,
     root = function(buf)
@@ -51,6 +52,11 @@ M.new = function(deps)
   part.actions["vault edit"] = {
     desc = "Edit the inline !vault value under the cursor",
     run = values.edit,
+  }
+
+  part.actions["vault encrypt-value"] = {
+    desc = "Encrypt the plain value under the cursor as an inline !vault value",
+    run = values.encrypt,
   }
 
   part.validate = function() end

@@ -5,6 +5,8 @@ local because = function(problem)
     return "wrong vault password"
   elseif problem.none then
     return "no vault password"
+  elseif problem.differ then
+    return "the two passwords differ"
   end
   return problem.reason
 end
@@ -23,6 +25,14 @@ end
 
 M.ask = function(label)
   return label == "default" and "Vault password: " or ("Vault password for %s: "):format(label)
+end
+
+M.ask_again = function()
+  return "Repeat the vault password: "
+end
+
+M.no_plain = function()
+  return "ansible: no plain one-line value under the cursor."
 end
 
 M.dropped = function(names)

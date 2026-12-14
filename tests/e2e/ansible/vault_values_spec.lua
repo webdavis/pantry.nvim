@@ -67,4 +67,21 @@ t.describe("ansible vault values", function()
       v.files_holding(v.MARKER, v.child_places(root)),
     })
   end)
+
+  t.it(":Ansible vault encrypt-value turns the plain value under the cursor into an inline !vault value", function()
+    v.needs_ansible()
+    local root = v.project({ ["group_vars/all/vars.yml"] = { "---", '  - api_token: "MARKER-plain-21"' } })
+    v.setup()
+    n.command("edit " .. root .. "/group_vars/all/vars.yml")
+    n.api.nvim_win_set_cursor(0, { 2, 0 })
+
+    n.command("Ansible vault encrypt-value")
+
+    local lines = v.lines()
+    eq({ "  - api_token: !vault |", "      $ANSIBLE_VAULT;1.1;AES256", { "MARKER-plain-21" } }, {
+      lines[2],
+      lines[3],
+      v.decrypt_text(root, vim.tbl_map(vim.trim, vim.list_slice(lines, 3))),
+    })
+  end)
 end)

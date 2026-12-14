@@ -19,9 +19,9 @@ M.new = function(deps)
   end
 
   lock.open = function(root, label, cipher)
-    local source = deps.secrets.source(root, label)
+    local source, missing = deps.secrets.source(root, label)
     if not source then
-      return nil, { none = true }
+      return nil, missing
     end
     local plain, problem = run(root, command.decrypt(label, source.password, deps.script), source.password, cipher)
     if problem and problem.wrong then
