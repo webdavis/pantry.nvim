@@ -15,6 +15,7 @@ local defaults = {
   list = true,
   scope = true,
   skip = { "qf" },
+  native_count = false,
 }
 
 local shapes = {

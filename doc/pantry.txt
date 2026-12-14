@@ -1171,6 +1171,12 @@ scope
     also lifts the limit it has set.
     Default: `{ syntax = true, here = true }`.
 
+native_count
+    Set to `true` to keep Neovim's own count, such as `[1/10]`. By default
+    the jar hides it while it shows the position, by adding `S` to
+    'shortmess'. |pantry.search.disable()| takes out the `S` it added.
+    Default: `false`.
+
 skip
     A list of filetypes the jar draws nothing in. A list you give replaces
     the default list.

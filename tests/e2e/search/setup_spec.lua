@@ -146,6 +146,22 @@ t.describe("search setup", function()
     eq({ 0, 0, 0, 0 }, groups)
   end)
 
+  t.it("hides Neovim's own search count while the jar shows its count, until disable()", function()
+    local shortmess = function()
+      return n.api.nvim_get_option_value("shortmess", {})
+    end
+    n.api.nvim_set_option_value("shortmess", "ltToOCF", {})
+    local before = shortmess()
+    n.exec_lua([[require("pantry.search").setup({})]])
+    local hidden = shortmess()
+    n.exec_lua([[require("pantry.search").setup({ native_count = true })]])
+    local kept = shortmess()
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq({ before .. "S", before, before }, { hidden, kept, shortmess() })
+  end)
+
   t.it("rejects false without replacing the live setup", function()
     n.exec_lua([[require("pantry.search").setup({ complete = false }); vim.o.wildmode = "full"]])
 

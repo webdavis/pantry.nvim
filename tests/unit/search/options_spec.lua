@@ -17,6 +17,7 @@ t.describe("search options", function()
       list = true,
       scope = { syntax = true, here = true },
       skip = { "qf" },
+      native_count = false,
     }, options.resolve({}))
     local mine =
       options.resolve({ hints = true, scrollbar = { min_width = 120 }, scope = { here = false }, badge = true })

@@ -8,6 +8,7 @@ local limit = require("pantry.search.limit")
 local list = require("pantry.search.list")
 local scrollbar = require("pantry.search.scrollbar")
 local matches = require("pantry.search.matches")
+local native_count = require("pantry.search.native_count")
 local nav = require("pantry.search.nav")
 local numbers = require("pantry.search.numbers")
 local options = require("pantry.search.options")
@@ -40,6 +41,7 @@ local new_session = function()
   local attach_provider = provider.new(view_of, registry.win(), registry.win(), registry.win(), registry.win(), number)
   local completion = complete.new()
   local search_limit = limit.new(vim.o)
+  local native = native_count.new(vim.o)
   local instance = { view_of = view_of, scope = scoped, nav = nav.new(prepare, wrapping), list = list.new(prepare) }
   local running, queued = false, false
   local update = refresh(view_of, scrollbar.new(registry.win), number, search_limit, publish, function()
@@ -59,8 +61,13 @@ local new_session = function()
     end)
   end
 
+  instance.show_count = function(config)
+    native.hide(config.position ~= false and not config.native_count)
+  end
+
   instance.attach = function(config)
     instance.config, running = config, true
+    instance.show_count(config)
     highlights.attach()
     registry.attach()
     attach_provider(config, refresh_soon)
@@ -80,6 +87,7 @@ local new_session = function()
     scoped.clear()
     registry.clear()
     search_limit.restore()
+    native.hide(false)
   end
 
   return instance
@@ -96,6 +104,7 @@ M.toggle = function(piece)
     return pieces[value] == true
   end, "one of position, badge, hints, numbers, folds, scrollbar")
   options.toggle(config, piece, kept)
+  session.show_count(config)
   vim.api.nvim__redraw({ valid = false })
 end
 

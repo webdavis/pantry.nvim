@@ -14,6 +14,9 @@ Add `search` to your setup. It needs Neovim 0.12 or newer, and `'hlsearch'` on, 
 require("pantry").setup({ search = {} })
 ```
 
+The jar shows the count at the end of the line, so it hides Neovim's own `[1/10]` by adding `S` to
+`'shortmess'`. Set `native_count = true` to keep Neovim's count.
+
 ## What it draws
 
 After a search, every window that shows the buffer gets these pieces, each counted from that
@@ -249,6 +252,7 @@ Set an option to `false` to turn that piece off, or to `true` to turn it on.
 | `scope.here`   | `true`     | `here()`                                        |
 | `list`         | `true`     | `list()` and `quickfix()`                       |
 | `skip`         | `{ "qf" }` | Filetypes the jar draws nothing in              |
+| `native_count` | `false`    | Neovim's own count, such as `[1/10]`            |
 | `enabled`      | `true`     | Set to `false` to leave the jar out             |
 
 `scrollbar = true` is the same as `scrollbar = { min_width = 80, min_height = 10 }`. `min_width`
@@ -281,6 +285,7 @@ the keys. Paste it and change what you want:
       scope = { syntax = true, here = true },
       list = true,
       skip = { "qf" },
+      native_count = false,
     },
   },
   keys = {
