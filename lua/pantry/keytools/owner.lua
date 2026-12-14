@@ -15,6 +15,9 @@ local holds = function(root, path)
 end
 
 M.name = function(source, roots)
+  if not source then
+    return nil
+  end
   local found, longest = nil, 0
   for _, entry in ipairs(named(roots)) do
     if entry.root and #entry.root >= longest and holds(entry.root, source) then

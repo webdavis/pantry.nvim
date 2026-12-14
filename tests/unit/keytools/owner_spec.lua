@@ -48,4 +48,12 @@ t.describe("keytools owner", function()
 
     t.eq("neovim", name)
   end)
+
+  t.it("names no owner for a mapping with no source", function()
+    local owner = make_sut()
+
+    local name = owner.name(nil, roots)
+
+    t.eq(nil, name)
+  end)
 end)
