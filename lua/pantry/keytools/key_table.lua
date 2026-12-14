@@ -12,7 +12,7 @@ end
 M.new = function(records)
   local key_table = {}
 
-  local in_effect = function(mode, buffer)
+  key_table.records = function(mode, buffer)
     local found, at = {}, {}
     for _, record in ipairs(records) do
       if record.mode == mode and (record.buffer == nil or record.buffer == buffer) then
@@ -31,7 +31,7 @@ M.new = function(records)
 
   key_table.follow = function(mode, prefix, buffer)
     local entries, by_key = {}, {}
-    for _, record in ipairs(in_effect(mode, buffer)) do
+    for _, record in ipairs(key_table.records(mode, buffer)) do
       if #record.keys > #prefix and starts_with(record.keys, prefix) then
         local key = record.keys[#prefix + 1]
         local entry = by_key[key]
