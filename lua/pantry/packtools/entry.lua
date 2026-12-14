@@ -10,7 +10,7 @@ local origin_of = function(written)
   return source.read(written.src)
 end
 
-local kinds = { string = "text", ["function"] = "a function" }
+local kinds = { string = "text", ["function"] = "a function", boolean = "true or false" }
 
 local typed = function(written, field, kind, found)
   local value = written[field]
@@ -34,7 +34,7 @@ M.check = function(written, _)
     version = typed(written, "version", "string", found),
     when = when.read(written.when),
     setup = typed(written, "setup", "function", found),
-    wake = written.wake ~= false,
+    wake = typed(written, "wake", "boolean", found) ~= false,
   }
   for _, problem in ipairs(found) do
     problem.plugin = name

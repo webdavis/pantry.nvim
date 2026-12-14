@@ -70,4 +70,13 @@ t.describe("packtools entry", function()
     local problem = { plugin = "flash.nvim", field = "setup", message = "must be a function" }
     t.eq({ vim.NIL, { problem } }, { checked[1].setup or vim.NIL, checked[2] })
   end)
+
+  t.it("reports a wake that is not true or false and wakes the plugin on require", function()
+    local entry = make_sut()
+
+    local checked = { entry.check({ src = "folke/flash.nvim", wake = "no" }, 3) }
+
+    local problem = { plugin = "flash.nvim", field = "wake", message = "must be true or false" }
+    t.eq({ true, { problem } }, { checked[1].wake, checked[2] })
+  end)
 end)
