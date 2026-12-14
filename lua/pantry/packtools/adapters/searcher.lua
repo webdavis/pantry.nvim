@@ -1,0 +1,32 @@
+local M = {}
+
+local step
+
+M.remove = function()
+  for at, found in ipairs(package.loaders) do
+    if found == step then
+      table.remove(package.loaders, at)
+      return
+    end
+  end
+end
+
+M.add = function(find)
+  M.remove()
+  step = function(name)
+    if not find(name) then
+      return nil
+    end
+    for _, other in ipairs(package.loaders) do
+      if other ~= step then
+        local loaded = other(name)
+        if type(loaded) == "function" then
+          return loaded
+        end
+      end
+    end
+  end
+  table.insert(package.loaders, step)
+end
+
+return M
