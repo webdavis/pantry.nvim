@@ -26,7 +26,7 @@ t.describe("packtools pack", function()
     })
 
     t.eq({ { name = "oil", src = "https://github.com/stevearc/oil.nvim", version = "v2" } }, seen.specs)
-    t.eq({ load = false, confirm = false }, seen.opts)
+    t.eq({ "function", false }, { type(seen.opts.load), seen.opts.confirm })
   end)
 
   t.it("reports a version that names no branch, tag or commit", function()

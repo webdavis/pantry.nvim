@@ -13,7 +13,7 @@ M.new = function(pack, notice)
     if #specs == 0 then
       return
     end
-    local ok, failure = pcall(pack.add, specs, { load = false, confirm = false })
+    local ok, failure = pcall(pack.add, specs, { load = function() end, confirm = false })
     if ok then
       return
     end
