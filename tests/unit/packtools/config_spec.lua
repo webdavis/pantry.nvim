@@ -31,4 +31,13 @@ t.describe("packtools config", function()
 
     t.eq(plugins, resolved.plugins)
   end)
+
+  t.it("rejects a plugin list that is not a table, naming its path", function()
+    local config = make_sut()
+
+    local ok, wrong = pcall(config.resolve, { plugins = "oil" })
+
+    t.eq(false, ok)
+    t.matches("pantry.packtools.plugins: expected table", wrong)
+  end)
 end)
