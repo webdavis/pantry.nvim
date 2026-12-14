@@ -1,9 +1,16 @@
+local registers = require("pantry.keytools.core.values.registers")
+
 local M = {}
+
+local REGISTERS = { n = '"', x = '"' }
 
 M.new = function(ports)
   local values = {}
 
-  values.rows = function(_, _, rows)
+  values.rows = function(mode, keys, rows)
+    if #keys == 1 and REGISTERS[mode] == keys[1] then
+      return registers.rows(ports.registers())
+    end
     return vim.tbl_map(function(row)
       return row.object and vim.tbl_extend("force", row, { value = ports.taken(row.object) }) or row
     end, rows)

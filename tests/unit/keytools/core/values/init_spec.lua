@@ -3,6 +3,9 @@ local t = require("test.testutil")
 local make_sut = function(ports)
   return require("pantry.keytools.core.values").new(vim.tbl_extend("force", {
     taken = function() end,
+    registers = function()
+      return {}
+    end,
   }, ports or {}))
 end
 
@@ -22,5 +25,17 @@ t.describe("keytools live values", function()
     )
 
     t.eq({ { key = "(", object = brackets, value = "a, b" }, { key = '"', object = quotes }, { key = "x" } }, rows)
+  end)
+
+  t.it("lists the registers that hold something after a quote, each on one line", function()
+    local values = make_sut({
+      registers = function()
+        return { { name = '"', text = "one\ntwo\n" }, { name = "a", text = "" }, { name = "b", text = "word" } }
+      end,
+    })
+
+    local rows = values.rows("n", { '"' }, {})
+
+    t.eq({ { key = '"', kind = "mapping", value = "one↵two↵" }, { key = "b", kind = "mapping", value = "word" } }, rows)
   end)
 end)
