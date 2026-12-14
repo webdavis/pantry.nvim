@@ -48,4 +48,12 @@ t.describe("packtools when", function()
     local problem = { "late", "needs an event name or a list of event names" }
     t.eq({ problem, problem, problem, problem }, read)
   end)
+
+  t.it("loads late and gives a problem for a pattern that is not text or a list of text", function()
+    local when = make_sut()
+
+    local read = { when.read({ event = "FileType", pattern = 42 }) }
+
+    t.eq({ "late", "has a pattern that is not text or a list of text" }, read)
+  end)
 end)

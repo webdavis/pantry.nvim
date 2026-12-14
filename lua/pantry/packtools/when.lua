@@ -30,6 +30,9 @@ local event_of = function(value)
   if not are_names(value.event) then
     return "late", "needs an event name or a list of event names"
   end
+  if value.pattern ~= nil and not are_names(value.pattern) then
+    return "late", "has a pattern that is not text or a list of text"
+  end
   return { event = copy(value.event), pattern = copy(value.pattern) }
 end
 
