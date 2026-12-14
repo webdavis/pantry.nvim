@@ -1,19 +1,22 @@
 local M = {}
 
-local armed = 0
+local group = "packtools_triggers"
 
 M.once = function(when, run)
-  armed = armed + 1
-  local group = vim.api.nvim_create_augroup("packtools_trigger_" .. armed, {})
-  vim.api.nvim_create_autocmd(when.event, {
-    group = group,
+  local id
+  id = vim.api.nvim_create_autocmd(when.event, {
+    group = vim.api.nvim_create_augroup(group, { clear = false }),
     pattern = when.pattern,
     nested = true,
     callback = function()
-      vim.api.nvim_del_augroup_by_id(group)
+      vim.api.nvim_del_autocmd(id)
       run()
     end,
   })
+end
+
+M.clear = function()
+  vim.api.nvim_create_augroup(group, { clear = true })
 end
 
 return M
