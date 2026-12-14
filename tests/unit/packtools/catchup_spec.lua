@@ -13,7 +13,7 @@ local make_sut = function(groups, buffers)
       seen.replayed[#seen.replayed + 1] = { group, buffer }
     end,
   }
-  return require("pantry.packtools.catchup").new(ports), seen
+  return require("pantry.packtools.core.catchup").new(ports), seen
 end
 
 t.describe("packtools catchup", function()

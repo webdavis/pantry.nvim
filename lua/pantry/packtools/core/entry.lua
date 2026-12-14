@@ -1,5 +1,5 @@
-local source = require("pantry.packtools.source")
-local when = require("pantry.packtools.when")
+local source = require("pantry.packtools.core.source")
+local when = require("pantry.packtools.core.when")
 
 local M = {}
 

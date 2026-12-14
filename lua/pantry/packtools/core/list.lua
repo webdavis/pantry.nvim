@@ -1,4 +1,4 @@
-local entry = require("pantry.packtools.entry")
+local entry = require("pantry.packtools.core.entry")
 
 local M = {}
 

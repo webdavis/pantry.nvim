@@ -156,7 +156,7 @@ t.describe("packtools jar", function()
     packtools.setup({ plugins = { { dir = dir, when = "startup" }, { dir = dir .. "-late" } } })
 
     local loaded = vim.tbl_filter(function(name)
-      return name == "pantry.packtools.actions"
+      return name == "pantry.packtools.core.actions"
         or name == "pantry.packtools.adapters.cli"
         or name:find("^pantry%.packtools%.window") ~= nil
     end, vim.tbl_keys(package.loaded))

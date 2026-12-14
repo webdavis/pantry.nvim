@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.packtools.when")
+  return require("pantry.packtools.core.when")
 end
 
 t.describe("packtools when", function()

@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.packtools.records").new()
+  return require("pantry.packtools.core.records").new()
 end
 
 local plugins = function(records)

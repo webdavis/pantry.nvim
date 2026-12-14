@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.packtools.list")
+  return require("pantry.packtools.core.list")
 end
 
 local names = function(entries)

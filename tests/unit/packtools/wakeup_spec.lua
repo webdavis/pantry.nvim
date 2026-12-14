@@ -16,7 +16,7 @@ local make_sut = function(entries)
       }
     end,
   }
-  return require("pantry.packtools.wakeup").new(ports, entries), seen
+  return require("pantry.packtools.core.wakeup").new(ports, entries), seen
 end
 
 t.describe("packtools wakeup", function()

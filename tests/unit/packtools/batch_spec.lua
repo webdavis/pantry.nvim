@@ -12,7 +12,7 @@ local make_sut = function()
       seen.run = run
     end,
   }
-  return require("pantry.packtools.batch").new(ports), seen
+  return require("pantry.packtools.core.batch").new(ports), seen
 end
 
 t.describe("packtools batch", function()

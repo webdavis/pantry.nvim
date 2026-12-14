@@ -14,7 +14,7 @@ local make_sut = function()
       end,
     },
   }
-  return require("pantry.packtools.triggers").new(ports), seen
+  return require("pantry.packtools.core.triggers").new(ports), seen
 end
 
 t.describe("packtools triggers", function()

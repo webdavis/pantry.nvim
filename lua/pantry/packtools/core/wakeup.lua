@@ -1,4 +1,4 @@
-local modules = require("pantry.packtools.modules")
+local modules = require("pantry.packtools.core.modules")
 
 local M = {}
 

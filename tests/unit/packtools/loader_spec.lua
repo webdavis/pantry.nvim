@@ -17,9 +17,9 @@ local make_sut = function()
     notice = function(problem)
       seen.problems[#seen.problems + 1] = problem
     end,
-    records = require("pantry.packtools.records").new(),
+    records = require("pantry.packtools.core.records").new(),
   }
-  return require("pantry.packtools.loader").new(ports), seen, ports.records
+  return require("pantry.packtools.core.loader").new(ports), seen, ports.records
 end
 
 t.describe("packtools loader", function()

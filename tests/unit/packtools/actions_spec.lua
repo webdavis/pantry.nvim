@@ -32,12 +32,12 @@ end
 
 local make_sut = function(given)
   given = given or {}
-  local records = require("pantry.packtools.records").new()
+  local records = require("pantry.packtools.core.records").new()
   for _, record in ipairs(given.records or {}) do
     records.add(record)
   end
   local pack = fake_pack(given.installed or {})
-  local actions = require("pantry.packtools.actions").new({
+  local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
     records = records,
     entries = function()

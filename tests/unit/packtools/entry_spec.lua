@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.packtools.entry")
+  return require("pantry.packtools.core.entry")
 end
 
 local flash = "https://github.com/folke/flash.nvim"
