@@ -2,11 +2,7 @@ local M = {}
 
 local FOLDER, MIN, MAX = "\u{f07b}", 30, 44
 
-local cells = function(text)
-  return #text:gsub("[\128-\191]", "")
-end
-
-local row_cells = function(row)
+local row_cells = function(row, cells)
   local total = 0
   for _, chunk in ipairs(row) do
     total = total + cells(chunk[1])
@@ -14,8 +10,8 @@ local row_cells = function(row)
   return total
 end
 
-local cut = function(row, room)
-  if row_cells(row) <= room then
+local cut = function(row, room, cells)
+  if row_cells(row, cells) <= room then
     return row
   end
   local kept = {}
@@ -72,7 +68,7 @@ local sections = {
   { group = "never", title = "never", faded = "KeytoolsFaint" },
 }
 
-local section_rows = function(rows, section, key_width)
+local section_rows = function(rows, section, key_width, cells)
   local shown = {}
   for _, groups in ipairs({ false, true }) do
     for _, row in ipairs(rows) do
@@ -101,24 +97,33 @@ local only_section = function(rows)
   return group and { { group = group } }
 end
 
-M.of = function(rows, keys, name)
-  local key_width = 0
-  for _, row in ipairs(rows) do
-    key_width = math.max(key_width, cells(row.key))
+M.new = function(look)
+  local layout = {}
+
+  layout.of = function(rows, keys, name)
+    local key_width = 0
+    for _, row in ipairs(rows) do
+      key_width = math.max(key_width, look.cells(row.key))
+    end
+    local shown = { trail(keys, name), {} }
+    for _, section in ipairs(only_section(rows) or sections) do
+      vim.list_extend(shown, section_rows(rows, section, key_width, look.cells))
+    end
+    vim.list_extend(shown, { {}, legend })
+    local width = MIN
+    for _, row in ipairs(shown) do
+      width = math.max(width, row_cells(row, look.cells) + 1)
+    end
+    width = math.min(width, MAX)
+    return {
+      rows = vim.tbl_map(function(row)
+        return cut(row, width - 1, look.cells)
+      end, shown),
+      width = width,
+    }
   end
-  local shown = { trail(keys, name), {} }
-  for _, section in ipairs(only_section(rows) or sections) do
-    vim.list_extend(shown, section_rows(rows, section, key_width))
-  end
-  vim.list_extend(shown, { {}, legend })
-  local width = MIN
-  for _, row in ipairs(shown) do
-    width = math.max(width, row_cells(row) + 1)
-  end
-  width = math.min(width, MAX)
-  return { rows = vim.tbl_map(function(row)
-    return cut(row, width - 1)
-  end, shown), width = width }
+
+  return layout
 end
 
 return M

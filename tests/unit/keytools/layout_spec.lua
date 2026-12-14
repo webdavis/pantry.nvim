@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 
 local make_sut = function()
-  return require("pantry.keytools.layout")
+  return require("pantry.keytools.layout").new({ cells = vim.fn.strdisplaywidth })
 end
 
 t.describe("keytools popup layout", function()

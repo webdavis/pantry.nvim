@@ -1,7 +1,7 @@
 local changes = require("pantry.keytools.adapters.changes")
 local input = require("pantry.keytools.adapters.input")
 local key_table = require("pantry.keytools.key_table")
-local layout = require("pantry.keytools.layout")
+local layout = require("pantry.keytools.layout").new({ cells = vim.fn.strdisplaywidth })
 local menu_keys = require("pantry.keytools.adapters.menu_keys")
 local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
