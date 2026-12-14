@@ -1,6 +1,8 @@
+local words = require("pantry.ansible.project.core.words")
+
 local M = {}
 
-local WORDS = {}
+local NOT_VARIABLES = {}
 for _, word in ipairs({
   "and",
   "or",
@@ -69,7 +71,7 @@ for _, word in ipairs({
   "now",
   "undef",
 }) do
-  WORDS[word] = true
+  NOT_VARIABLES[word] = true
 end
 
 local GUARDS =
@@ -121,7 +123,7 @@ M.names = function(expression)
     elseif char:match("[%a_]") then
       local word, stop = expression:match("^([%a_][%w_]*)()", at)
       local kwarg = expression:match("^%s*=[^=]", stop) ~= nil
-      if previous ~= "." and previous ~= "|" and previous ~= "is" and not WORDS[word] and not kwarg then
+      if previous ~= "." and previous ~= "|" and previous ~= "is" and not NOT_VARIABLES[word] and not kwarg then
         found[#found + 1] = { name = word, start = at, stop = stop - 1, guarded = guarded(expression, stop) }
       end
       previous = (word == "not" and previous == "is") and "is" or word
@@ -195,15 +197,21 @@ M.uses = function(text, bare)
   return found
 end
 
-M.expression_at = function(text, col, bare)
-  for _, span in ipairs(M.spans(text)) do
+M.at = function(line, col)
+  for _, span in ipairs(M.spans(line)) do
     if col >= span.start - 2 and col <= span.stop + 2 then
-      return vim.trim(text:sub(span.start, span.stop):gsub("^%-", ""):gsub("%-$", ""))
+      return vim.trim((line:sub(span.start, span.stop):gsub("^%-", ""):gsub("%-$", "")))
     end
   end
-  if bare then
-    return vim.trim(text)
+  local key, value = line:match("^%s*%-?%s*([%w_]+):%s*(.-)%s*$")
+  if key and words.BARE[key] and value ~= "" then
+    return (value:gsub("^([\"'])(.*)%1$", "%2"))
   end
+  local start = col
+  while start > 1 and line:sub(start - 1, start - 1):match("[%w_]") do
+    start = start - 1
+  end
+  return line:match("^[%a_][%w_]*", start)
 end
 
 return M

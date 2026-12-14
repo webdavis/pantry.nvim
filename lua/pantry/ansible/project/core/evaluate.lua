@@ -20,7 +20,8 @@ M.context = function(idx, path, row)
   local kind = idx.kinds[path]
   if kind == "playbook" then
     local play = play_at(idx, path, row)
-    return { dir = vim.fs.dirname(path), path = path, play = play }
+    local hosts = play and tree.text(tree.get(play, "hosts"))
+    return { dir = vim.fs.dirname(path), path = path, play = play, hosts = hosts }
   end
   local role = search.role_of(idx.project, path)
   if role then

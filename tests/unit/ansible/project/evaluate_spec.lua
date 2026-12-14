@@ -47,6 +47,12 @@ t.describe("ansible evaluation for a host", function()
     end
   )
 
+  t.it("a line in a play knows the play's hosts pattern, so the picker can start on a host the play targets", function()
+    local idx = p.index({ ["site.yml"] = PLAYBOOK })
+
+    eq("web", evaluate.context(idx, p.path("site.yml"), 10).hosts)
+  end)
+
   t.it("the play's roles come along only when a name in the expression is defined by a role", function()
     local idx = p.index({ ["site.yml"] = PLAYBOOK, ["roles/web/defaults/main.yml"] = "web_port: 8080\n" })
     local context = evaluate.context(idx, p.path("site.yml"), 10)

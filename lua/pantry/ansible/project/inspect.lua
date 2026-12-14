@@ -60,6 +60,10 @@ M.new = function(deps)
     }, "\n")
   end
 
+  inspect.evaluated = function(root, query)
+    return deps.ask.cached(root, key(query))
+  end
+
   inspect.evaluate = function(root, query, done)
     count = count + 1
     local path = vim.fs.joinpath(query.context.dir, (".pantry-eval-%d-%d.yml"):format(deps.pid(), count))
