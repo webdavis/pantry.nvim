@@ -84,6 +84,18 @@ t.describe("keytools popup adapter", function()
     vim.api.nvim_set_hl(0, "KeytoolsKey", {})
   end)
 
+  t.it("is never taller than three quarters of the editor", function()
+    local popup = make_sut()
+    local rows = {}
+    for index = 1, 100 do
+      rows[index] = {}
+    end
+
+    popup.show({ rows = rows, width = 30 })
+
+    t.eq(math.floor(vim.o.lines * 3 / 4), vim.api.nvim_win_get_config(floats()[1]).height)
+  end)
+
   t.it("shows the rows only after the given time, unless cancelled first", function()
     local popup = make_sut()
 
