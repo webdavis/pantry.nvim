@@ -1,29 +1,10 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
+local repos = require("tests.helpers.packtools_repos")
 local n = Helpers.n
 local eq = t.eq
 
-local git = function(cwd, ...)
-  local done = vim
-    .system({ "git", "-c", "user.name=t", "-c", "user.email=t@t", ... }, {
-      cwd = cwd,
-      env = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" },
-    })
-    :wait()
-  assert(done.code == 0, done.stderr)
-end
-
-local repository = function(home, name, files)
-  local repo = home .. "/repos/" .. name
-  for path, lines in pairs(files) do
-    vim.fn.mkdir(vim.fs.dirname(repo .. "/" .. path), "p")
-    vim.fn.writefile(lines, repo .. "/" .. path)
-  end
-  git(repo, "init", "-q")
-  git(repo, "add", ".")
-  git(repo, "commit", "-q", "-m", "plugin")
-  return repo
-end
+local repository = repos.repository
 
 local sourced = function(name)
   return { ("vim.g.real_pack = vim.list_extend(vim.g.real_pack or {}, { %q })"):format(name) }
@@ -45,20 +26,8 @@ t.describe("packtools through the real vim.pack", function()
   local home
 
   t.before_each(function()
-    local made = vim.fn.tempname()
-    vim.fn.mkdir(made, "p")
-    home = vim.uv.fs_realpath(made)
-    n.clear({
-      args = { "-u", "scripts/minimal_init.lua" },
-      env = {
-        XDG_DATA_HOME = home .. "/data",
-        XDG_CONFIG_HOME = home .. "/config",
-        XDG_STATE_HOME = home .. "/state",
-        GIT_CONFIG_GLOBAL = "/dev/null",
-        GIT_CONFIG_NOSYSTEM = "1",
-      },
-    })
-    n.exec_lua("vim.opt.packpath:prepend(...)", home .. "/data/nvim/site")
+    home = repos.home()
+    repos.start(home)
   end)
 
   t.after_each(function()
