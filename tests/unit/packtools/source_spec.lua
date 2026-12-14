@@ -28,4 +28,15 @@ t.describe("packtools source", function()
 
     t.eq("flash.nvim", read.name)
   end)
+
+  t.it("gives a problem for text that is neither owner/repo nor an address", function()
+    local source = make_sut()
+
+    local results = vim.tbl_map(function(written)
+      return { source.read(written) }
+    end, { "flash.nvim", "", "a/b/c", "https://" })
+
+    local problem = { nil, "is neither owner/repo nor an address" }
+    t.eq({ problem, problem, problem, problem }, results)
+  end)
 end)
