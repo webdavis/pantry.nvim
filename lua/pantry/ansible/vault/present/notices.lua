@@ -72,6 +72,10 @@ M.nothing_in_diff = function()
   return "ansible: gf and K do nothing in a vault diff."
 end
 
+M.not_encrypted = function(name)
+  return ("%s is named like a vault but is not encrypted. :Ansible vault encrypt encrypts it."):format(name)
+end
+
 M.dropped = function(names)
   local several = #names > 1
   return ("ansible: closed the decrypted %s; %s unsaved changes are lost."):format(
