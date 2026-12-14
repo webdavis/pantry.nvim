@@ -38,4 +38,25 @@ t.describe("ansible vault history", function()
 
     eq({ v.SECRETS.default, v.SECRETS.default, {} }, { earlier, v.lines(), v.leaks() })
   end)
+
+  t.it("a crash leaves no swap file of a decrypted vault, so :recover finds nothing to bring back", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+    local editor = v.editor_in(root)
+    editor.command("set updatecount=1")
+    editor.command("edit " .. root .. "/vault.yml")
+    editor.command("normal! Goextra: MARKER-typed-91")
+    editor.command("silent! preserve")
+    editor.kill()
+    local swaps = vim.fs.find(function(name)
+      return name:match("%.sw.$") ~= nil
+    end, { path = root, limit = math.huge, type = "file" })
+    v.setup()
+    n.command("edit " .. root .. "/vault.yml")
+    v.wait_decrypted(root .. "/vault.yml")
+
+    pcall(n.command, "recover")
+
+    eq({ {}, v.SECRETS.default, {} }, { swaps, v.lines(), v.leaks() })
+  end)
 end)
