@@ -72,6 +72,7 @@ M.new = function(deps)
     identities = deps.identities,
     input = deps.input,
     confirm = deps.confirm,
+    read_text = deps.read_text,
     replace = deps.replace,
     forget_undo = deps.forget_undo,
     checked = warning.check,
@@ -117,6 +118,11 @@ M.new = function(deps)
   part.actions["vault decrypt"] = {
     desc = "Write this vault as plain text, after a question",
     run = convert.decrypt,
+  }
+
+  part.actions["vault rekey"] = {
+    desc = "Encrypt this vault with a new password",
+    run = convert.rekey,
   }
 
   part.validate = function() end

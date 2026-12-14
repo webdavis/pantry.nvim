@@ -10,8 +10,8 @@ M.new = function(deps)
     return root .. "\n" .. label
   end
 
-  local ask = function(label, new)
-    local password = deps.ask(words.ask(label))
+  local ask = function(prompt, new)
+    local password = deps.ask(prompt)
     if password == "" then
       return nil, { none = true }
     elseif new and deps.ask(words.ask_again()) ~= password then
@@ -26,13 +26,21 @@ M.new = function(deps)
     end
     local password, problem = known[key(root, label)], nil
     if not password then
-      password, problem = ask(label, new)
+      password, problem = ask(words.ask(label), new)
     end
     if not password then
       return nil, problem
     end
     known[key(root, label)] = password
     return { password = password }
+  end
+
+  secrets.new_password = function(label)
+    return ask(words.ask_new(label), true)
+  end
+
+  secrets.remember = function(root, label, password)
+    known[key(root, label)] = password
   end
 
   secrets.forget = function(root, label)

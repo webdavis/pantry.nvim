@@ -27,6 +27,10 @@ M.ask = function(label)
   return label == "default" and "Vault password: " or ("Vault password for %s: "):format(label)
 end
 
+M.ask_new = function(label)
+  return label == "default" and "New vault password: " or ("New vault password for %s: "):format(label)
+end
+
 M.ask_again = function()
   return "Repeat the vault password: "
 end
@@ -90,6 +94,15 @@ end
 
 M.decrypt_question = function(name)
   return ("%s will be plain text on disk. Decrypt it?"):format(name)
+end
+
+M.not_rekeyed = function(name, problem)
+  return ("ansible: %s keeps its old password: %s"):format(name, because(problem))
+end
+
+M.rekeyed = function(name, from_source)
+  local also = from_source and " Put it in the project's password source too." or ""
+  return ("ansible: %s has its new password.%s"):format(name, also)
 end
 
 M.dropped = function(names)

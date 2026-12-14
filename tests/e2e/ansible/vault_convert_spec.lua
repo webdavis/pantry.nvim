@@ -130,3 +130,47 @@ t.describe("ansible vault decrypt", function()
     })
   end)
 end)
+
+local rekey_typing = function(before, first, second)
+  local root = v.project({ ["vault.yml"] = v.VAULTS.default }, { before = before })
+  v.setup()
+  n.command("set columns=160")
+  n.command("edit " .. root .. "/vault.yml")
+  n.api.nvim_input(":Ansible vault rekey<CR>")
+  v.wait_for_prompt()
+  n.api.nvim_input(first .. "<CR>" .. second .. "<CR>")
+  return root
+end
+
+t.describe("ansible vault rekey", function()
+  Helpers.new_child()
+
+  t.it("encrypts the file with a new password typed twice, and keeps the buffer as it is", function()
+    v.needs_ansible()
+    local root = rekey_typing(nil, "new-pass-81", "new-pass-81")
+
+    v.wait_notice("vault.yml has its new password")
+    vim.fn.writefile({ "new-pass-81" }, root .. "/pw.txt")
+    eq({ v.SECRETS.default, v.SECRETS.default, {} }, {
+      v.decrypt(root .. "/vault.yml"),
+      v.lines(),
+      v.leaks("new-pass-81"),
+    })
+  end)
+
+  t.it("two different passwords change nothing", function()
+    v.needs_ansible()
+    local root = rekey_typing(nil, "new-pass-81", "new-pass-82")
+
+    v.wait_notice("ansible: vault.yml keeps its old password: the two passwords differ")
+    eq(v.VAULTS.default, vim.fn.readfile(root .. "/vault.yml"))
+  end)
+
+  t.it("a failed encrypt leaves the file with its old password", function()
+    v.needs_ansible()
+    local root = rekey_typing(on_encrypt("exit 1"), "new-pass-81", "new-pass-81")
+
+    v.wait_notice("ansible: vault.yml keeps its old password: ansible-vault failed")
+    eq(v.VAULTS.default, vim.fn.readfile(root .. "/vault.yml"))
+  end)
+end)
