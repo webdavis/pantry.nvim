@@ -1,6 +1,6 @@
 local entries_of = require("pantry.keytools.entries")
-local order = require("pantry.keytools.order")
-local timing = require("pantry.keytools.timing")
+local menu_rows = require("pantry.keytools.menu_rows")
+local offer_of = require("pantry.keytools.offer")
 
 local M = {}
 
@@ -18,21 +18,7 @@ M.new = function(ports)
     return ports.run(record, ...)
   end
 
-  local offer = function(mode, keys, rows)
-    if ports.replaying() then
-      return nil
-    end
-    if timing.of(mode, keys, ports.leader()) == "pause" then
-      return ports.show_after(ports.pause, rows)
-    end
-    if ports.waiting() then
-      return nil
-    end
-    if ports.settle > 0 then
-      return ports.show_after(ports.settle, rows)
-    end
-    ports.show(rows)
-  end
+  local offer = offer_of.new(ports)
 
   reader.follow = function(mode, first, count, register)
     if mode ~= "n" then
@@ -50,31 +36,6 @@ M.new = function(ports)
       return entries_of.merged(entries, pending_table.follow({ unpack(keys, after_operator + 1) }))
     end
 
-    local function reached(keys, entry, found)
-      found[#found + 1] = entry.mapping
-      local longer = with(keys, entry.key)
-      for _, below in ipairs(entry.longer and follow(longer) or {}) do
-        reached(longer, below, found)
-      end
-      return found
-    end
-
-    local row = function(keys, entry)
-      local record = entry.mapping or {}
-      local kind = not entry.mapping and "group" or entry.longer and "both" or "mapping"
-      local count_under = entry.longer and #follow(with(keys, entry.key)) or nil
-      local used = ports.usage(reached(keys, entry, {}))
-      return {
-        key = entry.key,
-        desc = record.desc,
-        kind = kind,
-        count = count_under,
-        owner = record.owner,
-        group = used.group,
-        uses = used.uses,
-      }
-    end
-
     local keys, pending = { first }, nil
 
     local before = function(record)
@@ -86,16 +47,7 @@ M.new = function(ports)
     after_operator = entries_of.operator(entries_of.find(key_table.follow({}), first)) and 1 or nil
     while true do
       local entries = follow(keys)
-      local cancel = offer(
-        mode,
-        keys,
-        order.rows(
-          vim.tbl_map(function(entry)
-            return row(keys, entry)
-          end, entries),
-          ports.order
-        )
-      )
+      local cancel = offer(mode, keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order))
       local key = ports.read_key()
       if cancel then
         cancel()
