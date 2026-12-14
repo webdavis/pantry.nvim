@@ -22,6 +22,7 @@ M.new = function(deps)
     notify = notify,
     project = deps.project,
     replace = deps.replace,
+    hash = deps.hash,
   })
 
   part.validate = function() end
