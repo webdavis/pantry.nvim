@@ -147,7 +147,9 @@ M.new = function(deps)
     local label = text.label(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or "") or "default"
     local plain, source = deps.lock.open(root, label, whole_text(buf))
     if not plain then
+      forget(buf)
       vim.bo[buf].swapfile = vim.go.swapfile
+      vim.bo[buf].undofile = vim.go.undofile
       deps.notify(words.not_opened(name_of(path), source))
       return
     end
