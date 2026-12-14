@@ -45,8 +45,14 @@ local sections = {
 }
 
 local group_of = function(row)
-  return row.object and not row.value and "nothing" or row.group or "most"
+  return row.part or row.object and not row.value and "nothing" or row.group or "most"
 end
+
+local parts = {
+  { group = "file", title = "this file" },
+  { group = "yours", title = "yours" },
+  { group = "neovim", title = "neovim" },
+}
 
 local value_of = function(row, desc_width, strength, look)
   local value = type(row.value) == "number" and row.value .. " lines" or row.value
@@ -107,8 +113,11 @@ M.of = function(rows, look)
     widths.icons = widths.icons or row.icon ~= nil
   end
   local shown = {}
-  for _, section in ipairs(only_section(rows) or sections) do
+  for _, section in ipairs(only_section(rows) or rows[1] and rows[1].part and parts or sections) do
     vim.list_extend(shown, section_rows(rows, section, widths, look))
+  end
+  if shown[1] and #shown[1] == 0 then
+    table.remove(shown, 1)
   end
   return shown
 end
