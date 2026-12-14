@@ -25,7 +25,7 @@ local spelling_at = function(mode, keys)
 end
 
 M.new = function(ports)
-  local values, toggled = { prefixes = {} }, toggles.new(ports.toggles, ports.typed)
+  local values, toggled = { prefixes = { { mode = "x", key = "z" } } }, toggles.new(ports.toggles, ports.typed)
   for _, menu in ipairs(MENUS) do
     for mode, key in pairs(menu.keys) do
       values.prefixes[#values.prefixes + 1] = { mode = mode, key = key }

@@ -63,7 +63,7 @@ t.describe("keytools live values", function()
     t.eq({ register, register, register, {} }, shown)
   end)
 
-  t.it("names the keys that open a menu of registers or marks", function()
+  t.it("names the keys that open a menu of registers, marks or spelling", function()
     local prefixes = make_sut().prefixes
 
     table.sort(prefixes, function(a, b)
@@ -80,6 +80,7 @@ t.describe("keytools live values", function()
       { mode = "x", key = '"' },
       { mode = "x", key = "'" },
       { mode = "x", key = "`" },
+      { mode = "x", key = "z" },
     }, prefixes)
   end)
 
