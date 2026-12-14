@@ -71,4 +71,13 @@ t.describe("keytools prefix menu labels", function()
 
     t.eq({ "b block", "q quote" }, rows_after(records, labels, "o", "i"))
   end)
+
+  t.it("gives every mode named together the same labels", function()
+    local labels = { xo = { iq = "quote" } }
+    local records = { mapping("x", { "i" }), mapping("o", { "i" }) }
+
+    local visual, pending = rows_after(records, labels, "x", "i"), rows_after(records, labels, "o", "i")
+
+    t.eq({ { "q quote" }, { "q quote" } }, { visual, pending })
+  end)
 end)

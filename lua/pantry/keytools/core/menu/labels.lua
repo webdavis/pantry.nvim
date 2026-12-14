@@ -8,11 +8,13 @@ end
 
 M.new = function(written, typed)
   local by_mode = {}
-  for mode, labels in pairs(written or {}) do
-    by_mode[mode] = by_mode[mode] or {}
-    for key, desc in pairs(labels) do
-      local label = { mode = mode, keys = vim.tbl_map(typed, keys.split(key)), desc = desc, label = true }
-      by_mode[mode][joined(label)] = label
+  for modes, labels in pairs(written or {}) do
+    for mode in modes:gmatch(".") do
+      by_mode[mode] = by_mode[mode] or {}
+      for key, desc in pairs(labels) do
+        local label = { mode = mode, keys = vim.tbl_map(typed, keys.split(key)), desc = desc, label = true }
+        by_mode[mode][joined(label)] = label
+      end
     end
   end
 
