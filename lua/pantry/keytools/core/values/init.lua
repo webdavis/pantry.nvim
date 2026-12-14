@@ -1,6 +1,7 @@
 local marks = require("pantry.keytools.core.values.marks")
 local registers = require("pantry.keytools.core.values.registers")
 local spelling = require("pantry.keytools.core.values.spelling")
+local toggles = require("pantry.keytools.core.values.toggles")
 
 local M = {}
 
@@ -11,7 +12,7 @@ local MENUS = {
 }
 
 M.new = function(ports)
-  local values = { prefixes = {} }
+  local values, toggled = { prefixes = {} }, toggles.new(ports.toggles, ports.typed)
   for _, menu in ipairs(MENUS) do
     for mode, key in pairs(menu.keys) do
       values.prefixes[#values.prefixes + 1] = { mode = mode, key = key }
@@ -25,7 +26,8 @@ M.new = function(ports)
       end
     end
     return vim.tbl_map(function(row)
-      return row.object and vim.tbl_extend("force", row, { value = ports.taken(row.object) }) or row
+      local value = row.object and ports.taken(row.object) or toggled(keys, row)
+      return value and vim.tbl_extend("force", row, { value = value }) or row
     end, rows)
   end
 
