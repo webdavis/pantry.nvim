@@ -1,3 +1,4 @@
+local validate = require("pantry.validate")
 local source = require("pantry.packtools.core.source")
 local when = require("pantry.packtools.core.when")
 
@@ -57,8 +58,12 @@ local version_of = function(written, found)
   found[#found + 1] = { field = "version", message = "must be text or a version range" }
 end
 
-local build_of = function(written)
-  return written.build
+local build_of = function(written, found)
+  local build = written.build
+  if build == nil or type(build) == "string" or type(build) == "function" or validate.argv(build) then
+    return build
+  end
+  found[#found + 1] = { field = "build", message = "must be a shell command, a list of arguments or a function" }
 end
 
 local normal_of = function(written, origin, name, found)
@@ -74,7 +79,7 @@ local normal_of = function(written, origin, name, found)
     when = loads,
     setup = typed(written, "setup", "function", found),
     wake = typed(written, "wake", "boolean", found) ~= false,
-    build = build_of(written),
+    build = build_of(written, found),
   }
 end
 
