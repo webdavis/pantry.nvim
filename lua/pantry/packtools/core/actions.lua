@@ -22,7 +22,7 @@ M.new = function(ports)
     health = health.new(ports, reading, installed).health,
     builds = building.builds,
     build = building.build,
-    bootstrap = bootstrap.new(ports, changing, reading),
+    bootstrap = bootstrap.new(ports, changing, reading, building),
   }
 end
 

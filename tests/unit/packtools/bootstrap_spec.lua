@@ -9,6 +9,10 @@ local make_sut = function(given)
     rows = function()
       return given.builds or {}
     end,
+    start = function(entry, path)
+      settled[#settled + 1] = { entry.name, path }
+      return { plugin = entry.name, state = "running", output = "" }
+    end,
   }
   local actions = require("pantry.packtools.core.actions").new({
     pack = {
@@ -18,7 +22,13 @@ local make_sut = function(given)
       update = function() end,
     },
     heads = function()
-      return {}
+      return given.heads or {}
+    end,
+    succeeded = function()
+      return given.succeeded or {}
+    end,
+    exists = function()
+      return true
     end,
     entries = function()
       return given.entries or {}
@@ -34,6 +44,21 @@ end
 
 local mcp = { name = "nvim-mcp", src = "file:///repos/nvim-mcp", when = "late" }
 
+t.describe("packtools bootstrap of builds", function()
+  t.it("runs each build not yet succeeded at the installed revision, then waits for it", function()
+    local built = { name = "nvim-mcp", src = "file:///repos/nvim-mcp", build = "make" }
+    local actions, settled, builds = make_sut({
+      entries = { built },
+      installed = { { spec = { name = "nvim-mcp" }, path = "/pack/nvim-mcp" } },
+      heads = { ["/pack/nvim-mcp"] = "bbb" },
+      succeeded = { ["nvim-mcp"] = "aaa" },
+    })
+
+    actions.bootstrap()
+
+    t.eq({ { "nvim-mcp", "/pack/nvim-mcp" }, builds.busy }, { settled[2], settled[3] })
+  end)
+end)
 t.describe("packtools bootstrap", function()
   t.it("waits for the build steps, then gives each one's row and says it worked", function()
     local actions, settled, builds = make_sut({ builds = { { plugin = "nvim-mcp", state = "done", output = "" } } })

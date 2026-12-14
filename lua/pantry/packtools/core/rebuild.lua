@@ -1,3 +1,5 @@
+local due = require("pantry.packtools.core.due")
+
 local M = {}
 
 M.new = function(ports, plugins)
@@ -13,6 +15,12 @@ M.new = function(ports, plugins)
 
   rebuild.builds = function()
     return vim.deepcopy(ports.builds.rows())
+  end
+
+  rebuild.due = function()
+    return vim.tbl_map(function(build)
+      return vim.deepcopy(ports.builds.start(build.entry, build.path))
+    end, due(ports.entries(), plugins.installed(), ports.succeeded()))
   end
 
   rebuild.build = function(name)

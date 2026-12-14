@@ -9,10 +9,13 @@ local row_of = function(build)
   return { plugin = build.plugin, build = build.state }
 end
 
-M.new = function(ports, changing, reading)
+M.new = function(ports, changing, reading, building)
   return function()
     local rows = changing.restore()
     ports.settle(ports.builds.busy)
+    if #building.due() > 0 then
+      ports.settle(ports.builds.busy)
+    end
     for _, row in ipairs(reading.list()) do
       if row.state == "missing" then
         rows[#rows + 1] = { plugin = row.name, message = "is not installed" }
