@@ -110,4 +110,14 @@ t.describe("keytools config", function()
     t.eq({ true, true, true, true, true, true }, results)
     t.eq(false, (pcall(config.resolve, { pause = 5001 })))
   end)
+
+  t.it("rejects an exclude option that is not a list of written keys, naming its place in the list", function()
+    local config = make_sut()
+
+    local not_list = select(2, pcall(config.resolve, { exclude = "g" }))
+    local not_key = select(2, pcall(config.resolve, { exclude = { "g", 1 } }))
+
+    t.matches("pantry%.keytools%.exclude: expected a list of keys", not_list)
+    t.matches("pantry%.keytools%.exclude%[2%]: expected string", not_key)
+  end)
 end)

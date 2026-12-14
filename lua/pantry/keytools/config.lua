@@ -25,6 +25,10 @@ M.resolve = function(opts)
   end, true, "a whole number from 0 to 5000")
   vim.validate("pantry.keytools.lint", opts.lint, vim.islist, true, "a list of check names")
   each_one_of("pantry.keytools.lint", opts.lint, checks, 'one of "builtin", "clash", "replaced", "undescribed", "wait"')
+  vim.validate("pantry.keytools.exclude", opts.exclude, vim.islist, true, "a list of keys")
+  for index, key in ipairs(opts.exclude or {}) do
+    vim.validate(("pantry.keytools.exclude[%d]"):format(index), key, "string")
+  end
   return vim.tbl_deep_extend("force", defaults, opts)
 end
 
