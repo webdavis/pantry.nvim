@@ -95,4 +95,18 @@ t.describe("keytools builtin keys", function()
       { mode = "n", keys = { "z", "+" }, desc = "cursor on line N" },
     }, records)
   end)
+
+  t.it("reads a text object for operator-pending and visual mode", function()
+    local builtin_keys = make_sut()
+
+    local records = builtin_keys.read({
+      "2.1 Text objects\t\t\t\t\t\t*objects*",
+      '|v_iw|\t\tiw\t\t   "inner word"',
+    })
+
+    t.eq({
+      { mode = "o", keys = { "i", "w" }, desc = '"inner word"' },
+      { mode = "x", keys = { "i", "w" }, desc = '"inner word"' },
+    }, records)
+  end)
 end)

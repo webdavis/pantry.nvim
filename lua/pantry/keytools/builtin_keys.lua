@@ -2,7 +2,14 @@ local sequence = require("pantry.keytools.sequence")
 
 local M = {}
 
-local tables = { ["2."] = { "n" }, ["2.2"] = { "n" }, ["2.3"] = { "n" }, ["2.4"] = { "n" }, ["2.5"] = { "n" } }
+local tables = {
+  ["2."] = { "n" },
+  ["2.1"] = { "o", "x" },
+  ["2.2"] = { "n" },
+  ["2.3"] = { "n" },
+  ["2.4"] = { "n" },
+  ["2.5"] = { "n" },
+}
 
 local written = function(chars)
   return (
@@ -21,21 +28,24 @@ local joined = function(desc, more)
 end
 
 M.read = function(lines)
-  local records, modes, last = {}, nil, nil
+  local records, modes, last = {}, nil, {}
   for _, line in ipairs(lines) do
     local heading = line:match("^(%d+%.%d*) ")
     local chars, rest = line:match("^|[^|]+|\t+([^\t]+)\t+(.*)$")
     if heading then
-      modes, last = tables[heading], nil
+      modes, last = tables[heading], {}
     elseif chars and modes then
-      last = { mode = modes[1], keys = sequence.split(written(chars)), desc = text(rest) }
-      records[#records + 1] = last
+      last = {}
+      for _, mode in ipairs(modes) do
+        last[#last + 1] = { mode = mode, keys = sequence.split(written(chars)), desc = text(rest) }
+        records[#records + 1] = last[#last]
+      end
     elseif line:match("^\t") then
-      if last then
-        last.desc = joined(last.desc, text(line))
+      for _, record in ipairs(last) do
+        record.desc = joined(record.desc, text(line))
       end
     else
-      last = nil
+      last = {}
     end
   end
   return records
