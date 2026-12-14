@@ -248,4 +248,16 @@ t.describe("keytools config", function()
     )
     t.eq(true, (pcall(config.resolve, { icons = { ["<leader>g"] = { "G", "Keyword" }, ["<leader>a"] = { "A" } } })))
   end)
+
+  t.it("allows no clash by default, and rejects an allow list that is not a list of written keys", function()
+    local config = make_sut()
+    local problem = function(allow)
+      return select(2, pcall(config.resolve, { allow = allow }))
+    end
+
+    t.eq({}, config.resolve({}).allow)
+    t.matches("pantry%.keytools%.allow: expected a list of keys", problem("<leader>x"))
+    t.matches("pantry%.keytools%.allow%[1%]: expected string", problem({ 1 }))
+    t.eq(true, (pcall(config.resolve, { allow = { "<leader>x" } })))
+  end)
 end)

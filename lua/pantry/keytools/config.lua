@@ -14,6 +14,7 @@ local defaults = {
   symbols = true,
   groups = {},
   icons = {},
+  allow = {},
 }
 local readable = { n = true, x = true, o = true, i = true, t = true }
 local checks = { builtin = true, clash = true, replaced = true, undescribed = true, wait = true }
@@ -60,9 +61,11 @@ M.resolve = function(opts)
   whole("pantry.keytools.settle", opts.settle, 0, 1000)
   vim.validate("pantry.keytools.lint", opts.lint, vim.islist, true, "a list of check names")
   each_one_of("pantry.keytools.lint", opts.lint, checks, 'one of "builtin", "clash", "replaced", "undescribed", "wait"')
-  vim.validate("pantry.keytools.exclude", opts.exclude, vim.islist, true, "a list of keys")
-  for index, key in ipairs(opts.exclude or {}) do
-    vim.validate(("pantry.keytools.exclude[%d]"):format(index), key, "string")
+  for _, name in ipairs({ "exclude", "allow" }) do
+    vim.validate("pantry.keytools." .. name, opts[name], vim.islist, true, "a list of keys")
+    for index, key in ipairs(opts[name] or {}) do
+      vim.validate(("pantry.keytools.%s[%d]"):format(name, index), key, "string")
+    end
   end
   vim.validate("pantry.keytools.usage", opts.usage, "table", true)
   local usage = opts.usage or {}
