@@ -31,6 +31,8 @@ local menu_for = function(options, counts, records)
       registers = registers.list,
       marks = marks.list,
       suggestions = spelling.suggestions,
+      toggles = options.toggles,
+      typed = notation.typed,
     }),
     read_key = input.read_key,
     read_key_after = input.read_key_after,

@@ -14,6 +14,7 @@ local defaults = {
   symbols = true,
   groups = {},
   icons = {},
+  toggles = {},
   allow = {},
 }
 local readable = { n = true, x = true, o = true, i = true, t = true }
@@ -50,6 +51,10 @@ M.resolve = function(opts)
   vim.validate("pantry.keytools.groups", opts.groups, "table", true)
   for prefix, name in pairs(opts.groups or {}) do
     vim.validate("pantry.keytools.groups." .. prefix, name, "string")
+  end
+  vim.validate("pantry.keytools.toggles", opts.toggles, "table", true)
+  for keys, state in pairs(opts.toggles or {}) do
+    vim.validate("pantry.keytools.toggles." .. keys, state, "function")
   end
   vim.validate("pantry.keytools.icons", opts.icons, "table", true)
   for keys, icon in pairs(opts.icons or {}) do
