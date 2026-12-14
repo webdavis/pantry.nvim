@@ -81,7 +81,10 @@ M.new = function(ports)
         end
         return ports.run(entry.mapping, count, register)
       else
-        keys, pending = with(keys, key), entry.mapping or pending
+        keys = with(keys, key)
+        if entry.mapping and not neovims_own(entry.mapping) then
+          pending = entry.mapping
+        end
       end
     end
   end

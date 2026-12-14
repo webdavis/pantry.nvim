@@ -164,4 +164,18 @@ t.describe("keytools reader", function()
 
     t.eq({ { hide = true }, { pass = "gg", count = 3, register = "a" } }, actions(log))
   end)
+
+  t.it(
+    "passes the keys on when a character follows one of Neovim's own keys that longer mappings start with",
+    function()
+      local reader, log = make_sut(
+        { own("n", { "g", "r" }, { arg = "char" }), mapping("n", { "g", "r", "n" }) },
+        { "r", "x" }
+      )
+
+      reader.follow("n", "g")
+
+      t.eq({ { hide = true }, { pass = "grx" } }, actions(log))
+    end
+  )
 end)
