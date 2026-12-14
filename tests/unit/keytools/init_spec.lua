@@ -152,4 +152,25 @@ t.describe("keytools jar", function()
 
     t.eq({ "t <C-Q>s" }, recorded_keys())
   end)
+
+  t.it("lists every mapping with the plugin that owns it", function()
+    local keytools = make_sut()
+    local root = vim.fn.getcwd()
+    vim.opt.runtimepath:prepend(root)
+    map("<C-q>k", "k", "Key")
+    keytools.setup({ modes = { "t" } })
+
+    local keys = keytools.keys()
+    vim.opt.runtimepath:remove(root)
+
+    local found = vim.tbl_filter(function(record)
+      return table.concat(record.keys) == "<C-Q>k"
+    end, keys)
+    t.eq(
+      { vim.fs.basename(root) },
+      vim.tbl_map(function(record)
+        return record.owner
+      end, found)
+    )
+  end)
 end)

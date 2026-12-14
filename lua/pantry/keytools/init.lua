@@ -3,6 +3,8 @@ local config = require("pantry.keytools.config")
 local health = require("pantry.keytools.health")
 local key_table = require("pantry.keytools.key_table")
 local keymaps = require("pantry.keytools.adapters.keymaps")
+local owner = require("pantry.keytools.owner")
+local plugins = require("pantry.keytools.adapters.plugins")
 local recorder = require("pantry.keytools.adapters.recorder")
 local replaced = require("pantry.keytools.checks.replaced")
 local undescribed = require("pantry.keytools.checks.undescribed")
@@ -51,6 +53,13 @@ end
 
 M.is_enabled = function()
   return enabled
+end
+
+M.keys = function(buffer)
+  local roots = plugins.roots()
+  return vim.tbl_map(function(record)
+    return vim.tbl_extend("force", record, { owner = owner.name(record.source, roots) })
+  end, keymaps.read(options.modes, buffer))
 end
 
 M.health = function()
