@@ -2,6 +2,7 @@ local batch = require("pantry.packtools.batch")
 local catchup = require("pantry.packtools.catchup")
 local config = require("pantry.packtools.config")
 local events = require("pantry.packtools.adapters.events")
+local files = require("pantry.packtools.adapters.files")
 local list = require("pantry.packtools.list")
 local loader = require("pantry.packtools.loader")
 local moment = require("pantry.packtools.adapters.moment")
@@ -11,7 +12,9 @@ local packadd = require("pantry.packtools.adapters.packadd")
 local plan = require("pantry.packtools.plan")
 local records = require("pantry.packtools.records")
 local replay = require("pantry.packtools.adapters.replay")
+local searcher = require("pantry.packtools.adapters.searcher")
 local triggers = require("pantry.packtools.triggers")
+local wakeup = require("pantry.packtools.wakeup")
 
 local M = {}
 
@@ -37,6 +40,10 @@ M.setup = function(written, opts)
   for _, entry in ipairs(split.startup) do
     loads.load(entry, "startup")
   end
+  local listing = function()
+    return files.listing(entries)
+  end
+  searcher.add(wakeup.new({ loader = loads, listing = listing }, entries).find)
   triggers.new({ loader = loads, events = events }).arm(split.events)
   batch.new({ loader = loads, moment = moment.arm }).arm(split.late)
   enabled = true

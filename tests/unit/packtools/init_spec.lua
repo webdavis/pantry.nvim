@@ -71,4 +71,13 @@ t.describe("packtools jar", function()
 
     t.eq({ nil, true }, { before, vim.g[name] })
   end)
+
+  t.it("wakes a plugin that has not loaded when its module is required", function()
+    local packtools = make_sut()
+    local dir, name = plugin()
+
+    packtools.setup({ { dir = dir, when = { event = "User", pattern = "PacktoolsNeverFired" } } })
+
+    t.eq({ "awake", true }, { require(name), vim.g[name] })
+  end)
 end)
