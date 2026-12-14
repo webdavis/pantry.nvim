@@ -5,12 +5,12 @@ local make_sut = function()
 end
 
 t.describe("keytools config", function()
-  t.it("checks normal, visual and operator-pending mode by default", function()
+  t.it("checks normal, visual and operator-pending mode, records nothing and lints clashes by default", function()
     local config = make_sut()
 
     local options = config.resolve(nil)
 
-    t.eq({ modes = { "n", "x", "o" } }, options)
+    t.eq({ modes = { "n", "x", "o" }, record = false, lint = { "clash" } }, options)
   end)
 
   t.it("checks only the modes given", function()
@@ -18,7 +18,7 @@ t.describe("keytools config", function()
 
     local options = config.resolve({ modes = { "t" } })
 
-    t.eq({ modes = { "t" } }, options)
+    t.eq({ "t" }, options.modes)
   end)
 
   t.it("rejects modes that are not a list, naming the option", function()

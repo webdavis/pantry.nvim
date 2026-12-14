@@ -1,6 +1,6 @@
 local M = {}
 
-local defaults = { modes = { "n", "x", "o" } }
+local defaults = { modes = { "n", "x", "o" }, record = false, lint = { "clash" } }
 local readable = { n = true, x = true, o = true, i = true, t = true }
 
 M.resolve = function(opts)
