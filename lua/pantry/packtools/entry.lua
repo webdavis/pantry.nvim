@@ -10,12 +10,14 @@ local origin_of = function(written)
   return source.read(written.src)
 end
 
+local kinds = { string = "text", ["function"] = "a function" }
+
 local typed = function(written, field, kind, found)
   local value = written[field]
   if value == nil or type(value) == kind then
     return value
   end
-  found[#found + 1] = { field = field, message = "must be text" }
+  found[#found + 1] = { field = field, message = "must be " .. kinds[kind] }
 end
 
 M.check = function(written, _)
@@ -31,7 +33,7 @@ M.check = function(written, _)
     dir = origin.dir,
     version = typed(written, "version", "string", found),
     when = when.read(written.when),
-    setup = written.setup,
+    setup = typed(written, "setup", "function", found),
     wake = written.wake ~= false,
   }
   for _, problem in ipairs(found) do

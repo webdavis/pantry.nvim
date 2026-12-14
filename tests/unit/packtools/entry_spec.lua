@@ -61,4 +61,13 @@ t.describe("packtools entry", function()
     local problem = { plugin = "flash.nvim", field = "version", message = "must be text" }
     t.eq({ vim.NIL, { problem } }, { checked[1].version or vim.NIL, checked[2] })
   end)
+
+  t.it("reports a setup that is not a function and leaves it out", function()
+    local entry = make_sut()
+
+    local checked = { entry.check({ src = "folke/flash.nvim", setup = { jump = true } }, 3) }
+
+    local problem = { plugin = "flash.nvim", field = "setup", message = "must be a function" }
+    t.eq({ vim.NIL, { problem } }, { checked[1].setup or vim.NIL, checked[2] })
+  end)
 end)
