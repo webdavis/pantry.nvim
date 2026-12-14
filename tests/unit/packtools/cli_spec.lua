@@ -39,8 +39,8 @@ t.describe("packtools cli adapter", function()
     t.eq({
       { false, false },
       {
-        '{"error":"update is not one of clean, health, list, log, restore, times"}',
-        '{"error":"nope is not one of clean, health, list, log, restore, times"}',
+        '{"error":"update is not one of build, clean, health, list, log, restore, times"}',
+        '{"error":"nope is not one of build, clean, health, list, log, restore, times"}',
       },
     }, { results, lines })
   end)
@@ -71,5 +71,22 @@ t.describe("packtools cli adapter", function()
     local ok = cli.print(cleaning, "clean", write)
 
     t.eq({ false, { '[{"plugin":"old"},{"message":"boom","plugin":"all plugins"}]' } }, { ok, lines })
+  end)
+
+  t.it("runs the builds that are due, prints their rows and fails when one failed", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local building = {
+      build_due = function()
+        return { { plugin = "blink.nvim", build = "cargo: not found", message = "its build step failed" } }
+      end,
+    }
+
+    local ok = cli.print(building, "build", write)
+
+    t.eq(
+      { false, { '[{"build":"cargo: not found","message":"its build step failed","plugin":"blink.nvim"}]' } },
+      { ok, lines }
+    )
   end)
 end)
