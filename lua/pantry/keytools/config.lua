@@ -13,6 +13,7 @@ local defaults = {
   hints = true,
   symbols = true,
   groups = {},
+  icons = {},
 }
 local readable = { n = true, x = true, o = true, i = true, t = true }
 local checks = { builtin = true, clash = true, replaced = true, undescribed = true, wait = true }
@@ -48,6 +49,12 @@ M.resolve = function(opts)
   vim.validate("pantry.keytools.groups", opts.groups, "table", true)
   for prefix, name in pairs(opts.groups or {}) do
     vim.validate("pantry.keytools.groups." .. prefix, name, "string")
+  end
+  vim.validate("pantry.keytools.icons", opts.icons, "table", true)
+  for keys, icon in pairs(opts.icons or {}) do
+    vim.validate("pantry.keytools.icons." .. keys, icon, function(given)
+      return type(given) == "table" and type(given[1]) == "string" and (given[2] == nil or type(given[2]) == "string")
+    end, "a glyph and an optional highlight group")
   end
   whole("pantry.keytools.pause", opts.pause, 0, 5000)
   whole("pantry.keytools.settle", opts.settle, 0, 1000)

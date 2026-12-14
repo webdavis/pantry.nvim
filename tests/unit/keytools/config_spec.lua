@@ -225,4 +225,27 @@ t.describe("keytools config", function()
     t.matches("pantry%.keytools%.groups%.<leader>g: expected string", problem({ ["<leader>g"] = 1 }))
     t.eq(true, (pcall(config.resolve, { groups = { ["<leader>g"] = "git" } })))
   end)
+
+  t.it("gives no key an icon by default, and rejects icons that are not a glyph and an optional colour", function()
+    local config = make_sut()
+    local problem = function(icons)
+      return select(2, pcall(config.resolve, { icons = icons }))
+    end
+
+    t.eq({}, config.resolve({}).icons)
+    t.matches("pantry%.keytools%.icons: expected table", problem("G"))
+    t.matches(
+      "pantry%.keytools%.icons%.<leader>g: expected a glyph and an optional highlight group",
+      problem({
+        ["<leader>g"] = "G",
+      })
+    )
+    t.matches(
+      "pantry%.keytools%.icons%.<leader>g: expected a glyph and an optional highlight group",
+      problem({
+        ["<leader>g"] = { "G", 1 },
+      })
+    )
+    t.eq(true, (pcall(config.resolve, { icons = { ["<leader>g"] = { "G", "Keyword" }, ["<leader>a"] = { "A" } } })))
+  end)
 end)
