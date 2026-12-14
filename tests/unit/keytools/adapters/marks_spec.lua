@@ -29,7 +29,7 @@ t.describe("keytools marks adapter", function()
   t.after_each(function()
     vim.api.nvim_buf_delete(here, { force = true })
     vim.api.nvim_buf_delete(there, { force = true })
-    vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
+    vim.api.nvim_exec_autocmds("SafeState", {})
   end)
 
   t.it("reads each set mark with its line, and the line's text in this file or the file's name", function()

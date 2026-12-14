@@ -18,7 +18,7 @@ t.describe("keytools spelling adapter", function()
     vim.cmd("normal! \27")
     vim.wo.spell = false
     vim.api.nvim_buf_delete(buffer, { force = true })
-    vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
+    vim.api.nvim_exec_autocmds("SafeState", {})
   end)
 
   t.it("suggests at most nine words for a misspelled word under the cursor, leaving the cursor", function()

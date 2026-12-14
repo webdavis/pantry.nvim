@@ -58,7 +58,7 @@ t.describe("keytools jar with the keys of live values", function()
     make_sut().disable()
     registers.list, marks.list, popup.show = real.registers, real.marks, real.show
     vim.fn.setreg("a", "")
-    vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
+    vim.api.nvim_exec_autocmds("SafeState", {})
   end)
 
   t.it("pastes a register typed fast as Neovim does, working nothing out and drawing nothing", function()

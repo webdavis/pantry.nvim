@@ -53,7 +53,7 @@ t.describe("keytools taken adapter", function()
   t.after_each(function()
     require("pantry.keytools.adapters.runner").disable()
     vim.api.nvim_buf_delete(buffer, { force = true })
-    vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
+    vim.api.nvim_exec_autocmds("SafeState", {})
   end)
 
   t.it("answers the text a built-in text object would take at the cursor", function()
