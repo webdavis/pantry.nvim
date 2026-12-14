@@ -1,3 +1,9 @@
+local notices = require("pantry.ansible.present.notices")
+
+local notify = function(message, level)
+  vim.notify(notices.fit(message, vim.v.echospace), level)
+end
+
 return require("pantry.ansible.results.part").new({
   runner = require("pantry.ansible.run").runner,
   badges = require("pantry.ansible.results.badges").new({
@@ -18,7 +24,11 @@ return require("pantry.ansible.results.part").new({
       return vim.tbl_filter(vim.api.nvim_buf_is_loaded, vim.api.nvim_list_bufs())
     end,
   }),
-  card = require("pantry.ansible.results.card").new({ float = require("pantry.ansible.results.float") }),
+  card = require("pantry.ansible.results.card").new({
+    float = require("pantry.ansible.results.float"),
+    diff = require("pantry.ansible.results.diff"),
+    notify = notify,
+  }),
   fallback = require("pantry.ansible.results.fallback"),
   cursor_line = function()
     return vim.api.nvim_win_get_cursor(0)[1]

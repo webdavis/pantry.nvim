@@ -88,7 +88,7 @@ M.lines = function(card, width, wide)
       lines[#lines] = lines[#lines] .. "…"
     end
   end
-  local legend = wide and "j/k host   Enter detail   q close" or "j/k host  Enter detail  q close"
+  local legend = wide and "j/k host   Enter detail   d diff   q close" or "j/k host  Enter detail  d diff  q close"
   return lines, text.clip(margin .. legend, width)
 end
 
@@ -107,7 +107,19 @@ M.detail = function(card, width, wide)
       lines[#lines + 1] = margin .. part
     end
   end
-  return lines, text.clip(margin .. "q back", width)
+  return lines, text.clip(margin .. (wide and "d diff   q back" or "d diff  q back"), width)
+end
+
+M.no_diff = function(result)
+  return ("ansible: no diff reported for %s."):format(result.host)
+end
+
+M.diff_labels = function(card, result, header)
+  return {
+    before = "before · " .. result.host .. (header and "/" .. vim.fs.basename(header) or ""),
+    after = ("after · %s %s"):format(card.title:match("^#%d+"), card.check and "dry run" or "run"),
+    legend = "[c ]c  q back",
+  }
 end
 
 return M

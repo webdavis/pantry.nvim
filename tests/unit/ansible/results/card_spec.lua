@@ -30,7 +30,7 @@ t.describe("ansible result card", function()
       "  mouse      changed       61s",
       "  yoshimo    ok             1s",
     }, lines)
-    eq("  j/k host   Enter detail   q close", legend)
+    eq("  j/k host   Enter detail   d diff   q close", legend)
   end)
 
   t.it("a narrow card puts the selected host's message under the hosts, wrapped", function()
@@ -90,6 +90,6 @@ t.describe("ansible result card", function()
   t.it("the detail gives its legend apart from the message, so it stays in view", function()
     local _, legend = card.detail(make_card(), 76, true)
 
-    eq("  q back", legend)
+    eq("  d diff   q back", legend)
   end)
 end)
