@@ -211,7 +211,7 @@ M.new = function(parts)
         attach(event.buf)
       end,
     })
-    vim.api.nvim_create_autocmd("BufWipeout", {
+    vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
       group = group,
       callback = function(event)
         detach(event.buf)
