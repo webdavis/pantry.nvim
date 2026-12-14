@@ -1,67 +1,6 @@
 local t = require("test.testutil")
 
-local make_sut = function()
-  local seen = { steps = {}, armed = {} }
-  local step = function(name)
-    return function(value)
-      seen.steps[#seen.steps + 1] = { name, value }
-    end
-  end
-  local ports = {
-    notice = { problems = step("problems"), problem = step("problem") },
-    pack = {
-      add = function(entries)
-        step("add")(vim.tbl_map(function(entry)
-          return entry.name
-        end, entries))
-      end,
-    },
-    packadd = function(entry)
-      step("packadd")(entry.name)
-    end,
-    detect = function() end,
-    autocmds = {
-      groups = function()
-        return {}
-      end,
-      buffers = function()
-        return {}
-      end,
-      replay = function() end,
-      settle = function() end,
-    },
-    clock = function()
-      return 0
-    end,
-    searcher = {
-      add = function(find)
-        seen.find = find
-        step("searcher.add")()
-      end,
-      remove = step("searcher.remove"),
-    },
-    events = {
-      once = function(when, run)
-        seen.armed[#seen.armed + 1] = run
-        step("events.once")(when.pattern)
-      end,
-      clear = step("events.clear"),
-    },
-    moment = {
-      arm = function(run)
-        seen.moment = run
-        step("moment.arm")()
-      end,
-      stop = step("moment.stop"),
-    },
-    listing = function(entries)
-      return vim.tbl_map(function(entry)
-        return { plugin = entry.name, modules = { entry.name } }
-      end, entries)
-    end,
-  }
-  return require("pantry.packtools.core.loading").new(ports), seen
-end
+local make_sut = require("tests.helpers.packtools_loading")
 
 local loaded = function(seen)
   local names = {}
