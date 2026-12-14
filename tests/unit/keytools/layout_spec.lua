@@ -66,6 +66,14 @@ t.describe("keytools popup layout", function()
     t.eq({ "  Toggle , . : ; at end-of-line", "  jump to file 1", "  Toggle : at line start" }, texts)
   end)
 
+  t.it("counts a single key of a nameless group as one key", function()
+    local layout = make_sut()
+
+    local shown = layout.of({ { key = "g", kind = "group", count = 1 } }, { "<Space>" })
+
+    t.eq({ "  \u{f07b} 1 key", "KeytoolsGroup" }, shown.rows[3][3])
+  end)
+
   t.it("lists the keys that open another menu after the keys that run something, with a folder and the name", function()
     local layout = make_sut()
 

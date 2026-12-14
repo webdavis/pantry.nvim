@@ -40,7 +40,10 @@ local text_of = function(row, faded)
   if row.kind == "mapping" then
     return { "  " .. desc, faded or "KeytoolsText" }
   end
-  return { "  " .. FOLDER .. " " .. (row.desc and desc or row.count .. " keys"), faded or "KeytoolsGroup" }
+  return {
+    "  " .. FOLDER .. " " .. (row.desc and desc or row.count .. (row.count == 1 and " key" or " keys")),
+    faded or "KeytoolsGroup",
+  }
 end
 
 local legend = function(label)
