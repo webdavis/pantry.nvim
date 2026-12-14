@@ -1,4 +1,4 @@
-local folder = require("pantry.jumps.folder")
+local folder = require("pantry.jumps.core.folder")
 
 local M = {}
 

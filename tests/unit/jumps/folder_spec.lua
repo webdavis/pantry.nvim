@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local folder = require("pantry.jumps.folder")
+local folder = require("pantry.jumps.core.folder")
 
 local NOTHING_IGNORED = {}
 
