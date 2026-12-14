@@ -1,3 +1,5 @@
+local runner = require("pantry.keytools.adapters.runner")
+
 local M = {}
 
 local found
@@ -25,14 +27,18 @@ end
 M.of = function(record)
   local view, marks, operatorfunc = vim.fn.winsaveview(), {}, vim.go.operatorfunc
   for _, mark in ipairs(MARKS) do
-    marks[mark] = vim.api.nvim_buf_get_mark(0, mark)
+    marks[mark] = vim.fn.getpos("'" .. mark)
   end
   found = nil
   vim.go.operatorfunc = "v:lua.require'pantry.keytools.adapters.taken'.record"
-  quietly("normal! g@" .. vim.keycode(table.concat(record.keys)))
+  if record.id then
+    quietly("normal g@" .. vim.keycode(runner.copy(record)))
+  else
+    quietly("normal! g@" .. vim.keycode(table.concat(record.keys)))
+  end
   vim.go.operatorfunc = operatorfunc
   for mark, at in pairs(marks) do
-    vim.api.nvim_buf_set_mark(0, mark, at[1], at[2], {})
+    vim.fn.setpos("'" .. mark, at)
   end
   vim.fn.winrestview(view)
   return found and text_of(found)

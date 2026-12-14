@@ -51,6 +51,7 @@ t.describe("keytools taken adapter", function()
   local buffer
 
   t.after_each(function()
+    require("pantry.keytools.adapters.runner").disable()
     vim.api.nvim_buf_delete(buffer, { force = true })
     vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
   end)
@@ -102,5 +103,25 @@ t.describe("keytools taken adapter", function()
     local search = vim.fn.getcharsearch()
 
     t.eq({ "a, b", search }, { make_sut().of(own({ "i", "<lt>" })), vim.fn.getcharsearch() })
+  end)
+
+  t.it("reads a plugin's object past a nowait prefix, leaving its visual marks and jumps undone", function()
+    buffer = scratch()
+    vim.cmd("normal! V\27")
+    marked()
+    vim.keymap.set("o", "i", function()
+      error("the prefix ran")
+    end, { buffer = buffer, nowait = true })
+    vim.keymap.set("o", "iz", function()
+      vim.cmd("normal! m'")
+      vim.api.nvim_win_set_cursor(0, { 2, 9 })
+      vim.cmd("normal! v")
+      vim.api.nvim_win_set_cursor(0, { 2, 12 })
+    end, { buffer = buffer })
+    local before = state()
+
+    local take = make_sut().of({ mode = "o", keys = { "i", "z" }, id = "plugin" })
+
+    t.eq({ "call", before }, { take, state() })
   end)
 end)
