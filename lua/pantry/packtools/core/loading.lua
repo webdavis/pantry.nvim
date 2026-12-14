@@ -82,6 +82,13 @@ M.new = function(ports)
       end
     end
     schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm }).arm(split)
+    for _, entry in ipairs(entries) do
+      if entry.cmds then
+        ports.events.once({ event = "CmdUndefined", pattern = entry.cmds }, function()
+          loads.load(entry, "command")
+        end)
+      end
+    end
   end
 
   loading.entries = function()
