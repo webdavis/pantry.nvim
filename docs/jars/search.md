@@ -24,7 +24,8 @@ window's own cursor:
   as in Neovim's own count. Before the first match the count shows `0` and no line has the
   position. The position shows only when the line leaves room for all of it.
 - **Badge**, off by default. The count, such as `4 / 12`, sits at the top right corner of the window.
-  It lies over the end of the top line and moves no text.
+  It lies over the end of the top line and moves no text. It stays away when the top line ends
+  with the position.
 - **Hints**, off by default. A line with a match ends with the keys that take you to its first
   match, such as `↓ 3n` or `↑ 2N`. The arrow says where the match is. The key follows the direction
   of the search, so after `?` it is `n` that goes up.

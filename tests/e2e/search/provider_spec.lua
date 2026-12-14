@@ -81,10 +81,19 @@ t.describe("search provider", function()
     eq("x", screen.line(1))
   end)
 
+  t.it("the badge stays off a top line that ends with the count", function()
+    setup({ scrollbar = false, badge = true })
+    searched({ "foo", "x" }, "foo")
+
+    local top = screen.line(1)
+
+    eq("foo  1/1", top)
+  end)
+
   t.it("the badge stays in the corner when the window scrolls", function()
     setup({ scrollbar = false, badge = true })
-    local lines = { "foo" }
-    for row = 2, 40 do
+    local lines = { "x", "foo" }
+    for row = 3, 40 do
       lines[row] = "x"
     end
     searched(lines, "foo")

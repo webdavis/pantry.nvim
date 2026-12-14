@@ -33,13 +33,7 @@ M.new = function(view_of, views, closed, tops, spaces)
     end
   end
 
-  local draw = function(win, buf, row, opts)
-    if row == tops[win] and opts.badge ~= false then
-      draw_badge(win, buf, row)
-    end
-    if not views[win].matches then
-      return
-    end
+  local draw_marks = function(win, buf, row, opts)
     local last = closed[win][row]
     local hidden = last and folds.text(views[win].matches, row, last)
     if hidden then
@@ -48,17 +42,26 @@ M.new = function(view_of, views, closed, tops, spaces)
         virt_text_pos = "right_align",
         ephemeral = true,
       })
-      return
+      return false
     end
     local space = spaces[win]
     local line_width = vim.fn.virtcol({ row + 1, "$" }, false, win) - 1
     local room = labels.room(line_width, space.width, space.wrap, space.leftcol)
     local chunks = labels.eol(row, views[win], opts, room) or {}
+    local counted = chunks[1] ~= nil and chunks[1][2] == "PantrySearchPosition"
     if opts.numbers ~= false then
       draw_numbers(win, buf, row, chunks)
     end
     if chunks[1] then
       vim.api.nvim_buf_set_extmark(buf, ns, row, 0, { virt_text = chunks, virt_text_pos = "eol", ephemeral = true })
+    end
+    return counted
+  end
+
+  local draw = function(win, buf, row, opts)
+    local counted = views[win].matches ~= nil and draw_marks(win, buf, row, opts)
+    if row == tops[win] and opts.badge ~= false and not counted then
+      draw_badge(win, buf, row)
     end
   end
 
