@@ -78,4 +78,21 @@ t.describe("keytools popup layout", function()
       { { " " }, { "c", "KeytoolsFaint" }, { "  Commit", "KeytoolsFaint" } },
     }, { unpack(shown.rows, 3, 8) })
   end)
+
+  t.it("ends with a blank row and the keys that close the popup and go back", function()
+    local layout = make_sut()
+
+    local shown = layout.of({ { key = "a", desc = "Add", kind = "mapping" } }, { "<Space>" })
+
+    t.eq({
+      {},
+      {
+        { " " },
+        { "esc", "KeytoolsRare" },
+        { " close   ", "KeytoolsFaint" },
+        { "backspace", "KeytoolsRare" },
+        { " back", "KeytoolsFaint" },
+      },
+    }, { unpack(shown.rows, 4) })
+  end)
 end)

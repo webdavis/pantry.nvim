@@ -29,6 +29,14 @@ local text_of = function(row, faded)
   return { "  " .. FOLDER .. " " .. (row.desc and desc or row.count .. " keys"), faded or "KeytoolsGroup" }
 end
 
+local legend = {
+  { " " },
+  { "esc", "KeytoolsRare" },
+  { " close   ", "KeytoolsFaint" },
+  { "backspace", "KeytoolsRare" },
+  { " back", "KeytoolsFaint" },
+}
+
 local sections = {
   { group = "most" },
   { group = "rarely", title = "rarely", faded = "KeytoolsRare" },
@@ -63,6 +71,7 @@ M.of = function(rows, keys, name)
   for _, section in ipairs(sections) do
     vim.list_extend(shown, section_rows(rows, section, key_width))
   end
+  vim.list_extend(shown, { {}, legend })
   return { rows = shown }
 end
 
