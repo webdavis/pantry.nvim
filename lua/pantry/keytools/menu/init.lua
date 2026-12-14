@@ -18,7 +18,7 @@ local table_for = function(mode, buffer)
   return tables[id]
 end
 
-local reader_for = function(options, used)
+local reader_for = function(options, counts)
   return reader.new({
     key_table = function(mode)
       local buffer = vim.api.nvim_get_current_buf()
@@ -44,7 +44,8 @@ local reader_for = function(options, used)
     end,
     pause = options.pause,
     settle = options.settle,
-    used = used,
+    used = counts.add,
+    usage = counts.of,
   })
 end
 
@@ -61,8 +62,8 @@ local prefix_keys = function(options)
   return specs
 end
 
-M.start = function(options, used)
-  local follow = reader_for(options, used).follow
+M.start = function(options, counts)
+  local follow = reader_for(options, counts).follow
   prefix.enable(prefix_keys(options), function(mode, key)
     follow(mode, key, vim.v.count, vim.v.register)
   end)

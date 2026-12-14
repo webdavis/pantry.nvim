@@ -53,7 +53,16 @@ M.new = function(ports)
       local record = entry.mapping or {}
       local kind = not entry.mapping and "group" or entry.longer and "both" or "mapping"
       local count_under = entry.longer and #follow(with(keys, entry.key)) or nil
-      return { key = entry.key, desc = record.desc, kind = kind, count = count_under, owner = record.owner }
+      local used = ports.usage(entry.mapping or { mode = mode, keys = with(keys, entry.key) })
+      return {
+        key = entry.key,
+        desc = record.desc,
+        kind = kind,
+        count = count_under,
+        owner = record.owner,
+        group = used.group,
+        uses = used.uses,
+      }
     end
 
     local keys, pending = { first }, nil

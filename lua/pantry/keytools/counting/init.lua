@@ -4,32 +4,45 @@ local tally = require("pantry.keytools.tally")
 
 local M = {}
 
-local options
+local options, uses
 
 local today = function()
   return os.date("%Y-%m-%d")
 end
 
-local file = function()
-  return options.file or vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "keytools", "usage.json")
-end
-
-local uses = tally.new({
-  today = today,
-  write = function(fresh)
-    store.write(file(), fresh, today(), options.days)
-  end,
-})
-
 M.start = function(usage_options)
   options = usage_options
-  exit.watch(uses.save)
+  local file = options.file or vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "keytools", "usage.json")
+  uses = tally.new({
+    today = today,
+    read = function()
+      return store.read(file)
+    end,
+    write = function(fresh)
+      store.write(file, fresh, today(), options.days)
+    end,
+  })
 end
 
-M.add = uses.add
+M.watch = function()
+  exit.watch(M.save)
+end
+
+M.add = function(record)
+  uses.add(record)
+end
+
+M.of = function(record)
+  return uses.of(record, options)
+end
+
+M.save = function()
+  uses.save()
+end
+
 M.stop = function()
   exit.stop()
-  if options then
+  if uses then
     uses.save()
   end
 end

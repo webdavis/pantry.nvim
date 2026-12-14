@@ -50,9 +50,10 @@ M.setup = function(opts)
   if options.record then
     recorder.start(sets.of(existing))
   end
+  counting.start(options.usage)
   if options.menu then
-    counting.start(options.usage)
-    menu.start(options, counting.add)
+    counting.watch()
+    menu.start(options, counting)
   end
   enabled = true
 end

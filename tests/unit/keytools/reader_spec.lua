@@ -43,6 +43,9 @@ local make_sut = function(records, typed, fields)
       log[#log + 1] = { pass = table.concat(passed), count = count, register = register }
     end,
     used = function() end,
+    usage = function()
+      return {}
+    end,
     replaying = function()
       return false
     end,
@@ -308,5 +311,22 @@ t.describe("keytools reader", function()
     third.follow("n", "g")
 
     t.eq({ "n gc", "n gx" }, used)
+  end)
+
+  t.it("gives each row the group and the uses of the keys that reach it", function()
+    local uses = { ["n <Space>a"] = { group = "most", uses = 9 }, ["n <Space>b"] = { group = "never", uses = 0 } }
+    local records = { mapping("n", { "<Space>", "a" }), mapping("n", { "<Space>", "b", "c" }) }
+    local reader, log = make_sut(records, { "<Esc>" }, {
+      usage = function(record)
+        return uses[record.mode .. " " .. table.concat(record.keys)]
+      end,
+    })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({
+      { key = "a", kind = "mapping", group = "most", uses = 9 },
+      { key = "b", kind = "group", count = 1, group = "never", uses = 0 },
+    }, log[1].show)
   end)
 end)
