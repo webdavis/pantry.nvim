@@ -40,8 +40,9 @@ window's own cursor:
   current match is brighter. A file shorter than the window gets one row for each line.
 
 The jar draws the position, the badge, the hints, the numbers and the fold counts only on the lines
-on screen. It scans again when the pattern, buffer text or case settings change. When the cursor
-moves or the window scrolls, the jar redraws only the rows whose labels change.
+on screen. It scans again when the pattern, buffer text or case settings change. In insert mode it
+keeps the last count, and it counts again when you leave insert mode. When the cursor moves or the
+window scrolls, the jar redraws only the rows whose labels change.
 
 In a large buffer the jar stops counting after about 20 milliseconds, from the top of the buffer
 down. The total then shows as at least that many, such as `3/>2400`. Neovim's own count does the

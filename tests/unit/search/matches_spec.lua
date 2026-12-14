@@ -29,6 +29,9 @@ local case_probe = function(values)
     tick = function()
       return 1
     end,
+    inserting = function()
+      return false
+    end,
     find = function(_, pattern)
       return values[pattern] or {}
     end,
@@ -134,5 +137,23 @@ t.describe("search matches", function()
     local whole = find(buf, "foo", true)
 
     eq({ 2, true, 3 }, { #found, found.skipped, #whole })
+  end)
+
+  t.it("keeps the last matches while the text changes in insert mode", function()
+    local buf = buffer({ "foo" })
+    local inserting = true
+    local find = make_sut(vim.tbl_extend("force", probe, {
+      inserting = function()
+        return inserting
+      end,
+    }))
+    local before = find(buf, "foo")
+    vim.api.nvim_buf_set_lines(buf, 0, 0, false, { "a foo" })
+
+    local typing = find(buf, "foo")
+    inserting = false
+    local after = find(buf, "foo")
+
+    eq({ true, 2 }, { rawequal(before, typing), #after })
   end)
 end)

@@ -40,6 +40,42 @@ t.describe("search draw", function()
     eq("foo three foo  2/5", screen.line(3))
   end)
 
+  t.it("counts again when insert mode ends, not on each key typed in it", function()
+    show({ "foo", "x" })
+    Helpers.type_keys("/foo<CR>")
+    local status = function()
+      return n.exec_lua([[return require("pantry.search").status()]])
+    end
+
+    Helpers.type_keys("jA foo")
+    local typing = status()
+    Helpers.type_keys("<Esc>")
+    local left = status()
+
+    eq({ "1/1", "2/2" }, { typing, left })
+    eq("x foo  2/2  ↑ 1N", screen.line(2))
+  end)
+
+  t.it("typing new lines in insert mode leaves the match numbers where their matches went", function()
+    n.exec_lua([[require("pantry.search").setup({ numbers = true })]])
+    local lines = {}
+    for row = 1, 40 do
+      lines[row] = row % 2 == 0 and ("a"):rep(30) .. " fee" or "x"
+    end
+    show(lines)
+    Helpers.type_keys("/fee<CR>", "gg", "L", "o", "<CR>", "<CR>", "<CR>")
+    n.command("redraw")
+
+    local errors = n.api.nvim_get_vvar("errmsg")
+    local ns = n.api.nvim_get_namespaces()["pantry.search.numbers"]
+    local misplaced = vim.tbl_filter(function(mark)
+      local line = n.api.nvim_buf_get_lines(0, mark[2], mark[2] + 1, false)[1]
+      return line:sub(mark[3] - 2, mark[3]) ~= "fee"
+    end, n.api.nvim_buf_get_extmarks(0, ns, 0, -1, {}))
+
+    eq({ "", {} }, { errors, misplaced })
+  end)
+
   t.it("the count shows at the end of the line only when its screen cells fit", function()
     show({ "界界界界界界 x foo", "界界界界界 foo" })
     n.api.nvim_set_option_value("columns", 20, {})

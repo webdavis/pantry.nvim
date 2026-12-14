@@ -2,6 +2,7 @@ local status = require("pantry.search.status")
 local strip = require("pantry.search.strip")
 
 local numbers = require("pantry.search.numbers")
+local probe = require("pantry.search.probe")
 
 return function(view_of, scrollbar, number, limit, publish, is_running)
   local draw_scrollbar = function(win, opts)
@@ -37,7 +38,9 @@ return function(view_of, scrollbar, number, limit, publish, is_running)
         end
       end
     end
-    number(numbered)
+    if not probe.inserting() then
+      number(numbered)
+    end
     publish(status.text(seen))
   end
 end
