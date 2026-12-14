@@ -66,6 +66,13 @@ M.new = function(deps)
     forget_in_shada(vim.api.nvim_buf_get_name(buf))
     vim.b[buf].pantry_ansible_vault = true
     vim.api.nvim_create_autocmd({ "BufWriteCmd", "FileWriteCmd" }, { group = group, buffer = buf, callback = write })
+    vim.api.nvim_create_autocmd("FileAppendCmd", {
+      group = group,
+      buffer = buf,
+      callback = function()
+        deps.notify(words.no_append())
+      end,
+    })
   end
 
   local show = function(buf, plain)

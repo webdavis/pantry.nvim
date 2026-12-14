@@ -17,4 +17,8 @@ M.not_saved = function(name, problem)
   return ("ansible: %s is not saved, the file is unchanged: %s"):format(name, because(problem))
 end
 
+M.no_append = function()
+  return "ansible: a vault is not appended to another file."
+end
+
 return M
