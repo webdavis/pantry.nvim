@@ -55,16 +55,20 @@ M.project = function(files)
   return root
 end
 
+-- Each test saves its runs in a folder of its own, so the Neovim of the test before, which saves its runs as it
+-- quits, cannot add them to this test's runs.
 M.setup = function(opts)
   n.exec_lua(
     [[
-    os.remove(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "ansible-runs.json"))
+    local state, opts = ...
+    vim.env.XDG_STATE_HOME = state
     _G.notices = {}
     vim.notify = function(message, level)
       table.insert(_G.notices, { message, level })
     end
-    require("pantry").setup({ yamlect = {}, ansible = ... })
+    require("pantry").setup({ yamlect = {}, ansible = opts })
   ]],
+    vim.fn.tempname(),
     vim.tbl_extend("keep", opts or {}, { command = M.ansible() })
   )
 end

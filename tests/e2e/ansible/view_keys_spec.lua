@@ -73,7 +73,11 @@ t.describe("ansible run view keys", function()
     local opts = { command = { "sh", "-c", "echo live; sleep 30" } }
     ansible.setup(opts)
     n.exec_lua(
-      "vim.fn.writefile({ vim.json.encode({ ... }) }, vim.fs.joinpath(vim.fn.stdpath('state'), 'pantry', 'ansible-runs.json'))",
+      [[
+      local folder = vim.fs.joinpath(vim.fn.stdpath("state"), "pantry")
+      vim.fn.mkdir(folder, "p")
+      vim.fn.writefile({ vim.json.encode({ ... }) }, vim.fs.joinpath(folder, "ansible-runs.json"))
+    ]],
       {
         id = 9,
         root = root,

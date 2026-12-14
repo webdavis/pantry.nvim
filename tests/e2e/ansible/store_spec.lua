@@ -5,9 +5,14 @@ local n = Helpers.n
 local eq = t.eq
 
 local restart = function(root, command)
+  local state = n.exec_lua("return vim.env.XDG_STATE_HOME")
   n.expect_exit(n.command, "qall!")
   n.clear({ args = { "-u", "scripts/minimal_init.lua" } })
-  n.exec_lua("require('pantry').setup({ yamlect = {}, ansible = { command = ... } })", command)
+  n.exec_lua(
+    "local state, command = ...; vim.env.XDG_STATE_HOME = state; require('pantry').setup({ yamlect = {}, ansible = { command = command } })",
+    state,
+    command
+  )
   n.command("edit " .. root .. "/site.yml")
 end
 
