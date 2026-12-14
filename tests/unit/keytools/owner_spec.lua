@@ -18,4 +18,13 @@ t.describe("keytools owner", function()
 
     t.eq("gitsigns.nvim", name)
   end)
+
+  t.it("names the plugin with the longest root that holds the file", function()
+    local owner = make_sut()
+    local nested = { plugins = { "/p/outer.nvim", "/p/outer.nvim/deps/inner.nvim" } }
+
+    local name = owner.name("/p/outer.nvim/deps/inner.nvim/plugin/x.lua", nested)
+
+    t.eq("inner.nvim", name)
+  end)
 end)

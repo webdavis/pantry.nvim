@@ -5,11 +5,13 @@ local holds = function(root, path)
 end
 
 M.name = function(source, roots)
+  local found, longest = nil, 0
   for _, root in ipairs(roots.plugins) do
-    if holds(root, source) then
-      return root:match("[^/]+$")
+    if #root > longest and holds(root, source) then
+      found, longest = root:match("[^/]+$"), #root
     end
   end
+  return found
 end
 
 return M
