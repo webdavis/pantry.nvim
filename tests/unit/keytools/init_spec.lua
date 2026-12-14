@@ -18,4 +18,12 @@ t.describe("keytools jar", function()
 
     t.eq({ true, false }, { after_setup, keytools.is_enabled() })
   end)
+
+  t.it("changes nothing when an option is bad", function()
+    local keytools = make_sut()
+
+    local ok = pcall(keytools.setup, { modes = { "q" } })
+
+    t.eq({ false, false }, { ok, keytools.is_enabled() })
+  end)
 end)
