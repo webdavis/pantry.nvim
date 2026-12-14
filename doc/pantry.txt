@@ -1173,8 +1173,10 @@ and a `source` function is called, while the screen opens.
 
 The screen sits in the middle of its window, and moves back to the middle
 when the window changes size. It is `width` columns wide, or as wide as a
-narrower window. While it shows, the window has no line numbers, sign
-column, fold column, 'list' marks or cursor line. Your own settings return
+narrower window. While it shows, the window shows nothing but the screen:
+no line numbers, sign column, fold column, 'statuscolumn', 'winbar',
+'list' marks, cursor line, cursor column, 'colorcolumn', spelling marks,
+wrapped lines or `~` marks below the end. Your own settings return
 when you close the screen or open a file.
 
 Part              What it shows ~

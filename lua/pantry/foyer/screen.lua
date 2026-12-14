@@ -11,8 +11,21 @@ local M = {}
 
 local namespace = vim.api.nvim_create_namespace("pantry.foyer")
 
-local BARE =
-  { number = false, relativenumber = false, signcolumn = "no", foldcolumn = "0", list = false, cursorline = false }
+local BARE = {
+  number = false,
+  relativenumber = false,
+  signcolumn = "no",
+  foldcolumn = "0",
+  list = false,
+  cursorline = false,
+  cursorcolumn = false,
+  colorcolumn = "",
+  spell = false,
+  wrap = false,
+  statuscolumn = "",
+  winbar = "",
+  fillchars = "eob: ",
+}
 
 local QUESTIONS = { status = git.status, unstaged = git.unstaged, staged = git.staged, commit = git.log }
 

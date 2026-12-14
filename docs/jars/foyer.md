@@ -55,8 +55,9 @@ so keep a `source` function quick.
 
 The screen sits in the middle of its window, and moves back to the middle when the window changes
 size. It is as wide as `width`, or as the window when the window is narrower. While it shows, the
-window has no line numbers, sign column, fold column, `list` marks or cursor line. Your own settings
-return when you close the screen or open a file.
+window shows nothing but the screen: no line numbers, sign column, fold column, status column,
+window bar, `list` marks, cursor line, cursor column, color column, spelling marks, wrapped lines or
+`~` marks below the end. Your own settings return when you close the screen or open a file.
 
 ## What it shows
 

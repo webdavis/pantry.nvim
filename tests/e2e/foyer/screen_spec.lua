@@ -19,6 +19,7 @@ t.describe("foyer screen", function()
     vim.cmd("silent! tabonly")
     vim.cmd("silent! %bwipeout!")
     vim.cmd("set number& relativenumber& signcolumn& foldcolumn& list& cursorline&")
+    vim.cmd("set cursorcolumn& colorcolumn& spell& wrap& statuscolumn& winbar& fillchars&")
   end)
 
   local show = function(overrides, fake)
@@ -529,6 +530,31 @@ t.describe("foyer screen", function()
     press("r")
     eq("/work/pantry/README.md", vim.api.nvim_buf_get_name(0))
     eq({ true, true, "yes", "1", true, true }, gutter())
+  end)
+
+  t.it("the window shows nothing but the screen, and gets its own settings back after", function()
+    local window = vim.wo
+    local settings = function()
+      return {
+        window.cursorcolumn,
+        window.colorcolumn,
+        window.spell,
+        window.wrap,
+        window.statuscolumn,
+        window.winbar,
+        window.fillchars,
+      }
+    end
+    vim.wo.cursorcolumn, vim.wo.colorcolumn, vim.wo.spell, vim.wo.wrap = true, "80", true, true
+    vim.wo.statuscolumn, vim.wo.winbar, vim.wo.fillchars = "%l", "bar", "eob:~"
+    local own = settings()
+
+    show()
+    local bare = settings()
+    press("q")
+
+    eq({ false, "", false, false, "", "", "eob: " }, bare)
+    eq(own, settings())
   end)
 
   t.it("the screen is centred in its window", function()
