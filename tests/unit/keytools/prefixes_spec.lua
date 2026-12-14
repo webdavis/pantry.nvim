@@ -39,4 +39,18 @@ t.describe("keytools prefixes", function()
 
     t.eq({ "g", "y" }, found)
   end)
+
+  t.it("skips the keys the user excludes and keys nobody can type", function()
+    local prefixes = make_sut()
+    local keys = key_table.new({
+      record("n", { "g", "g" }),
+      record("n", { "z", "z" }),
+      record("n", { "<Plug>", "(", "a", ")" }, { id = "p" }),
+      record("n", { "<SNR>", "1", "_" }, { id = "s" }),
+    })
+
+    local found = prefixes.of(keys, "n", { "z" })
+
+    t.eq({ "g" }, found)
+  end)
 end)
