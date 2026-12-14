@@ -103,4 +103,15 @@ t.describe("keytools reader", function()
       { run = "<Space>gb" },
     }, log)
   end)
+
+  t.it("runs a mapping that also starts longer mappings when <CR> follows it", function()
+    local reader, log = make_sut(
+      { mapping("n", { "<Space>", "p" }), mapping("n", { "<Space>", "p", "p" }) },
+      { "p", "<CR>" }
+    )
+
+    reader.follow("n", "<Space>", 2, "a")
+
+    t.eq({ { hide = true }, { run = "<Space>p", count = 2, register = "a" } }, actions(log))
+  end)
 end)

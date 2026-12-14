@@ -37,7 +37,7 @@ M.new = function(ports)
       return { key = entry.key, desc = record.desc, kind = kind, count = count_under, owner = record.owner }
     end
 
-    local keys = { first }
+    local keys, pending = { first }, nil
     while true do
       local entries = key_table.follow(keys)
       local cancel = offer(
@@ -55,11 +55,15 @@ M.new = function(ports)
         return ports.hide()
       end
       local entry = find(entries, key)
+      if not entry and key == "<CR>" and pending then
+        ports.hide()
+        return ports.run(pending, count, register)
+      end
       if entry and entry.mapping and not entry.longer then
         ports.hide()
         return ports.run(entry.mapping, count, register)
       end
-      keys = with(keys, key)
+      keys, pending = with(keys, key), entry.mapping
     end
   end
 
