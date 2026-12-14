@@ -132,4 +132,17 @@ t.describe("parsers teardown", function()
 
     eq(false, p.highlighted(buf))
   end)
+
+  t.it("disable restores folds in a tab that shows the buffer again", function()
+    p.setup({ folds = true })
+    n.command("edit " .. vim.fn.tempname() .. ".c")
+    local buf = n.api.nvim_get_current_buf()
+    n.command("tabnew")
+    n.command("buffer " .. buf)
+
+    n.exec_lua("require('pantry.parsers').disable()")
+
+    eq("manual", n.api.nvim_get_option_value("foldmethod", { win = 0 }))
+    eq("0", n.api.nvim_get_option_value("foldexpr", { win = 0 }))
+  end)
 end)

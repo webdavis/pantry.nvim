@@ -7,6 +7,9 @@ local retained = function(saved, current, expected)
 end
 
 M.transition = function(saved, current, applied, leaving)
+  if not leaving and current == applied then
+    return nil, saved
+  end
   local expected, replacement = applied, saved
   if not leaving then
     expected, replacement = saved, applied
