@@ -10,6 +10,7 @@ local row_of = function(build)
 end
 
 M.due = function(ports, building)
+  ports.settle(ports.builds.busy)
   local started = {}
   for _, row in ipairs(building.due()) do
     started[row.plugin] = true

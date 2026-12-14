@@ -74,6 +74,18 @@ t.describe("packtools bootstrap of builds", function()
 
     t.eq({ { { plugin = "nvim-mcp", build = "done" } }, true }, { rows, ok })
   end)
+
+  t.it("waits for the builds already running before it starts the due ones", function()
+    local actions, settled, builds = make_sut({
+      entries = { { name = "nvim-mcp", src = "file:///repos/nvim-mcp", build = "make" } },
+      installed = { { spec = { name = "nvim-mcp" }, path = "/pack/nvim-mcp" } },
+      heads = { ["/pack/nvim-mcp"] = "bbb" },
+    })
+
+    actions.build_due()
+
+    t.eq(builds.busy, settled[1])
+  end)
 end)
 
 t.describe("packtools bootstrap", function()
