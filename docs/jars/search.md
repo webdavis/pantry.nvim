@@ -29,9 +29,8 @@ window's own cursor:
 - **Hints**, off by default. A line with a match ends with the keys that take you to its first
   match, such as `↓ 3n` or `↑ 2N`. The arrow says where the match is. The key follows the direction
   of the search, so after `?` it is `n` that goes up.
-- **Numbers**, off by default. Each match on screen shows its number right after it, such as `3`,
-  and the current match shows the total too, such as `4/12`. The number lies over the text that
-  follows the match and moves no text. After a match that ends its line it sits one cell further.
+- **Numbers**, off by default. Each match on screen shows its number right after it, such as
+  `fee‹7›()`. The number moves the text after it to the right, so it hides nothing.
   [`go()`](#go-to-a-match-by-its-number) takes you to a number.
 - **Folds**, on by default. A closed fold that hides matches shows the count at its right edge, such
   as `3 matches`.
@@ -200,7 +199,7 @@ The jar draws with these highlight groups. A colorscheme can set its own colors 
 | `PantrySearchPosition`         | The position                             | `DiagnosticVirtualTextInfo` |
 | `PantrySearchFold`             | The count on a closed fold               | `DiagnosticVirtualTextInfo` |
 | `PantrySearchBadge`            | The badge                                | `CurSearch`                 |
-| `PantrySearchNumber`           | The numbers                              | `DiagnosticVirtualTextHint` |
+| `PantrySearchNumber`           | The numbers                              | `LineNr`                    |
 | `PantrySearchScrollbarTrack`   | The track of the scrollbar               | `PmenuSbar`                 |
 | `PantrySearchScrollbarThumb`   | The thumb of the scrollbar               | `PmenuThumb`                |
 | `PantrySearchScrollbar`        | A tick on a scrollbar row with matches   | `Search`                    |
@@ -215,21 +214,21 @@ The jar draws with these highlight groups. A colorscheme can set its own colors 
 
 Set an option to `false` to turn that piece off, or to `true` to turn it on.
 
-| Option         | Default                               | Meaning                                         |
-| -------------- | ------------------------------------- | ----------------------------------------------- |
-| `position`     | `true`                                | The position on the line of the current match   |
-| `badge`        | `false`                               | The count at the top right corner of the window |
-| `hints`        | `false`                               | The key hints at the end of lines with a match  |
-| `numbers`      | `false`                               | The number after each match on screen           |
-| `scrollbar`    | `false`                               | The scrollbar, and the smallest window for it   |
-| `folds`        | `true`                                | The count on a closed fold                      |
-| `preview`      | `true`                                | The labels for a search while you type it       |
-| `complete`     | `true`                                | The word suggestions while you type a search    |
-| `wrap_notice`  | `true`                                | The warning and the flash when a search wraps   |
-| `scope.syntax` | `true`                                | `syntax()`                                      |
-| `scope.here`   | `true`                                | `here()`                                        |
-| `list`         | `true`                                | `list()` and `quickfix()`                       |
-| `enabled`      | `true`                                | Set to `false` to leave the jar out             |
+| Option         | Default | Meaning                                         |
+| -------------- | ------- | ----------------------------------------------- |
+| `position`     | `true`  | The position on the line of the current match   |
+| `badge`        | `false` | The count at the top right corner of the window |
+| `hints`        | `false` | The key hints at the end of lines with a match  |
+| `numbers`      | `false` | The number after each match on screen           |
+| `scrollbar`    | `false` | The scrollbar, and the smallest window for it   |
+| `folds`        | `true`  | The count on a closed fold                      |
+| `preview`      | `true`  | The labels for a search while you type it       |
+| `complete`     | `true`  | The word suggestions while you type a search    |
+| `wrap_notice`  | `true`  | The warning and the flash when a search wraps   |
+| `scope.syntax` | `true`  | `syntax()`                                      |
+| `scope.here`   | `true`  | `here()`                                        |
+| `list`         | `true`  | `list()` and `quickfix()`                       |
+| `enabled`      | `true`  | Set to `false` to leave the jar out             |
 
 `scrollbar = true` is the same as `scrollbar = { min_width = 80, min_height = 10 }`. `min_width`
 counts the columns of text in the window, without the number and sign columns.

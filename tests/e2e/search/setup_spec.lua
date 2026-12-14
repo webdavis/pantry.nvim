@@ -18,7 +18,7 @@ t.describe("search setup", function()
       PantrySearchPosition = "DiagnosticVirtualTextInfo",
       PantrySearchFold = "DiagnosticVirtualTextInfo",
       PantrySearchBadge = "CurSearch",
-      PantrySearchNumber = "DiagnosticVirtualTextHint",
+      PantrySearchNumber = "LineNr",
       PantrySearchScrollbarTrack = "PmenuSbar",
       PantrySearchScrollbarThumb = "PmenuThumb",
       PantrySearchScrollbar = "Search",
@@ -81,6 +81,22 @@ t.describe("search setup", function()
     eq(true, once[6])
     eq(once, twice)
     eq({ 0, 0, 0, 0, 0, false }, disabled)
+  end)
+
+  t.it("disable() takes the match numbers out of the text", function()
+    n.exec_lua([[require("pantry.search").setup({ numbers = true })]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "foo" })
+    Helpers.type_keys("/foo<CR>")
+    n.command("redraw")
+    local marks = function()
+      local ns = n.api.nvim_get_namespaces()["pantry.search.numbers"]
+      return #n.api.nvim_buf_get_extmarks(0, ns, 0, -1, {})
+    end
+    local numbered = marks()
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq({ 2, 0 }, { numbered, marks() })
   end)
 
   t.it("rejects false without replacing the live setup", function()

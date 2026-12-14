@@ -1,7 +1,9 @@
 local status = require("pantry.search.status")
 local strip = require("pantry.search.strip")
 
-return function(view_of, scrollbar, limit, publish, is_running)
+local numbers = require("pantry.search.numbers")
+
+return function(view_of, scrollbar, number, limit, publish, is_running)
   local draw_scrollbar = function(win, opts)
     local height = vim.api.nvim_win_get_height(win)
     local text_width = vim.api.nvim_win_get_width(win) - vim.fn.getwininfo(win)[1].textoff
@@ -21,11 +23,21 @@ return function(view_of, scrollbar, limit, publish, is_running)
     if not is_running() then
       return
     end
+    local numbered = {}
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
       if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).relative == "" then
         draw_scrollbar(win, opts)
+        local shown = opts.numbers ~= false and view_of(win, opts)
+        if shown and shown.matches then
+          local buf = vim.api.nvim_win_get_buf(win)
+          numbered[buf] = numbered[buf] or {}
+          for _, mark in ipairs(numbers.marks(shown, vim.fn.line("w0", win) - 1, vim.fn.line("w$", win) - 1)) do
+            numbered[buf][mark.row .. ":" .. mark.col] = mark
+          end
+        end
       end
     end
+    number(numbered)
     publish(status.text(seen))
   end
 end

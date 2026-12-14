@@ -1,7 +1,6 @@
 local badge = require("pantry.search.badge")
 local folds = require("pantry.search.folds")
 local labels = require("pantry.search.labels")
-local numbers = require("pantry.search.numbers")
 
 local M = {}
 
@@ -14,23 +13,6 @@ M.new = function(view_of, views, closed, tops, spaces)
       virt_text_pos = "right_align",
       ephemeral = true,
     })
-  end
-
-  -- Laid over the end of a line a number would hide the labels there, so it goes in front of them.
-  local draw_numbers = function(win, buf, row, chunks)
-    local length = #vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
-    for _, mark in ipairs(numbers.marks(row, views[win], length)) do
-      local chunk = { mark.text, "PantrySearchNumber" }
-      if mark.eol then
-        table.insert(chunks, 1, chunk)
-      else
-        vim.api.nvim_buf_set_extmark(buf, ns, row, mark.col, {
-          virt_text = { chunk },
-          virt_text_pos = "overlay",
-          ephemeral = true,
-        })
-      end
-    end
   end
 
   local draw_marks = function(win, buf, row, opts)
@@ -49,9 +31,6 @@ M.new = function(view_of, views, closed, tops, spaces)
     local room = labels.room(line_width, space.width, space.wrap, space.leftcol)
     local chunks = labels.eol(row, views[win], opts, room) or {}
     local counted = chunks[1] ~= nil and chunks[1][2] == "PantrySearchPosition"
-    if opts.numbers ~= false then
-      draw_numbers(win, buf, row, chunks)
-    end
     if chunks[1] then
       vim.api.nvim_buf_set_extmark(buf, ns, row, 0, { virt_text = chunks, virt_text_pos = "eol", ephemeral = true })
     end

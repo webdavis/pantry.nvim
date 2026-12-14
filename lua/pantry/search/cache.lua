@@ -24,8 +24,8 @@ M.new = function()
     return register("win", dropped)
   end
 
-  registry.buf = function()
-    return register("buf")
+  registry.buf = function(dropped)
+    return register("buf", dropped)
   end
 
   local forget = function(kind, id)

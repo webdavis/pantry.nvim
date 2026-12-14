@@ -947,10 +947,9 @@ badge      the count, such as `4 / 12`, at the top right corner of the
 hints      a line with a match ends with the keys that reach its first
            match, such as `↓ 3n` or `↑ 2N`. The arrow says where the match
            is. After `?` it is `n` that goes up. Off by default
-numbers    each match on screen shows its number right after it, laid over
-           the text that follows, and the current match shows the total
-           too, such as `4/12`. After a match that ends its line the
-           number sits one cell further. Off by default
+numbers    each match on screen shows its number right after it, such as
+           `fee‹7›()`. The number moves the text after it to the right,
+           so it hides nothing. Off by default
 folds      a closed fold that hides matches shows the count at its right
            edge, such as `3 matches`
 scrollbar  a scrollbar one column wide down the right edge of the window.

@@ -12,14 +12,12 @@ t.describe("search numbers", function()
     place = { current = 3, before = 2, upto = 3 },
   }
 
-  t.it("each match on a row gets its index right after it, and the current one the total too", function()
-    eq({ { col = 7, text = "2" }, { col = 13, text = "3/4" } }, numbers.marks(2, view))
-    eq({ { col = 3, text = "4" } }, numbers.marks(5, view))
-    eq({}, numbers.marks(3, view))
-  end)
-
-  t.it("a number after a match that ends its line is marked for the end of the line", function()
-    eq({ { col = 7, text = "2" }, { col = 13, text = "3/4", eol = true } }, numbers.marks(2, view, 13))
-    eq({ { col = 7, text = "2" }, { col = 13, text = "3/4" } }, numbers.marks(2, view, 20))
+  t.it("each match in the rows on screen gets its index in marks right after it, the current one too", function()
+    eq({
+      { row = 2, col = 7, text = "‹2›" },
+      { row = 2, col = 13, text = "‹3›" },
+      { row = 5, col = 3, text = "‹4›" },
+    }, numbers.marks(view, 1, 5))
+    eq({}, numbers.marks(view, 3, 4))
   end)
 end)

@@ -8,6 +8,7 @@ local list = require("pantry.search.list")
 local scrollbar = require("pantry.search.scrollbar")
 local matches = require("pantry.search.matches")
 local nav = require("pantry.search.nav")
+local numbers = require("pantry.search.numbers")
 local options = require("pantry.search.options")
 local probe = require("pantry.search.probe")
 local provider = require("pantry.search.provider")
@@ -38,9 +39,16 @@ local new_session = function()
   local search_limit = limit.new(vim.o)
   local instance = { view_of = view_of, scope = scoped, nav = nav.new(prepare, wrapping), list = list.new(prepare) }
   local running, queued = false, false
-  local update = refresh(view_of, scrollbar.new(registry.win), search_limit, publish, function()
-    return running
-  end)
+  local update = refresh(
+    view_of,
+    scrollbar.new(registry.win),
+    numbers.new(registry.buf),
+    search_limit,
+    publish,
+    function()
+      return running
+    end
+  )
 
   local refresh_soon = function()
     if queued then
