@@ -1,3 +1,5 @@
+local settle = require("pantry.packtools.adapters.settle")
+
 local M = {}
 
 local group = "packtools_changes"
@@ -14,10 +16,8 @@ M.listen = function(on, busy)
   vim.api.nvim_create_autocmd("VimLeavePre", {
     group = id,
     callback = function()
-      while #vim.api.nvim_list_uis() == 0 and busy() do
-        vim.wait(60000, function()
-          return not busy()
-        end)
+      if #vim.api.nvim_list_uis() == 0 then
+        settle(busy)
       end
     end,
   })

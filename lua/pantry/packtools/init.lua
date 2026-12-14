@@ -74,13 +74,7 @@ M.actions = function()
     entries = jar.entries,
     problems = jar.problems,
     builds = jar.builds,
-    settle = function(busy)
-      while busy() do
-        vim.wait(60000, function()
-          return not busy()
-        end)
-      end
-    end,
+    settle = require("pantry.packtools.adapters.settle"),
     exists = files.exists,
     succeeded = require("pantry.packtools.adapters.built").read,
     lock = require("pantry.packtools.adapters.lock"),
