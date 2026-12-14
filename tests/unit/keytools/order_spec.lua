@@ -26,4 +26,14 @@ t.describe("keytools order", function()
 
     t.eq("bdcea", keys(ordered))
   end)
+
+  t.it("orders rows by uses, most first, inside each group and overall, then by key", function()
+    local order = make_sut()
+    local tied = vim.list_extend({ { key = "f", group = "most", uses = 5 } }, rows)
+
+    local grouped = order.rows(tied, { groups = true, sort = "use" })
+    local overall = order.rows(tied, { groups = false, sort = "use" })
+
+    t.eq({ "dbfcea", "dbfcea" }, { keys(grouped), keys(overall) })
+  end)
 end)
