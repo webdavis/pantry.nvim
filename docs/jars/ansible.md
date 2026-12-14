@@ -238,8 +238,8 @@ shows the run.
 
 `require("pantry.ansible").status(width)` returns one string for your statusline, such as
 `ansible #7 site.yml  12/40 Install fail2ban`. Give a width under 40 for the short form, such as
-`#7 12/40 Install fail2ban`. With two runs going, it adds `+1`. It is empty five seconds after the
-last run ends.
+`#7 12/40 Install fail2ban`. With two runs going, it adds `+1`. During a dry run, the segment says
+`dry run`. It is empty five seconds after the last run ends.
 
 ```lua
 vim.o.statusline = "%f %= %{v:lua.require'pantry.ansible'.status()}"
