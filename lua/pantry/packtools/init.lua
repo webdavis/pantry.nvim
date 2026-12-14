@@ -1,11 +1,38 @@
+local catchup = require("pantry.packtools.catchup")
 local config = require("pantry.packtools.config")
+local list = require("pantry.packtools.list")
+local loader = require("pantry.packtools.loader")
+local notice = require("pantry.packtools.adapters.notice")
+local pack = require("pantry.packtools.adapters.pack")
+local packadd = require("pantry.packtools.adapters.packadd")
+local plan = require("pantry.packtools.plan")
+local records = require("pantry.packtools.records")
+local replay = require("pantry.packtools.adapters.replay")
 
 local M = {}
 
 local enabled = false
+local kept = records.new()
+local caught = catchup.new({ groups = replay.groups, buffers = replay.buffers, replay = replay.replay })
+local loads = loader.new({
+  packadd = function(entry)
+    caught.around(function()
+      packadd.load(entry)
+    end)
+  end,
+  clock = vim.uv.hrtime,
+  notice = notice.problem,
+  records = kept,
+})
 
-M.setup = function(_, opts)
+M.setup = function(written, opts)
   config.resolve(opts)
+  local entries = list.check(written)
+  pack.new(vim.pack, notice.problem).add(entries)
+  local split = plan.split(entries)
+  for _, entry in ipairs(split.startup) do
+    loads.load(entry, "startup")
+  end
   enabled = true
 end
 
