@@ -123,15 +123,6 @@ t.describe("keytools taken adapter", function()
     t.eq({ "call", before }, { take, state() })
   end)
 
-  t.it("gives each row with an object the text it would take, and leaves the other rows alone", function()
-    buffer = scratch()
-    local brackets, quotes = own({ "i", "(" }), own({ "i", '"' })
-
-    local rows = make_sut().rows({ { key = "(", object = brackets }, { key = '"', object = quotes }, { key = "x" } })
-
-    t.eq({ { key = "(", object = brackets, value = "a, b" }, { key = '"', object = quotes }, { key = "x" } }, rows)
-  end)
-
   t.it("keeps only the first 80 characters of a long take", function()
     buffer = scratch({ "f(" .. ("é"):rep(200) .. ")" }, { 1, 2 })
 

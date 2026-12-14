@@ -8,15 +8,15 @@ M.new = function(ports)
       return nil
     end
     if timing.of(mode, keys, ports.leader()) == "pause" then
-      return ports.show_after(ports.pause, rows, keys, name, view)
+      return ports.show_after(ports.pause, rows, keys, name, view, mode)
     end
     if ports.waiting() then
       return nil
     end
     if ports.settle > 0 then
-      return ports.show_after(ports.settle, rows, keys, name, view)
+      return ports.show_after(ports.settle, rows, keys, name, view, mode)
     end
-    ports.show(rows, keys, name, view)
+    ports.show(rows, keys, name, view, mode)
   end
 end
 

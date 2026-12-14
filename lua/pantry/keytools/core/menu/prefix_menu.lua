@@ -25,8 +25,8 @@ M.new = function(ports, options)
     return typed
   end
 
-  local laid_out = function(rows, typed, name, view)
-    local laid = ports.layout.of(ports.taken(rows), typed, name, view)
+  local laid_out = function(rows, typed, name, view, mode)
+    local laid = ports.layout.of(ports.values.rows(mode, typed, rows), typed, name, view)
     view.page = laid.page
     return laid
   end
@@ -49,15 +49,15 @@ M.new = function(ports, options)
         return ports.read_key()
       end
       return ports.read_key_after(shown.ms, function()
-        ports.show(laid_out(shown.rows, shown.keys, shown.name, shown.view))
+        ports.show(laid_out(shown.rows, shown.keys, shown.name, shown.view, shown.mode))
       end)
     end,
     waiting = ports.waiting,
     show = function(...)
       ports.show(laid_out(...))
     end,
-    show_after = function(ms, rows, typed, name, view)
-      due = { ms = ms, rows = rows, keys = typed, name = name, view = view }
+    show_after = function(ms, rows, typed, name, view, mode)
+      due = { ms = ms, rows = rows, keys = typed, name = name, view = view, mode = mode }
       return function()
         due = nil
       end
