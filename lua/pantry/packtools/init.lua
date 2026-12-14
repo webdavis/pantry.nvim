@@ -52,6 +52,8 @@ M.disable = function()
   enabled = false
 end
 
+M.load = jar.load
+
 M.actions = function()
   return require("pantry.packtools.core.actions").new({
     pack = vim.pack,
