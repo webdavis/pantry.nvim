@@ -69,10 +69,13 @@ t.describe("keytools jar", function()
 
     local lines = health_lines(keytools)
 
-    t.eq(
-      { "ok keytools is on", "ok replaced: no findings", "warn undescribed: 2 findings", "warn wait: 1 finding" },
-      lines
-    )
+    t.eq({
+      "ok keytools is on",
+      "ok builtin: no findings",
+      "ok replaced: no findings",
+      "warn undescribed: 2 findings",
+      "warn wait: 1 finding",
+    }, lines)
   end)
 
   t.it("reports only that it is off after disable", function()
@@ -93,10 +96,13 @@ t.describe("keytools jar", function()
 
     local lines = health_lines(keytools)
 
-    t.eq(
-      { "ok keytools is on", "warn replaced: 1 finding", "ok undescribed: no findings", "ok wait: no findings" },
-      lines
-    )
+    t.eq({
+      "ok keytools is on",
+      "ok builtin: no findings",
+      "warn replaced: 1 finding",
+      "ok undescribed: no findings",
+      "ok wait: no findings",
+    }, lines)
   end)
 
   t.it("takes a new snapshot when setup runs again", function()
@@ -108,10 +114,13 @@ t.describe("keytools jar", function()
 
     local lines = health_lines(keytools)
 
-    t.eq(
-      { "ok keytools is on", "ok replaced: no findings", "ok undescribed: no findings", "ok wait: no findings" },
-      lines
-    )
+    t.eq({
+      "ok keytools is on",
+      "ok builtin: no findings",
+      "ok replaced: no findings",
+      "ok undescribed: no findings",
+      "ok wait: no findings",
+    }, lines)
   end)
 
   t.it("records the mapping sets made after setup when record is on", function()
@@ -171,6 +180,28 @@ t.describe("keytools jar", function()
       vim.tbl_map(function(record)
         return record.owner
       end, found)
+    )
+  end)
+
+  t.it("lists the findings of every check for a buffer, Neovim's own keys included", function()
+    local keytools = make_sut()
+    local buffer = vim.api.nvim_create_buf(false, true)
+    vim.keymap.set("n", "ZQ", "<Nop>", { buffer = buffer })
+    keytools.setup({ modes = { "n" } })
+
+    local findings = keytools.findings(buffer)
+    vim.api.nvim_buf_delete(buffer, { force = true })
+
+    t.eq(
+      { "builtin n ZQ", "undescribed n ZQ" },
+      vim.tbl_map(
+        function(finding)
+          return ("%s %s %s"):format(finding.check, finding.mode, finding.keys)
+        end,
+        vim.tbl_filter(function(finding)
+          return finding.keys == "ZQ"
+        end, findings)
+      )
     )
   end)
 end)

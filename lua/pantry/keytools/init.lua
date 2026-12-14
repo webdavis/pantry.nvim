@@ -1,6 +1,9 @@
 local Report = require("pantry.keytools.report")
+local builtin = require("pantry.keytools.checks.builtin")
+local builtin_keys = require("pantry.keytools.builtin_keys")
 local config = require("pantry.keytools.config")
 local health = require("pantry.keytools.health")
+local index = require("pantry.keytools.adapters.index")
 local key_table = require("pantry.keytools.key_table")
 local keymaps = require("pantry.keytools.adapters.keymaps")
 local owner = require("pantry.keytools.owner")
@@ -14,21 +17,24 @@ local M = {}
 
 local options = config.resolve({})
 local enabled = false
-local snapshot
+local snapshot, builtins
 
-local current = function()
-  return key_table.new(keymaps.read(options.modes, vim.api.nvim_get_current_buf()))
+local current = function(buffer)
+  return key_table.new(keymaps.read(options.modes, buffer))
 end
-local report = Report.new(current, { undescribed, wait })
 
 local as_set = function(record)
   return { mode = record.mode, keys = table.concat(record.keys), buffer = record.buffer, source = record.source }
 end
 
-local findings = function()
-  local found = report(options.modes, vim.api.nvim_get_current_buf())
-  local now = current()
-  for _, mode in ipairs(options.modes) do
+local findings = function(buffer)
+  builtins = builtins or builtin_keys.read(index.lines())
+  local now = current(buffer)
+  local report = Report.new(function()
+    return now
+  end, { builtin.new(builtins), undescribed, wait })
+  local found = report(options.modes, buffer)
+  for _, mode in ipairs(snapshot and options.modes or {}) do
     vim.list_extend(found, replaced.findings(snapshot, now, mode))
   end
   return found
@@ -62,8 +68,11 @@ M.keys = function(buffer)
   end, keymaps.read(options.modes, buffer))
 end
 
+M.findings = findings
+
 M.health = function()
-  health.write(vim.health, { "replaced", "undescribed", "wait" }, enabled and findings() or nil)
+  local found = enabled and findings(vim.api.nvim_get_current_buf()) or nil
+  health.write(vim.health, { "builtin", "replaced", "undescribed", "wait" }, found)
 end
 
 return M
