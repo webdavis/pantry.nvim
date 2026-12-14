@@ -124,4 +124,19 @@ t.describe("packtools through the real vim.pack", function()
 
     t.eq({ "plugin", "FileType", "BufReadPost" }, vim.g.real_pack)
   end)
+
+  t.it("applies a late plugin's ftplugin and indent files to a file already open", function()
+    names = { "realindent" }
+    local repo = repository(home, "realindent", {
+      ["plugin/realindent.lua"] = sourced("plugin"),
+      ["ftplugin/text.lua"] = sourced("ftplugin"),
+      ["indent/text.lua"] = sourced("indent"),
+    })
+    vim.fn.writefile({}, home .. "/note.txt")
+    vim.cmd.split(vim.fn.fnameescape(home .. "/note.txt"))
+
+    make_sut().setup({ plugins = { repo } })
+
+    t.eq({ "plugin", "ftplugin", "indent" }, vim.g.real_pack)
+  end)
 end)

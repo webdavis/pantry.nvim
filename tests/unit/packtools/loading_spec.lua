@@ -28,6 +28,7 @@ local make_sut = function()
         return {}
       end,
       replay = function() end,
+      settle = function() end,
     },
     clock = function()
       return 0

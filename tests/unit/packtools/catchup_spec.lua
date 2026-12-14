@@ -12,6 +12,7 @@ local make_sut = function(groups, buffers)
     replay = function(group, buffer)
       seen.replayed[#seen.replayed + 1] = { group, buffer }
     end,
+    settle = function() end,
   }
   return require("pantry.packtools.core.catchup").new(ports), seen
 end
@@ -21,7 +22,7 @@ t.describe("packtools catchup", function()
     local groups = { "Old" }
     local catchup, seen = make_sut(groups, { 3, 7 })
 
-    catchup.around(function()
+    catchup.around({ name = "oil" }, function()
       groups[2] = "OilNew"
     end)
 
