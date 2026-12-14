@@ -110,12 +110,12 @@ t.describe("keytools popup adapter", function()
       local fg = function(name)
         return vim.api.nvim_get_hl(0, { name = name }).fg
       end
-      local before = { fg("KeytoolsKey78"), fg("KeytoolsKey42"), fg("KeytoolsGroup42") }
+      local before = { fg("KeytoolsKey78"), fg("KeytoolsKey35"), fg("KeytoolsGroup35") }
       vim.api.nvim_set_hl(0, "KeytoolsKey", { fg = 0x000064 })
       vim.api.nvim_exec_autocmds("ColorScheme", {})
 
-      t.eq({ 0xc7c7c7, 0x6b6b6b, 0x2a2a2a }, before)
-      t.eq(0x00002a, fg("KeytoolsKey42"))
+      t.eq({ 0xc7c7c7, 0x595959, 0x232323 }, before)
+      t.eq(0x000023, fg("KeytoolsKey35"))
       for _, name in ipairs({ "KeytoolsNormal", "KeytoolsKey", "KeytoolsGroup" }) do
         vim.api.nvim_set_hl(0, name, {})
       end
@@ -151,11 +151,11 @@ t.describe("keytools popup adapter", function()
     end
 
     popup.show(layout)
-    local faded = { fg("KeytoolsTaken78"), fg("KeytoolsTaken42") }
+    local faded = { fg("KeytoolsTaken78"), fg("KeytoolsTaken35") }
     vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
     vim.api.nvim_set_hl(0, "KeytoolsTaken", {})
 
-    t.eq({ 0xc7c7c7, 0x6b6b6b }, faded)
+    t.eq({ 0xc7c7c7, 0x595959 }, faded)
   end)
 
   t.it("fades the text from Normal's colour when the float colour has no text colour", function()
@@ -168,13 +168,13 @@ t.describe("keytools popup adapter", function()
     vim.api.nvim_set_hl(0, "KeytoolsText", {})
 
     popup.show(layout)
-    local faded = vim.api.nvim_get_hl(0, { name = "KeytoolsText42" }).fg
+    local faded = vim.api.nvim_get_hl(0, { name = "KeytoolsText35" }).fg
     vim.api.nvim_set_hl(0, "Normal", normal)
     vim.api.nvim_set_hl(0, "NormalFloat", float)
     vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
     vim.api.nvim_set_hl(0, "KeytoolsText", {})
 
-    t.eq(0x545454, faded)
+    t.eq(0x464646, faded)
   end)
 
   t.it("is never taller, border included, than nine tenths of the editor", function()

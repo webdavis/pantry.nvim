@@ -97,7 +97,7 @@ t.describe("keytools popup layout", function()
   end)
 
   t.it(
-    "splits the rows into most, rarely and never used, each later section after a blank row and a dashed title, its colours at 78% and 42%",
+    "splits the rows into most, rarely and never used, each later section after a blank row and a dashed title, its colours at 78% and 35%",
     function()
       local layout = make_sut()
 
@@ -121,7 +121,7 @@ t.describe("keytools popup layout", function()
           { "not used yet", "KeytoolsTitle55" },
           { " ──", "KeytoolsRule" },
         },
-        { { " " }, { "c", "KeytoolsKey42" }, { "  Commit", "KeytoolsText42" } },
+        { { " " }, { "c", "KeytoolsKey35" }, { "  Commit", "KeytoolsText35" } },
       }, { unpack(shown.rows, 3, 10) })
     end
   )
@@ -158,7 +158,7 @@ t.describe("keytools popup layout", function()
     end
   )
 
-  t.it("puts the objects that would take nothing in a last section titled nothing here, at 42%", function()
+  t.it("puts the objects that would take nothing in a last section titled nothing here, at 35%", function()
     local layout = make_sut()
 
     local shown = layout.of({
@@ -171,8 +171,8 @@ t.describe("keytools popup layout", function()
       { { " " }, { "w", "KeytoolsKey" }, { "  word", "KeytoolsText" }, { "  harpoon", "KeytoolsTaken" } },
       {},
       { { " " }, { "── ", "KeytoolsRule" }, { "nothing here", "KeytoolsTitle55" }, { " ──", "KeytoolsRule" } },
-      { { " " }, { '"', "KeytoolsKey42" }, { "  quotes", "KeytoolsText42" } },
-      { { " " }, { "t", "KeytoolsKey42" }, { "  tag", "KeytoolsText42" } },
+      { { " " }, { '"', "KeytoolsKey35" }, { "  quotes", "KeytoolsText35" } },
+      { { " " }, { "t", "KeytoolsKey35" }, { "  tag", "KeytoolsText35" } },
     }, { unpack(shown.rows, 3, 7) })
   end)
 

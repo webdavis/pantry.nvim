@@ -43,7 +43,7 @@ local colours = function()
   })
   for _, base in ipairs({ "KeytoolsKey", "KeytoolsText", "KeytoolsGroup", "KeytoolsTaken" }) do
     local colour = fg(base)
-    for _, strength in ipairs({ 78, 42 }) do
+    for _, strength in ipairs({ 78, 35 }) do
       vim.api.nvim_set_hl(0, base .. strength, { fg = colour and mix(colour, background, strength) })
     end
   end

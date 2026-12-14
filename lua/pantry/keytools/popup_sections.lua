@@ -31,8 +31,8 @@ end
 local sections = {
   { group = "most" },
   { group = "rarely", title = "rarely used", strength = "78" },
-  { group = "never", title = "not used yet", faint = true, strength = "42" },
-  { group = "nothing", title = "nothing here", faint = true, strength = "42" },
+  { group = "never", title = "not used yet", faint = true, strength = "35" },
+  { group = "nothing", title = "nothing here", faint = true, strength = "35" },
 }
 
 local group_of = function(row)
