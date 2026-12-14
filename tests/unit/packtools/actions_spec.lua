@@ -98,4 +98,15 @@ t.describe("packtools actions", function()
     }, actions.list())
   end)
 
+
+  t.it("writes an event plugin's when as its events and patterns", function()
+    local actions = make_sut({
+      entries = {
+        { name = "mine", dir = "/code/mine", when = { event = { "BufRead", "BufNewFile" }, pattern = "*.md" } },
+      },
+    })
+
+    t.eq("BufRead,BufNewFile *.md", actions.list()[1].when)
+  end)
+
 end)
