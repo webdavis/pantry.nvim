@@ -1,3 +1,4 @@
+local hover = require("pantry.ansible.project.present.hover")
 local index = require("pantry.ansible.project.core.index")
 local lookup = require("pantry.ansible.project.core.lookup")
 local messages = require("pantry.ansible.project.present.messages")
@@ -64,7 +65,44 @@ M.new = function(deps)
     return true
   end
 
-  part.lookups = { gf = go }
+  local float = function(lines)
+    vim.lsp.util.open_floating_preview(lines, "markdown", {
+      focus_id = "pantry.ansible.hover",
+      max_width = math.max(20, math.min(80, vim.o.columns - 4)),
+    })
+  end
+
+  local preview = function(path)
+    if vim.fn.isdirectory(path) == 1 then
+      return { directory = true, lines = {} }
+    end
+    local ok, lines = pcall(vim.fn.readfile, path, "", 11)
+    return { lines = ok and lines or {} }
+  end
+
+  local describe = function(idx, what)
+    local root = idx.project.root
+    if what.kind == "file" then
+      return hover.file(root, what.ref, what.ref.found and preview(what.ref.found))
+    elseif what.kind == "role" then
+      return hover.role(root, what.ref, what.ref.found and lookup.role_info(idx, what.ref.found))
+    elseif what.kind == "handler" then
+      return hover.handlers(root, what.name, lookup.handlers(idx, what.name), deps.files.lines)
+    end
+  end
+
+  local look = function(buf)
+    local idx, path = read(buf)
+    local what = idx and lookup.at(idx, path, cursor())
+    local lines = what and describe(idx, what)
+    if not lines then
+      return false
+    end
+    float(lines)
+    return true
+  end
+
+  part.lookups = { K = look, gf = go }
 
   part.validate = function() end
 
