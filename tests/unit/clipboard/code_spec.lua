@@ -3,9 +3,13 @@ local Clipboard = require("tests.helpers.clipboard")
 local copies = require("pantry.clipboard.code")
 local eq = t.eq
 
+local set_filetype = function(filetype)
+  vim.cmd("noautocmd setlocal filetype=" .. filetype)
+end
+
 local selected = function(path)
   local buf = Clipboard.buffer({ "local a = 1", "local b = 2", "return a + b" })
-  vim.bo[buf].filetype = "lua"
+  set_filetype("lua")
   return {
     buf = buf,
     path = path,
@@ -21,7 +25,7 @@ end
 
 local in_code = function(filetype, lines, cursor)
   local buf = Clipboard.buffer(lines, cursor)
-  vim.bo[buf].filetype = filetype
+  set_filetype(filetype)
   return { buf = buf, cursor = cursor }
 end
 
@@ -67,7 +71,7 @@ t.describe("clipboard code", function()
 
   t.it("code_block encloses Markdown that already contains a fence", function()
     local ctx = selected("")
-    vim.bo[ctx.buf].filetype = "markdown"
+    set_filetype("markdown")
     ctx.selection = "Example:\n````lua\nreturn 1\n````"
 
     local text = copies.code_block.text(ctx)
