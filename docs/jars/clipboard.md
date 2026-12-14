@@ -201,7 +201,8 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
 - `github_link` and `github_lines` use the SHA of the current commit. They need a GitHub `origin`
   remote and a file present in that commit. A staged new file has no link yet. When no remote
   branch has the commit, they still copy the link and warn `the commit is not pushed yet`. The link
-  works after you push.
+  works after you push. When the buffer has unsaved changes, they warn
+  `the buffer has unsaved changes`, because the lines on GitHub may differ.
 - `commit` blames the buffer as it is now, so it finds the right line when you have not saved. A
   line that is not committed yet has no SHA.
 - When the buffer's file is a symlink, git runs beside the target. GitHub links, `commit` and
@@ -267,6 +268,7 @@ The function gets these fields:
 | `real_path`  | `path` with every symlink followed. The same as `path` for a file that is not on disk.                                  |
 | `cursor`     | The cursor as `{ line, column }`. The line starts at 1, the column at 0.                                                |
 | `count`      | The count typed before the key, or 0.                                                                                   |
+| `modified`   | `true` when the buffer has unsaved changes.                                                                             |
 | `first_line` | The first selected line. In normal mode, the cursor line.                                                               |
 | `last_line`  | The last selected line. In normal mode, the cursor line.                                                                |
 | `selection`  | The selected text. Only in visual mode.                                                                                 |

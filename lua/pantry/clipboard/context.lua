@@ -51,6 +51,7 @@ M.read = function(host)
     real_path = real_path,
     cursor = cursor,
     count = vim.v.count,
+    modified = vim.bo[buf].modified,
     first_line = cursor[1],
     last_line = cursor[1],
     object = object,

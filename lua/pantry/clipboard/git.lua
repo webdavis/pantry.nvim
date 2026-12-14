@@ -44,8 +44,14 @@ local permalink = function(ctx)
     vim.uri_encode(file, "rfc3986"),
     lines
   )
-  local unpushed = ctx.git({ "branch", "-r", "--contains", commit }) == ""
-  return link, nil, nil, unpushed and "the commit is not pushed yet" or nil
+  local warnings = {}
+  if ctx.git({ "branch", "-r", "--contains", commit }) == "" then
+    table.insert(warnings, "the commit is not pushed yet")
+  end
+  if ctx.modified then
+    table.insert(warnings, "the buffer has unsaved changes")
+  end
+  return link, nil, nil, #warnings > 0 and table.concat(warnings, ", ") or nil
 end
 
 local why_no_blame = function(ctx)

@@ -49,6 +49,19 @@ t.describe("clipboard git", function()
     eq("the commit is not pushed yet", warning)
   end)
 
+  t.it(
+    "github_link warns when the buffer has unsaved changes, after the warning that the commit is not pushed",
+    function()
+      local unpushed = github("git@github.com:owner/repo.git")
+      unpushed["branch -r --contains abc123"] = ""
+      local edited, both = in_repo(github("git@github.com:owner/repo.git")), in_repo(unpushed)
+      edited.modified, both.modified = true, true
+
+      eq("the buffer has unsaved changes", select(4, copies.github_link.text(edited)))
+      eq("the commit is not pushed yet, the buffer has unsaved changes", select(4, copies.github_link.text(both)))
+    end
+  )
+
   t.it("github_link gives no warning for a pushed commit", function()
     eq(nil, select(4, copies.github_link.text(in_repo(github("git@github.com:owner/repo.git")))))
   end)
