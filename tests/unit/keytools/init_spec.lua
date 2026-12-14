@@ -1,0 +1,119 @@
+local t = require("test.testutil")
+
+local make_sut = function()
+  return require("pantry.keytools")
+end
+
+local health_lines = function(keytools)
+  local real = vim.health
+  local lines = {}
+  local record = function(level)
+    return function(message)
+      lines[#lines + 1] = level .. " " .. message
+    end
+  end
+  vim.health = { ok = record("ok"), warn = record("warn"), info = record("info") }
+  local ok, problem = pcall(keytools.health)
+  vim.health = real
+  assert(ok, problem)
+  return lines
+end
+
+local mapped = {}
+
+local map = function(lhs, rhs, desc)
+  vim.keymap.set("t", lhs, rhs, { desc = desc })
+  mapped[lhs] = true
+end
+
+t.describe("keytools jar", function()
+  t.after_each(function()
+    make_sut().disable()
+    for lhs in pairs(mapped) do
+      vim.keymap.del("t", lhs)
+    end
+    mapped = {}
+  end)
+
+  t.it("is on after setup and off after disable", function()
+    local keytools = make_sut()
+
+    keytools.setup({})
+    local after_setup = keytools.is_enabled()
+    keytools.disable()
+
+    t.eq({ true, false }, { after_setup, keytools.is_enabled() })
+  end)
+
+  t.it("changes nothing when an option is bad", function()
+    local keytools = make_sut()
+
+    local ok = pcall(keytools.setup, { modes = { "q" } })
+
+    t.eq({ false, false }, { ok, keytools.is_enabled() })
+  end)
+
+  t.it("reports the number of findings of each check in its modes", function()
+    local keytools = make_sut()
+    map("<C-q>w", "w", "Word")
+    map("<C-q>ww", "ww", "Words")
+    map("<C-q>u", "u")
+    map("<C-q>v", "v")
+    keytools.setup({ modes = { "t" } })
+
+    local lines = health_lines(keytools)
+
+    t.eq({
+      "ok keytools is on",
+      "ok builtin: no findings",
+      "ok replaced: no findings",
+      "warn undescribed: 2 findings",
+      "warn wait: 1 finding",
+    }, lines)
+  end)
+
+  t.it("reports only that it is off after disable", function()
+    local keytools = make_sut()
+    keytools.setup({ modes = { "t" } })
+    keytools.disable()
+
+    local lines = health_lines(keytools)
+
+    t.eq({ "ok keytools is set up and off" }, lines)
+  end)
+
+  t.it("counts the keys whose mapping changed after setup", function()
+    local keytools = make_sut()
+    map("<C-q>r", "a", "Replace")
+    keytools.setup({ modes = { "t" } })
+    map("<C-q>r", "b", "Replace")
+
+    local lines = health_lines(keytools)
+
+    t.eq({
+      "ok keytools is on",
+      "ok builtin: no findings",
+      "warn replaced: 1 finding",
+      "ok undescribed: no findings",
+      "ok wait: no findings",
+    }, lines)
+  end)
+
+  t.it("takes a new snapshot when setup runs again", function()
+    local keytools = make_sut()
+    map("<C-q>r", "a", "Replace")
+    keytools.setup({ modes = { "t" } })
+    map("<C-q>r", "b", "Replace")
+    keytools.setup({ modes = { "t" } })
+
+    local lines = health_lines(keytools)
+
+    t.eq({
+      "ok keytools is on",
+      "ok builtin: no findings",
+      "ok replaced: no findings",
+      "ok undescribed: no findings",
+      "ok wait: no findings",
+    }, lines)
+  end)
+end)

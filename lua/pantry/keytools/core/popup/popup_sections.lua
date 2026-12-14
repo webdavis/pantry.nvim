@@ -1,0 +1,115 @@
+local row_fit = require("pantry.keytools.core.popup.row_fit")
+
+local M = {}
+
+local FOLDER = "\u{f07b}"
+local DESC = 18
+
+local beside_take = function(row, look)
+  if not row.taken or look.cells(row.desc or "") <= DESC then
+    return row
+  end
+  return vim.tbl_extend("force", row, { desc = row_fit.cut({ { row.desc } }, DESC, look.cells)[1][1] })
+end
+
+local text_of = function(row, strength, gap, icons)
+  local desc = row.desc or ""
+  if row.kind ~= "mapping" then
+    return {
+      {
+        gap .. FOLDER .. " " .. (row.desc and desc or row.count .. (row.count == 1 and " key" or " keys")),
+        "KeytoolsGroup" .. strength,
+      },
+    }
+  end
+  if not icons then
+    return { { gap .. desc, "KeytoolsText" .. strength } }
+  end
+  local icon = row.icon or { " " }
+  return {
+    { gap .. icon[1] .. " ", (icon[2] or "KeytoolsText") .. strength },
+    { desc, "KeytoolsText" .. strength },
+  }
+end
+
+M.key_of = function(row, label)
+  local keys = row.folded or { row.key }
+  return table.concat(vim.tbl_map(label, { unpack(keys) }), keys.range and "-" or "")
+end
+
+local sections = {
+  { group = "most" },
+  { group = "rarely", title = "rarely used", strength = "78" },
+  { group = "never", title = "not used yet", faint = true, strength = "35" },
+  { group = "nothing", title = "nothing here", faint = true, strength = "35" },
+}
+
+local group_of = function(row)
+  return row.object and not row.taken and "nothing" or row.group or "most"
+end
+
+local taken_of = function(row, desc_width, strength, look)
+  local taken = type(row.taken) == "number" and row.taken .. " lines" or row.taken
+  return { (" "):rep(desc_width - look.cells(row.desc or "") + 2) .. taken, "KeytoolsTaken" .. strength }
+end
+
+local section_rows = function(rows, section, widths, look)
+  local shown = {}
+  for _, groups in ipairs({ false, true }) do
+    for _, row in ipairs(rows) do
+      if group_of(row) == section.group and (row.kind ~= "mapping") == groups then
+        local key = M.key_of(row, look.label)
+        local start = 1 + widths.key - look.cells(key)
+        local shown_row = {
+          { (" "):rep(math.max(0, start)) },
+          { key, "KeytoolsKey" .. (section.strength or "") },
+        }
+        local gap = (" "):rep(math.max(1, math.min(2, 2 + start)))
+        vim.list_extend(shown_row, text_of(row, section.strength or "", gap, widths.icons))
+        shown_row[#shown_row + 1] = row.taken and taken_of(row, widths.desc, section.strength or "", look) or nil
+        shown[#shown + 1] = shown_row
+      end
+    end
+  end
+  if section.title and #shown > 0 then
+    local title = {
+      { " " },
+      { "── ", "KeytoolsRule" },
+      { section.title, section.faint and "KeytoolsTitle55" or "KeytoolsTitle" },
+      { " ──", "KeytoolsRule" },
+    }
+    table.insert(shown, 1, title)
+    table.insert(shown, 1, {})
+  end
+  return shown
+end
+
+local only_section = function(rows)
+  local group = rows[1] and group_of(rows[1])
+  for _, row in ipairs(rows) do
+    if group_of(row) ~= group then
+      return nil
+    end
+  end
+  return group and { { group = group } }
+end
+
+M.of = function(rows, look)
+  rows = vim.tbl_map(function(row)
+    return beside_take(row, look)
+  end, rows)
+  local widths = { key = 0, desc = 0 }
+  for _, row in ipairs(rows) do
+    local size = look.cells(M.key_of(row, look.label))
+    widths.key = size <= 2 and math.max(widths.key, size) or widths.key
+    widths.desc = row.taken and math.max(widths.desc, look.cells(row.desc or "")) or widths.desc
+    widths.icons = widths.icons or row.icon ~= nil
+  end
+  local shown = {}
+  for _, section in ipairs(only_section(rows) or sections) do
+    vim.list_extend(shown, section_rows(rows, section, widths, look))
+  end
+  return shown
+end
+
+return M

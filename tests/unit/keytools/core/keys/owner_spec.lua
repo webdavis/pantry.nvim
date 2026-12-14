@@ -1,0 +1,67 @@
+local t = require("test.testutil")
+
+local make_sut = function()
+  return require("pantry.keytools.core.keys.owner")
+end
+
+local roots = {
+  plugins = {
+    "/home/me/.config/nvim",
+    "/x/site/pack/core/opt/gitsigns.nvim",
+    "/usr/share/nvim/runtime",
+    "/usr/share/nvim/runtime/pack/dist/opt/matchit",
+  },
+  config = "/home/me/.config/nvim",
+  runtime = "/usr/share/nvim/runtime",
+}
+
+t.describe("keytools owner", function()
+  t.it("names the plugin whose root folder holds the file", function()
+    local owner = make_sut()
+
+    local name = owner.name("/x/site/pack/core/opt/gitsigns.nvim/lua/a.lua", roots)
+
+    t.eq("gitsigns.nvim", name)
+  end)
+
+  t.it("names the plugin with the longest root that holds the file", function()
+    local owner = make_sut()
+    local nested = { plugins = { "/p/outer.nvim", "/p/outer.nvim/deps/inner.nvim" } }
+
+    local name = owner.name("/p/outer.nvim/deps/inner.nvim/plugin/x.lua", nested)
+
+    t.eq("inner.nvim", name)
+  end)
+
+  t.it("names a file under the config folder as config", function()
+    local owner = make_sut()
+
+    local name = owner.name("/home/me/.config/nvim/lua/maps.lua", roots)
+
+    t.eq("config", name)
+  end)
+
+  t.it("names a file under Neovim's runtime as neovim", function()
+    local owner = make_sut()
+
+    local name = owner.name("/usr/share/nvim/runtime/lua/vim/_defaults.lua", roots)
+
+    t.eq("neovim", name)
+  end)
+
+  t.it("names no owner for a mapping with no source", function()
+    local owner = make_sut()
+
+    local name = owner.name(nil, roots)
+
+    t.eq(nil, name)
+  end)
+
+  t.it("names no owner for a file outside every root, even one whose path starts like a root", function()
+    local owner = make_sut()
+
+    local name = owner.name("/x/site/pack/core/opt/gitsigns.nvim-old/a.lua", roots)
+
+    t.eq(nil, name)
+  end)
+end)

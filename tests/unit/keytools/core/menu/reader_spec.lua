@@ -1,0 +1,125 @@
+local t = require("test.testutil")
+local Reader = require("tests.helpers.keytools_reader")
+
+local actions, make_sut, mapping, own = Reader.actions, Reader.make_sut, Reader.mapping, Reader.own
+
+t.describe("keytools reader", function()
+  t.it("shows what can follow the leader at once, and hides on <Esc> without running anything", function()
+    local reader, log = make_sut(
+      { mapping("n", { "<Space>", "a" }, { desc = "Add", owner = "config" }), mapping("x", { "<Space>", "b" }) },
+      { "<Esc>" }
+    )
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { show = { { key = "a", desc = "Add", kind = "mapping", owner = "config" } } }, { hide = true } }, log)
+  end)
+
+  t.it("lists what follows g only after the pause, and drops that list when a key comes first", function()
+    local reader, log = make_sut({ mapping("n", { "g", "x" }) }, { "<Esc>" })
+
+    reader.follow("n", "g")
+
+    t.eq({
+      { show_after = 300, rows = { { key = "x", kind = "mapping" } } },
+      { cancel = true },
+      { hide = true },
+    }, log)
+  end)
+
+  t.it("hides and runs a mapping that a key completes, with the count and register", function()
+    local reader, log = make_sut({ mapping("n", { "g", "x" }) }, { "x" })
+
+    reader.follow("n", "g", 3, "a")
+
+    t.eq({ { hide = true }, { run = "gx", count = 3, register = "a" } }, actions(log))
+  end)
+
+  t.it("follows a key that starts longer mappings, listing it as a group with the number of keys under it", function()
+    local reader, log = make_sut({
+      mapping("n", { "<Space>", "g", "b" }),
+      mapping("n", { "<Space>", "g", "s" }),
+      mapping("n", { "<Space>", "a" }),
+    }, { "g", "b" })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({
+      { show = { { key = "a", kind = "mapping" }, { key = "g", kind = "group", count = 2 } } },
+      { show = { { key = "b", kind = "mapping" }, { key = "s", kind = "mapping" } } },
+      { hide = true },
+      { run = "<Space>gb" },
+    }, log)
+  end)
+
+  t.it("runs a mapping that also starts longer mappings when <CR> follows it", function()
+    local reader, log = make_sut(
+      { mapping("n", { "<Space>", "p" }), mapping("n", { "<Space>", "p", "p" }) },
+      { "p", "<CR>" }
+    )
+
+    reader.follow("n", "<Space>", 2, "a")
+
+    t.eq({ { hide = true }, { run = "<Space>p", count = 2, register = "a" } }, actions(log))
+  end)
+
+  t.it("hides and passes every key typed so far on to Neovim when nothing follows the last one", function()
+    local reader, log = make_sut({ mapping("n", { "<Space>", "g", "b" }) }, { "g", "Q" })
+
+    reader.follow("n", "<Space>", 3, "a")
+
+    t.eq({ { hide = true }, { pass = "<Space>gQ", count = 3, register = "a" } }, actions(log))
+  end)
+
+  t.it("runs the longest mapping typed so far and passes the keys after it on when nothing follows", function()
+    local reader, log = make_sut({ mapping("n", { "g", "c" }), mapping("n", { "g", "c", "c" }) }, { "c", "j" })
+
+    reader.follow("n", "g", 3, "a")
+
+    t.eq({ { hide = true }, { run = "gc", count = 3, register = "a", after = { "j" } } }, actions(log))
+  end)
+
+  t.it("goes up one key on <BS>", function()
+    local reader, log = make_sut(
+      { mapping("n", { "<Space>", "g", "b" }), mapping("n", { "<Space>", "a" }) },
+      { "g", "<BS>", "a" }
+    )
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { hide = true }, { run = "<Space>a" } }, actions(log))
+  end)
+
+  t.it("cancels on <BS> at the first key", function()
+    local reader, log = make_sut({ mapping("n", { "<Space>", "a" }) }, { "<BS>" })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { hide = true } }, actions(log))
+  end)
+
+  t.it("passes one of Neovim's own keys on to Neovim when a key completes it", function()
+    local reader, log = make_sut(
+      { own("n", { "g", "g" }, { desc = "first line" }), mapping("n", { "g", "x" }) },
+      { "g" }
+    )
+
+    reader.follow("n", "g", 3, "a")
+
+    t.eq({ { hide = true }, { pass = "gg", count = 3, register = "a" } }, actions(log))
+  end)
+
+  t.it(
+    "passes the keys on when a character follows one of Neovim's own keys that longer mappings start with",
+    function()
+      local reader, log = make_sut(
+        { own("n", { "g", "r" }, { arg = "char" }), mapping("n", { "g", "r", "n" }) },
+        { "r", "x" }
+      )
+
+      reader.follow("n", "g")
+
+      t.eq({ { hide = true }, { pass = "grx" } }, actions(log))
+    end
+  )
+end)

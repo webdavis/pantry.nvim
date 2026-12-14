@@ -1,0 +1,135 @@
+local entries_of = require("pantry.keytools.core.menu.entries")
+local menu_rows = require("pantry.keytools.core.menu.menu_rows")
+local menu_view = require("pantry.keytools.core.menu.menu_view")
+local offer_of = require("pantry.keytools.core.menu.offer")
+
+local M = {}
+
+local with = function(keys, key)
+  local longer = { unpack(keys) }
+  longer[#longer + 1] = key
+  return longer
+end
+
+local OBJECTS = { i = true, a = true }
+
+local with_objects = function(rows, entries)
+  for _, row in ipairs(rows) do
+    local mapping = row.kind == "mapping" and entries_of.find(entries, row.key).mapping
+    row.object = mapping and mapping.mode == "o" and mapping or nil
+  end
+end
+
+M.new = function(ports)
+  local reader = {}
+
+  local run = function(record, ...)
+    ports.used(record)
+    return ports.run(record, ...)
+  end
+
+  local offer = offer_of.new(ports)
+  local groups, icons = ports.groups or {}, ports.icons or {}
+
+  local icon_of = function(keys)
+    for last = #keys, 1, -1 do
+      local icon = icons[table.concat(keys, "", 1, last)]
+      if icon then
+        return icon
+      end
+    end
+  end
+
+  local named = function(keys, rows)
+    for _, row in ipairs(rows) do
+      local name = row.kind ~= "mapping" and groups[table.concat(keys) .. row.key]
+      row.desc = name or row.desc
+      row.icon = icon_of(with(keys, row.key))
+    end
+    return rows
+  end
+
+  reader.follow = function(mode, first, count, register)
+    if mode ~= "n" then
+      count, register = nil, nil
+    end
+    local key_table, pending_table = ports.key_table(mode), nil
+    local after_operator
+
+    local follow = function(keys)
+      local entries = key_table.follow(keys)
+      if not after_operator then
+        return entries
+      end
+      pending_table = pending_table or ports.key_table("o")
+      return entries_of.merged(entries, pending_table.follow({ unpack(keys, after_operator + 1) }))
+    end
+
+    local keys, pending, view = { first }, nil, menu_view.new()
+    local names = { groups[first] or first == ports.leader() and "leader" or nil }
+
+    local before = function(record)
+      if after_operator and record.mode ~= mode then
+        return { unpack(keys, 1, after_operator) }
+      end
+    end
+
+    after_operator = entries_of.operator(entries_of.find(key_table.follow({}), first)) and 1 or nil
+    while true do
+      local entries = follow(keys)
+      local rows = named(keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order))
+      if after_operator and #keys == after_operator + 1 and OBJECTS[keys[#keys]] then
+        with_objects(rows, entries)
+      end
+      local cancel = offer(mode, keys, rows, names[#keys], view)
+      local key = ports.read_key()
+      if cancel then
+        cancel()
+      end
+      local entry = entries_of.find(entries, key)
+      if view.press(key, entry) then
+      elseif key == "<Esc>" or key == "<BS>" and #keys == 1 then
+        return ports.hide()
+      elseif key == "<BS>" and not entry then
+        view = menu_view.new()
+        keys = { unpack(keys, 1, #keys - 1) }
+        if pending and #pending.keys > #keys then
+          pending = nil
+        end
+        if after_operator and after_operator > #keys then
+          after_operator = nil
+        end
+      elseif not entry then
+        ports.hide()
+        if not pending then
+          return ports.pass(with(keys, key), count, register)
+        end
+        local typed_before = before(pending)
+        local after = { unpack(keys, #(typed_before or {}) + #pending.keys + 1) }
+        if key ~= "<CR>" or #after > 0 then
+          after[#after + 1] = key
+        end
+        return run(pending, count, register, typed_before, #after > 0 and after or nil)
+      elseif entry.mapping and not entry.longer then
+        ports.hide()
+        if entries_of.neovims_own(entry.mapping) then
+          return ports.pass(with(keys, key), count, register)
+        end
+        return run(entry.mapping, count, register, before(entry.mapping))
+      else
+        keys, view = with(keys, key), menu_view.new()
+        names[#keys] = groups[table.concat(keys)] or entry.mapping and entry.mapping.desc
+        if entries_of.operator(entry) then
+          after_operator = #keys
+        end
+        if entry.mapping and not entries_of.neovims_own(entry.mapping) then
+          pending = entry.mapping
+        end
+      end
+    end
+  end
+
+  return reader
+end
+
+return M
