@@ -110,7 +110,7 @@ The keys are suggestions. Paste the spec, then change or remove any line:
         ["<leader>ym"] = "message",
         ["<leader>y."] = "cwd",
         ["<leader>yu"] = "url",
-        ["<leader>y"] = "selection",
+        ["<leader>y"] = { "operator", "selection" },
         ["<leader>Yd"] = "dedented",
         ["<leader>YL"] = "path_lines",
         ["<leader>Yg"] = "github_lines",
@@ -118,23 +118,15 @@ The keys are suggestions. Paste the spec, then change or remove any line:
       },
     },
   },
-  config = function(_, opts)
-    require("pantry").setup(opts)
-    local clipboard = require("pantry.clipboard")
-    vim.keymap.set("n", "<leader>y", clipboard.operator, { expr = true, desc = "Copy a motion" })
-  end,
 }
 ```
 
-`config` maps `<leader>y` in normal mode by hand. It is the [operator](#copy-a-motion), which is a
-function and not a copy.
-
 A key can take a list of copies, one for each mode. `Y` above copies to the end of the line in
-normal mode, and the whole selected lines in visual mode. Two copies in one mode stop setup with an
-error.
+normal mode, and the whole selected lines in visual mode. `<leader>y` is the
+[operator](#copy-a-motion) in normal mode, and copies the selection in visual mode. Two copies in
+one mode stop setup with an error.
 
-With another plugin manager, give `require("pantry").setup()` the same `clipboard` table, and run
-the lines of `config` after it.
+With another plugin manager, give `require("pantry").setup()` the same `clipboard` table.
 
 If you already highlight every yank from a `TextYankPost` autocmd, add
 `flash = { operator = false }` beside `keys`, so the operator's text flashes once and not twice.
@@ -175,7 +167,8 @@ above:
 
 ## Copy a motion
 
-`operator()` copies any motion or text object. Map it with `expr = true`:
+`operator` copies any motion or text object. Give it a key in `keys`, as the spec above does with
+`<leader>y`. Its mode is normal. To map it yourself, map `operator()` with `expr = true`:
 
 ```lua
 vim.keymap.set("n", "<leader>y", require("pantry.clipboard").operator, { expr = true })

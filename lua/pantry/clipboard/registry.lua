@@ -13,8 +13,14 @@ local named = function()
   return copies
 end
 
+local OPERATOR = { desc = "Copy a motion", mode = "n", operator = true }
+
+local mappable = function()
+  return vim.tbl_extend("error", named(), { operator = OPERATOR })
+end
+
 M.has = function(name)
-  return named()[name] ~= nil
+  return mappable()[name] ~= nil
 end
 
 M.find = function(what)
@@ -38,7 +44,7 @@ local resolve_list = function(copies, what)
 end
 
 M.resolve = function(keys)
-  local copies = named()
+  local copies = mappable()
   local resolved = {}
   for lhs, what in pairs(keys or {}) do
     resolved[lhs] = resolve_list(copies, what)
@@ -50,7 +56,7 @@ local COVERED = { v = { "x", "s" }, [""] = { "n", "x", "s", "o" }, ["!"] = { "i"
 
 M.shared_mode = function(what)
   local seen = {}
-  for _, copy in ipairs(resolve_list(named(), what)) do
+  for _, copy in ipairs(resolve_list(mappable(), what)) do
     local modes = copy.mode or "n"
     for _, written in ipairs(type(modes) == "table" and modes or { modes }) do
       for _, mode in ipairs(COVERED[written] or { written }) do

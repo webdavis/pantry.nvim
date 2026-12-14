@@ -27,6 +27,7 @@ t.describe("clipboard registry", function()
     eq(nil, registry.shared_mode({ "line_end", "selected_lines" }))
     eq("x", registry.shared_mode({ "selection", { mode = { "o", "x" }, text = function() end } }))
     eq("n", registry.shared_mode({ "line", "word" }))
+    eq("n", registry.shared_mode({ "operator", "line" }))
   end)
 
   t.it("find gives the copy with a name, from any group", function()
@@ -56,6 +57,11 @@ t.describe("clipboard registry", function()
     local mine = function() end
 
     eq(mine, registry.find(mine).text)
+  end)
+
+  t.it("the operator has a name for keys, and is not a copy that find runs", function()
+    eq({ true, true }, { registry.has("operator"), registry.resolve({ gy = "operator" }).gy[1].operator })
+    t.matches('no copy is named "operator"', t.pcall_err(registry.find, "operator"), true)
   end)
 
   t.it("find fails on a name that no copy has, and says the name", function()

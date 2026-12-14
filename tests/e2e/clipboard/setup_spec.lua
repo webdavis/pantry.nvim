@@ -91,6 +91,16 @@ t.describe("clipboard setup", function()
     eq({ "two", "v" }, { c.text(), c.regtype() })
   end)
 
+  t.it("keys maps the operator by its name, beside a visual copy on the same key", function()
+    c.setup('{ keys = { gy = { "operator", "selection" } } }')
+    c.open({ "  two words" }, { 1, 2 })
+
+    c.press("gyiw")
+
+    eq({ "two", "v" }, { c.text(), c.regtype() })
+    eq("clipboard: Copy a motion", n.fn.maparg("gy", "n", false, true).desc)
+  end)
+
   t.it("the operator says how much it copied", function()
     c.setup()
     c.map_operator("gy")

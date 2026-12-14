@@ -196,9 +196,14 @@ M.setup = function(opts)
   end
   for lhs, copies in pairs(resolved) do
     for _, found in ipairs(copies) do
-      keymaps.map(found.mode or "n", lhs, function()
-        run(found)
-      end, { desc = found.desc and "clipboard: " .. found.desc })
+      local desc = found.desc and "clipboard: " .. found.desc
+      if found.operator then
+        keymaps.map("n", lhs, M.operator, { expr = true, desc = desc })
+      else
+        keymaps.map(found.mode or "n", lhs, function()
+          run(found)
+        end, { desc = desc })
+      end
     end
   end
   enabled = true

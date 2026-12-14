@@ -1502,8 +1502,9 @@ pantry.clipboard.copy({what})
                                                 *pantry.clipboard.operator()*
 pantry.clipboard.operator()
     Starts a copy of the motion or text object you type next. Map it with
-    `expr = true`. It runs Neovim's own `"+y`, so a count works and the dot
-    command keeps what it had.
+    `expr = true`, or give it a key in `keys` by the name `operator`. It
+    runs Neovim's own `"+y`, so a count works and the dot command keeps
+    what it had.
 >lua
     vim.keymap.set("n", "<leader>y", require("pantry.clipboard").operator, {
       expr = true,
@@ -1533,7 +1534,8 @@ keys
     defaults and removes the keys an earlier setup mapped that it leaves
     out. Default: `{}`.
     A key can take a list of copies, one for each mode. Two copies in one
-    mode stop setup with an error.
+    mode stop setup with an error. The name `operator` maps
+    |pantry.clipboard.operator()| in normal mode.
 >lua
     require("pantry").setup({
       clipboard = {
@@ -1541,7 +1543,7 @@ keys
           Y = { "line_end", "selected_lines" },
           ["<leader>yf"] = "filename",
           ["<leader>yL"] = "path_line",
-          ["<leader>y"] = "selection",
+          ["<leader>y"] = { "operator", "selection" },
           ["<leader>yt"] = {
             desc = "Copy the filetype",
             text = function(ctx)
