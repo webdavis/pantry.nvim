@@ -6,6 +6,9 @@ local make_sut = function()
   local ports = {
     packadd = function(entry)
       seen.added[#seen.added + 1] = entry.name
+      if entry.name == "missing" then
+        error("not installed", 0)
+      end
       now = now + 2
     end,
     clock = function()
@@ -60,5 +63,20 @@ t.describe("packtools loader", function()
     t.eq({ { plugin = "broken", field = "setup", message = "boom" } }, seen.problems)
     t.eq({ "broken", "oil" }, seen.added)
     t.eq(2, #records.slowest())
+  end)
+
+  t.it("reports files that fail to load and skips the plugin's setup", function()
+    local loader, seen = make_sut()
+    local ran = false
+
+    loader.load({
+      name = "missing",
+      setup = function()
+        ran = true
+      end,
+    }, "late")
+
+    t.eq({ { plugin = "missing", field = "files", message = "not installed" } }, seen.problems)
+    t.eq(false, ran)
   end)
 end)
