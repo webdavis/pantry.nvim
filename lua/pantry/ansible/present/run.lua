@@ -29,13 +29,18 @@ M.outcome = function(run)
   return ("%s · exit %d"):format(run.result, run.exit)
 end
 
-M.task = function(state, task, gap)
+M.step = function(state, task)
   if not task.number then
-    return task.name
+    return nil
   elseif state.plan and task.number <= state.plan then
-    return ("%d/%d%s%s"):format(task.number, state.plan, gap, task.name)
+    return ("%d/%d"):format(task.number, state.plan)
   end
-  return ("task %d%s%s"):format(task.number, gap, task.name)
+  return ("task %d"):format(task.number)
+end
+
+M.task = function(state, task, gap)
+  local step = M.step(state, task)
+  return step and step .. gap .. task.name or task.name
 end
 
 M.summary = function(summary)

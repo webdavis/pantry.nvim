@@ -11,6 +11,8 @@ local is_argv = require("pantry.validate").argv
 
 local M = {}
 
+local KEEP_FINISHED = 20
+
 local spec_of = function(run)
   return { root = run.root, kind = run.kind, path = run.path, name = run.name, hosts = run.hosts, mode = run.mode }
 end
@@ -53,6 +55,15 @@ M.new = function(deps)
     forget_playbook(run)
     changed(run)
     notify(notices.ended(run))
+    local shown = view.showing()
+    local past = ledger.past(runs, KEEP_FINISHED, shown and shown.id)
+    for _, old in ipairs(past) do
+      deps.terminal.close(old.term)
+    end
+    runs = vim.tbl_filter(function(each)
+      return not vim.tbl_contains(past, each)
+    end, runs)
+    view.refresh()
   end
 
   local exited = function(run, code)
@@ -133,6 +144,7 @@ M.new = function(deps)
     end
     run.term = term
     runs[#runs + 1] = run
+    view.refresh()
     return run
   end
 
@@ -147,9 +159,9 @@ M.new = function(deps)
     end
   end
 
-  local show = function(run)
+  local show = function(run, pane)
     selected = run.id
-    view.show(run)
+    view.show(run, pane)
   end
 
   local view_key = function()
@@ -184,10 +196,17 @@ M.new = function(deps)
 
   view = deps.view.new({
     now = deps.now,
+    runs = function()
+      return runs
+    end,
+    select = function(run)
+      selected = run.id
+      deps.redraw()
+    end,
     toggles = function()
       local toggles = {}
       for lhs, name in pairs(config.keys or {}) do
-        if name == "view" then
+        if name == "view" or name == "runs" then
           toggles[#toggles + 1] = lhs
         end
       end
@@ -278,6 +297,18 @@ M.new = function(deps)
         return
       end
       show(run)
+    end,
+  }
+
+  part.actions.runs = {
+    desc = "Show the run view on its list of runs",
+    run = function()
+      local run = ledger.find(runs, selected) or ledger.order(runs)[1]
+      if not run then
+        notify("ansible: no run yet", vim.log.levels.WARN)
+        return
+      end
+      show(run, "list")
     end,
   }
 

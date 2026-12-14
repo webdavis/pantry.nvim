@@ -65,11 +65,27 @@ M.lines = function(run, now, width)
   }
 end
 
-M.legend = function(width)
-  if width < NARROW then
-    return " i type  ^\\^N normal  x stop  q hide"
-  end
-  return "  i type   Ctrl-\\ Ctrl-n leave input   x stop   r rerun   q hide"
-end
+local LEGEND = {
+  output = { "i type", "^\\^N normal", "%s runs", "x stop", "r rerun", "q hide" },
+  list = { "j/k pick", "%s output", "x stop", "r rerun", "q hide" },
+}
+local DROPPED_FIRST = { ["r rerun"] = 1, ["x stop"] = 2 }
 
+M.legend = function(width, pane, wide)
+  local narrow = width < NARROW
+  local indent = narrow and " " or "  "
+  local items = vim.tbl_map(function(item)
+    return item:format(wide and "tab" or "l")
+  end, LEGEND[pane])
+  for drop = 1, 2 do
+    local line = indent .. table.concat(items, "  ")
+    if text.width(line) <= width then
+      return line
+    end
+    items = vim.tbl_filter(function(item)
+      return DROPPED_FIRST[item] ~= drop
+    end, items)
+  end
+  return text.clip(indent .. table.concat(items, "  "), width)
+end
 return M

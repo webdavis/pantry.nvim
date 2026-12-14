@@ -132,4 +132,18 @@ t.describe("ansible run view header", function()
 
     eq({ "  1 ok  1 failed", "  no recap" }, lines)
   end)
+
+  t.it("the legend names the keys of the focused pane and drops rerun, then stop, when narrow", function()
+    local legends = {
+      header.legend(64, "output", true),
+      header.legend(43, "output", false),
+      header.legend(43, "list", false),
+    }
+
+    eq({
+      "  i type  ^\\^N normal  tab runs  x stop  r rerun  q hide",
+      " i type  ^\\^N normal  l runs  q hide",
+      " j/k pick  l output  x stop  q hide",
+    }, legends)
+  end)
 end)

@@ -12,6 +12,18 @@ local floats = function()
   ]])
 end
 
+local output = function()
+  return n.exec_lua([[
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      local config = vim.api.nvim_win_get_config(win)
+      local buf = vim.api.nvim_win_get_buf(win)
+      if config.relative ~= "" and config.focusable and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1]:find("active") == nil then
+        return vim.tbl_filter(function(line) return line ~= "" end, vim.api.nvim_buf_get_lines(buf, 0, -1, false))[1]
+      end
+    end
+  ]])
+end
+
 local start = function(command, opts, files)
   local root = ansible.project(vim.tbl_extend("keep", files or {}, { ["site.yml"] = { "- hosts: all" } }))
   ansible.setup(vim.tbl_extend("keep", opts or {}, { command = command, keys = { ["<leader>av"] = "view" } }))
@@ -37,6 +49,23 @@ t.describe("ansible run view keys", function()
     Helpers.type_keys("<Bslash>av")
 
     eq(0, floats())
+  end)
+
+  t.it("a mouse click on a row of the list shows that run's output", function()
+    local root = ansible.project({ ["a.yml"] = { "- hosts: all" }, ["b.yml"] = { "- hosts: all" } })
+    ansible.setup({ command = { "sh", "-c", "echo output of ${0##*/}; sleep 30" } })
+    for _, name in ipairs({ "a.yml", "b.yml" }) do
+      n.command("edit " .. root .. "/" .. name)
+      n.command("Ansible run")
+    end
+    wait_output("output of a.yml")
+    n.command("Ansible runs")
+    local list = n.exec_lua("return vim.api.nvim_win_get_position(0)")
+
+    n.api.nvim_input_mouse("left", "press", "", 0, list[1] + 2, list[2] + 2)
+    n.api.nvim_input_mouse("left", "release", "", 0, list[1] + 2, list[2] + 2)
+
+    eq("output of a.yml", output())
   end)
 
   t.it("a run that ends while you type in it keeps its output", function()
@@ -70,5 +99,23 @@ t.describe("ansible run view keys", function()
 
     ansible.wait_notice("ansible #1 site.yml waits for a password")
     eq({ 0, "the quick brown fox" }, { floats(), n.fn.getline("$") })
+  end)
+
+  t.it("a new tab from the list keeps your tab", function()
+    start({ "sh", "-c", "sleep 30" })
+    n.command("Ansible runs")
+
+    n.command("tabnew")
+
+    eq(2, n.fn.tabpagenr("$"))
+  end)
+
+  t.it("r on a run that is still going starts nothing", function()
+    start({ "sh", "-c", "sleep 30" })
+    n.command("Ansible runs")
+
+    Helpers.type_keys("r")
+
+    eq({ "ansible: #1 site.yml is still going." }, ansible.notices())
   end)
 end)

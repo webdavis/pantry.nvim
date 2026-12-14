@@ -46,4 +46,25 @@ M.current = function(runs, selected)
   return chosen or earliest
 end
 
+M.order = function(runs)
+  local ordered = vim.list_extend({}, runs)
+  table.sort(ordered, function(a, b)
+    return a.id > b.id
+  end)
+  return ordered
+end
+
+M.past = function(runs, keep, shown)
+  local past, kept = {}, 0
+  for _, run in ipairs(M.order(runs)) do
+    if not active(run) and run.id ~= shown then
+      kept = kept + 1
+      if kept > keep then
+        past[#past + 1] = run
+      end
+    end
+  end
+  return past
+end
+
 return M

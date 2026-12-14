@@ -9,6 +9,9 @@ return require("pantry.ansible.run.part").new({
   later = function(work)
     vim.defer_fn(work, 2000)
   end,
+  redraw = function()
+    vim.cmd.redrawstatus({ bang = true })
+  end,
   ansible_config = function(root)
     local cfg = vim.fs.joinpath(root, "ansible.cfg")
     return {

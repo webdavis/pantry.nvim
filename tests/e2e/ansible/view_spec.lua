@@ -31,19 +31,23 @@ end
 t.describe("ansible run view", function()
   Helpers.new_child()
 
-  t.it("view shows the run's terminal under its fixed lines and a legend, focused in normal mode", function()
-    ansible.needs_ansible()
-    start_slow_run()
+  t.it(
+    "view shows the run's terminal under its fixed lines, beside the list of runs, focused in normal mode",
+    function()
+      ansible.needs_ansible()
+      start_slow_run()
 
-    Helpers.type_keys("<Bslash>av")
+      Helpers.type_keys("<Bslash>av")
 
-    local shown = floats()
-    eq(3, #shown)
-    t.matches("^  #1  site%.yml  run  00:0%d$", shown[1].first)
-    t.matches("^  i type", shown[2].first)
-    eq("terminal", shown[3].buftype)
-    eq({ "terminal", "nt" }, { n.api.nvim_get_option_value("buftype", { buf = 0 }), n.api.nvim_get_mode().mode })
-  end)
+      local shown = floats()
+      eq(4, #shown)
+      t.matches("^  #1  site%.yml  run  00:0%d$", shown[1].first)
+      t.matches("^  i type", shown[2].first)
+      eq(" 1 active  0 finished", shown[3].first)
+      eq("terminal", shown[4].buftype)
+      eq({ "terminal", "nt" }, { n.api.nvim_get_option_value("buftype", { buf = 0 }), n.api.nvim_get_mode().mode })
+    end
+  )
 
   t.it("q hides the view, returns to the file and leaves the run going", function()
     ansible.needs_ansible()
@@ -67,7 +71,7 @@ t.describe("ansible run view", function()
     local after_showing = #floats()
     n.command("Ansible view")
 
-    eq({ {}, 3 }, { after_leaving, after_showing })
+    eq({ {}, 4 }, { after_leaving, after_showing })
     eq({ {}, root .. "/site.yml" }, { floats(), n.api.nvim_buf_get_name(0) })
   end)
 
