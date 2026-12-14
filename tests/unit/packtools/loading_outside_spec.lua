@@ -33,4 +33,12 @@ t.describe("packtools loading a plugin already on the path", function()
       return step[1] == "packadd"
     end, seen.steps), ran })
   end)
+
+  t.it("sources none of its ftdetect files", function()
+    local loading, seen = make_sut({ ["pantry.nvim"] = true })
+
+    loading.start({ pantry, oil })
+
+    t.eq({ "oil.nvim" }, seen.detected)
+  end)
 end)

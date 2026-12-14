@@ -58,10 +58,11 @@ M.new = function(ports)
       ports.changes.listen(loading.builds.changed)
     end
     early = ports.on_path(entries)
-    ports.pack.add(vim.tbl_filter(function(entry)
+    local fresh = vim.tbl_filter(function(entry)
       return not early[entry.name]
-    end, entries))
-    for _, entry in ipairs(entries) do
+    end, entries)
+    ports.pack.add(fresh)
+    for _, entry in ipairs(fresh) do
       local ok, wrong = pcall(ports.detect, entry)
       if not ok then
         ports.notice.problem({ plugin = entry.name, field = "ftdetect", message = tostring(wrong) })
