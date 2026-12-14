@@ -24,4 +24,15 @@ t.describe("keytools clash check", function()
       },
     }, findings)
   end)
+
+  t.it("finds no clash when the same source sets a key again", function()
+    local clash = make_sut()
+
+    local findings = clash.findings({
+      { mode = "n", keys = "gx", source = "/p/a.lua:3" },
+      { mode = "n", keys = "gx", source = "/p/a.lua:3" },
+    })
+
+    t.eq({}, findings)
+  end)
 end)

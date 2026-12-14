@@ -5,7 +5,7 @@ M.findings = function(sets)
   for _, set in ipairs(sets) do
     local key = set.mode .. "\0" .. set.keys
     local earlier = seen[key]
-    if earlier then
+    if earlier and earlier.source ~= set.source then
       findings[#findings + 1] = {
         check = "clash",
         mode = set.mode,
