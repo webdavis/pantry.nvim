@@ -3,7 +3,7 @@ local M = {}
 M.findings = function(sets)
   local seen, findings = {}, {}
   for _, set in ipairs(sets) do
-    local key = set.mode .. "\0" .. set.keys
+    local key = table.concat({ set.mode, set.buffer or "", set.keys }, "\0")
     local earlier = seen[key]
     if earlier and earlier.source ~= set.source then
       findings[#findings + 1] = {

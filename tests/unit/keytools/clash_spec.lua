@@ -35,4 +35,16 @@ t.describe("keytools clash check", function()
 
     t.eq({}, findings)
   end)
+
+  t.it("keeps a file-local key apart from the same key in another buffer and the global key", function()
+    local clash = make_sut()
+
+    local findings = clash.findings({
+      { mode = "n", keys = "gx", source = "/p/a.lua:3" },
+      { mode = "n", keys = "gx", buffer = 4, source = "/p/b.lua:1" },
+      { mode = "n", keys = "gx", buffer = 5, source = "/p/c.lua:1" },
+    })
+
+    t.eq({}, findings)
+  end)
 end)
