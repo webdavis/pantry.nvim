@@ -25,6 +25,18 @@ local id_of = function(row)
   return desc and table.concat({ row.group or "most", row.owner or "", desc }, "\1")
 end
 
+local named = function(parts)
+  local numbers = {}
+  for _, part in ipairs(parts) do
+    numbers[#numbers + 1] = part:match("^%d+$") and tonumber(part)
+  end
+  table.sort(numbers)
+  if #numbers < 3 or #numbers < #parts or numbers[#numbers] - numbers[1] ~= #numbers - 1 then
+    return table.concat(parts, " ")
+  end
+  return numbers[1] .. " to " .. numbers[#numbers]
+end
+
 M.rows = function(rows)
   local folds, ids = {}, {}
   for _, row in ipairs(rows) do
@@ -41,11 +53,11 @@ M.rows = function(rows)
     if not fold or #fold < 2 then
       shown[#shown + 1] = row
     elseif fold[1] == row then
-      local keys = vim.tbl_map(function(member)
+      local parts = vim.tbl_map(function(member)
         return member.key
       end, fold)
       local desc = template(row.desc, row.key):gsub("%z", function()
-        return table.concat(keys, " ")
+        return named(parts)
       end)
       shown[#shown + 1] = vim.tbl_extend("force", row, { desc = desc, folded = true })
     end

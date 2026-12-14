@@ -25,4 +25,16 @@ t.describe("keytools folded rows", function()
       mapping("a", "Add"),
     }, rows)
   end)
+
+  t.it("names a run of numbers as a range", function()
+    local fold = make_sut()
+
+    local rows = fold.rows({
+      mapping("1", "Harpoon: jump to file 1"),
+      mapping("2", "Harpoon: jump to file 2"),
+      mapping("3", "Harpoon: jump to file 3"),
+    })
+
+    t.eq({ "1", "Harpoon: jump to file 1 to 3" }, { rows[1].key, rows[1].desc })
+  end)
 end)
