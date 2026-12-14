@@ -79,4 +79,13 @@ t.describe("packtools loader", function()
     t.eq({ { plugin = "missing", field = "files", message = "not installed" } }, seen.problems)
     t.eq(false, ran)
   end)
+
+  t.it("tries a plugin again after its files failed to load, and keeps no record of the failure", function()
+    local loader, seen, records = make_sut()
+
+    loader.load({ name = "missing" }, "late")
+    loader.load({ name = "missing" }, "wake")
+
+    t.eq({ { "missing", "missing" }, {} }, { seen.added, records.slowest() })
+  end)
 end)

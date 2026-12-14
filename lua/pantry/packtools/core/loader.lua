@@ -18,7 +18,11 @@ M.new = function(ports)
     end
     loaded[entry.name] = true
     local at = ports.clock()
-    if step(entry, "files", ports.packadd) and entry.setup then
+    if not step(entry, "files", ports.packadd) then
+      loaded[entry.name] = nil
+      return
+    end
+    if entry.setup then
       step(entry, "setup", entry.setup)
     end
     ports.records.add({ plugin = entry.name, at = at, took = ports.clock() - at, why = why })
