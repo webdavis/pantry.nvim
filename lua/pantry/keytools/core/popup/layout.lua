@@ -32,6 +32,7 @@ M.new = function(look)
     view = view or { page = 0 }
     rows = fold.rows(filter.of(owners_removed(rows), view.filter))
     name = name and without_owner(name)
+    name = view.sticky and (name and "↻ " .. name or "↻") or name
     local body = sections.of(rows, look)
     local room = look.room and look.room() - 4 or #body
     local scrolling = #body > room
