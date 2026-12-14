@@ -1,16 +1,22 @@
 local t = require("test.testutil")
 local pantry = require("pantry")
 
-local JAR = "pantry.stand_in"
+local NAMES = { "stand_in" }
+
+local stand_in = function(name, jar)
+  package.loaded["pantry." .. name] = jar
+end
 
 t.describe("pantry.setup", function()
   t.after_each(function()
-    package.loaded[JAR] = nil
-    pantry.enabled.stand_in = nil
+    for _, name in ipairs(NAMES) do
+      package.loaded["pantry." .. name] = nil
+      pantry.enabled[name] = nil
+    end
   end)
 
   t.it("turns off a jar that has no disable without an error", function()
-    package.loaded[JAR] = { setup = function() end }
+    stand_in("stand_in", { setup = function() end })
     pantry.setup({ stand_in = {} })
 
     pantry.setup({ stand_in = { enabled = false } })
