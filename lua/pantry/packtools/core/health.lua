@@ -6,7 +6,10 @@ M.new = function(ports, report, plugins)
   local drifted = function(rows)
     local disk = plugins.revisions()
     for name, lock in vim.spairs(plugins.locked()) do
-      if disk[name] and disk[name] ~= lock then
+      if disk[name] == nil then
+        rows[#rows + 1] =
+          { plugin = name, field = "lock", message = "cannot be checked, as no revision on disk is known" }
+      elseif disk[name] ~= lock then
         rows[#rows + 1] = {
           plugin = name,
           field = "lock",

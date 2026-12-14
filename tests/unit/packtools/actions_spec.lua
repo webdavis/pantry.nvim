@@ -247,6 +247,15 @@ t.describe("packtools actions", function()
     t.eq({ { plugin = "oil", field = "lock", message = "is at ddd, but the lock file says aaa" } }, actions.health())
   end)
 
+  t.it("says in health when vim.pack cannot tell a plugin's revision on disk", function()
+    local actions = make_sut({ entries = { oil }, installed = { oil = { lock = "aaa" } } })
+
+    t.eq(
+      { { plugin = "oil", field = "lock", message = "cannot be checked, as no revision on disk is known" } },
+      actions.health()
+    )
+  end)
+
   t.it("gives the update log's lines", function()
     local actions = make_sut({ log = { "# Update 2026-12-14", "oil: aaa -> ccc" } })
 
