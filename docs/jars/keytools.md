@@ -10,9 +10,10 @@ Add `keytools` to your setup:
 require("pantry").setup({ keytools = {} })
 ```
 
-At setup the jar notes every global mapping in the modes it checks. Unless `menu = true`, it maps
-no key and adds no autocmd or command. With `record = true` it also records every mapping set from
-then on, with the file and line that set it.
+At setup the jar notes every global mapping in the modes it checks, starts keeping the last keys
+you type, and, unless `hints = false`, watches the commands you type. Unless `menu = true`, it maps
+no key and adds no command. With `record = true` it also records every mapping set from then on,
+with the file and line that set it.
 
 ## Checks
 
@@ -43,17 +44,43 @@ first key that longer mappings or Neovim's own keys start with, in normal, visua
 operator-pending mode: the leader, `g`, `z`, an operator such as `y` or `d`, or `i` and `a` after an
 operator or in visual mode.
 
-- The list shows at once after the leader and after two keys, such as `yi`. After one other key,
-  such as `g` or `y`, it shows only after `pause` milliseconds, so fast typing shows nothing.
+- The list shows after the leader and after two keys, such as `yi`, once `settle` milliseconds pass
+  with no new key, so keys typed a few milliseconds apart show nothing. After one other key, such as
+  `g` or `y`, it shows only after `pause` milliseconds, so fast typing shows nothing.
 - A key that completes a mapping runs it, with the count and register you typed before it. A key
   that completes one of Neovim's own keys, or that nothing follows, goes on to Neovim as typed.
 - When a mapping is also the start of longer ones, `<CR>` runs it. No time limit runs it for you.
 - `<Esc>` closes the list and runs nothing. `<BS>` goes back one key, and cancels at the first key.
 - Keys that take any character, such as `f`, `t`, `r`, `q` and `'`, are never prefixes.
 - While a macro replays, nothing is shown and the keys do what they did when you recorded it.
+- Each row carries `group` and `uses`, and the rows come in the order `order` asks for.
 
 keytools keeps a file-local mapping on each prefix key in every file it enters. A file-local
 mapping you set on a prefix key itself wins in its file.
+
+## Usage counts
+
+Each time the menu runs a mapping, keytools counts one use of it for the day. It keeps the counts
+in memory and adds them to the file `stdpath("state")/pantry/keytools/usage.json` when Neovim exits
+and when the jar is disabled. A write adds this session's uses to what is in the file, so two
+Neovim sessions keep each other's counts. Days older than `usage.days` are dropped. A missing or
+unreadable file counts as no uses.
+
+A key is in one of three groups: `never` when it has no uses in the last `usage.days` days,
+`rarely` when it has fewer than `usage.rarely`, and `most` otherwise.
+
+## Key history
+
+keytools keeps the last 200 keys you type, with the mode you typed each one in. `history()` turns
+them into what they ran: for each mode, the longest keys that match a mapping or one of Neovim's
+own keys. An entry whose keys match nothing has `matched = false`.
+
+## Shorter-way hints
+
+After you type a `:` command that a normal-mode mapping runs, such as `:Git merge` for a mapping to
+`<Cmd>Git merge<CR>`, keytools shows one dim line such as `keytools: <Space>gm does this`. The line
+stays out of the message history. A mapping in the current file wins, then the one with the fewest
+keys. A cancelled command line shows nothing. `hints = false` turns it off.
 
 ## Options
 
@@ -65,6 +92,10 @@ mapping you set on a prefix key itself wins in its file.
 | `menu`    | `false`             | Reads the keys after a prefix and lists what can follow.                 |
 | `pause`   | `300`               | Milliseconds before the list shows after one key. A whole number from 0 to 5000. |
 | `exclude` | `{}`                | Written keys never to treat as a prefix, such as `{ "z", "<C-W>" }`.     |
+| `settle`  | `80`                | Milliseconds before a list that shows at once shows, so a quick next key skips it. A whole number from 0 to 1000; `0` shows it at once. |
+| `usage`   | `{ days = 30, rarely = 5 }` | `days`: how many days of uses count, from 1 to 365. `rarely`: the uses below which a key is rarely used, from 1 to 1000. `file`: where the counts live. |
+| `order`   | `{ groups = true, sort = "alpha" }` | `groups`: rows come by group, most, rarely, then never. `sort`: `"alpha"` by key or `"use"` by uses, most first, inside each group or overall. |
+| `hints`   | `true`              | Shows a dim line naming the mapping that does what a typed command did. |
 
 A bad option stops setup with an error that names the option, such as `pantry.keytools.modes[2]` or
 `pantry.keytools.lint[1]`.
@@ -82,6 +113,9 @@ changes since the last setup.
 | `keys(buffer)`       | Lists every mapping, with `owner`: the plugin, `config` or `neovim`.          |
 | `findings(buffer)`   | Lists the findings of every check, each with `check`, `mode`, `keys`, `message` and `source` when known. |
 | `free(mode, prefix)` | Lists the letters and digits still free after a prefix such as `"<Space>"`.   |
+| `usage(buffer)`      | Lists every mapping with `mode`, `keys`, `desc`, `group` and `uses`.          |
+| `history()`          | Lists what the typed keys ran, newest first, each with `mode`, `keys`, `desc`, `owner` and `matched`. |
+| `hint(command)`      | Names the mapping that runs a command, with `mode`, `keys` and `desc`, or nil. |
 | `lint()`             | Prints the findings of the `lint` checks and quits with status 1 if any.      |
 
 The lists are plain tables, ready for a picker. A mapping's owner is the last folder name of the
