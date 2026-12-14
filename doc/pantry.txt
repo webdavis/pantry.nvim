@@ -2167,7 +2167,9 @@ setup with an error that names it.
 
                                                        *pantry-packtools-when*
 `"startup"` loads during setup. `"late"` loads once the first screen is drawn
-and Neovim waits for you, or at once with no screen. An event table loads
+and Neovim waits for you, one plugin per turn of the event loop in list
+order, so keys typed meanwhile are handled between two loads; with no screen
+they all load at once. An event table loads
 the plugin the first time one of its events fires for a matching pattern;
 the plugin's own autocommands then run for that event. A plugin that loads
 after a file is open gets that file's `ftplugin/` and `indent/` files.

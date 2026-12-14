@@ -74,6 +74,11 @@ A wrong packtools option, such as an unknown one, stops setup with an error that
 plugin's own autocommands then run for the event that loaded it, so a `BufReadPre` or `FileType`
 plugin sees the file that woke it.
 
+With a screen, the `"late"` plugins load in list order, one per turn of Neovim's event loop, so a key
+you type meanwhile is handled after the plugin loading then, not after all of them. A key, a command
+or a `require` that needs a plugin not yet loaded loads that plugin at once. With no screen they all
+load at once.
+
 A plugin that loads after a file is open gets that file's `ftplugin/` and `indent/` files applied.
 packtools reads every plugin's `ftdetect/` files at setup, so a plugin waiting for its file type still
 gets that file type detected.
