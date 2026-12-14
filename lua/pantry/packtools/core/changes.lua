@@ -29,9 +29,12 @@ M.new = function(ports, plugins)
   end
 
   changes.delete = function()
+    local inactive = vim.tbl_filter(function(plugin)
+      return not plugin.active
+    end, plugins.unlisted())
     local gone = vim.tbl_map(function(plugin)
       return plugin.spec.name
-    end, plugins.unlisted())
+    end, inactive)
     if #gone > 0 then
       ports.pack.del(gone)
     end
