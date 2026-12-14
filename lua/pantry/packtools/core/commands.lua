@@ -11,33 +11,41 @@ local undefined = function(entry, ports)
   end)
 end
 
+local stand_in = function(entry, name, ports)
+  return ports.commands.add(name, {
+    load = function()
+      ports.loader.load(entry, "command")
+    end,
+    missing = function()
+      ports.notice({ plugin = entry.name, field = "cmds", message = "did not define the command " .. name })
+    end,
+  })
+end
+
 M.arm = function(entries, ports)
-  local standing = {}
+  local standing, problems = {}, {}
   for _, entry in ipairs(entries) do
     standing[entry.name] = {}
     if entry.cmds and (ports.loader.loaded(entry) or ports.early[entry.name]) then
       undefined(entry, ports)
     else
       for _, name in ipairs(entry.cmds or {}) do
-        local stand_ins = standing[entry.name]
-        stand_ins[#stand_ins + 1] = ports.commands.add(name, {
-          load = function()
-            ports.loader.load(entry, "command")
-          end,
-          missing = function()
-            ports.notice({ plugin = entry.name, field = "cmds", message = "did not define the command " .. name })
-          end,
-        })
+        if ports.commands.exists(name) then
+          problems[#problems + 1] =
+            { plugin = entry.name, field = "cmds", message = ("names %s, which is already defined"):format(name) }
+        else
+          table.insert(standing[entry.name], stand_in(entry, name, ports))
+        end
       end
     end
   end
-  return standing
+  return standing, problems
 end
 
 -- A plugin that defines a listed command without a bang fails while a stand-in of it exists.
 M.remove = function(stand_ins, remove)
-  for _, stand_in in ipairs(stand_ins or {}) do
-    remove(stand_in)
+  for _, one in ipairs(stand_ins or {}) do
+    remove(one)
   end
 end
 

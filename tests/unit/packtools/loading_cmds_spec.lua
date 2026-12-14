@@ -46,6 +46,23 @@ t.describe("packtools loading on a command", function()
     )
   end)
 
+  t.it("leaves a listed command the user has already defined and reports it as a problem", function()
+    local loading, seen = make_sut()
+    seen.defined = { Git = true }
+
+    loading.start({ fugitive })
+
+    t.eq({
+      { { "commands.add", "G" } },
+      { plugin = "vim-fugitive", field = "cmds", message = "names Git, which is already defined" },
+    }, {
+      vim.tbl_filter(function(step)
+        return step[1] == "commands.add"
+      end, seen.steps),
+      loading.problems()[#loading.problems()],
+    })
+  end)
+
   t.it("reads the files of a plugin loaded at startup when one of its commands is used", function()
     local loading, seen = make_sut()
     loading.start({ { src = "tpope/vim-fugitive", when = "startup", cmds = { "Git" } } })

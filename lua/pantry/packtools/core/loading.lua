@@ -90,7 +90,8 @@ M.new = function(ports)
     unmap_keys = key_maps.arm(entries, loads, ports)
     armed = schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm })
     armed.arm(split)
-    standing = commands.arm(entries, {
+    local taken
+    standing, taken = commands.arm(entries, {
       early = early,
       notice = ports.notice.problem,
       loader = loads,
@@ -98,6 +99,10 @@ M.new = function(ports)
       packadd = ports.packadd,
       commands = ports.commands,
     })
+    if #taken > 0 then
+      vim.list_extend(problems, taken)
+      ports.notice.problems(taken)
+    end
   end
 
   loading.entries = function()

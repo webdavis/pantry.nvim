@@ -48,4 +48,8 @@ M.remove = function(stand_in)
   end
 end
 
+M.exists = function(name)
+  return vim.fn.exists(":" .. name) == 2
+end
+
 return M

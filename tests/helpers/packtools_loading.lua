@@ -43,6 +43,9 @@ return function(on_path)
         return name
       end,
       remove = step("commands.remove"),
+      exists = function(name)
+        return (seen.defined or {})[name] == true
+      end,
     },
     autocmds = {
       groups = function()
