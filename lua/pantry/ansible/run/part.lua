@@ -15,8 +15,15 @@ local M = {}
 local KEEP_FINISHED = 20
 local FEED_GRACE = 2000
 
+local SPEC =
+  { "root", "kind", "path", "name", "hosts", "mode", "args", "files", "playbook", "remap", "narrowed", "snapshot" }
+
 local spec_of = function(run)
-  return { root = run.root, kind = run.kind, path = run.path, name = run.name, hosts = run.hosts, mode = run.mode }
+  local spec = {}
+  for _, field in ipairs(SPEC) do
+    spec[field] = run[field]
+  end
+  return spec
 end
 
 M.new = function(deps)
@@ -24,6 +31,15 @@ M.new = function(deps)
   local config = {}
   local runs = {}
   local selected, group, view, watch
+  local listeners = {}
+
+  local emit = function(name, run)
+    for _, listener in ipairs(listeners) do
+      if listener[name] then
+        listener[name](run)
+      end
+    end
+  end
 
   part.api.status = function(width)
     return status.text(runs, selected, deps.now(), width)
@@ -52,6 +68,9 @@ M.new = function(deps)
     if run.kind == "role" then
       deps.remove(run.playbook)
     end
+    for path in pairs(run.files or {}) do
+      deps.remove(path)
+    end
   end
 
   local changed = function(run)
@@ -72,6 +91,7 @@ M.new = function(deps)
     forget_playbook(run)
     changed(run)
     notify(notices.ended(run))
+    emit("finished", run)
     deps.later(deps.redraw, (status.LINGER + 1) * 1000)
     local shown = view.showing()
     local past = ledger.past(runs, KEEP_FINISHED, shown and shown.id)
@@ -123,21 +143,47 @@ M.new = function(deps)
     end
   end
 
+  local changed_since = function(spec)
+    for _, place in ipairs(spec.snapshot and spec.remap or {}) do
+      if deps.stamp(place.source) ~= spec.snapshot[place.source] then
+        return place.source
+      end
+    end
+  end
+
   local start = function(spec)
+    if spec.narrowed and not spec.args then
+      notify(notices.narrowed(spec), vim.log.levels.WARN)
+      return
+    end
     local unsaved = deps.save(project.unsaved(spec.root, deps.buffers()))
     if unsaved then
       notify(notices.unsaved(unsaved), vim.log.levels.WARN)
       return
     end
+    local edited = changed_since(spec)
+    if edited then
+      notify(notices.edited(vim.fs.basename(edited)), vim.log.levels.WARN)
+      return
+    end
     local id = ledger.next_id(vim.list_extend(saved(), runs))
     local run = vim.tbl_extend("force", spec, { id = id, started = deps.now(), state = events.new() })
+    if spec.remap and not spec.snapshot then
+      run.snapshot = {}
+      for _, place in ipairs(spec.remap) do
+        run.snapshot[place.source] = deps.stamp(place.source)
+      end
+    end
     run.typed = deps.typing.count()
-    run.playbook = spec.path
+    run.playbook = spec.playbook or spec.path
     if spec.kind == "role" then
       run.playbook = launch.role_playbook_path(spec, id)
       deps.write_file(run.playbook, launch.role_playbook(spec, spec.hosts))
     end
-    local argv = launch.argv(program(spec.root), run.playbook, spec.mode)
+    for path, lines in pairs(spec.files or {}) do
+      deps.write_file(path, lines)
+    end
+    local argv = vim.list_extend(launch.argv(program(spec.root), run.playbook, spec.mode), spec.args or {})
     local term, problem = deps.terminal.start(argv, {
       cwd = spec.root,
       env = listen(run),
@@ -162,10 +208,14 @@ M.new = function(deps)
       return
     end
     run.term = term
+    if spec.typed then
+      run.args = nil
+    end
     runs[#runs + 1] = run
     remember(runs)
     view.refresh()
     deps.redraw()
+    emit("started", run)
     return run
   end
 
@@ -183,6 +233,7 @@ M.new = function(deps)
   local show = function(run, pane)
     selected = run.id
     view.show(run, pane)
+    emit("selected", run)
   end
 
   local view_key = function()
@@ -223,6 +274,7 @@ M.new = function(deps)
     select = function(run)
       selected = run.id
       deps.redraw()
+      emit("selected", run)
     end,
     toggles = function()
       local toggles = {}
@@ -246,19 +298,35 @@ M.new = function(deps)
     end,
   })
 
-  local launch_from = function(buf, mode)
+  local scope = function(buf)
     local path = vim.api.nvim_buf_get_name(buf)
     local found = target.of({ path = path, type = vim.b[buf].yamlect_type, yamlect = deps.yamlect() })
     if found.problem then
       notify(notices.cannot_run(found.problem, vim.fs.basename(path)), vim.log.levels.WARN)
+      return nil
+    end
+    return { root = deps.root(path), kind = found.kind, path = found.path, name = found.name }
+  end
+
+  local launch_from = function(buf, mode)
+    local spec = scope(buf)
+    if not spec then
       return
     end
-    local spec = { root = deps.root(path), kind = found.kind, path = found.path, name = found.name, mode = mode }
-    if found.kind == "playbook" then
+    spec.mode = mode
+    for _, listener in ipairs(listeners) do
+      if listener.prepare then
+        spec = listener.prepare(spec)
+      end
+      if not spec then
+        return
+      end
+    end
+    if spec.kind == "playbook" then
       start(spec)
       return
     end
-    deps.ask(("Hosts for role %s: "):format(found.name), function(hosts)
+    deps.ask(("Hosts for role %s: "):format(spec.name), function(hosts)
       if hosts and vim.trim(hosts) ~= "" then
         spec.hosts = vim.trim(hosts)
         start(spec)
@@ -330,6 +398,17 @@ M.new = function(deps)
         return
       end
       show(run, "list")
+    end,
+  }
+
+  part.runner = {
+    start = start,
+    scope = scope,
+    listen = function(listener)
+      listeners[#listeners + 1] = listener
+    end,
+    tool = function(root, name)
+      return project.tool(program(root), name) or project.program(name, deps.facts(root))
     end,
   }
 

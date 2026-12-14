@@ -24,6 +24,10 @@ return require("pantry.ansible.run.part").new({
     }
   end,
   now = os.time,
+  stamp = function(path)
+    local stat = vim.uv.fs_stat(path)
+    return stat and ("%d.%09d"):format(stat.mtime.sec, stat.mtime.nsec) or ""
+  end,
   notify = function(message, level)
     vim.notify(message, level)
   end,

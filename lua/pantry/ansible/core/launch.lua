@@ -14,7 +14,18 @@ local quoted = function(text)
   return vim.json.encode(text)
 end
 
-M.role_playbook = function(role, hosts)
+M.role_playbook = function(role, hosts, tasks_from)
+  if tasks_from then
+    return {
+      "- name: " .. quoted("Chosen tasks of role " .. role.name),
+      "  hosts: " .. quoted(hosts),
+      "  gather_facts: false",
+      "  tasks:",
+      "    - ansible.builtin.import_role:",
+      "        name: " .. quoted(role.name),
+      "        tasks_from: " .. quoted(tasks_from),
+    }
+  end
   return {
     "- name: " .. quoted("Role " .. role.name),
     "  hosts: " .. quoted(hosts),

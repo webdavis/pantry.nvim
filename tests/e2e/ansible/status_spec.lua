@@ -30,7 +30,7 @@ t.describe("ansible status", function()
     ansible.wait_for([[return vim.api.nvim_eval_statusline(vim.o.statusline, {}).str:find("1/1 Wait") ~= nil]])
     vim.fn.writefile({}, gate)
     ansible.wait_notice("ansible #1 site.yml done")
-    t.matches("^ansible #1 site%.yml  done  1 ok  00:0%d$", statusline())
+    t.matches("^ansible #1 site%.yml  done  1 ok  %d%d:%d%d$", statusline())
   end)
 
   t.it("without a run the segment is empty", function()

@@ -13,7 +13,8 @@ that yamlect names Ansible.
 require("pantry").setup({ yamlect = {}, ansible = {} })
 ```
 
-The jar maps no key. Give each action a key, as [Keys](#keys) shows. Every action also works as
+The jar maps `K` in Ansible files, as [Results](#results) shows. It maps no other key. Give each
+action a key, as [Keys](#keys) shows. Every action also works as
 `:Ansible <action>`.
 
 ## What it needs
@@ -38,6 +39,9 @@ run starts in the project folder.
 | `view`     | Show or hide the run view                                                 |
 | `runs`     | Show the run view with the cursor in its list of runs                     |
 | `stop`     | Stop the current run, after a `[y/N]` question                            |
+| `options`  | Open the options screen of the playbook or role                           |
+| `task`     | Run only the task under the cursor, or the selected tasks, on hosts you pick |
+| `failures` | Open the quickfix list of the failed tasks of the current run             |
 
 Before a run, the jar saves the changed files of the project. When a file cannot be saved, the run
 does not start, and a notice names the file.
@@ -63,6 +67,8 @@ require("pantry").setup({
       ["<leader>av"] = "view",
       ["<leader>ah"] = "runs",
       ["<leader>ax"] = "stop",
+      ["<leader>ao"] = "options",
+      ["<leader>at"] = "task",
     },
   },
 })
@@ -99,6 +105,75 @@ of runs comes back after a restart, without the output. It is in `ansible-runs.j
 `stdpath("state")/pantry`. It holds the playbook, the mode, the hosts, the start, the time and the
 result, and nothing else. Two Neovims add their runs to the same file. A run that is still going
 when you quit Neovim is stopped. A second `setup()` keeps the runs that are going.
+
+## Results
+
+When a run ends, each task's name line shows how it went, after the source text. For example:
+`failed 1 · changed 1 · ok 1  72s`. The time is that of the slowest host. A narrow window shows
+short marks instead: `!` failed, `x` unreachable, `?` failed but ignored, `+` changed, `=` ok and
+`-` skipped, such as `!1 +1 =1 72s`. When even the marks do not fit after the source, that line
+shows nothing. The jar never moves or covers your text. A dry run says `would change`.
+
+These badges belong to one run: the last one you started, or the one you picked in the list of
+runs. A new run clears them. A change to the file clears the badges of that file. A file saved
+after the run started gets no badges.
+
+`K` on a task with badges opens a card. It lists each host with its result, its time and the first
+line of its message. `j` and `k` pick a host, `Enter` shows its whole message and the error output,
+`d` opens its change as a diff, and `q` closes the card. A narrow card shows at most three lines of
+the message. On any other line, `K` does what it did
+before, such as the language server's hover.
+
+The diff opens in a new tab: the file before on the left and after on the right, stacked in an
+editor narrower than 60 columns. Move between changes with `]c` and `[c`. `q` closes the tab and
+goes back to the card. When
+the host reported no diff, a notice says so.
+
+When a run has failed tasks, the jar puts them in a new quickfix list, named after the run. Your
+current quickfix list stays the current one, and no window opens. `:Ansible failures` makes the
+run's list current and opens it. `q` closes that window.
+
+## Options
+
+`:Ansible options` opens a small screen for the playbook or role:
+
+| Key | Choice     | What it gives `ansible-playbook`                                   |
+| --- | ---------- | ------------------------------------------------------------------ |
+| `h` | Hosts      | `--limit` with the hosts you mark. For a role, its hosts           |
+| `t` | Tags       | `--tags`. Type the tags, separated by commas                       |
+| `e` | Extra vars | `-e @file` or `-e name=value`. Separate them with spaces           |
+| `v` | Verbosity  | `-v` to `-vvvv`. Each press adds one, then goes back to normal     |
+| `d` | Dry run    | `--check --diff`                                                   |
+
+`R` saves the choices and runs. `q` closes the screen and keeps nothing. A missing extra vars file,
+or a role with no hosts, keeps you on the screen. The host list comes from
+`ansible-inventory --graph`, run the way the project runs `ansible-playbook`. `Space` marks a
+host, `/` filters by host or group, and `Enter` uses the marked hosts.
+
+The jar keeps the choices of each playbook in `ansible-options.json` under `stdpath("state")/pantry`.
+`run` and `dry-run` use them. `run` always runs for real and `dry-run` always runs with
+`--check --diff`. A remembered dry run applies only to `R` on the options screen. For an extra var
+with a value, the jar keeps only its name, in the file and in memory. Each run that needs the value
+opens the options screen, which asks for it at `R` without showing it. `e` shows such a var as
+`name=`. Typed values do not go into the input history. `run-last`
+repeats a run with the same choices. It does not repeat a run with a typed value, nor after a
+restart a run that had choices, because they are gone.
+
+## Run only some tasks
+
+`:Ansible task` runs the task under the cursor. From a visual selection, `<leader>at` runs every
+task that the selection touches. First you mark the hosts. In a playbook, the jar writes a small
+playbook, `.pantry-task-<number>.yml`, beside the file. It holds the play's header and handlers and
+the chosen tasks, without the play's roles. In a role's tasks file, the jar writes the chosen tasks
+to `.pantry-task-<number>.yml` in that folder, and a playbook that imports them with the role beside
+the role's `roles` folder, so the role's defaults, files and handlers apply. That playbook gathers no
+facts. The jar removes the files when the run ends, and removes those of a Neovim that crashed at
+the next task run. The badges show on your file. `run-last` repeats a task run only while its file
+is unchanged.
+
+The jar refuses, and says why, when it cannot run exactly those tasks: a task inside a `block`
+(select the whole block), tasks in two plays, a handler, a tasks file outside a role, or a role whose
+`meta/main.yml` lists dependencies, since those roles would run too.
 
 ## Notices
 

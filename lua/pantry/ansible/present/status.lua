@@ -74,7 +74,9 @@ M.text = function(runs, selected, now, width)
   end, runs)
   local suffix = others > 0 and (" +%d"):format(others) or ""
   local compact = width ~= nil and width < COMPACT
-  local prefix = compact and ("#%d "):format(run.id) or ("ansible #%d %s  "):format(run.id, run.name)
+  local dry = run.mode == "check"
+  local prefix = compact and ("#%d %s"):format(run.id, dry and "dry " or "")
+    or ("ansible %s  "):format(words.title(run))
   local parts = stage(run, compact)
   local after = (parts.after or "") .. suffix
   local full = prefix .. join(parts.head, parts.tail) .. after
