@@ -132,4 +132,14 @@ t.describe("keytools jar", function()
 
     t.eq({ "t <C-Q>e", "t <C-Q>e" }, recorded_keys())
   end)
+
+  t.it("stops recording on disable", function()
+    local keytools = make_sut()
+    local original = vim.api.nvim_set_keymap
+    keytools.setup({ record = true })
+
+    keytools.disable()
+
+    t.eq(true, vim.api.nvim_set_keymap == original)
+  end)
 end)
