@@ -17,7 +17,9 @@ M.new = function(ports)
       return nil
     end
     if timing.of(mode, keys, ports.leader()) == "now" then
-      ports.show(rows)
+      if not ports.waiting() then
+        ports.show(rows)
+      end
       return nil
     end
     return ports.show_after(ports.pause, rows)

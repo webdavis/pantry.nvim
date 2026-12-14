@@ -30,6 +30,7 @@ local reader_for = function(options)
       }
     end,
     read_key = input.read_key,
+    waiting = input.waiting,
     show = popup.show,
     show_after = popup.show_after,
     hide = popup.hide,

@@ -45,6 +45,9 @@ local make_sut = function(records, typed, fields)
     replaying = function()
       return false
     end,
+    waiting = function()
+      return false
+    end,
     leader = function()
       return "<Space>"
     end,
@@ -229,5 +232,17 @@ t.describe("keytools reader", function()
     reader.follow("x", "i", 2, "a")
 
     t.eq({ { hide = true }, { pass = "iw" } }, actions(log))
+  end)
+
+  t.it("shows nothing at once when the next key is already waiting, and reads on", function()
+    local reader, log = make_sut({ mapping("n", { "<Space>", "a" }) }, { "a" }, {
+      waiting = function()
+        return true
+      end,
+    })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { hide = true }, { run = "<Space>a" } }, log)
   end)
 end)
