@@ -87,6 +87,26 @@ t.describe("foyer model", function()
     eq({ nil, nil }, { rows[2].added, rows[2].removed })
   end)
 
+  t.it("a file inside an untracked folder is not a recent file, whatever untracked says", function()
+    local facts =
+      { status = porcelain("main", "?? untr/"), recent = { "/work/pantry/untr/inside.txt", "/work/pantry/one.lua" } }
+
+    local kept = build({}, facts)
+    local left_out = build({ untracked = false }, facts)
+
+    eq({ "/work/pantry/one.lua" }, targets(section(kept, "Recent")))
+    eq({ "/work/pantry/one.lua" }, targets(section(left_out, "Recent")))
+  end)
+
+  t.it("an untracked folder is one row that does nothing", function()
+    local built = build({}, { status = porcelain("main", "?? node_modules/") })
+
+    eq(
+      { { path = "/work/pantry/node_modules/", text = "node_modules/", status = "?" } },
+      section(built, "Changed").rows
+    )
+  end)
+
   t.it("no line is counted until git has answered for both the staged and the unstaged lines", function()
     local built = build({}, { status = porcelain("main", "MM one.lua"), unstaged = "4\t1\tone.lua\0" })
 

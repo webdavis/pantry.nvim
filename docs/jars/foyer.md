@@ -113,8 +113,8 @@ Each row of `Changed` shows:
 - The lines it adds and removes, staged and unstaged together, against the right edge. A zero is not
   drawn.
 
-Untracked files come after every tracked change. An untracked folder is listed as the files inside
-it. Files that git ignores are not changes, so `Changed` never lists them, whatever `ignored` says.
+Untracked files come after every tracked change. An untracked folder takes one dim row, such as
+`node_modules/`, with no key. Files that git ignores are not changes, so `Changed` never lists them, whatever `ignored` says.
 
 The screen shows only what it knows. Until git answers, a row has no line counts. Untracked and
 binary files have no line counts. The commits ahead of and behind the remote show only when they are

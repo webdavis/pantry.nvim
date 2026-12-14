@@ -4,7 +4,8 @@ local pins = require("pantry.foyer.pins")
 local M = {}
 
 local file_row = function(path, root)
-  return { target = path, path = path, text = vim.fs.relpath(root, path) or path }
+  local folder = vim.endswith(path, "/") and "/" or ""
+  return { target = path, path = path, text = (vim.fs.relpath(root, path) or path) .. folder }
 end
 
 local changed = function(config, facts)
@@ -15,6 +16,9 @@ local changed = function(config, facts)
     if config.untracked or file.status ~= "?" then
       local row, count = file_row(file.path, facts.root), counts[file.path] or {}
       row.status, row.added, row.removed = file.status, count.added, count.removed
+      if row.text:sub(-1) == "/" then
+        row.target = nil
+      end
       table.insert(rows, row)
     end
   end
@@ -22,12 +26,21 @@ local changed = function(config, facts)
 end
 
 local recent = function(config, facts, room)
-  local taken = {}
+  local taken, folders = {}, {}
   for _, file in ipairs(facts.files) do
     taken[file.path] = true
+    if file.status == "?" and vim.endswith(file.path, "/") then
+      table.insert(folders, file.path)
+    end
+  end
+  local is_inside_folder = function(path)
+    return vim.iter(folders):any(function(folder)
+      return vim.startswith(path, folder)
+    end)
   end
   local is_kept = function(path)
-    return not taken[path] and (config.ignored or (facts.ignored ~= nil and not facts.ignored[path]))
+    local is_listed = taken[path] or is_inside_folder(path)
+    return not is_listed and (config.ignored or (facts.ignored ~= nil and not facts.ignored[path]))
   end
   local rows = {}
   for _, path in ipairs(facts.recent) do

@@ -1203,8 +1203,8 @@ A row of Changed shows the status letter that `git status --short` shows
 (`M`, `A`, `D`, `R` or `?`), the path inside the project, and the lines
 added and removed against the right edge. The counts add the staged and
 the unstaged lines. A zero is not drawn. A renamed file is listed under
-its new name. Untracked files come last, and an untracked folder is
-listed as the files inside it. Files that git ignores are not changes,
+its new name. Untracked files come last. An untracked folder takes one
+dim row, such as `node_modules/`, with no key. Files that git ignores are not changes,
 and Changed never lists them.
 
 The screen shows only what it knows: no counts before git answers, and no
