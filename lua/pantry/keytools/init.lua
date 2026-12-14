@@ -2,7 +2,6 @@ local Report = require("pantry.keytools.report")
 local builtin = require("pantry.keytools.checks.builtin")
 local builtin_keys = require("pantry.keytools.builtin_keys")
 local cli = require("pantry.keytools.adapters.cli")
-local clash = require("pantry.keytools.checks.clash")
 local config = require("pantry.keytools.config")
 local free = require("pantry.keytools.checks.free")
 local health = require("pantry.keytools.health")
@@ -12,7 +11,6 @@ local keymaps = require("pantry.keytools.adapters.keymaps")
 local owner = require("pantry.keytools.owner")
 local plugins = require("pantry.keytools.adapters.plugins")
 local recorder = require("pantry.keytools.adapters.recorder")
-local replaced = require("pantry.keytools.checks.replaced")
 local sequence = require("pantry.keytools.sequence")
 local sets = require("pantry.keytools.sets")
 local undescribed = require("pantry.keytools.checks.undescribed")
@@ -30,15 +28,14 @@ end
 
 local findings = function(buffer)
   builtins = builtins or builtin_keys.read(index.lines())
-  local now = current(buffer)
-  local report = Report.new(function()
-    return now
-  end, { builtin.new(builtins, plugins.roots().runtime), undescribed, wait })
-  local found = report(options.modes, buffer)
-  for _, mode in ipairs(snapshot and options.modes or {}) do
-    vim.list_extend(found, replaced.findings(snapshot, now, mode))
-  end
-  return vim.list_extend(found, options.record and clash.findings(recorder.sets()) or {})
+  return Report.all({
+    now = current(buffer),
+    earlier = snapshot,
+    modes = options.modes,
+    buffer = buffer,
+    checks = { builtin.new(builtins, plugins.roots().runtime), undescribed, wait },
+    sets = options.record and recorder.sets() or nil,
+  })
 end
 
 M.setup = function(opts)
@@ -85,9 +82,7 @@ end
 
 M.health = function()
   local found = enabled and findings(vim.api.nvim_get_current_buf()) or nil
-  local checks = options.record and { "builtin", "clash", "replaced", "undescribed", "wait" }
-    or { "builtin", "replaced", "undescribed", "wait" }
-  health.write(vim.health, checks, found)
+  health.write(vim.health, Report.names(options.record), found)
 end
 
 return M

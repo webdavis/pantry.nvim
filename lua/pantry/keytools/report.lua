@@ -1,3 +1,6 @@
+local clash = require("pantry.keytools.checks.clash")
+local replaced = require("pantry.keytools.checks.replaced")
+
 local M = {}
 
 local in_order = function(a, b)
@@ -22,6 +25,21 @@ M.new = function(read_key_table, checks)
     table.sort(findings, in_order)
     return findings
   end
+end
+
+M.names = function(recording)
+  return recording and { "builtin", "clash", "replaced", "undescribed", "wait" }
+    or { "builtin", "replaced", "undescribed", "wait" }
+end
+
+M.all = function(run)
+  local found = M.new(function()
+    return run.now
+  end, run.checks)(run.modes, run.buffer)
+  for _, mode in ipairs(run.earlier and run.modes or {}) do
+    vim.list_extend(found, replaced.findings(run.earlier, run.now, mode))
+  end
+  return vim.list_extend(found, run.sets and clash.findings(run.sets) or {})
 end
 
 return M
