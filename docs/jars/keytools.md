@@ -96,6 +96,9 @@ keys. A cancelled command line shows nothing. `hints = false` turns it off.
 | `usage`   | `{ days = 30, rarely = 5 }` | `days`: how many days of uses count, from 1 to 365. `rarely`: the uses below which a key is rarely used, from 1 to 1000. `file`: where the counts live. |
 | `order`   | `{ groups = true, sort = "alpha" }` | `groups`: rows come by group, most, rarely, then never. `sort`: `"alpha"` by key or `"use"` by uses, most first, inside each group or overall. |
 | `hints`   | `true`              | Shows a dim line naming the mapping that does what a typed command did. |
+| `groups`  | `{}`                | Names a group by its written prefix, such as `{ ["<leader>g"] = "git" }`. The name heads its menu and labels its row in the menu above. A group without a name shows its key count. |
+| `icons`   | `{}`                | Gives a written key or prefix an icon and an optional highlight group, such as `{ ["<leader>gb"] = { "󰊢", "Special" } }`. The keys under a prefix take its icon unless they have their own. The icon sits between key and text and fades with its row. |
+| `allow`   | `{}`                | Written keys whose clash is deliberate, such as `{ "<leader>x" }`. The `clash` check and `lint()` leave them out. |
 
 A bad option stops setup with an error that names the option, such as `pantry.keytools.modes[2]` or
 `pantry.keytools.lint[1]`.
