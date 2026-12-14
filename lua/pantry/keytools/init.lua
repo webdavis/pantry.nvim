@@ -14,6 +14,7 @@ local plugins = require("pantry.keytools.adapters.plugins")
 local recorder = require("pantry.keytools.adapters.recorder")
 local replaced = require("pantry.keytools.checks.replaced")
 local sequence = require("pantry.keytools.sequence")
+local sets = require("pantry.keytools.sets")
 local undescribed = require("pantry.keytools.checks.undescribed")
 local wait = require("pantry.keytools.checks.wait")
 
@@ -26,10 +27,6 @@ local candidates = vim.split("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 local current = function(buffer)
   return key_table.new(keymaps.read(options.modes, buffer))
-end
-
-local as_set = function(record)
-  return { mode = record.mode, keys = table.concat(record.keys), buffer = record.buffer, source = record.source }
 end
 
 local findings = function(buffer)
@@ -51,7 +48,7 @@ M.setup = function(opts)
   local existing = keymaps.read(options.modes)
   snapshot = key_table.new(existing)
   if options.record then
-    recorder.start(vim.tbl_map(as_set, existing))
+    recorder.start(sets.of(existing))
   end
   enabled = true
 end
