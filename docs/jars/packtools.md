@@ -53,9 +53,12 @@ fields:
 The list keeps its order. Plugins that load at the same moment load in list order. A plugin listed
 twice keeps its first entry.
 
-A mistake in the list does not stop setup. packtools shows one notice that names each wrong entry
-and field, leaves that field out or skips that entry, and loads the rest. The same problems show in
-`health`. A wrong packtools option, such as an unknown one, stops setup with an error that names it.
+A mistake in the list does not stop setup. packtools leaves that field out or skips that entry, and
+loads the rest. The same goes for a plugin vim.pack could not install. It shows one notice that fits
+on the message line, so no Press ENTER prompt stops Neovim: the problem itself, or with several, how
+many and where, such as `packtools: 3 problems (flash, oil, list); see actions().health()`. While
+Neovim starts with a screen, the notice waits until it has started. `health` gives every problem in
+full. A wrong packtools option, such as an unknown one, stops setup with an error that names it.
 
 ## When a plugin loads
 
@@ -153,6 +156,9 @@ startup. It can be:
 
 A step has no time limit. Its output and whether it worked are kept as rows that `builds()` gives.
 A step that fails shows a notice that names the plugin. `build(name)` runs one plugin's step again.
+packtools records, under `stdpath("state")`, the revision each plugin's step last succeeded at. A step
+that has not succeeded at the installed revision, because it failed or Neovim quit while it ran, is
+due: `restore` runs every due step. A Neovim with no screen waits for running steps before it quits.
 
 ## Versions and the lock file
 
@@ -183,17 +189,17 @@ include it. When you also list it, setup neither adds it again nor sources its f
 
 `require("pantry.packtools").actions()` gives these functions. Each returns a list of rows.
 
-| Action          | What it does                                                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `list()`        | One row per plugin: `name`, `state`, `source`, `version`, `when` and `loaded`.                                                             |
-| `times()`       | One row per loaded plugin, slowest first: `plugin`, `ms` and `why` it loaded.                                                              |
-| `log()`         | The lines of vim.pack's update log.                                                                                                        |
-| `health()`      | Each problem: list mistakes, plugins not installed or no longer listed, missing folders, revisions on disk that differ from the lock file. |
-| `update(names)` | Updates the named plugins, or every plugin with no names, without asking. Rows give each revision that changed.                            |
-| `restore()`     | Puts every plugin at its lock file revision. It fetches only the plugins whose revision is not on disk yet.                                |
-| `clean()`       | Deletes every installed plugin no longer in the list, except plugins added outside the list.                                               |
-| `builds()`      | One row per build step run: `plugin`, `state` (`running`, `done` or `failed`) and `output`.                                                |
-| `build(name)`   | Runs one plugin's build step again.                                                                                                        |
+| Action          | What it does                                                                                                                                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list()`        | One row per plugin: `name`, `state`, `source`, `version`, `when` and `loaded`.                                                                                                                                    |
+| `times()`       | One row per loaded plugin, slowest first: `plugin`, `ms` and `why` it loaded.                                                                                                                                     |
+| `log()`         | The lines of vim.pack's update log.                                                                                                                                                                               |
+| `health()`      | Each problem: list mistakes, install failures, plugins not installed or no longer listed, missing folders, revisions on disk that differ from the lock file, and lock file addresses that differ from the list's. |
+| `update(names)` | Updates the named plugins, or every plugin with no names, without asking. Rows give each revision that changed.                                                                                                   |
+| `restore()`     | Puts every plugin at its lock file revision. It fetches only the plugins whose revision is not on disk yet.                                                                                                       |
+| `clean()`       | Deletes every installed plugin no longer in the list, except plugins added outside the list. While the list has a problem it deletes nothing and gives one row saying so.                                         |
+| `builds()`      | One row per build step run: `plugin`, `state` (`running`, `done` or `failed`) and `output`.                                                                                                                       |
+| `build(name)`   | Runs one plugin's build step again.                                                                                                                                                                               |
 
 `state` in `list()` is `installed`, `missing`, `local`, `unlisted` (installed but no longer listed) or
 `outside`. A row with a `message` field is a failure.
@@ -207,15 +213,22 @@ screen:
 nvim --headless "+lua require('pantry.packtools').json('restore')" +qa
 ```
 
-| Name                             | Prints                                                                                                                 |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `list`, `health`, `log`, `times` | that action's rows.                                                                                                    |
-| `restore`                        | the restore rows, a row per plugin not installed, and a row per build step, after waiting for every build step to end. |
-| `clean`                          | a row per plugin deleted, and a row per failure.                                                                       |
+| Name                             | Prints                                                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list`, `health`, `log`, `times` | that action's rows.                                                                                                                               |
+| `restore`                        | the restore rows, a row per plugin not installed, and a row per build step, after running every due build step and waiting for every step to end. |
+| `build`                          | a row per due build step, after running them and waiting for them to end.                                                                         |
+| `clean`                          | a row per plugin deleted, and a row per failure.                                                                                                  |
 
-Neovim exits with 1 when the name is not one of these, or when a `restore` or `clean` row failed.
+Neovim exits with 1 when the name is not one of these, or when a `restore`, `build` or `clean` row
+failed.
 Setup itself installs any plugin from the lock file that is not on disk yet, so `restore` on an empty
 data folder installs everything at the lock file's revisions and runs every build step once.
+
+vim.pack installs a plugin missing from disk from the address in the lock file, and installs every
+plugin the lock file holds, listed or not. `health` flags a lock file address that differs from the
+list's; `update` on that plugin sets the list's address in the lock file. `clean` then deletes a
+plugin that is in the lock file but not in the list, from disk and from the lock file.
 
 ## Functions
 
