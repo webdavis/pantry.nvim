@@ -1,7 +1,8 @@
 local M = {}
 
 M.read = function(written)
-  return { src = "https://github.com/" .. written, name = written:match("[^/]+$") }
+  local src = written:find(":") and written or "https://github.com/" .. written
+  return { src = src, name = written:match("[^/]+$"):gsub("%.git$", "") }
 end
 
 return M
