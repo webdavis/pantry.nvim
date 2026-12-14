@@ -39,6 +39,7 @@ return require("pantry.ansible.project.part").new({
   }),
   sweep = leftovers.sweep,
   float = require("pantry.ansible.project.float").new(),
+  list = require("pantry.ansible.project.listview").new(),
   yaml = yaml.available,
   keys = require("pantry.keys"),
   root = function(path)
