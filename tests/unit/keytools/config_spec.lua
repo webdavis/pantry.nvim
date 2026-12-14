@@ -89,4 +89,13 @@ t.describe("keytools config", function()
       problem
     )
   end)
+
+  t.it("rejects a menu option that is not a boolean, naming the option", function()
+    local config = make_sut()
+
+    local ok, problem = pcall(config.resolve, { menu = "yes" })
+
+    t.eq(false, ok)
+    t.matches("pantry%.keytools%.menu: expected boolean", problem)
+  end)
 end)
