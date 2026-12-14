@@ -65,4 +65,14 @@ t.describe("keytools jar", function()
 
     t.eq({ "ok keytools is on", "warn undescribed: 2 findings", "warn wait: 1 finding" }, lines)
   end)
+
+  t.it("reports only that it is off after disable", function()
+    local keytools = make_sut()
+    keytools.setup({ modes = { "t" } })
+    keytools.disable()
+
+    local lines = health_lines(keytools)
+
+    t.eq({ "ok keytools is set up and off" }, lines)
+  end)
 end)

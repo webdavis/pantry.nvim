@@ -32,6 +32,9 @@ M.is_enabled = function()
 end
 
 M.health = function()
+  if not enabled then
+    return vim.health.ok("keytools is set up and off")
+  end
   vim.health.ok("keytools is on")
   local counts = { undescribed = 0, wait = 0 }
   for _, finding in ipairs(report(options.modes, vim.api.nvim_get_current_buf())) do
