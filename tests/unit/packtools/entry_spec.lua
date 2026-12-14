@@ -105,4 +105,12 @@ t.describe("packtools entry", function()
     local problem = { plugin = 3, field = "src", message = "is neither owner/repo nor an address" }
     t.eq({ nil, { problem } }, checked)
   end)
+
+  t.it("gives no entry for an entry with neither a src nor a dir", function()
+    local entry = make_sut()
+
+    local checked = { entry.check({ name = "flash" }, 3) }
+
+    t.eq({ nil, { { plugin = "flash", field = "src", message = "is missing, and so is dir" } } }, checked)
+  end)
 end)

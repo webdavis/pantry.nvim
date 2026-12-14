@@ -19,6 +19,10 @@ local origin_of = function(written, found)
   if written.dir then
     return { dir = written.dir, name = written.dir:match("([^/]+)/*$") }
   end
+  if written.src == nil then
+    found[#found + 1] = { field = "src", message = "is missing, and so is dir" }
+    return nil
+  end
   local origin, wrong = source.read(written.src)
   if wrong then
     found[#found + 1] = { field = "src", message = wrong }
