@@ -13,16 +13,29 @@ local make_sut = function()
         seen.armed[#seen.armed + 1] = { when = when, run = run }
       end,
     },
+    moment = function(run)
+      seen.run = run
+    end,
   }
-  return require("pantry.packtools.core.triggers").new(ports), seen
+  return require("pantry.packtools.core.schedule").new(ports), seen
 end
 
-t.describe("packtools triggers", function()
+t.describe("packtools schedule", function()
+  t.it("loads the late plugins in list order when the host says it is time", function()
+    local schedule, seen = make_sut()
+
+    schedule.arm({ late = { { name = "a" }, { name = "b" } }, events = {} })
+    t.eq({}, seen.loads)
+    seen.run()
+
+    t.eq({ { "a", "late" }, { "b", "late" } }, seen.loads)
+  end)
+
   t.it("loads a plugin the first time its event fires", function()
-    local triggers, seen = make_sut()
+    local schedule, seen = make_sut()
     local when = { event = "BufReadPre", pattern = "*.md" }
 
-    triggers.arm({ { name = "obsidian", when = when } })
+    schedule.arm({ late = {}, events = { { name = "obsidian", when = when } } })
     t.eq({}, seen.loads)
     seen.armed[1].run()
 
