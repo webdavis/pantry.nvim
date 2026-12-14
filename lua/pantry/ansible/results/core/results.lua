@@ -74,6 +74,10 @@ M.failures = function(found)
   return items
 end
 
+M.relative = function(root, path)
+  return vim.startswith(path, root .. "/") and path:sub(#root + 2) or path
+end
+
 M.first = function(results)
   for index, result in ipairs(results) do
     if result.status == "failed" or result.status == "unreachable" then

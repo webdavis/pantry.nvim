@@ -8,12 +8,12 @@ local editor = function()
   return { columns = vim.o.columns, lines = vim.o.lines }
 end
 
-M.size = function()
+local size = function()
   local rect = layout.outer(editor(), MAX_WIDTH, 0)
   return rect.width, rect.wide
 end
 
-M.open = function()
+local open = function(opened)
   local float = {}
   local back = vim.api.nvim_get_current_win()
   local buf = vim.api.nvim_create_buf(false, true)
@@ -56,12 +56,17 @@ M.open = function()
     vim.api.nvim_win_set_cursor(win, { math.min(cursor or 1, #lines), 0 })
   end
 
+  float.is_open = function()
+    return win ~= nil
+  end
+
   float.close = function(stay)
     if not win then
       return
     end
     local closing = win
     win = nil
+    opened[float] = nil
     vim.api.nvim_del_augroup_by_id(group)
     pcall(vim.api.nvim_win_close, closing, true)
     if not stay and vim.api.nvim_win_is_valid(back) and vim.api.nvim_get_current_win() ~= back then
@@ -69,6 +74,7 @@ M.open = function()
     end
   end
 
+  opened[float] = true
   group = vim.api.nvim_create_augroup("pantry.ansible.float." .. buf, {})
   vim.api.nvim_create_autocmd("WinLeave", {
     group = group,
@@ -80,6 +86,21 @@ M.open = function()
     end,
   })
   return float
+end
+
+M.new = function()
+  local opened = {}
+  return {
+    size = size,
+    open = function()
+      return open(opened)
+    end,
+    close_all = function()
+      for float in pairs(opened) do
+        float.close()
+      end
+    end,
+  }
 end
 
 return M

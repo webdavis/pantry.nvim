@@ -1,11 +1,24 @@
 local notices = require("pantry.ansible.present.notices")
+local prompt = require("pantry.ansible.results.prompt")
+local runner = require("pantry.ansible.run").runner
+local float = require("pantry.ansible.results.float").new()
+local inventory = require("pantry.ansible.results.inventory").new()
 
 local notify = function(message, level)
   vim.notify(notices.fit(message, vim.v.echospace), level)
 end
 
+local hosts = require("pantry.ansible.results.hosts").new({
+  float = float,
+  ask = prompt.ask,
+  notify = notify,
+  read = function(root, done)
+    inventory.read(runner.tool(root, "ansible-inventory"), root, done)
+  end,
+})
+
 return require("pantry.ansible.results.part").new({
-  runner = require("pantry.ansible.run").runner,
+  runner = runner,
   badges = require("pantry.ansible.results.badges").new({
     marks = require("pantry.ansible.results.marks"),
     path = function(buf)
@@ -25,10 +38,23 @@ return require("pantry.ansible.results.part").new({
     end,
   }),
   card = require("pantry.ansible.results.card").new({
-    float = require("pantry.ansible.results.float"),
+    float = float,
     diff = require("pantry.ansible.results.diff"),
     notify = notify,
   }),
+  form = require("pantry.ansible.results.form").new({
+    float = float,
+    pick = hosts.pick,
+    ask = prompt.ask,
+    secret = prompt.secret,
+    notify = notify,
+    exists = function(root, file)
+      local path = vim.startswith(file, "/") and file or vim.fs.joinpath(root, file)
+      return vim.uv.fs_stat(path) ~= nil
+    end,
+  }),
+  inventory = inventory,
+  float = float,
   fallback = require("pantry.ansible.results.fallback"),
   quickfix = require("pantry.ansible.results.quickfix"),
   notify = notify,

@@ -34,6 +34,10 @@ M.unsaved = function(name)
   return ("ansible: could not save %s, so the run did not start."):format(name)
 end
 
+M.narrowed = function(spec)
+  return ("ansible: %s ran with choices that are gone. Use the options screen."):format(spec.name)
+end
+
 M.no_run = function(root)
   return ("ansible: no run yet in %s"):format(root)
 end

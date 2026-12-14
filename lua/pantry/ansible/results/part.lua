@@ -1,4 +1,5 @@
 local failures_text = require("pantry.ansible.results.present.failures")
+local options_core = require("pantry.ansible.results.core.options")
 local results = require("pantry.ansible.results.core.results")
 
 local M = {}
@@ -7,6 +8,7 @@ M.new = function(deps)
   local part = { options = {}, defaults = {}, actions = {} }
   local enabled, current = false, nil
   local lists = {}
+  local group
 
   deps.runner.listen({
     started = function(run)
@@ -48,6 +50,29 @@ M.new = function(deps)
     end,
   }
 
+  local launch = function(target, options)
+    local hosts = target.kind == "role" and table.concat(options.limit, ",") or nil
+    deps.runner.start(options_core.apply({
+      root = target.root,
+      kind = target.kind,
+      path = target.path,
+      name = target.name,
+      hosts = hosts,
+      mode = "run",
+    }, options))
+  end
+
+  part.actions.options = {
+    desc = "Choose the hosts, tags, extra vars, verbosity and dry run of a run",
+    run = function(buf)
+      local target = deps.runner.scope(buf)
+      if target then
+        target.source = results.relative(target.root, target.path)
+        deps.form.open(target, options_core.new(), launch)
+      end
+    end,
+  }
+
   part.attach = function(buf, keymaps)
     local fallback = deps.fallback(buf, "K")
     keymaps.map("n", "K", function()
@@ -65,11 +90,24 @@ M.new = function(deps)
   part.setup = function()
     enabled = true
     deps.badges.start()
+    group = vim.api.nvim_create_augroup("pantry.ansible.results", {})
+    vim.api.nvim_create_autocmd("VimLeavePre", {
+      group = group,
+      callback = function()
+        deps.inventory.stop()
+      end,
+    })
   end
 
   part.disable = function()
     enabled, current, lists = false, nil, {}
+    deps.float.close_all()
     deps.badges.stop()
+    deps.inventory.stop()
+    if group then
+      vim.api.nvim_del_augroup_by_id(group)
+      group = nil
+    end
   end
 
   part.health = function() end

@@ -15,8 +15,14 @@ local M = {}
 local KEEP_FINISHED = 20
 local FEED_GRACE = 2000
 
+local SPEC = { "root", "kind", "path", "name", "hosts", "mode", "args", "narrowed" }
+
 local spec_of = function(run)
-  return { root = run.root, kind = run.kind, path = run.path, name = run.name, hosts = run.hosts, mode = run.mode }
+  local spec = {}
+  for _, field in ipairs(SPEC) do
+    spec[field] = run[field]
+  end
+  return spec
 end
 
 M.new = function(deps)
@@ -134,6 +140,10 @@ M.new = function(deps)
   end
 
   local start = function(spec)
+    if spec.narrowed and not spec.args then
+      notify(notices.narrowed(spec), vim.log.levels.WARN)
+      return
+    end
     local unsaved = deps.save(project.unsaved(spec.root, deps.buffers()))
     if unsaved then
       notify(notices.unsaved(unsaved), vim.log.levels.WARN)
@@ -147,7 +157,7 @@ M.new = function(deps)
       run.playbook = launch.role_playbook_path(spec, id)
       deps.write_file(run.playbook, launch.role_playbook(spec, spec.hosts))
     end
-    local argv = launch.argv(program(spec.root), run.playbook, spec.mode)
+    local argv = vim.list_extend(launch.argv(program(spec.root), run.playbook, spec.mode), spec.args or {})
     local term, problem = deps.terminal.start(argv, {
       cwd = spec.root,
       env = listen(run),
@@ -172,6 +182,9 @@ M.new = function(deps)
       return
     end
     run.term = term
+    if spec.typed then
+      run.args = nil
+    end
     runs[#runs + 1] = run
     remember(runs)
     view.refresh()
@@ -355,8 +368,13 @@ M.new = function(deps)
   }
 
   part.runner = {
+    start = start,
+    scope = scope,
     listen = function(listener)
       listeners[#listeners + 1] = listener
+    end,
+    tool = function(root, name)
+      return project.tool(program(root), name) or project.program(name, deps.facts(root))
     end,
   }
 

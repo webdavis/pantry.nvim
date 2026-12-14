@@ -56,4 +56,16 @@ t.describe("ansible project", function()
 
     eq({ 1, 5 }, unsaved)
   end)
+
+  t.it("another Ansible tool runs the way ansible-playbook runs, and not through a wrapper", function()
+    eq({
+      { "uvx", "--from", "ansible-core", "ansible-inventory" },
+      { "/lab/.venv/bin/ansible-inventory" },
+      nil,
+    }, {
+      project.tool({ "uvx", "--from", "ansible-core", "ansible-playbook" }, "ansible-inventory"),
+      project.tool({ "/lab/.venv/bin/ansible-playbook" }, "ansible-inventory"),
+      project.tool({ "ansible-playbook-wrapper" }, "ansible-inventory"),
+    })
+  end)
 end)

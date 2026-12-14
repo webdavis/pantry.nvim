@@ -13,6 +13,16 @@ M.playbook = function(command, facts)
   return command or M.program("ansible-playbook", facts)
 end
 
+M.tool = function(playbook, name)
+  local last = playbook[#playbook]
+  if vim.fs.basename(last) ~= "ansible-playbook" then
+    return nil
+  end
+  local argv = vim.list_extend({}, playbook)
+  argv[#argv] = last:sub(1, #last - #"ansible-playbook") .. name
+  return argv
+end
+
 M.unsaved = function(root, buffers)
   local found = {}
   for _, buffer in ipairs(buffers) do

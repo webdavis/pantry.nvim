@@ -11,7 +11,7 @@ M.new = function(deps)
 
   cards.open = function(run, entry, selected)
     local first = entry.results[1]
-    local source = vim.startswith(entry.path, run.root .. "/") and entry.path:sub(#run.root + 2) or entry.path
+    local source = results.relative(run.root, entry.path)
     local card = {
       title = ("#%d %s"):format(run.id, run.name),
       task = first.task,

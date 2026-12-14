@@ -67,7 +67,8 @@ M.past = function(runs, keep, shown)
   return past
 end
 
-local RECORDED = { "id", "root", "kind", "path", "name", "hosts", "mode", "started", "duration", "result", "exit" }
+local RECORDED =
+  { "id", "root", "kind", "path", "name", "hosts", "mode", "started", "duration", "result", "exit", "narrowed" }
 
 M.record = function(run)
   local record = {}
