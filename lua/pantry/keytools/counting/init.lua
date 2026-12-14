@@ -19,7 +19,7 @@ M.start = function(usage_options)
       return store.read(file)
     end,
     write = function(fresh)
-      store.write(file, fresh, today(), options.days)
+      return store.write(file, fresh, today(), options.days)
     end,
   })
 end

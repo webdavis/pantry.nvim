@@ -33,8 +33,7 @@ M.new = function(ports)
   end
 
   tally.save = function()
-    if next(fresh) then
-      ports.write(fresh)
+    if next(fresh) and ports.write(fresh) then
       saved = saved and usage.merged(saved, fresh)
       fresh = {}
     end
