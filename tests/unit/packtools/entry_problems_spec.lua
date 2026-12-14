@@ -37,7 +37,8 @@ t.describe("packtools entry problems", function()
 
     local checked = { entry.check({ src = "folke/flash.nvim", when = "VeryLazy" }, 3) }
 
-    local problem = { plugin = "flash.nvim", field = "when", message = "must be startup, late or an event description" }
+    local problem =
+      { plugin = "flash.nvim", field = "when", message = "must be startup, late, used or an event description" }
     t.eq({ "late", { problem } }, { checked[1].when, checked[2] })
   end)
 

@@ -30,12 +30,12 @@ t.describe("packtools when", function()
     t.eq({ { event = { "BufReadPre", "BufNewFile" }, pattern = "*.swift" }, false }, { read, read == written })
   end)
 
-  t.it("loads late and gives a problem for text other than startup or late", function()
+  t.it("loads late and gives a problem for text other than startup, late or used", function()
     local when = make_sut()
 
     local read = { when.read("VeryLazy") }
 
-    t.eq({ "late", "must be startup, late or an event description" }, read)
+    t.eq({ "late", "must be startup, late, used or an event description" }, read)
   end)
 
   t.it("loads late and gives a problem for an event description with no event names", function()

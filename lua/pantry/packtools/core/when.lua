@@ -33,13 +33,13 @@ local event_of = function(value)
 end
 
 M.read = function(value)
-  if value == nil or value == "late" or value == "startup" then
+  if value == nil or value == "late" or value == "startup" or value == "used" then
     return value or "late"
   end
   if type(value) == "table" then
     return event_of(value)
   end
-  return "late", "must be startup, late or an event description"
+  return "late", "must be startup, late, used or an event description"
 end
 
 return M
