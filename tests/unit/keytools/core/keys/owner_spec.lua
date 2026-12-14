@@ -89,4 +89,12 @@ t.describe("keytools owner", function()
       { named[3].owner, named[3].from_neovim },
     })
   end)
+
+  t.it("counts a mapping that no file set as coming from Neovim, as Neovim's own defaults are", function()
+    local owner = make_sut()
+
+    local named = owner.named({ { keys = { "<C-W>", "<C-D>" }, id = "<C-W>d" } }, roots)
+
+    t.eq({ nil, true }, { named[1].owner, named[1].from_neovim })
+  end)
 end)
