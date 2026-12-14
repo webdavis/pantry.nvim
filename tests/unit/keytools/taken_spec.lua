@@ -73,4 +73,15 @@ t.describe("keytools taken adapter", function()
     vim.go.operatorfunc = ""
     t.eq(before, after)
   end)
+
+  t.it("leaves the change that . repeats", function()
+    buffer = scratch()
+    vim.cmd("normal! x")
+
+    make_sut().of(own({ "i", "(" }))
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    vim.cmd("normal! .")
+
+    t.eq("ocal function f()", vim.api.nvim_buf_get_lines(0, 0, 1, true)[1])
+  end)
 end)

@@ -14,6 +14,11 @@ end
 
 local MARKS = { "[", "]", "<", ">" }
 
+-- Neovim saves and restores what . repeats around every call of a Vim function, and a lambda is one.
+local quietly = function(command)
+  vim.api.nvim_eval(("{c -> execute(c, 'silent!')}(%s)"):format(vim.fn.string(command)))
+end
+
 M.of = function(record)
   local view, marks, operatorfunc = vim.fn.winsaveview(), {}, vim.go.operatorfunc
   for _, mark in ipairs(MARKS) do
@@ -21,7 +26,7 @@ M.of = function(record)
   end
   found = nil
   vim.go.operatorfunc = "v:lua.require'pantry.keytools.adapters.taken'.record"
-  vim.cmd("normal! g@" .. table.concat(record.keys))
+  quietly("normal! g@" .. table.concat(record.keys))
   vim.go.operatorfunc = operatorfunc
   for mark, at in pairs(marks) do
     vim.api.nvim_buf_set_mark(0, mark, at[1], at[2], {})
