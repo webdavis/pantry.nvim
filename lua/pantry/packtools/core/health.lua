@@ -32,6 +32,14 @@ M.new = function(ports, report, plugins)
       end
     end
     drifted(rows, installed)
+    local locked = ports.lock()
+    for _, entry in ipairs(ports.entries()) do
+      local src = locked[entry.name]
+      if entry.src and src and src ~= entry.src then
+        rows[#rows + 1] =
+          { plugin = entry.name, field = "src", message = ("installs from %s, as the lock file says"):format(src) }
+      end
+    end
     return rows
   end
 

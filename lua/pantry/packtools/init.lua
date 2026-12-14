@@ -80,6 +80,7 @@ M.actions = function()
     end,
     exists = files.exists,
     succeeded = require("pantry.packtools.adapters.built").read,
+    lock = require("pantry.packtools.adapters.lock"),
     log = function()
       local log = require("pantry.packtools.adapters.log")
       return log.lines(log.path())

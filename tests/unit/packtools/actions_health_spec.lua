@@ -55,4 +55,20 @@ t.describe("packtools health action", function()
 
     t.eq(1, pack.heads)
   end)
+
+  t.it("flags a plugin whose lock file address differs from the list's", function()
+    local actions = make_sut({
+      entries = { oil },
+      installed = { oil = { rev = "aaa", lock = "aaa" } },
+      lock = { oil = "https://github.com/someone/oil.nvim" },
+    })
+
+    t.eq({
+      {
+        plugin = "oil",
+        field = "src",
+        message = "installs from https://github.com/someone/oil.nvim, as the lock file says",
+      },
+    }, actions.health())
+  end)
 end)
