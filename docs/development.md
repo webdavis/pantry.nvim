@@ -89,6 +89,8 @@ it calls that jar's `disable()` and drops the jar from `pantry.enabled`. A jar w
 is only dropped from `pantry.enabled`. 
 A jar that the call does not name stays as it is.
 
+[ADR 1](adr/0001-each-jar-owns-its-lifecycle.md) says why each jar runs this contract on its own.
+
 ### Keep the decisions pure
 
 Put the decisions of a jar in its `core/` folder: rules, ordering, wording and layout. A file in
