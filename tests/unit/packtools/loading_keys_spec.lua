@@ -37,4 +37,25 @@ t.describe("packtools loading on a key", function()
       loading.records.slowest()[1].why,
     })
   end)
+
+  t.it("calls a function key after loading and gives what it returns", function()
+    local loading, seen = make_sut()
+    local order = {}
+    loading.start({
+      yanky({
+        {
+          "<leader>p",
+          function()
+            order[#order + 1] = seen.steps[#seen.steps][1]
+            return "<Ignore>"
+          end,
+          expr = true,
+        },
+      }),
+    })
+
+    local keys = seen.mapped[1].callback()
+
+    t.eq({ "<Ignore>", { "packadd" } }, { keys, order })
+  end)
 end)

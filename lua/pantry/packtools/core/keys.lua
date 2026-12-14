@@ -84,6 +84,7 @@ M.mapping = function(key, load)
       if text then
         return key.rhs
       end
+      return key.rhs()
     end,
   }
 end
