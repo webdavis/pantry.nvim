@@ -1,0 +1,24 @@
+local t = require("test.testutil")
+
+local here = debug.getinfo(1, "S").source:sub(2)
+
+local make_sut = function()
+  return require("pantry.keytools.adapters.recorder")
+end
+
+t.describe("keytools recorder", function()
+  t.after_each(function()
+    make_sut().stop()
+    pcall(vim.api.nvim_del_keymap, "t", "<C-q>r")
+  end)
+
+  t.it("records a global mapping set with the file and line that set it", function()
+    local recorder = make_sut()
+    recorder.start({})
+
+    local line = debug.getinfo(1, "l").currentline + 1
+    vim.api.nvim_set_keymap("t", "<C-q>r", "r", {})
+
+    t.eq({ { mode = "t", keys = "<C-Q>r", source = here .. ":" .. line } }, recorder.sets())
+  end)
+end)
