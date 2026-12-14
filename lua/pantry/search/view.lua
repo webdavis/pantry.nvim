@@ -24,7 +24,8 @@ M.new = function(prepare, label)
       return nil
     end
     local buf = vim.api.nvim_win_get_buf(win)
-    if vim.bo[buf].filetype == "pantry-search" then
+    local filetype = vim.bo[buf].filetype
+    if filetype == "pantry-search" or vim.tbl_contains(opts.skip, filetype) then
       return nil
     end
     local typing = source.typing(now)

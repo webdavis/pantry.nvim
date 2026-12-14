@@ -234,25 +234,26 @@ The jar draws with these highlight groups. A colorscheme can set its own colors 
 
 Set an option to `false` to turn that piece off, or to `true` to turn it on.
 
-| Option         | Default | Meaning                                         |
-| -------------- | ------- | ----------------------------------------------- |
-| `position`     | `true`  | The position on the line of the current match   |
-| `badge`        | `false` | The count at the top right corner of the window |
-| `hints`        | `false` | The key hints at the end of lines with a match  |
-| `numbers`      | `false` | The number after each match on screen           |
-| `scrollbar`    | `false` | The scrollbar, and the smallest window for it   |
-| `folds`        | `true`  | The count on a closed fold                      |
-| `preview`      | `true`  | The labels for a search while you type it       |
-| `complete`     | `false` | The word suggestions while you type a search    |
-| `wrap_notice`  | `true`  | The warning and the flash when a search wraps   |
-| `scope.syntax` | `true`  | `syntax()`                                      |
-| `scope.here`   | `true`  | `here()`                                        |
-| `list`         | `true`  | `list()` and `quickfix()`                       |
-| `enabled`      | `true`  | Set to `false` to leave the jar out             |
+| Option         | Default    | Meaning                                         |
+| -------------- | ---------- | ----------------------------------------------- |
+| `position`     | `true`     | The position on the line of the current match   |
+| `badge`        | `false`    | The count at the top right corner of the window |
+| `hints`        | `false`    | The key hints at the end of lines with a match  |
+| `numbers`      | `false`    | The number after each match on screen           |
+| `scrollbar`    | `false`    | The scrollbar, and the smallest window for it   |
+| `folds`        | `true`     | The count on a closed fold                      |
+| `preview`      | `true`     | The labels for a search while you type it       |
+| `complete`     | `false`    | The word suggestions while you type a search    |
+| `wrap_notice`  | `true`     | The warning and the flash when a search wraps   |
+| `scope.syntax` | `true`     | `syntax()`                                      |
+| `scope.here`   | `true`     | `here()`                                        |
+| `list`         | `true`     | `list()` and `quickfix()`                       |
+| `skip`         | `{ "qf" }` | Filetypes the jar draws nothing in              |
+| `enabled`      | `true`     | Set to `false` to leave the jar out             |
 
 `scrollbar = true` is the same as `scrollbar = { min_width = 80, min_height = 10 }`. `min_width`
 counts the columns of text in the window, without the number and sign columns.
-`scope = false` turns both scopes off.
+`scope = false` turns both scopes off. A list given to `skip` replaces the default list.
 
 Each call to `setup()` starts again from these defaults and replaces what the last call set up. A
 wrong option, such as `scrollbar = { min_width = "80" }`, is an error that names it:
@@ -279,6 +280,7 @@ the keys. Paste it and change what you want:
       wrap_notice = true,
       scope = { syntax = true, here = true },
       list = true,
+      skip = { "qf" },
     },
   },
   keys = {

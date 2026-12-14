@@ -23,6 +23,17 @@ t.describe("search view", function()
     eq("", status(float))
   end)
 
+  t.it("a window whose filetype is in skip is left alone", function()
+    searched({ "foo", "x", "foo" }, "foo")
+    local win = n.api.nvim_get_current_win()
+    n.api.nvim_set_option_value("filetype", "qf", { buf = 0 })
+    local quickfix = status(win)
+
+    n.exec_lua([[require("pantry.search").setup({ scrollbar = false, skip = {} })]])
+
+    eq({ "", "1/2" }, { quickfix, status(win) })
+  end)
+
   t.it("the current index agrees with Neovim across the buffer", function()
     local lines = { "x", "foo", "x x", "foo foo x", "x" }
     searched(lines, "foo")

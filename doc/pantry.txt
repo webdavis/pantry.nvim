@@ -1171,6 +1171,11 @@ scope
     also lifts the limit it has set.
     Default: `{ syntax = true, here = true }`.
 
+skip
+    A list of filetypes the jar draws nothing in. A list you give replaces
+    the default list.
+    Default: `{ "qf" }`.
+
 Each call to setup starts again from the defaults and replaces what the
 last call set up. A wrong option is an error that names it, such as
 `pantry.search.scrollbar.min_width`.

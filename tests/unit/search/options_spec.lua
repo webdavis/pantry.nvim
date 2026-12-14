@@ -16,6 +16,7 @@ t.describe("search options", function()
       wrap_notice = true,
       list = true,
       scope = { syntax = true, here = true },
+      skip = { "qf" },
     }, options.resolve({}))
     local mine =
       options.resolve({ hints = true, scrollbar = { min_width = 120 }, scope = { here = false }, badge = true })
@@ -85,6 +86,13 @@ t.describe("search options", function()
     fails({ hint = true }, "pantry.search.hint")
     fails({ enabled = "yes" }, "pantry.search.enabled")
     eq(false, options.resolve({ enabled = true, scrollbar = true, scope = false }).scope)
+  end)
+
+  t.it("skip takes a list of filetypes in place of the default one", function()
+    eq({ "help" }, options.resolve({ skip = { "help" } }).skip)
+    eq({}, options.resolve({ skip = {} }).skip)
+    t.matches("pantry%.search%.skip: expected a list of filetypes", t.pcall_err(options.resolve, { skip = "qf" }))
+    t.matches("pantry%.search%.skip: expected a list of filetypes", t.pcall_err(options.resolve, { skip = { 1 } }))
   end)
 
   t.it("options that are not a table fail, naming the jar", function()
