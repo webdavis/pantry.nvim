@@ -53,7 +53,7 @@ M.new = function(ports)
     for _, mapping in ipairs(mapped) do
       ports.unmap(mapping)
     end
-    mapped = {}
+    entries, mapped = {}, {}
   end
 
   loading.start = function(plugins)

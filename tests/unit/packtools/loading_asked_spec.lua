@@ -28,4 +28,17 @@ t.describe("packtools loading a plugin when asked", function()
       seen.steps[#seen.steps]
     )
   end)
+
+  t.it("names a plugin as not in the list once it has stopped", function()
+    local loading, seen = make_sut()
+    loading.start({ event })
+    loading.stop()
+
+    loading.load("vim-fugitive")
+
+    t.eq(
+      { "problem", { plugin = "vim-fugitive", field = "load", message = "is not in the plugin list" } },
+      seen.steps[#seen.steps]
+    )
+  end)
 end)
