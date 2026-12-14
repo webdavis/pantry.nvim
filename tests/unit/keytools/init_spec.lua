@@ -48,7 +48,7 @@ local echoed_after = function(typed)
   end
   vim.keymap.set("n", "<C-q>l", "<Cmd>let g:keytools_hint = 1<CR>")
   vim.api.nvim_feedkeys(vim.keycode(typed), "xt", false)
-  vim.wait(50, function()
+  vim.wait(20, function()
     return #echoed > 0
   end)
   vim.api.nvim_echo = real
