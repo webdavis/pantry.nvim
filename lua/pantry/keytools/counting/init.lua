@@ -36,6 +36,10 @@ M.of = function(record)
   return uses.of(record, options)
 end
 
+M.listed = function(records)
+  return uses.listed(records, options)
+end
+
 M.save = function()
   uses.save()
 end

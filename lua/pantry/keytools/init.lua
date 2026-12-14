@@ -78,6 +78,10 @@ M.keys = function(buffer)
   return owner.named(keymaps.read(options.modes, buffer), plugins.roots())
 end
 
+M.usage = function(buffer)
+  return counting.listed(keymaps.read(options.modes, buffer))
+end
+
 M.findings = findings
 
 M.free = function(mode, prefix)

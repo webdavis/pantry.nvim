@@ -417,4 +417,22 @@ t.describe("keytools jar", function()
 
     t.eq({ ["n <C-Q>a"] = { [os.date("%Y-%m-%d")] = 1 } }, require("pantry.keytools.adapters.store").read(usage_file))
   end)
+
+  t.it("lists every mapping with its group and uses", function()
+    local keytools = make_sut()
+    local today = os.date("%Y-%m-%d")
+    require("pantry.keytools.adapters.store").write(usage_file, { ["t <C-Q>u"] = { [today] = 6 } }, today, 30)
+    map("<C-q>u", "u", "Used")
+    map("<C-q>n", "n", "Never")
+    keytools.setup({ modes = { "t" }, usage = { file = usage_file } })
+
+    local found = vim.tbl_filter(function(key)
+      return vim.startswith(key.keys, "<C-Q>")
+    end, keytools.usage(0))
+
+    t.eq({
+      { mode = "t", keys = "<C-Q>n", desc = "Never", group = "never", uses = 0 },
+      { mode = "t", keys = "<C-Q>u", desc = "Used", group = "most", uses = 6 },
+    }, found)
+  end)
 end)
