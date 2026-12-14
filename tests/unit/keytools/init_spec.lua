@@ -512,4 +512,13 @@ t.describe("keytools jar", function()
 
     t.eq({}, echoed)
   end)
+
+  t.it("shows no hint line when the command line was cancelled", function()
+    local keytools = make_sut()
+    keytools.setup({})
+
+    local echoed = echoed_after(":let g:keytools_hint = 1<C-c>")
+
+    t.eq({}, echoed)
+  end)
 end)
