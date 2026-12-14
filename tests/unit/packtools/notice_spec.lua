@@ -82,4 +82,31 @@ t.describe("packtools notice", function()
       "packtools: neogit: wake must be true or false",
     }, { seen[1][1], seen[2][1] })
   end)
+
+  t.it("shows a build's progress as information on a screen", function()
+    local notice = make_sut()
+    local uis = vim.api.nvim_list_uis
+    vim.api.nvim_list_uis = function()
+      return { {} }
+    end
+    t.finally(function()
+      vim.api.nvim_list_uis = uis
+    end)
+
+    local seen = shown(function()
+      notice.progress({ plugin = "blink.cmp", field = "build", message = "started" })
+    end)
+
+    t.eq({ { "packtools: blink.cmp: build started", vim.log.levels.INFO } }, seen)
+  end)
+
+  t.it("keeps a build's progress out of the output without a screen", function()
+    local notice = make_sut()
+
+    local seen = shown(function()
+      notice.progress({ plugin = "blink.cmp", field = "build", message = "started" })
+    end)
+
+    t.eq({}, seen)
+  end)
 end)
