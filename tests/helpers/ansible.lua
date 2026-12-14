@@ -99,9 +99,9 @@ M.notices = function()
 end
 
 M.wait_for = function(code, arg)
-  local ready = n.exec_lua(("local arg = ...; return vim.wait(60000, function() %s end, 50)"):format(code), arg)
+  local ready = n.exec_lua(("local arg = ...; return vim.wait(30000, function() %s end, 50)"):format(code), arg)
   if not ready then
-    error("waited a minute for: " .. code .. "\nnotices: " .. vim.inspect(M.notices()), 2)
+    error("waited 30 seconds for: " .. code .. "\nnotices: " .. vim.inspect(M.notices()), 2)
   end
 end
 
