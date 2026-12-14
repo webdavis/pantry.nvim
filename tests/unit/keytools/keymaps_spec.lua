@@ -66,4 +66,12 @@ t.describe("keytools keymaps adapter", function()
       find(records, "o", "<Space> k w")
     )
   end)
+
+  t.it("names the runtime file of a mapping that Neovim itself set", function()
+    local keymaps = make_sut()
+
+    local records = keymaps.read({ "n" })
+
+    t.eq(vim.env.VIMRUNTIME .. "/lua/vim/_core/defaults.lua", find(records, "n", "g x").source)
+  end)
 end)

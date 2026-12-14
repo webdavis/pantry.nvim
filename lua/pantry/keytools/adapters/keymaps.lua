@@ -7,12 +7,17 @@ local script = function(sid)
   return found and found.name or nil
 end
 
+local runtime_file = function(file)
+  local found = file:match("^vim/") and vim.env.VIMRUNTIME .. "/lua/" .. file .. ".lua"
+  return found and vim.uv.fs_stat(found) and found or file
+end
+
 local origin = function(map)
   if not map.callback then
     return map.rhs, script(map.sid)
   end
   local defined = debug.getinfo(map.callback, "S")
-  local file = defined.source:gsub("^@", "")
+  local file = runtime_file((defined.source:gsub("^@", "")))
   return ("%s:%d"):format(file, defined.linedefined), file
 end
 
