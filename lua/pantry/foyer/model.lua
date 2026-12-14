@@ -70,6 +70,15 @@ M.build = function(config, facts)
     end
     recent = facts.ignored and vim.tbl_filter(is_kept, recent) or {}
   end
+  if not config.untracked then
+    local untracked = {}
+    for _, file in ipairs(facts.changed) do
+      untracked[file.canonical or file.path] = file.status == "??"
+    end
+    recent = vim.tbl_filter(function(path)
+      return not untracked[path]
+    end, recent)
+  end
   local room = math.min(config.limit, KEYED_ROWS - #open)
   local files = rows.rank(uncommitted, recent, room)
   local is_changed = function(file)

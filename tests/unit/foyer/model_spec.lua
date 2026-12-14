@@ -303,4 +303,13 @@ t.describe("foyer model", function()
     local model = build({ untracked = false }, { status = "## main\0 M one.lua\0?? two.lua\0" })
     eq({ { "1", "/work/pantry/one.lua" } }, keys_and_paths(model.changed))
   end)
+
+  t.it("untracked = false leaves untracked files out of the recent files too", function()
+    local status = "## main\0?? notes.txt\0"
+    local recent = { "/work/pantry/notes.txt", "/work/pantry/one.lua" }
+
+    local model = build({ untracked = false }, { status = status, recent = recent })
+
+    eq({ { "1", "/work/pantry/one.lua" } }, keys_and_paths(model.recent))
+  end)
 end)

@@ -347,7 +347,7 @@ set its own color for it. The jar never changes a color that you or a colorschem
 | `width`     | `74`                                                                   | The width of the screen in columns                                      |
 | `hint`      | `true`                                                                 | Set to `false` to leave out the hint                                    |
 | `icon`      | none                                                                   | A function from a path to a glyph and a highlight group                 |
-| `untracked` | `true`                                                                 | Set to `false` to leave untracked files out of `Work in progress`       |
+| `untracked` | `true`                                                                 | Set to `false` to leave untracked files off the screen                  |
 | `ignored`   | `false`                                                                | Set to `true` to keep the files git ignores in `Recent in this project` |
 | `tasks`     | `{ source = "TASKS.md", title = "Tasks", limit = 3 }`                  | The task source, below. `false` leaves the card out                     |
 | `pins`      | `{ r = "README.md", a = "AGENTS.md", t = "TASKS.md", J = "justfile" }` | A letter for each pinned file. `false` leaves the row out               |

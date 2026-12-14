@@ -1350,7 +1350,8 @@ icon
     highlight group. The glyph goes before the path. Default: none.
 
 untracked
-    Set to `false` to leave untracked files out of Work in progress.
+    Set to `false` to leave untracked files off the screen, in Work in
+    progress and in Recent in this project.
     Default: `true`.
 
 ignored
