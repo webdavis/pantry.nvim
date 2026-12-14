@@ -24,13 +24,43 @@ M.find = function(what)
   return named()[what] or error(('pantry.clipboard: no copy is named "%s"'):format(what))
 end
 
+M.listed = function(what)
+  if type(what) == "table" and vim.islist(what) and #what > 0 then
+    return what
+  end
+  return { what }
+end
+
+local resolve_list = function(copies, what)
+  return vim.tbl_map(function(each)
+    return type(each) == "table" and each or copies[each]
+  end, M.listed(what))
+end
+
 M.resolve = function(keys)
   local copies = named()
   local resolved = {}
   for lhs, what in pairs(keys or {}) do
-    resolved[lhs] = type(what) == "table" and what or copies[what]
+    resolved[lhs] = resolve_list(copies, what)
   end
   return resolved
+end
+
+local COVERED = { v = { "x", "s" }, [""] = { "n", "x", "s", "o" }, ["!"] = { "i", "c" } }
+
+M.shared_mode = function(what)
+  local seen = {}
+  for _, copy in ipairs(resolve_list(named(), what)) do
+    local modes = copy.mode or "n"
+    for _, written in ipairs(type(modes) == "table" and modes or { modes }) do
+      for _, mode in ipairs(COVERED[written] or { written }) do
+        if seen[mode] then
+          return mode
+        end
+        seen[mode] = true
+      end
+    end
+  end
 end
 
 return M

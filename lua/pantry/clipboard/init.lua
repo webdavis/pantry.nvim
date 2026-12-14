@@ -132,6 +132,24 @@ local validate_fields = function(path, opts, allowed)
   end
 end
 
+local validate_copy = function(path, what)
+  vim.validate(path, what, function(value)
+    return type(value) == "table" or registry.has(value)
+  end, "the name of a copy, a table, or a list of them")
+  if type(what) == "table" then
+    validate_fields(path, what, { "text", "desc", "mode" })
+    vim.validate(path .. ".text", what.text, "function")
+    vim.validate(path .. ".desc", what.desc, "string", true)
+    vim.validate(
+      path .. ".mode",
+      what.mode,
+      are_modes,
+      true,
+      "a mapping mode such as n or x, or a nonempty list of them"
+    )
+  end
+end
+
 local validate = function(opts)
   vim.validate("pantry.clipboard", opts, "table")
   validate_fields("pantry.clipboard", opts, { "enabled", "keys", "flash" })
@@ -148,20 +166,17 @@ local validate = function(opts)
   for lhs, what in pairs(opts.keys or {}) do
     local path = ("pantry.clipboard.keys[%s]"):format(lhs)
     keys.validate_lhs(path, lhs)
-    vim.validate(path, what, function(value)
-      return type(value) == "table" or registry.has(value)
-    end, "the name of a copy, or a table")
-    if type(what) == "table" then
-      validate_fields(path, what, { "text", "desc", "mode" })
-      vim.validate(path .. ".text", what.text, "function")
-      vim.validate(path .. ".desc", what.desc, "string", true)
-      vim.validate(
-        path .. ".mode",
-        what.mode,
-        are_modes,
-        true,
-        "a mapping mode such as n or x, or a nonempty list of them"
-      )
+    local listed = registry.listed(what)
+    if listed ~= what then
+      validate_copy(path, what)
+    else
+      for index, each in ipairs(listed) do
+        validate_copy(("%s[%d]"):format(path, index), each)
+      end
+      local mode = registry.shared_mode(listed)
+      if mode then
+        error(("%s: two copies map in mode %s"):format(path, mode), 0)
+      end
     end
   end
 end
@@ -179,10 +194,12 @@ M.setup = function(opts)
     vim.api.nvim_set_hl(0, flash_group, default_highlight)
     owns_highlight = true
   end
-  for lhs, found in pairs(resolved) do
-    keymaps.map(found.mode or "n", lhs, function()
-      run(found)
-    end, { desc = found.desc and "clipboard: " .. found.desc })
+  for lhs, copies in pairs(resolved) do
+    for _, found in ipairs(copies) do
+      keymaps.map(found.mode or "n", lhs, function()
+        run(found)
+      end, { desc = found.desc and "clipboard: " .. found.desc })
+    end
   end
   enabled = true
 end

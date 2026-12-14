@@ -51,6 +51,26 @@ t.describe("clipboard keymaps", function()
     eq({ "clipboard: Copy mine" }, { described("\\yq", "x"), described("\\ya", "n") })
   end)
 
+  t.it("a key with a list of copies maps each copy in its own mode", function()
+    setup([[{ keys = { Y = { "line_end", "selected_lines" }, gy = { "line" } } }]])
+
+    eq({ "clipboard: Copy to the last non-blank character", "clipboard: Copy the whole lines the selection sits in" }, {
+      described("Y", "n"),
+      described("Y", "x"),
+    })
+    eq("clipboard: Copy the line", described("gy", "n"))
+  end)
+
+  t.it("setup refuses a list with two copies in one mode, or a bad copy in the list, by its full name", function()
+    t.matches(
+      "pantry.clipboard.keys[Y]: two copies map in mode n",
+      t.pcall_err(setup, [[{ keys = { Y = { "line", "word" } } }]]),
+      true
+    )
+    t.matches("pantry.clipboard.keys[Y][2]", t.pcall_err(setup, [[{ keys = { Y = { "line", "flename" } } }]]), true)
+    t.matches("pantry.clipboard.keys[Y][2].text", t.pcall_err(setup, [[{ keys = { Y = { "line", {} } } }]]), true)
+  end)
+
   t.it("a copy of your own maps without a desc", function()
     setup([[{ keys = { ["<leader>yq"] = { text = function() end } } }]])
 

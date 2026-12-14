@@ -1532,10 +1532,13 @@ keys
     with an error that names the option. Each setup starts from the
     defaults and removes the keys an earlier setup mapped that it leaves
     out. Default: `{}`.
+    A key can take a list of copies, one for each mode. Two copies in one
+    mode stop setup with an error.
 >lua
     require("pantry").setup({
       clipboard = {
         keys = {
+          Y = { "line_end", "selected_lines" },
           ["<leader>yf"] = "filename",
           ["<leader>yL"] = "path_line",
           ["<leader>y"] = "selection",

@@ -81,7 +81,7 @@ The keys are suggestions. Paste the spec, then change or remove any line:
     -- Add your other jars here, such as rsi = {}.
     clipboard = {
       keys = {
-        Y = "line_end",
+        Y = { "line_end", "selected_lines" },
         ["<leader>yl"] = "line",
         ["<leader>yp"] = "paragraph",
         ["<leader>ya"] = "buffer",
@@ -122,19 +122,16 @@ The keys are suggestions. Paste the spec, then change or remove any line:
     require("pantry").setup(opts)
     local clipboard = require("pantry.clipboard")
     vim.keymap.set("n", "<leader>y", clipboard.operator, { expr = true, desc = "Copy a motion" })
-    vim.keymap.set("x", "Y", function()
-      clipboard.copy("selected_lines")
-    end, { desc = "Copy the whole selected lines" })
   end,
 }
 ```
 
-`config` maps two keys by hand:
+`config` maps `<leader>y` in normal mode by hand. It is the [operator](#copy-a-motion), which is a
+function and not a copy.
 
-- `<leader>y` in normal mode is the [operator](#copy-a-motion), which is a function and not a copy.
-- `Y` in visual mode copies the whole selected lines. `keys` holds one copy for each key, and `Y`
-  already holds `line_end` there. To give one key a second copy in another mode, map it yourself
-  with `copy()`.
+A key can take a list of copies, one for each mode. `Y` above copies to the end of the line in
+normal mode, and the whole selected lines in visual mode. Two copies in one mode stop setup with an
+error.
 
 With another plugin manager, give `require("pantry").setup()` the same `clipboard` table, and run
 the lines of `config` after it.
@@ -308,7 +305,7 @@ The clipboard jar has two options.
 
 | Option  | Default | Meaning                                                                        |
 | ------- | ------- | ------------------------------------------------------------------------------ |
-| `keys`  | `{}`    | Maps a key to the name of a copy, or to a table with a copy of your own.       |
+| `keys`  | `{}`    | Maps a key to a copy's name, a table with a copy of your own, or a list.       |
 | `flash` | `true`  | `false` turns the flash off. A table sets how long it stays and who it is for. |
 
 A table in `keys` has `text`, and can have `desc` and `mode`. `mode` is one mapping mode, such as
