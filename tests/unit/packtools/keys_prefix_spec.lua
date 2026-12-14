@@ -14,4 +14,8 @@ t.describe("packtools keys given again after a load", function()
   t.it("gives the register alone in normal mode when no count was typed", function()
     t.eq({ "", '""' }, { keys.prefix("n", 0, '"', "") })
   end)
+
+  t.it("gives nothing again in insert mode, so the typed text stays as it is", function()
+    t.eq({ "", "" }, { keys.prefix("i", 0, '"', "") })
+  end)
 end)
