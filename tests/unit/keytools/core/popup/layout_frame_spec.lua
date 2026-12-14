@@ -70,6 +70,16 @@ t.describe("keytools popup layout frame", function()
     t.eq({ "GIT", "KeytoolsHeader" }, shown.rows[1][6])
   end)
 
+  t.it("marks a sticky menu with a turning arrow before the group's name at the right edge", function()
+    local layout = make_sut()
+
+    local named = layout.of({}, { "<C-W>" }, "window", { page = 0, sticky = true })
+    local nameless = layout.of({}, { "<C-W>" }, nil, { page = 0, sticky = true })
+
+    t.eq({ "↻ WINDOW", "KeytoolsHeader" }, named.rows[1][4])
+    t.eq({ "↻", "KeytoolsHeader" }, nameless.rows[1][4])
+  end)
+
   t.it("draws key names through the label in the rows, the trail and the legend", function()
     local layout = make_sut(require("pantry.keytools.core.popup.label").new(true))
 

@@ -61,8 +61,8 @@ t.describe("keytools popup layout sections", function()
       local layout = make_sut()
 
       local shown = layout.of({
-        { key = "p", desc = "paragraph", kind = "mapping", object = {}, taken = 6 },
-        { key = "w", desc = "word", kind = "mapping", object = {}, taken = "harpoon" },
+        { key = "p", desc = "paragraph", kind = "mapping", object = {}, value = 6 },
+        { key = "w", desc = "word", kind = "mapping", object = {}, value = "harpoon" },
       }, { "y", "i" })
 
       t.eq({
@@ -78,7 +78,7 @@ t.describe("keytools popup layout sections", function()
     local shown = layout.of({
       { key = '"', desc = "quotes", kind = "mapping", object = {} },
       { key = "t", desc = "tag", kind = "mapping", object = {}, group = "rarely" },
-      { key = "w", desc = "word", kind = "mapping", object = {}, taken = "harpoon" },
+      { key = "w", desc = "word", kind = "mapping", object = {}, value = "harpoon" },
     }, { "y", "i" })
 
     t.eq({
@@ -94,7 +94,7 @@ t.describe("keytools popup layout sections", function()
     local layout = make_sut()
 
     local shown = layout.of({
-      { key = '"', desc = "double quoted string without the quotes", kind = "mapping", object = {}, taken = "x" },
+      { key = '"', desc = "double quoted string without the quotes", kind = "mapping", object = {}, value = "x" },
     }, { "y", "i" })
 
     t.eq({
@@ -103,5 +103,13 @@ t.describe("keytools popup layout sections", function()
       { "  double quoted str…", "KeytoolsText" },
       { "  x", "KeytoolsTaken" },
     }, shown.rows[3])
+  end)
+
+  t.it("starts a value two cells after the key when no row has a description", function()
+    local layout = make_sut()
+
+    local shown = layout.of({ { key = "a", kind = "mapping", value = "word" } }, { '"' })
+
+    t.eq({ { " " }, { "a", "KeytoolsKey" }, { "  ", "KeytoolsText" }, { "word", "KeytoolsTaken" } }, shown.rows[3])
   end)
 end)

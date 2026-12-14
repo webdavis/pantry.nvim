@@ -64,4 +64,37 @@ t.describe("keytools owner", function()
 
     t.eq(nil, name)
   end)
+
+  t.it("names Neovim as the owner of a default mapping that has no file", function()
+    local owner = make_sut()
+
+    local named =
+      owner.named({ { keys = { "Y" }, desc = ":help Y-default" }, { keys = { "Q" }, desc = "Quit" } }, roots)
+
+    t.eq({ "neovim" }, { named[1].owner, named[2].owner })
+  end)
+
+  t.it("marks a mapping from a plugin bundled with Neovim, or a default one, as coming from Neovim", function()
+    local owner = make_sut()
+
+    local named = owner.named({
+      { source = "/usr/share/nvim/runtime/pack/dist/opt/matchit/plugin/matchit.vim" },
+      { desc = ":help Y-default" },
+      { source = "/x/site/pack/core/opt/gitsigns.nvim/lua/a.lua" },
+    }, roots)
+
+    t.eq({ { "matchit", true }, { "neovim", true }, { "gitsigns.nvim" } }, {
+      { named[1].owner, named[1].from_neovim },
+      { named[2].owner, named[2].from_neovim },
+      { named[3].owner, named[3].from_neovim },
+    })
+  end)
+
+  t.it("counts a mapping that no file set as coming from Neovim, as Neovim's own defaults are", function()
+    local owner = make_sut()
+
+    local named = owner.named({ { keys = { "<C-W>", "<C-D>" }, id = "<C-W>d" } }, roots)
+
+    t.eq({ nil, true }, { named[1].owner, named[1].from_neovim })
+  end)
 end)

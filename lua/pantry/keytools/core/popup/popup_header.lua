@@ -11,7 +11,7 @@ local trail = function(keys, label, filter)
     chunks[#chunks + 1] = { label(key), "KeytoolsKey" }
   end
   if filter then
-    chunks[#chunks + 1] = { " › ", "KeytoolsFaint" }
+    chunks[#chunks + 1] = #keys > 0 and { " › ", "KeytoolsFaint" } or nil
     chunks[#chunks + 1] = { "/" .. filter, "KeytoolsKey" }
   end
   return chunks

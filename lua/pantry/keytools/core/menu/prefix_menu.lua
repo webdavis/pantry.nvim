@@ -25,9 +25,10 @@ M.new = function(ports, options)
     return typed
   end
 
-  local laid_out = function(rows, typed, name, view)
-    local laid = ports.layout.of(ports.taken(rows), typed, name, view)
-    view.page = laid.page
+  local laid_out = function(rows, typed, name, view, mode)
+    local laid =
+      ports.layout.of(ports.values.rows(mode, typed, rows), typed, name or ports.values.name(mode, typed), view)
+    view.page, view.selected, view.chosen = laid.page, laid.selected, laid.chosen
     return laid
   end
 
@@ -49,22 +50,25 @@ M.new = function(ports, options)
         return ports.read_key()
       end
       return ports.read_key_after(shown.ms, function()
-        ports.show(laid_out(shown.rows, shown.keys, shown.name, shown.view))
+        ports.show(laid_out(shown.rows, shown.keys, shown.name, shown.view, shown.mode))
       end)
     end,
     waiting = ports.waiting,
     show = function(...)
       ports.show(laid_out(...))
     end,
-    show_after = function(ms, rows, typed, name, view)
-      due = { ms = ms, rows = rows, keys = typed, name = name, view = view }
+    show_after = function(ms, rows, typed, name, view, mode)
+      due = { ms = ms, rows = rows, keys = typed, name = name, view = view, mode = mode }
       return function()
         due = nil
       end
     end,
+    choices = ports.values.choices,
     hide = ports.hide,
     run = ports.run,
     pass = ports.pass,
+    again = ports.again,
+    jump = ports.jump,
     replaying = ports.replaying,
     leader = function()
       return ports.typed(ports.leader() or "\\")
@@ -76,6 +80,10 @@ M.new = function(ports, options)
     order = options.order,
     groups = by_typed_keys(options.groups),
     icons = by_typed_keys(options.icons),
+    sticky = by_typed_keys(vim.iter(options.sticky or {}):fold({}, function(set, key)
+      set[key] = true
+      return set
+    end)),
   }).follow
 
   menu.follow = follow
@@ -89,6 +97,9 @@ M.new = function(ports, options)
           specs[#specs + 1] = { mode = mode, key = key }
         end
       end
+    end
+    for _, spec in ipairs(ports.values.prefixes) do
+      specs[#specs + 1] = not vim.list_contains(exclude, spec.key) and spec or nil
     end
     return specs
   end

@@ -1,10 +1,22 @@
 local t = require("test.testutil")
 local pantry = require("pantry")
 
-local NAMES = { "stand_in", "broken", "also_broken" }
+local NAMES = { "stand_in", "broken", "also_broken", "alpha", "bravo", "charlie", "kilo", "xray", "messages", "delta" }
 
 local stand_in = function(name, jar)
   package.loaded["pantry." .. name] = jar
+end
+
+local recording = function(names)
+  local started = {}
+  for _, name in ipairs(names) do
+    stand_in(name, {
+      setup = function()
+        table.insert(started, name)
+      end,
+    })
+  end
+  return started
 end
 
 local failing = function(message, tried)
@@ -22,6 +34,43 @@ t.describe("pantry.setup", function()
       package.loaded["pantry." .. name] = nil
       pantry.enabled[name] = nil
     end
+  end)
+
+  t.it("sets up the jars in alphabetical order by name", function()
+    local started = recording({ "xray", "charlie", "alpha", "kilo", "bravo" })
+
+    pantry.setup({ xray = {}, charlie = {}, alpha = {}, kilo = {}, bravo = {} })
+
+    t.eq({ "alpha", "bravo", "charlie", "kilo", "xray" }, started)
+  end)
+
+  t.it("sets up messages before every other jar", function()
+    local started = recording({ "xray", "messages", "alpha" })
+
+    pantry.setup({ xray = {}, messages = {}, alpha = {} })
+
+    t.eq({ "messages", "alpha", "xray" }, started)
+  end)
+
+  t.it("sets up the same jars in the same order on each setup, however their table was built", function()
+    local names = { "xray", "messages", "charlie", "alpha", "kilo", "bravo", "delta" }
+    local started = recording(names)
+    local small, grown = {}, {}
+    for i = 1, 64 do
+      grown["unused" .. i] = true
+    end
+    for _, name in ipairs(names) do
+      small[name] = {}
+      grown[name] = {}
+    end
+    for i = 1, 64 do
+      grown["unused" .. i] = nil
+    end
+
+    pantry.setup(small)
+    pantry.setup(grown)
+
+    t.eq(vim.list_slice(started, 1, #names), vim.list_slice(started, #names + 1))
   end)
 
   t.it("turns off a jar that has no disable without an error", function()

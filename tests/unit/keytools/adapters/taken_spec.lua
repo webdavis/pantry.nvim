@@ -53,7 +53,7 @@ t.describe("keytools taken adapter", function()
   t.after_each(function()
     require("pantry.keytools.adapters.runner").disable()
     vim.api.nvim_buf_delete(buffer, { force = true })
-    vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
+    vim.api.nvim_exec_autocmds("SafeState", {})
   end)
 
   t.it("answers the text a built-in text object would take at the cursor", function()
@@ -121,15 +121,6 @@ t.describe("keytools taken adapter", function()
     local take = make_sut().of({ mode = "o", keys = { "i", "z" }, id = "plugin" })
 
     t.eq({ "call", before }, { take, state() })
-  end)
-
-  t.it("gives each row with an object the text it would take, and leaves the other rows alone", function()
-    buffer = scratch()
-    local brackets, quotes = own({ "i", "(" }), own({ "i", '"' })
-
-    local rows = make_sut().rows({ { key = "(", object = brackets }, { key = '"', object = quotes }, { key = "x" } })
-
-    t.eq({ { key = "(", object = brackets, taken = "a, b" }, { key = '"', object = quotes }, { key = "x" } }, rows)
   end)
 
   t.it("keeps only the first 80 characters of a long take", function()

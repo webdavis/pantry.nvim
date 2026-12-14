@@ -12,7 +12,7 @@ t.describe("keytools builtin keys", function()
 
     local records = builtin_keys.read({ normal, "|CTRL-A|\tCTRL-A\t\t2  add N to number at/after cursor" })
 
-    t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number at/after cursor" } }, records)
+    t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number at/after cursor", tag = "CTRL-A" } }, records)
   end)
 
   t.it("joins a row's continuation lines into its description", function()
@@ -38,7 +38,7 @@ t.describe("keytools builtin keys", function()
       "\t\t\t\t   control flow",
     })
 
-    t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number" } }, records)
+    t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number", tag = "CTRL-A" } }, records)
   end)
 
   t.it("reads no rows of the tables for other modes", function()
@@ -53,7 +53,7 @@ t.describe("keytools builtin keys", function()
       "|v_CTRL-A|\tCTRL-A\t\t2  add N to number in the highlighted text",
     })
 
-    t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number" } }, records)
+    t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number", tag = "CTRL-A" } }, records)
   end)
 
   t.it("writes the index's key notation as a key sequence is written", function()
@@ -89,10 +89,10 @@ t.describe("keytools builtin keys", function()
     })
 
     t.eq({
-      { mode = "n", keys = { "<C-w>", "+" }, desc = "increase current window height N lines" },
-      { mode = "n", keys = { "[", "#" }, desc = "cursor to N previous unmatched #if" },
-      { mode = "n", keys = { "g", "#" }, desc = 'like "#"' },
-      { mode = "n", keys = { "z", "+" }, desc = "cursor on line N" },
+      { mode = "n", keys = { "<C-w>", "+" }, desc = "increase current window height N lines", tag = "CTRL-W_+" },
+      { mode = "n", keys = { "[", "#" }, desc = "cursor to N previous unmatched #if", tag = "[#" },
+      { mode = "n", keys = { "g", "#" }, desc = 'like "#"', tag = "g#" },
+      { mode = "n", keys = { "z", "+" }, desc = "cursor on line N", tag = "z+" },
     }, records)
   end)
 
@@ -105,8 +105,8 @@ t.describe("keytools builtin keys", function()
     })
 
     t.eq({
-      { mode = "o", keys = { "i", "w" }, desc = '"inner word"' },
-      { mode = "x", keys = { "i", "w" }, desc = '"inner word"' },
+      { mode = "o", keys = { "i", "w" }, desc = '"inner word"', tag = "v_iw" },
+      { mode = "x", keys = { "i", "w" }, desc = '"inner word"', tag = "v_iw" },
     }, records)
   end)
 

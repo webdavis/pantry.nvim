@@ -22,7 +22,7 @@ t.describe("keytools runner adapter", function()
   t.after_each(function()
     make_sut().disable()
     vim.api.nvim_buf_delete(buffer, { force = true })
-    vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
+    vim.api.nvim_exec_autocmds("SafeState", {})
   end)
 
   t.it("passes keys on unmapped, after the register and the count", function()
@@ -91,5 +91,17 @@ t.describe("keytools runner adapter", function()
     typed()
 
     t.eq("cdef", vim.api.nvim_get_current_line())
+  end)
+
+  t.it("types a prefix again through its mappings, after the keys passed on just after it", function()
+    local runner = make_sut()
+    buffer = scratch("abcdef")
+    vim.keymap.set("n", "Q", "x", { buffer = buffer })
+
+    runner.again({ "Q" })
+    runner.pass({ "l" })
+    typed()
+
+    t.eq("acdef", vim.api.nvim_get_current_line())
   end)
 end)

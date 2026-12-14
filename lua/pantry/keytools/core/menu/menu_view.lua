@@ -1,6 +1,7 @@
 local M = {}
 
 local SCROLL = { ["<C-D>"] = 1, ["<C-U>"] = -1 }
+local MOVE = { ["<C-N>"] = 1, ["<C-P>"] = -1 }
 local LAST_CHARACTER = "[%z\1-\127\194-\244][\128-\191]*$"
 
 local text_of = function(key)
@@ -20,10 +21,14 @@ M.new = function()
     else
       return
     end
-    view.page = 0
+    view.page, view.selected = 0, nil
   end
 
   view.press = function(key, entry)
+    if MOVE[key] and (view.filter or not entry) then
+      view.selected = math.max(1, (view.selected or 0) + MOVE[key])
+      return true
+    end
     if view.filter and not SCROLL[key] then
       filtering(key)
       return true
