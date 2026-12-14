@@ -73,6 +73,7 @@ return function(on_path)
     },
     moment = {
       arm = function(run)
+        seen.late = run
         seen.moment = function()
           run(function(next)
             next()

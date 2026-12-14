@@ -1,7 +1,11 @@
 local M = {}
 
 M.new = function(ports)
-  local schedule = {}
+  local schedule, stopped = {}, false
+
+  schedule.stop = function()
+    stopped = true
+  end
 
   schedule.arm = function(split)
     for _, entry in ipairs(split.events) do
@@ -12,7 +16,7 @@ M.new = function(ports)
     local from
     from = function(at, turn)
       local entry = split.late[at]
-      if entry then
+      if entry and not stopped then
         ports.loader.load(entry, "late")
         turn(function()
           from(at + 1, turn)

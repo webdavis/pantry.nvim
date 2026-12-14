@@ -13,7 +13,7 @@ local M = {}
 
 M.new = function(ports)
   local loading = {}
-  local entries, problems, early, mapped, standing = {}, {}, {}, {}, {}
+  local entries, problems, early, mapped, standing, armed = {}, {}, {}, {}, {}, nil
   loading.records = records.new()
   local caught = catchup.new(ports.autocmds)
   local loads = loader.new({
@@ -51,6 +51,9 @@ M.new = function(ports)
     ports.searcher.remove()
     ports.events.clear()
     ports.moment.stop()
+    if armed then
+      armed.stop()
+    end
     ports.changes.stop()
     for at, entry in ipairs(entries) do
       if entry.keys then
@@ -107,7 +110,8 @@ M.new = function(ports)
         mapped[#mapped + 1] = mapping
       end
     end
-    schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm }).arm(split)
+    armed = schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm })
+    armed.arm(split)
     standing = commands.arm(entries, split.startup, {
       early = early,
       notice = ports.notice.problem,
