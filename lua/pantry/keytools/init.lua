@@ -9,6 +9,7 @@ local index = require("pantry.keytools.adapters.index")
 local input = require("pantry.keytools.adapters.input")
 local key_table = require("pantry.keytools.key_table")
 local keymaps = require("pantry.keytools.adapters.keymaps")
+local menu_keys = require("pantry.keytools.adapters.menu_keys")
 local owner = require("pantry.keytools.owner")
 local plugins = require("pantry.keytools.adapters.plugins")
 local popup = require("pantry.keytools.adapters.popup")
@@ -26,34 +27,13 @@ local M = {}
 
 local options = config.resolve({})
 local enabled = false
-local snapshot, builtins, typed_builtins
-
-local typed = function(key)
-  return vim.fn.keytrans(vim.keycode(key))
-end
-
-local menu_records = function(mode, buffer)
-  builtins = builtins or builtin_keys.read(index.lines())
-  typed_builtins = typed_builtins
-    or vim.tbl_map(function(record)
-      return vim.tbl_extend("force", record, { keys = vim.tbl_map(typed, record.keys) })
-    end, builtins)
-  local records = vim.tbl_filter(function(record)
-    return record.desc ~= prefix.desc
-  end, owner.named(keymaps.read({ mode }, buffer), plugins.roots()))
-  return vim.list_extend(
-    records,
-    vim.tbl_filter(function(record)
-      return record.mode == mode
-    end, typed_builtins)
-  )
-end
+local snapshot, builtins
 
 local menu_reader = function()
   return reader.new({
     key_table = function(mode)
       local buffer = vim.api.nvim_get_current_buf()
-      local keys = key_table.new(menu_records(mode, buffer))
+      local keys = key_table.new(menu_keys.read(mode, buffer))
       return {
         follow = function(prefix_keys)
           return keys.follow(mode, prefix_keys, buffer)
@@ -70,7 +50,7 @@ local menu_reader = function()
       return vim.fn.reg_executing() ~= ""
     end,
     leader = function()
-      return typed(vim.g.mapleader or "\\")
+      return menu_keys.typed(vim.g.mapleader or "\\")
     end,
     pause = options.pause,
   })
@@ -78,10 +58,10 @@ end
 
 local start_menu = function()
   local follow, specs = menu_reader().follow, {}
-  local exclude = vim.tbl_map(typed, options.exclude)
+  local exclude = vim.tbl_map(menu_keys.typed, options.exclude)
   for _, mode in ipairs(options.modes) do
     if mode == "n" or mode == "x" or mode == "o" then
-      for _, key in ipairs(prefixes.of(key_table.new(menu_records(mode)), mode, exclude)) do
+      for _, key in ipairs(prefixes.of(key_table.new(menu_keys.read(mode)), mode, exclude)) do
         specs[#specs + 1] = { mode = mode, key = key }
       end
     end
