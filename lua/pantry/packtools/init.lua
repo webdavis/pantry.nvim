@@ -1,7 +1,7 @@
 local config = require("pantry.packtools.config")
 local events = require("pantry.packtools.adapters.events")
 local files = require("pantry.packtools.adapters.files")
-local keymap = require("pantry.packtools.adapters.keymap")
+local keymap = require("pantry.packtools.adapters.keymap").new("require('pantry.packtools')._after_key")
 local loading = require("pantry.packtools.core.loading")
 local moment = require("pantry.packtools.adapters.moment")
 local notice = require("pantry.packtools.adapters.notice").new()
@@ -13,6 +13,8 @@ local searcher = require("pantry.packtools.adapters.searcher")
 local M = {}
 
 local enabled = false
+M._after_key = keymap.run
+
 local jar = loading.new({
   notice = notice,
   pack = pack.new(vim.pack),
