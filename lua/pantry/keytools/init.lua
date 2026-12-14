@@ -7,6 +7,7 @@ local counting = require("pantry.keytools.counting")
 local free = require("pantry.keytools.checks.free")
 local health = require("pantry.keytools.health")
 local index = require("pantry.keytools.adapters.index")
+local hints = require("pantry.keytools.hints")
 local key_table = require("pantry.keytools.key_table")
 local keymaps = require("pantry.keytools.adapters.keymaps")
 local menu = require("pantry.keytools.menu")
@@ -75,6 +76,10 @@ end
 
 M.history = function()
   return recent.entries(vim.api.nvim_get_current_buf())
+end
+
+M.hint = function(command)
+  return hints.find(command, keymaps.read({ "n" }, vim.api.nvim_get_current_buf()))
 end
 
 M.is_enabled = function()
