@@ -18,6 +18,12 @@ t.describe("packtools health action", function()
     }, actions.health())
   end)
 
+  t.it("flags nothing for a plugin added outside the list", function()
+    local actions = make_sut({ installed = { ["pantry.nvim"] = { rev = "aaa", lock = "aaa", active = true } } })
+
+    t.eq({}, actions.health())
+  end)
+
   t.it("flags a local entry whose folder does not exist as health", function()
     local actions = make_sut({
       entries = { { name = "mine", dir = "/code/mine" }, { name = "gone", dir = "/code/gone" } },
