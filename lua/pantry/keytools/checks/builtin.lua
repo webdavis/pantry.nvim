@@ -8,6 +8,10 @@ local under = function(root, source)
   return root ~= nil and source ~= nil and source:sub(1, #root + 1) == root .. "/"
 end
 
+local default_marker = function(record)
+  return record.source == nil and (record.desc or ""):match("^:help %S+%-default$") ~= nil
+end
+
 M.new = function(builtins, runtime)
   local check = {}
 
@@ -22,7 +26,7 @@ M.new = function(builtins, runtime)
     for _, record in ipairs(key_table.records(mode, buffer)) do
       local written = table.concat(record.keys)
       local desc = own[named(record.keys)]
-      if desc and not under(runtime, record.source) then
+      if desc and not under(runtime, record.source) and not default_marker(record) then
         findings[#findings + 1] = {
           check = "builtin",
           mode = mode,

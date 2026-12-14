@@ -56,4 +56,13 @@ t.describe("keytools builtin check", function()
 
     t.eq({}, findings)
   end)
+
+  t.it("skips a mapping with no source that Neovim describes as one of its defaults", function()
+    local builtin = make_sut()
+    local keys = key_table.new({ { mode = "n", keys = { "g", "g" }, desc = ":help gg-default" } })
+
+    local findings = builtin.findings(keys, "n")
+
+    t.eq({}, findings)
+  end)
 end)
