@@ -5,7 +5,12 @@ local make_sut = function()
 end
 
 local roots = {
-  plugins = { "/x/site/pack/core/opt/gitsigns.nvim", "/x/site/pack/core/opt/mini.nvim" },
+  plugins = {
+    "/home/me/.config/nvim",
+    "/x/site/pack/core/opt/gitsigns.nvim",
+    "/usr/share/nvim/runtime",
+    "/usr/share/nvim/runtime/pack/dist/opt/matchit",
+  },
   config = "/home/me/.config/nvim",
   runtime = "/usr/share/nvim/runtime",
 }
@@ -26,5 +31,13 @@ t.describe("keytools owner", function()
     local name = owner.name("/p/outer.nvim/deps/inner.nvim/plugin/x.lua", nested)
 
     t.eq("inner.nvim", name)
+  end)
+
+  t.it("names a file under the config folder as config", function()
+    local owner = make_sut()
+
+    local name = owner.name("/home/me/.config/nvim/lua/maps.lua", roots)
+
+    t.eq("config", name)
   end)
 end)

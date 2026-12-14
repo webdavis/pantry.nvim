@@ -1,14 +1,23 @@
 local M = {}
 
+local named = function(roots)
+  local list = {}
+  for _, root in ipairs(roots.plugins) do
+    list[#list + 1] = { root = root, name = root:match("[^/]+$") }
+  end
+  list[#list + 1] = { root = roots.config, name = "config" }
+  return list
+end
+
 local holds = function(root, path)
   return path:sub(1, #root + 1) == root .. "/"
 end
 
 M.name = function(source, roots)
   local found, longest = nil, 0
-  for _, root in ipairs(roots.plugins) do
-    if #root > longest and holds(root, source) then
-      found, longest = root:match("[^/]+$"), #root
+  for _, entry in ipairs(named(roots)) do
+    if entry.root and #entry.root >= longest and holds(entry.root, source) then
+      found, longest = entry.name, #entry.root
     end
   end
   return found
