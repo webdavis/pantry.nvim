@@ -45,6 +45,15 @@ M.run = function(record, count, register)
   feed(typed_before(count, register) .. copy_of(mapping), "mi")
 end
 
-M.disable = function() end
+M.disable = function()
+  for _, copy in ipairs(made) do
+    if not copy.buffer then
+      pcall(vim.api.nvim_del_keymap, copy.mode, copy.lhs)
+    elseif vim.api.nvim_buf_is_valid(copy.buffer) then
+      pcall(vim.api.nvim_buf_del_keymap, copy.buffer, copy.mode, copy.lhs)
+    end
+  end
+  copies, made = {}, {}
+end
 
 return M

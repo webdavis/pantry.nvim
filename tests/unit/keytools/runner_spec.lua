@@ -50,4 +50,21 @@ t.describe("keytools runner adapter", function()
     t.eq({ 3, "a" }, seen)
     t.eq("<Plug>(keytools-1)", vim.fn.keytrans(vim.api.nvim_buf_get_keymap(buffer, "n")[1].lhsraw))
   end)
+
+  t.it("removes its private copies on disable and leaves the mapping it copied", function()
+    local runner = make_sut()
+    buffer = scratch("one")
+    vim.keymap.set("n", "<C-q>d", "x", { buffer = buffer })
+    runner.run({ mode = "n", keys = { "<C-Q>", "d" }, buffer = buffer })
+    typed()
+
+    runner.disable()
+
+    t.eq(
+      { "<C-Q>d" },
+      vim.tbl_map(function(mapping)
+        return vim.fn.keytrans(mapping.lhsraw)
+      end, vim.api.nvim_buf_get_keymap(buffer, "n"))
+    )
+  end)
 end)
