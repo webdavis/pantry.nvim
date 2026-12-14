@@ -64,4 +64,22 @@ t.describe("ansible vault buffers", function()
       v.notices(),
     })
   end)
+
+  t.it(":edit! and reopening after :bwipeout show the vault decrypted again, as a guarded vault", function()
+    v.needs_ansible()
+    local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+    v.setup()
+    open(root)
+    n.api.nvim_buf_set_lines(0, -1, -1, false, { "extra: MARKER-typed-92" })
+
+    n.command("edit!")
+    local reread = { v.lines(), n.api.nvim_get_option_value("swapfile", { buf = 0 }) }
+    n.command("bwipeout")
+    open(root)
+
+    eq({
+      { v.SECRETS.default, false },
+      { v.SECRETS.default, false },
+    }, { reread, { v.lines(), n.api.nvim_get_option_value("swapfile", { buf = 0 }) } })
+  end)
 end)
