@@ -1,18 +1,27 @@
+local marks = require("pantry.keytools.core.values.marks")
 local registers = require("pantry.keytools.core.values.registers")
 
 local M = {}
 
-local REGISTERS = { n = '"', x = '"', i = "<C-R>", c = "<C-R>" }
+local MENUS = {
+  { source = "registers", rows = registers.rows, keys = { n = '"', x = '"', i = "<C-R>", c = "<C-R>" } },
+  { source = "marks", rows = marks.rows, keys = { n = "'", x = "'", o = "'" } },
+  { source = "marks", rows = marks.rows, keys = { n = "`", x = "`", o = "`" } },
+}
 
 M.new = function(ports)
   local values = { prefixes = {} }
-  for mode, key in pairs(REGISTERS) do
-    values.prefixes[#values.prefixes + 1] = { mode = mode, key = key }
+  for _, menu in ipairs(MENUS) do
+    for mode, key in pairs(menu.keys) do
+      values.prefixes[#values.prefixes + 1] = { mode = mode, key = key }
+    end
   end
 
   values.rows = function(mode, keys, rows)
-    if #keys == 1 and REGISTERS[mode] == keys[1] then
-      return registers.rows(ports.registers())
+    for _, menu in ipairs(MENUS) do
+      if #keys == 1 and menu.keys[mode] == keys[1] then
+        return menu.rows(ports[menu.source]())
+      end
     end
     return vim.tbl_map(function(row)
       return row.object and vim.tbl_extend("force", row, { value = ports.taken(row.object) }) or row

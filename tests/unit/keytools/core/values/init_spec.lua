@@ -6,6 +6,9 @@ local make_sut = function(ports)
     registers = function()
       return {}
     end,
+    marks = function()
+      return {}
+    end,
   }, ports or {}))
 end
 
@@ -60,17 +63,39 @@ t.describe("keytools live values", function()
     t.eq({ register, register, register, {} }, shown)
   end)
 
-  t.it("names the keys that open a menu of registers", function()
+  t.it("names the keys that open a menu of registers or marks", function()
     local prefixes = make_sut().prefixes
 
     table.sort(prefixes, function(a, b)
-      return a.mode < b.mode
+      return a.mode .. a.key < b.mode .. b.key
     end)
     t.eq({
       { mode = "c", key = "<C-R>" },
       { mode = "i", key = "<C-R>" },
       { mode = "n", key = '"' },
+      { mode = "n", key = "'" },
+      { mode = "n", key = "`" },
+      { mode = "o", key = "'" },
+      { mode = "o", key = "`" },
       { mode = "x", key = '"' },
+      { mode = "x", key = "'" },
+      { mode = "x", key = "`" },
     }, prefixes)
+  end)
+
+  t.it("lists each set mark after a quote or a backtick, with its line and the line's text or its file", function()
+    local values = make_sut({
+      marks = function()
+        return { { name = "a", line = 12, text = "    local x = 1" }, { name = "B", line = 3, file = "init.lua" } }
+      end,
+    })
+
+    local shown = { values.rows("n", { "'" }, {}), values.rows("o", { "`" }, {}) }
+
+    local marks = {
+      { key = "a", kind = "mapping", value = "12  local x = 1" },
+      { key = "B", kind = "mapping", value = "3  init.lua" },
+    }
+    t.eq({ marks, marks }, shown)
   end)
 end)
