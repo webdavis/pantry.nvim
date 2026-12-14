@@ -17,6 +17,19 @@ local show = function(line)
   if vim.fn.strdisplaywidth(line) > room then
     line = vim.fn.strcharpart(line, 0, room - 1) .. "…"
   end
+  -- An error while the init file or an autocommand runs gets a header line naming it, so a screen hears of it
+  -- once Neovim has entered and nothing is running.
+  if vim.v.vim_did_enter == 0 and #vim.api.nvim_list_uis() > 0 then
+    vim.api.nvim_create_autocmd("VimEnter", {
+      once = true,
+      callback = function()
+        vim.schedule(function()
+          vim.notify(line, vim.log.levels.ERROR)
+        end)
+      end,
+    })
+    return
+  end
   vim.notify(line, vim.log.levels.ERROR)
 end
 
