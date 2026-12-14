@@ -78,7 +78,9 @@ resolves. Every jar keeps this contract:
   everything the previous setup added. Then it adds the new set. Two calls with the same options
   leave one copy of each autocmd, mapping, user command, timer, file watcher, provider and queue.
 - `disable()` removes everything setup added. It removes only what the jar added. It never removes a
-  mapping that the user made.
+  mapping that the user made. Map keys with `pantry.keys`. Its `unmap()` gives each key back the
+  mapping it had before `map()`, in each mode and buffer. A key that the user changed while the jar
+  was on stays as the user left it.
 - `is_enabled()` returns whether the jar is on right now. `:checkhealth pantry` reports it. For a
   jar without it, `:checkhealth pantry` says "state unknown".
 
