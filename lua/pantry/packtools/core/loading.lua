@@ -56,7 +56,7 @@ M.new = function(ports)
     entries, problems = list.check(plugins)
     ports.notice.problems(problems)
     if loading.builds.watch(entries) then
-      ports.changes.listen(loading.builds.changed)
+      ports.changes.listen(loading.builds.changed, loading.builds.busy)
     end
     early = ports.on_path(entries)
     local fresh = vim.tbl_filter(function(entry)

@@ -36,4 +36,16 @@ t.describe("packtools first install from an init file", function()
 
     t.eq({ 0, '[{"build":"done","plugin":"fbuilt"}]\n' }, { restored.code, restored.stdout })
   end)
+
+  t.it("finishes a shell build before a headless first install quits", function()
+    local repo = repos.repository(home, "sbuilt", { ["plugin/sbuilt.lua"] = { "vim.g.sbuilt = true" } })
+    init(home, ("{ src = %q, build = 'sleep 1; echo built > built.txt' }"):format(repo))
+
+    local installed = nvim(home, "+qa")
+
+    t.eq({ 0, { "built" } }, {
+      installed.code,
+      vim.fn.readfile(home .. "/data/nvim/site/pack/core/opt/sbuilt/built.txt"),
+    })
+  end)
 end)
