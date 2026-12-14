@@ -356,4 +356,28 @@ t.describe("keytools jar", function()
 
     t.eq({ "keytools prefix", "" }, { added, vim.fn.maparg("Q", "n") })
   end)
+
+  t.it("follows a mapping added after a prefix was read once mappings may have changed", function()
+    local keytools = make_sut()
+    local ran = {}
+    vim.keymap.set("n", "<C-q>a", function()
+      ran[#ran + 1] = "a"
+    end)
+    keytools.setup({ menu = true, pause = 0 })
+    vim.api.nvim_exec_autocmds("SafeState", {})
+    vim.api.nvim_feedkeys(vim.keycode("<C-q>a"), "mx", false)
+
+    vim.keymap.set("n", "<C-q>b", function()
+      ran[#ran + 1] = "b"
+    end)
+    vim.api.nvim_exec_autocmds("CmdlineLeave", {})
+    vim.wait(20, function()
+      return false
+    end)
+    vim.api.nvim_feedkeys(vim.keycode("<C-q>b"), "mx", false)
+    vim.keymap.del("n", "<C-q>a")
+    vim.keymap.del("n", "<C-q>b")
+
+    t.eq({ "a", "b" }, ran)
+  end)
 end)
