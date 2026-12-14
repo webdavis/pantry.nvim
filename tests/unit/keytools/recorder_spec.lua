@@ -9,7 +9,9 @@ end
 t.describe("keytools recorder", function()
   t.after_each(function()
     make_sut().stop()
-    pcall(vim.api.nvim_del_keymap, "t", "<C-q>r")
+    for _, mode in ipairs({ "t", "", "v", "!", "l" }) do
+      pcall(vim.api.nvim_del_keymap, mode, "<C-q>r")
+    end
   end)
 
   t.it("records a global mapping set with the file and line that set it", function()
@@ -62,5 +64,19 @@ t.describe("keytools recorder", function()
     recorder.stop()
 
     t.eq({ true, true }, { vim.api.nvim_set_keymap == global, vim.api.nvim_buf_set_keymap == buffer })
+  end)
+
+  t.it("records a set for all of normal, visual, select and operator-pending mode once per mode", function()
+    local recorder = make_sut()
+    recorder.start({})
+
+    vim.api.nvim_set_keymap("", "<C-q>r", "r", {})
+
+    t.eq(
+      { "n", "x", "s", "o" },
+      vim.tbl_map(function(set)
+        return set.mode
+      end, recorder.sets())
+    )
   end)
 end)

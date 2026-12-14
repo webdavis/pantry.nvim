@@ -2,6 +2,7 @@ local M = {}
 
 local here = debug.getinfo(1, "S").source
 local originals, sets = nil, {}
+local covered = { [""] = { "n", "x", "s", "o" } }
 
 local skipped = function(info)
   local file = info.source:gsub("^@", "")
@@ -19,7 +20,10 @@ local caller = function()
 end
 
 local record = function(mode, lhs, buffer)
-  sets[#sets + 1] = { mode = mode, keys = vim.fn.keytrans(vim.keycode(lhs)), buffer = buffer, source = caller() }
+  local keys, source = vim.fn.keytrans(vim.keycode(lhs)), caller()
+  for _, one in ipairs(covered[mode] or { mode }) do
+    sets[#sets + 1] = { mode = one, keys = keys, buffer = buffer, source = source }
+  end
 end
 
 M.start = function(seed)
