@@ -37,4 +37,13 @@ t.describe("packtools wakeup", function()
     t.eq(false, woke)
     t.eq({}, seen.loads)
   end)
+
+  t.it("wakes no plugin whose wake is false", function()
+    local wakeup, seen = make_sut({ { name = "obsidian", wake = false } })
+
+    local woke = wakeup.find("obsidian")
+
+    t.eq(false, woke)
+    t.eq({}, seen.loads)
+  end)
 end)
