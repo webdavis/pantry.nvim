@@ -62,6 +62,7 @@ M.new = function(ports, options)
         due = nil
       end
     end,
+    choices = ports.values.choices,
     hide = ports.hide,
     run = ports.run,
     pass = ports.pass,

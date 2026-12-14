@@ -49,7 +49,7 @@ M.new = function(ports)
       return entries_of.merged(entries, pending_table.follow({ unpack(keys, after_operator + 1) }))
     end
 
-    local keys, pending, view = { first }, nil, menu_view.new()
+    local keys, pending, view, listed = { first }, nil, menu_view.new(), nil
     local names = { groups[first] or first == ports.leader() and "leader" or nil }
 
     local before = function(record)
@@ -58,10 +58,17 @@ M.new = function(ports)
       end
     end
 
+    local choices_after = function(entry, key)
+      if not entry.longer and entries_of.neovims_own(entry.mapping) then
+        listed = ports.choices(mode, with(keys, key))
+      end
+      return listed
+    end
+
     after_operator = entries_of.operator(entries_of.find(key_table.follow({}), first)) and 1 or nil
     while true do
-      local entries = follow(keys)
-      local rows = named(keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order))
+      local entries = listed or follow(keys)
+      local rows = listed or named(keys, menu_rows.of(keys, entries, follow, ports.usage, ports.order))
       if after_operator and #keys == after_operator + 1 and OBJECTS[keys[#keys]] then
         with_objects(rows, entries)
       end
@@ -75,7 +82,7 @@ M.new = function(ports)
       elseif key == "<Esc>" or key == "<BS>" and #keys == 1 then
         return ports.hide()
       elseif key == "<BS>" and not entry then
-        view = menu_view.new()
+        view, listed = menu_view.new(), nil
         keys = { unpack(keys, 1, #keys - 1) }
         if pending and #pending.keys > #keys then
           pending = nil
@@ -94,6 +101,11 @@ M.new = function(ports)
           after[#after + 1] = key
         end
         return run(pending, count, register, typed_before, #after > 0 and after or nil)
+      elseif listed then
+        ports.hide()
+        return ports.pass(entry.feed)
+      elseif entry.mapping and choices_after(entry, key) then
+        keys, view = with(keys, key), menu_view.new()
       elseif entry.mapping and not entry.longer then
         ports.hide()
         if entries_of.neovims_own(entry.mapping) then

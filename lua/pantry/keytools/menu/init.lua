@@ -8,6 +8,7 @@ local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
 local registers = require("pantry.keytools.adapters.registers")
 local runner = require("pantry.keytools.adapters.runner")
+local spelling = require("pantry.keytools.adapters.spelling")
 local taken = require("pantry.keytools.adapters.taken")
 local values = require("pantry.keytools.core.values")
 
@@ -25,7 +26,12 @@ local menu_for = function(options, counts, records)
         return math.floor(vim.o.lines * 9 / 10) - 2
       end,
     }),
-    values = values.new({ taken = taken.of, registers = registers.list, marks = marks.list }),
+    values = values.new({
+      taken = taken.of,
+      registers = registers.list,
+      marks = marks.list,
+      suggestions = spelling.suggestions,
+    }),
     read_key = input.read_key,
     read_key_after = input.read_key_after,
     waiting = input.waiting,
