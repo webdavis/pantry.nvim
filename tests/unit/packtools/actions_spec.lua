@@ -1,0 +1,71 @@
+local t = require("test.testutil")
+
+local fake_pack = function(installed)
+  local pack = { calls = {}, after = {} }
+  pack.get = function(names, opts)
+    pack.calls[#pack.calls + 1] = { "get", names, opts }
+    local found = {}
+    for name, plugin in vim.spairs(installed) do
+      found[#found + 1] = {
+        active = plugin.active or false,
+        path = "/pack/" .. name,
+        rev = plugin.rev,
+        spec = { name = name, src = plugin.src },
+      }
+    end
+    return found
+  end
+  pack.update = function(names, opts)
+    pack.calls[#pack.calls + 1] = { "update", names, opts }
+    for name, rev in pairs(pack.after) do
+      installed[name].rev = rev
+    end
+  end
+  pack.del = function(names, opts)
+    pack.calls[#pack.calls + 1] = { "del", names, opts }
+    for _, name in ipairs(names) do
+      installed[name] = nil
+    end
+  end
+  return pack
+end
+
+local make_sut = function(given)
+  given = given or {}
+  local records = require("pantry.packtools.records").new()
+  for _, record in ipairs(given.records or {}) do
+    records.add(record)
+  end
+  local pack = fake_pack(given.installed or {})
+  local actions = require("pantry.packtools.actions").new({
+    pack = pack,
+    records = records,
+    entries = function()
+      return given.entries or {}
+    end,
+    problems = function()
+      return given.problems or {}
+    end,
+    log = function()
+      return given.log or {}
+    end,
+  })
+  return actions, pack
+end
+
+local oil = { name = "oil", src = "https://github.com/stevearc/oil.nvim", version = "v2", when = "startup" }
+
+t.describe("packtools actions", function()
+  t.it("lists an installed plugin with its state, revision, source, when it loads and whether it loaded", function()
+    local actions = make_sut({
+      entries = { oil },
+      installed = { oil = { rev = "abc1234", src = oil.src, active = true } },
+      records = { { plugin = "oil", at = 1, took = 2, why = "startup" } },
+    })
+
+    t.eq({
+      { name = "oil", state = "installed", version = "abc1234", source = oil.src, when = "startup", loaded = true },
+    }, actions.list())
+  end)
+
+end)
