@@ -18,7 +18,7 @@ local skip_startup_read = function(file)
   local group = vim.api.nvim_create_augroup(read_group, { clear = false })
   vim.api.nvim_create_autocmd("SourceCmd", {
     group = group,
-    pattern = vim.fn.fnameescape(vim.fn.resolve(file)),
+    pattern = vim.fn.fnameescape(vim.fn.resolve(vim.fs.dirname(file)) .. "/" .. vim.fs.basename(file)),
     once = true,
     callback = function() end,
   })

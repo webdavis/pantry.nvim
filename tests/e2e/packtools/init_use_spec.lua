@@ -59,4 +59,20 @@ t.describe("packtools plugin used in the init file", function()
 
     t.eq({ 0, "true 1" }, { started.code, started.stdout })
   end)
+
+  t.it("reads a plugin file that is a link once when load() asks for the plugin in the init file", function()
+    vim.fn.mkdir(home .. "/stow", "p")
+    vim.fn.mkdir(home .. "/linked/plugin", "p")
+    vim.fn.writefile(plugin, home .. "/stow/ptbar.lua")
+    vim.uv.fs_symlink(home .. "/stow/ptbar.lua", home .. "/linked/plugin/ptbar.lua")
+    vim.fn.writefile({
+      ("vim.opt.runtimepath:prepend(%q)"):format(vim.fn.getcwd()),
+      ("require('pantry.packtools').setup({ plugins = { { dir = %q, when = 'used' } } })"):format(home .. "/linked"),
+      "require('pantry.packtools').load('linked')",
+    }, home .. "/init.lua")
+
+    local started = nvim(home, "+lua io.stdout:write(vim.g.read)", "+qa")
+
+    t.eq({ 0, "1" }, { started.code, started.stdout })
+  end)
 end)
