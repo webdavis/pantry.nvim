@@ -41,6 +41,7 @@ local findings = function(buffer)
 end
 
 M.toggle = function(written, state)
+  config.toggle(written, state)
   added[written] = state
   options.toggles[written] = state
 end

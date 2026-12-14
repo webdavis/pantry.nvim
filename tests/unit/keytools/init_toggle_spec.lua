@@ -59,4 +59,10 @@ t.describe("keytools jar toggles added by a plugin", function()
 
     t.eq({ "s on", "w on" }, values_shown())
   end)
+
+  t.it("rejects a toggle whose state is not a function, naming its key, while the jar is off", function()
+    local problem = select(2, pcall(make_sut().toggle, "<C-q>w", true))
+
+    t.eq(true, problem:find("pantry.keytools.toggles.<C-q>w: expected function", 1, true) ~= nil)
+  end)
 end)

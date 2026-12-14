@@ -109,4 +109,9 @@ M.resolve = function(opts)
   return vim.tbl_deep_extend("force", defaults, opts)
 end
 
+M.toggle = function(keys, state)
+  vim.validate("pantry.keytools.toggle", keys, "string")
+  vim.validate("pantry.keytools.toggles." .. keys, state, "function")
+end
+
 return M
