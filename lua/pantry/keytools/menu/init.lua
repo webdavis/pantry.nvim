@@ -1,8 +1,12 @@
 local changes = require("pantry.keytools.adapters.changes")
 local core_popup = require("pantry.keytools.core.popup")
+local index = require("pantry.keytools.adapters.index")
 local input = require("pantry.keytools.adapters.input")
+local keymaps = require("pantry.keytools.adapters.keymaps")
+local keys = require("pantry.keytools.core.keys")
 local menu = require("pantry.keytools.core.menu")
 local menu_keys = require("pantry.keytools.adapters.menu_keys")
+local plugins = require("pantry.keytools.adapters.plugins")
 local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
 local runner = require("pantry.keytools.adapters.runner")
@@ -12,7 +16,13 @@ local M = {}
 
 local menu_for = function(options, counts)
   return menu.new({
-    records = menu_keys.read,
+    records = keys.menu_records({
+      read = keymaps.read,
+      roots = plugins.roots,
+      index_lines = index.lines,
+      typed = menu_keys.typed,
+      prefix_desc = prefix.desc,
+    }),
     typed = menu_keys.typed,
     buffer = vim.api.nvim_get_current_buf,
     layout = core_popup.layout({
