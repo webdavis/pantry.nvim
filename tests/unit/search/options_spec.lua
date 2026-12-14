@@ -8,8 +8,8 @@ t.describe("search options", function()
       position = true,
       hints = false,
       numbers = false,
-      badge = true,
-      scrollbar = { min_width = 80, min_height = 10 },
+      badge = false,
+      scrollbar = false,
       folds = true,
       preview = true,
       complete = true,
@@ -18,15 +18,16 @@ t.describe("search options", function()
       scope = { syntax = true, here = true },
     }, options.resolve({}))
     local mine =
-      options.resolve({ hints = true, scrollbar = { min_width = 120 }, scope = { here = false }, badge = false })
+      options.resolve({ hints = true, scrollbar = { min_width = 120 }, scope = { here = false }, badge = true })
     eq({
       true,
-      false,
+      true,
       { min_width = 120, min_height = 10 },
       { syntax = true, here = false },
     }, { mine.hints, mine.badge, mine.scrollbar, mine.scope })
     eq({ false, false }, { options.resolve({ scrollbar = false }).scrollbar, options.resolve({ scope = false }).scope })
     eq({ min_width = 80, min_height = 10 }, options.resolve({ scrollbar = true }).scrollbar)
+    eq({ min_width = 80, min_height = 4 }, options.resolve({ scrollbar = { min_height = 4 } }).scrollbar)
   end)
 
   t.it("toggle() restores the configured map size when the scrollbar comes back on", function()
@@ -48,10 +49,10 @@ t.describe("search options", function()
 
   local starts = {
     position = true,
-    badge = true,
+    badge = false,
     hints = false,
     numbers = false,
-    scrollbar = { min_width = 80, min_height = 10 },
+    scrollbar = false,
     folds = true,
   }
 

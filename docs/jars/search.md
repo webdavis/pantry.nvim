@@ -23,7 +23,7 @@ window's own cursor:
   4th of 12. When the cursor is off a match, the current match is the last one before the cursor,
   as in Neovim's own count. Before the first match the count shows `0` and no line has the
   position. The position shows only when the line leaves room for all of it.
-- **Badge**, on by default. The count, such as `4 / 12`, sits at the top right corner of the window.
+- **Badge**, off by default. The count, such as `4 / 12`, sits at the top right corner of the window.
   It lies over the end of the top line and moves no text.
 - **Hints**, off by default. A line with a match ends with the keys that take you to its first
   match, such as `↓ 3n` or `↑ 2N`. The arrow says where the match is. The key follows the direction
@@ -34,7 +34,7 @@ window's own cursor:
   [`go()`](#go-to-a-match-by-its-number) takes you to a number.
 - **Folds**, on by default. A closed fold that hides matches shows the count at its right edge, such
   as `3 matches`.
-- **Scrollbar**, on by default. A scrollbar one column wide runs down the right edge of the window.
+- **Scrollbar**, off by default. A scrollbar one column wide runs down the right edge of the window.
   Its faint track is the whole file squeezed to the height of the window. The thumb covers the rows
   that stand for the lines on screen. A row whose lines hold a match has a tick, and the tick of the
   current match is brighter. A file shorter than the window gets one row for each line.
@@ -217,10 +217,10 @@ Set an option to `false` to turn that piece off, or to `true` to turn it on.
 | Option         | Default                               | Meaning                                         |
 | -------------- | ------------------------------------- | ----------------------------------------------- |
 | `position`     | `true`                                | The position on the line of the current match   |
-| `badge`        | `true`                                | The count at the top right corner of the window |
+| `badge`        | `false`                               | The count at the top right corner of the window |
 | `hints`        | `false`                               | The key hints at the end of lines with a match  |
 | `numbers`      | `false`                               | The number after each match on screen           |
-| `scrollbar`    | `{ min_width = 80, min_height = 10 }` | The scrollbar, and the smallest window for it   |
+| `scrollbar`    | `false`                               | The scrollbar, and the smallest window for it   |
 | `folds`        | `true`                                | The count on a closed fold                      |
 | `preview`      | `true`                                | The labels for a search while you type it       |
 | `complete`     | `true`                                | The word suggestions while you type a search    |
@@ -230,7 +230,8 @@ Set an option to `false` to turn that piece off, or to `true` to turn it on.
 | `list`         | `true`                                | `list()` and `quickfix()`                       |
 | `enabled`      | `true`                                | Set to `false` to leave the jar out             |
 
-`min_width` counts the columns of text in the window, without the number and sign columns.
+`scrollbar = true` is the same as `scrollbar = { min_width = 80, min_height = 10 }`. `min_width`
+counts the columns of text in the window, without the number and sign columns.
 `scope = false` turns both scopes off.
 
 Each call to `setup()` starts again from these defaults and replaces what the last call set up. A
@@ -248,10 +249,10 @@ the keys. Paste it and change what you want:
   opts = {
     search = {
       position = true,
-      badge = true,
+      badge = false,
       hints = false,
       numbers = false,
-      scrollbar = { min_width = 80, min_height = 10 },
+      scrollbar = false,
       folds = true,
       preview = true,
       complete = true,

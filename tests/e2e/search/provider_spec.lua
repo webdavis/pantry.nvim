@@ -74,7 +74,7 @@ t.describe("search provider", function()
   end)
 
   t.it("the badge sits at the top right corner of the window while a search shows", function()
-    setup({ scrollbar = false })
+    setup({ scrollbar = false, badge = true })
     searched({ "x", "foo", "foo" }, "foo")
     eq("x" .. (" "):rep(33) .. "0 / 2", screen.line(1))
     n.command("nohlsearch")
@@ -82,7 +82,7 @@ t.describe("search provider", function()
   end)
 
   t.it("the badge stays in the corner when the window scrolls", function()
-    setup({ scrollbar = false })
+    setup({ scrollbar = false, badge = true })
     local lines = { "foo" }
     for row = 2, 40 do
       lines[row] = "x"

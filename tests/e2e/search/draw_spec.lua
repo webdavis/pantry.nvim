@@ -55,7 +55,7 @@ t.describe("search draw", function()
 
   t.it("replaces the count and hides the labels and scrollbar when a search can span lines", function()
     n.exec_lua([[
-      require("pantry.search").setup({ scrollbar = { min_width = 0, min_height = 0 }, hints = true, numbers = true })
+      require("pantry.search").setup({ scrollbar = { min_width = 0, min_height = 0 }, badge = true, hints = true, numbers = true })
     ]])
     show({ "start", "foo", "bar", "foo solo" })
     Helpers.type_keys("/foo<CR>")
