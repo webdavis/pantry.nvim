@@ -18,4 +18,12 @@ t.describe("keytools key table", function()
 
     t.eq({ { key = "f", mapping = find, longer = false }, { key = "s", mapping = split, longer = false } }, next_keys)
   end)
+
+  t.it("marks a key that starts longer mappings", function()
+    local key_table = make_sut({ record("n", { "<Space>", "g", "b" }), record("n", { "<Space>", "g", "s" }) })
+
+    local next_keys = key_table.follow("n", { "<Space>" })
+
+    t.eq({ { key = "g", longer = true } }, next_keys)
+  end)
 end)
