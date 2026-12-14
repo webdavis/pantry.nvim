@@ -72,6 +72,7 @@ M.new = function(ports)
       if after_operator and #keys == after_operator + 1 and OBJECTS[keys[#keys]] then
         with_objects(rows, entries)
       end
+      view.sticky = ports.sticky[table.concat(keys)]
       local cancel = offer(mode, keys, rows, names[#keys], view)
       local key = ports.read_key()
       if cancel then

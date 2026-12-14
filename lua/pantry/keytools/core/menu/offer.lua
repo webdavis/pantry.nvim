@@ -7,7 +7,7 @@ M.new = function(ports)
     if ports.replaying() then
       return nil
     end
-    if timing.of(mode, keys, ports.leader()) == "pause" then
+    if not view.sticky and timing.of(mode, keys, ports.leader()) == "pause" then
       return ports.show_after(ports.pause, rows, keys, name, view, mode)
     end
     if ports.waiting() then

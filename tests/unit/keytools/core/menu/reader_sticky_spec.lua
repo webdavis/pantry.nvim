@@ -15,4 +15,12 @@ t.describe("keytools reader with a sticky prefix", function()
 
     t.eq({ { hide = true }, { again = "<C-W>" }, { pass = "<C-W>+" } }, actions(log))
   end)
+
+  t.it("shows a sticky prefix's menu at once, without the pause", function()
+    local reader, log = make_sut({ own("n", { "<C-W>", "+" }) }, { "<Esc>" }, { sticky = { ["<C-W>"] = true } })
+
+    reader.follow("n", "<C-W>")
+
+    t.eq({ { show = { { key = "+", kind = "mapping" } } }, { hide = true } }, log)
+  end)
 end)
