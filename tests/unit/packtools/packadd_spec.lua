@@ -21,4 +21,14 @@ t.describe("packtools packadd", function()
 
     t.eq("installed", vim.g.packadd_seen)
   end)
+
+  t.it("puts a local folder on the path and sources its files", function()
+    local dir = vim.fn.tempname()
+    plugin_in(dir, "local")
+
+    packadd.load({ name = "local", dir = dir })
+
+    t.eq("local", vim.g.packadd_seen)
+    t.eq(true, vim.tbl_contains(vim.opt.runtimepath:get(), dir))
+  end)
 end)
