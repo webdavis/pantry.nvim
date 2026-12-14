@@ -1,25 +1,39 @@
+local mix = require("pantry.keytools.colour_mix").mix
+
 local M = {}
 
 local namespace = vim.api.nvim_create_namespace("pantry.keytools.popup")
 local buffer, window
 
+local BACKGROUND = 0x14161b
+
 local links = {
-  KeytoolsNormal = "NormalFloat",
-  KeytoolsBorder = "FloatBorder",
   KeytoolsKey = "Identifier",
-  KeytoolsText = "NormalFloat",
   KeytoolsGroup = "Keyword",
-  KeytoolsRare = "Comment",
   KeytoolsFaint = "NonText",
+  KeytoolsLegendText = "Comment",
   KeytoolsTaken = "String",
 }
 
+local fg = function(name)
+  return vim.api.nvim_get_hl(0, { name = name, link = false }).fg
+end
+
 local colours = function()
-  for name, link in pairs(links) do
-    vim.api.nvim_set_hl(0, name, { link = link, default = true })
+  local set = function(name, attributes)
+    vim.api.nvim_set_hl(0, name, vim.tbl_extend("force", attributes, { default = true }))
   end
-  local faint = vim.api.nvim_get_hl(0, { name = "NonText", link = false })
-  vim.api.nvim_set_hl(0, "KeytoolsTitle", { fg = faint.fg, ctermfg = faint.ctermfg, italic = true, default = true })
+  for name, link in pairs(links) do
+    set(name, { link = link })
+  end
+  local border = fg("FloatBorder")
+  set("KeytoolsNormal", { fg = fg("NormalFloat"), bg = BACKGROUND })
+  set("KeytoolsBorder", { fg = border, bg = BACKGROUND })
+  set("KeytoolsText", { fg = fg("NormalFloat") })
+  set("KeytoolsHeader", { fg = fg("KeytoolsGroup"), bold = true })
+  set("KeytoolsTitle", { fg = fg("Comment"), bold = true })
+  set("KeytoolsRule", { fg = border and mix(border, BACKGROUND, 40) })
+  set("KeytoolsLegendKey", { fg = border })
 end
 
 local text_of = function(row)

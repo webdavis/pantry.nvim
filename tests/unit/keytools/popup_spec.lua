@@ -62,24 +62,38 @@ t.describe("keytools popup adapter", function()
     t.eq({ vim.o.lines - vim.o.cmdheight - 2, vim.o.columns - 1 }, { config.row, config.col })
   end)
 
-  t.it("draws a rounded border in the colour scheme's float colours, unless the colours are set already", function()
+  t.it("draws a rounded border on a dark background in the colour scheme's colours, unless set already", function()
     local popup = make_sut()
+    vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
+    vim.api.nvim_set_hl(0, "KeytoolsBorder", {})
+    vim.api.nvim_set_hl(0, "NormalFloat", { fg = 0x111111 })
+    vim.api.nvim_set_hl(0, "FloatBorder", { fg = 0x222222 })
     vim.api.nvim_set_hl(0, "KeytoolsKey", { link = "Title" })
 
     popup.show(layout)
 
     local window = floats()[1]
-    local linked = function(name)
-      return vim.api.nvim_get_hl(0, { name = name }).link
+    local hl = function(name)
+      return vim.api.nvim_get_hl(0, { name = name })
     end
     t.eq("╭", vim.api.nvim_win_get_config(window).border[1])
     t.eq("Normal:KeytoolsNormal,FloatBorder:KeytoolsBorder", vim.wo[window].winhighlight)
+    t.eq({
+      { fg = 0x111111, bg = 0x14161b, default = true },
+      { fg = 0x222222, bg = 0x14161b, default = true },
+      "Title",
+      "Comment",
+      "String",
+    }, {
+      hl("KeytoolsNormal"),
+      hl("KeytoolsBorder"),
+      hl("KeytoolsKey").link,
+      hl("KeytoolsLegendText").link,
+      hl("KeytoolsTaken").link,
+    })
     t.eq(
-      { "NormalFloat", "FloatBorder", "Title", "Comment", "NonText", "String" },
-      vim.tbl_map(
-        linked,
-        { "KeytoolsNormal", "KeytoolsBorder", "KeytoolsKey", "KeytoolsRare", "KeytoolsFaint", "KeytoolsTaken" }
-      )
+      { true, true, true },
+      { hl("KeytoolsTitle").bold, hl("KeytoolsRule").default, hl("KeytoolsLegendKey").default }
     )
     vim.api.nvim_set_hl(0, "KeytoolsKey", {})
   end)
