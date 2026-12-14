@@ -450,4 +450,20 @@ t.describe("keytools jar", function()
       { { entries[1].keys, entries[1].matched }, { entries[2].keys, entries[2].matched, entries[2].desc } }
     )
   end)
+
+  t.it("stops keeping typed keys when it is disabled", function()
+    local keytools = make_sut()
+    keytools.setup({})
+    vim.api.nvim_feedkeys("j", "xt", false)
+
+    keytools.disable()
+    vim.api.nvim_feedkeys("k", "xt", false)
+
+    t.eq(
+      { "j" },
+      vim.tbl_map(function(entry)
+        return entry.keys
+      end, keytools.history())
+    )
+  end)
 end)
