@@ -1,5 +1,9 @@
 local M = {}
 
+local named = function(keys)
+  return (table.concat(keys, "\0"):gsub("<[^>]+>", string.lower))
+end
+
 M.new = function(builtins)
   local check = {}
 
@@ -7,18 +11,19 @@ M.new = function(builtins)
     local own = {}
     for _, record in ipairs(builtins) do
       if record.mode == mode then
-        own[table.concat(record.keys)] = record.desc
+        own[named(record.keys)] = record.desc
       end
     end
     local findings = {}
     for _, record in ipairs(key_table.records(mode, buffer)) do
       local written = table.concat(record.keys)
-      if own[written] then
+      local desc = own[named(record.keys)]
+      if desc then
         findings[#findings + 1] = {
           check = "builtin",
           mode = mode,
           keys = written,
-          message = ("%s takes over Neovim's own key: %s"):format(written, own[written]),
+          message = ("%s takes over Neovim's own key: %s"):format(written, desc),
         }
       end
     end

@@ -31,4 +31,18 @@ t.describe("keytools builtin check", function()
       },
     }, findings)
   end)
+
+  t.it("matches key names whatever the case of their letters", function()
+    local builtin = make_sut()
+    local keys = key_table.new({ { mode = "n", keys = { "<C-W>", "s" } } })
+
+    local findings = builtin.findings(keys, "n")
+
+    t.eq(
+      { "<C-W>s" },
+      vim.tbl_map(function(finding)
+        return finding.keys
+      end, findings)
+    )
+  end)
 end)
