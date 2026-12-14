@@ -594,6 +594,7 @@ M.enable = function()
       draw.hide(win)
     end,
   })
+  vim.api.nvim_create_autocmd("VimLeavePre", { group = id, callback = M.disable })
   local mapped = {}
   for _, mapping in ipairs(vim.api.nvim_get_keymap("n")) do
     mapped[mapping.lhsraw] = true
