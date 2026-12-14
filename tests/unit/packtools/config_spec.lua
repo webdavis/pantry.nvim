@@ -13,4 +13,13 @@ t.describe("packtools config", function()
     t.eq(false, ok)
     t.matches("pantry.packtools: expected table", wrong)
   end)
+
+  t.it("rejects an option packtools does not know, naming its path", function()
+    local config = make_sut()
+
+    local ok, wrong = pcall(config.resolve, { lazy = true })
+
+    t.eq(false, ok)
+    t.matches("pantry.packtools.lazy: ", wrong)
+  end)
 end)
