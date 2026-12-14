@@ -19,14 +19,6 @@ local at_once = function(run)
   run()
 end
 
-local next_turn = function(run)
-  vim.schedule(function()
-    if pcall(vim.api.nvim_get_autocmds, { group = group }) then
-      run()
-    end
-  end)
-end
-
 -- The first SafeState comes just before the first screen is drawn, so the screen is drawn first. nested lets
 -- the loads fire ColorScheme and FileType. With a screen, each turn of the event loop loads one plugin, so keys
 -- typed meanwhile are handled between two loads.
@@ -43,7 +35,7 @@ M.arm = function(run, probe)
     once = true,
     callback = function()
       vim.cmd.redraw()
-      run(next_turn)
+      run(vim.schedule)
     end,
   })
 end
