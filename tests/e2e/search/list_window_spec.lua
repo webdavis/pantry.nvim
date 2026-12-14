@@ -29,23 +29,23 @@ t.describe("search list window", function()
     searched({ "local foo = 1", "x", "  foo()", "foo" }, "foo")
     n.api.nvim_win_set_cursor(0, { 3, 2 })
     list()
-    eq({ "1  local foo = 1", "3  foo()", "4  foo" }, rows())
+    eq({ "1:7  local foo = 1", "3:3  foo()", "4:1  foo" }, rows())
     eq(true, n.api.nvim_get_option_value("winbar", { win = 0 }):find('matches for "foo" (3)', 1, true) ~= nil)
     eq(2, n.api.nvim_win_get_cursor(0)[1])
     eq({ 2, 2, 3 }, { n.fn.winnr(), n.fn.winnr("$"), n.api.nvim_win_get_height(0) })
     eq(false, n.api.nvim_get_option_value("modifiable", { buf = 0 }))
   end)
 
-  t.it("the list colours the line numbers and the matched parts", function()
+  t.it("the list colours the lines and columns and the matched parts", function()
     searched({ "local foo = 1", "x", "  foo()" }, "foo")
     list()
     local marks = n.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })
     eq(
       {
-        { 0, 0, 1, "PantrySearchListLine" },
-        { 0, 9, 12, "PantrySearchListMatch" },
-        { 1, 0, 1, "PantrySearchListLine" },
-        { 1, 3, 6, "PantrySearchListMatch" },
+        { 0, 0, 3, "PantrySearchListLine" },
+        { 0, 11, 14, "PantrySearchListMatch" },
+        { 1, 0, 3, "PantrySearchListLine" },
+        { 1, 5, 8, "PantrySearchListMatch" },
       },
       vim.tbl_map(function(mark)
         return { mark[2], mark[3], mark[4].end_col, mark[4].hl_group }
@@ -107,7 +107,7 @@ t.describe("search list window", function()
     n.fn.setreg("/", "foo")
     source = n.api.nvim_get_current_win()
     list({ all_buffers = true })
-    eq({ "a.txt", "1  foo a", "b.txt", "2  foo b" }, rows())
+    eq({ "a.txt", "1:1  foo a", "b.txt", "2:1  foo b" }, rows())
     eq(2, n.api.nvim_win_get_cursor(0)[1])
     Helpers.type_keys("G")
     eq("b.txt", n.fn.bufname(n.api.nvim_win_get_buf(source)))
@@ -168,7 +168,7 @@ t.describe("search list window", function()
       return mark[4].hl_group == "@keyword.lua"
     end, marks)
     eq(1, #keyword)
-    eq({ 0, 3, 8 }, { keyword[1][2], keyword[1][3], keyword[1][4].end_col })
+    eq({ 0, 5, 10 }, { keyword[1][2], keyword[1][3], keyword[1][4].end_col })
   end)
 
   t.it("a FileType pantry-search handler runs in the list window and can remap its keys", function()

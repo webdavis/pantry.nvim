@@ -146,8 +146,9 @@ With the numbers on, `12<leader>sg` takes you to the match that shows `12`.
 
 `list()` opens a list of the matches in a split at the bottom, titled `matches for "pattern" (N)`.
 
-- Each row shows the line number and the text of the line without its indent. When a match takes
-  in some of the indent, the row keeps that part. The matched part is highlighted, and the rest
+- Each row starts with the line and the column of its match, such as `12:5`. Then it shows the
+  text of the line without its indent. When a match takes in some of the indent, the row keeps
+  that part. The matched part is highlighted, and the rest
   keeps the syntax colours of the source line.
 - The list opens on the row of the current match.
 - Moving in the list shows each match in the window you came from. The cursor stays in the list.
@@ -222,7 +223,7 @@ The jar draws with these highlight groups. A colorscheme can set its own colors 
 | `PantrySearchScrollbarCurrent` | The tick of the current match            | `CurSearch`                 |
 | `PantrySearchWrap`             | The flash after a wrap                   | `IncSearch`                 |
 | `PantrySearchListMatch`        | The matched part of a list row           | `Search`                    |
-| `PantrySearchListLine`         | The line number of a list row            | `LineNr`                    |
+| `PantrySearchListLine`         | The line and column of a list row        | `LineNr`                    |
 | `PantrySearchListFile`         | A file name in a list of several buffers | `Directory`                 |
 | `PantrySearchListTitle`        | The title of the list                    | `Title`                     |
 

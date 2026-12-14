@@ -1077,8 +1077,9 @@ pantry.search.go({n})
                                                        *pantry.search.list()*
 pantry.search.list({opts})
     Open a list of the matches in a split at the bottom, titled
-    `matches for "pattern" (N)`. Each row shows the line number and the
-    text of the line without its indent, with the matched part highlighted.
+    `matches for "pattern" (N)`. Each row starts with the line and the
+    column of its match, such as `12:5`. Then it shows the text of the
+    line without its indent, with the matched part highlighted.
     When a match takes in some of the indent, the row keeps that part.
     The list opens on the row of the current match. Moving in the list
     shows each match in the window you came from. <CR> jumps to the match
