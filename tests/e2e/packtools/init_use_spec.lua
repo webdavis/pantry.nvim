@@ -40,4 +40,16 @@ t.describe("packtools plugin used in the init file", function()
 
     t.eq({ 0, "true" }, { started.code, started.stdout })
   end)
+
+  t.it("reads the plugin files once when load() asks for the plugin", function()
+    init(
+      home,
+      repos.repository(home, "ptbar", { ["plugin/ptbar.lua"] = plugin }),
+      "require('pantry.packtools').load('ptbar')"
+    )
+
+    local started = nvim(home, "+lua io.stdout:write(vim.g.read)", "+qa")
+
+    t.eq({ 0, "1" }, { started.code, started.stdout })
+  end)
 end)

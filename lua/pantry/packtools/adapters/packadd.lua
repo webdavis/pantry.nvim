@@ -4,9 +4,31 @@ local sourcing = require("pantry.packtools.core.sourcing")
 local M = {}
 
 local source_all = function(root, folder)
-  for _, file in ipairs(vim.fn.globpath(root, folder .. "/**/*.{vim,lua}", false, true)) do
+  local sourced = vim.fn.globpath(root, folder .. "/**/*.{vim,lua}", false, true)
+  for _, file in ipairs(sourced) do
     vim.cmd.source(vim.fn.fnameescape(file))
   end
+  return sourced
+end
+
+local read_group = "packtools_read"
+
+-- Neovim reads the plugin files of the whole path after the init file, so a file read during init is skipped then.
+local skip_startup_read = function(file)
+  local group = vim.api.nvim_create_augroup(read_group, { clear = false })
+  vim.api.nvim_create_autocmd("SourceCmd", {
+    group = group,
+    pattern = vim.fn.fnameescape(vim.fn.resolve(file)),
+    once = true,
+    callback = function() end,
+  })
+  vim.api.nvim_create_autocmd("VimEnter", {
+    group = group,
+    once = true,
+    callback = function()
+      pcall(vim.api.nvim_del_augroup_by_name, read_group)
+    end,
+  })
 end
 
 M.load = function(entry, why)
@@ -21,7 +43,11 @@ M.load = function(entry, why)
     return
   end
   for _, folder in ipairs(sourcing.folders(entry, starting, why)) do
-    source_all(root, folder)
+    for _, file in ipairs(source_all(root, folder)) do
+      if starting then
+        skip_startup_read(file)
+      end
+    end
   end
 end
 
