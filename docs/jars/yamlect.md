@@ -116,10 +116,11 @@ the trust list, it does not run project rules. Files over 1 MiB do not run. The 
 against accidental loops. It is not a sandbox, a timeout or a memory limit.
 
 To allow project rules under a folder, set `trusted_folders = { "~/workspaces/mine" }`.
-The default is empty. Missing folders are skipped and listed by `:checkhealth pantry`. After
-resolving symlinks, only a file named `.yamlect.lua` under a trusted folder is approved by that
-setting. Only list folders you trust: **any `.yamlect.lua` that arrives there can run without
-asking**, including changes from a pull or a newly cloned repository. A deny still wins.
+The default is empty. Missing folders are skipped. `:checkhealth pantry` lists them as information,
+not as warnings. After resolving symlinks, only a file named `.yamlect.lua` under a trusted folder
+is approved by that setting. Only list folders you trust: **any `.yamlect.lua` that arrives there
+can run without asking**, including changes from a pull or a newly cloned repository. A deny still
+wins.
 
 ## YAML schemas
 

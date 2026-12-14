@@ -1793,7 +1793,8 @@ rules
 <
 trusted_folders
     A list of folders, such as `{ "~/workspaces/mine" }`. The default is
-    empty. Missing folders are skipped and listed by :checkhealth pantry.
+    empty. Missing folders are skipped. :checkhealth pantry lists them as
+    information, not as warnings.
     After resolving symlinks, the file must still be named `.yamlect.lua`
     and be under a trusted folder. Those files run without asking, including
     changes from a pull or a new clone. Only list folders you trust.

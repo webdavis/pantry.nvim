@@ -10,7 +10,7 @@ M.new = function(deps)
     end
     health.ok("yamlect is on")
     for _, folder in ipairs(deps.missing_trusted_folders or {}) do
-      health.warn("Trusted folder does not exist: " .. deps.display(folder))
+      health.info("Trusted folder does not exist: " .. deps.display(folder))
     end
 
     local buf = api.nvim_get_current_buf()
