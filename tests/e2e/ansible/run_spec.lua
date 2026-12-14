@@ -63,6 +63,32 @@ t.describe("ansible run", function()
     ansible.wait_notice("ansible #2 site.yml dry run done")
   end)
 
+  t.it("run saves the changed files of the project first", function()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" }, ["vars.yml"] = { "a: 1" } })
+    ansible.setup({ command = { "true" } })
+    n.command("edit " .. root .. "/vars.yml")
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "a: 2" })
+    n.command("edit " .. root .. "/site.yml")
+
+    n.command("Ansible run")
+
+    eq({ "a: 2" }, vim.fn.readfile(root .. "/vars.yml"))
+    ansible.wait_notice("ansible #1 site.yml done")
+  end)
+
+  t.it("run refuses to start when a changed file of the project cannot be saved", function()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" }, ["vars.yml"] = { "a: 1" } })
+    ansible.setup({ command = { "true" } })
+    n.command("edit " .. root .. "/vars.yml")
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "a: 2" })
+    n.command("setlocal readonly")
+    n.command("edit " .. root .. "/site.yml")
+
+    n.command("Ansible run")
+
+    eq({ "ansible: could not save vars.yml, so the run did not start." }, ansible.notices())
+  end)
+
   t.it("run in a file yamlect did not name Ansible starts nothing and says why", function()
     local root = ansible.project({ ["notes.yml"] = { "a: 1" } })
     ansible.setup({ command = { "false" } })

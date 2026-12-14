@@ -17,6 +17,10 @@ M.cannot_run = function(problem, name)
   return "ansible: " .. CANNOT_RUN[problem]:format(name)
 end
 
+M.unsaved = function(name)
+  return ("ansible: could not save %s, so the run did not start."):format(name)
+end
+
 M.no_run = function(root)
   return ("ansible: no run yet in %s"):format(root)
 end

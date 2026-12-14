@@ -18,6 +18,26 @@ return require("pantry.ansible.run.part").new({
     return ran and process:wait(30000).code == 0
   end,
   remove = os.remove,
+  buffers = function()
+    return vim.tbl_map(
+      function(buf)
+        return { buf = buf, name = vim.api.nvim_buf_get_name(buf), modified = vim.bo[buf].modified }
+      end,
+      vim.tbl_filter(function(buf)
+        return vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == ""
+      end, vim.api.nvim_list_bufs())
+    )
+  end,
+  save = function(bufs)
+    for _, buf in ipairs(bufs) do
+      local saved = pcall(vim.api.nvim_buf_call, buf, function()
+        vim.cmd("silent update")
+      end)
+      if not saved or vim.bo[buf].modified then
+        return vim.fs.basename(vim.api.nvim_buf_get_name(buf))
+      end
+    end
+  end,
   executable = function(program)
     return vim.fn.executable(program) == 1
   end,

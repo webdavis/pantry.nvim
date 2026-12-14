@@ -37,6 +37,11 @@ M.new = function(deps)
   end
 
   local start = function(spec)
+    local unsaved = deps.save(project.unsaved(spec.root, deps.buffers()))
+    if unsaved then
+      deps.notify(notices.unsaved(unsaved), vim.log.levels.WARN)
+      return
+    end
     local id = ledger.next_id(runs)
     local run = vim.tbl_extend("force", spec, { id = id, started = deps.now() })
     run.playbook = spec.path
