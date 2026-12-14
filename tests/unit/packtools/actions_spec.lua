@@ -107,12 +107,12 @@ t.describe("packtools actions", function()
     t.eq("BufRead,BufNewFile *.md", actions.list()[1].when)
   end)
 
-  t.it("reads vim.pack's plugins without asking the network", function()
+  t.it("reads the revisions on disk from vim.pack without asking the network", function()
     local actions, pack = make_sut()
 
     actions.list()
 
-    t.eq({ "get", nil, { info = false } }, pack.calls[1])
+    t.eq({ "get", nil, { info = true, offline = true } }, pack.calls[1])
   end)
 
   t.it("gives the load times slowest first in milliseconds", function()

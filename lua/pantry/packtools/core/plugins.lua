@@ -5,7 +5,7 @@ M.new = function(ports)
 
   plugins.installed = function()
     local by_name, order = {}, {}
-    for _, plugin in ipairs(ports.pack.get(nil, { info = false })) do
+    for _, plugin in ipairs(ports.pack.get(nil, { info = true, offline = true })) do
       by_name[plugin.spec.name] = plugin
       order[#order + 1] = plugin.spec.name
     end
