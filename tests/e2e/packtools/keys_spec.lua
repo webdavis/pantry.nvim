@@ -51,4 +51,10 @@ t.describe("packtools keys through the real vim.pack", function()
 
     t.eq({ 1, 3 }, { n.exec_lua("return vim.g.keyed"), n.exec_lua("return vim.g.count") })
   end)
+
+  t.it("keeps the register typed before a key", function()
+    typed('"a,r')
+
+    t.eq("a", n.exec_lua("return vim.g.register"))
+  end)
 end)
