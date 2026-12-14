@@ -61,4 +61,20 @@ t.describe("keytools clash check", function()
       t.eq({}, findings)
     end
   )
+
+  t.it("finds a clash between two known lines of one file", function()
+    local clash = make_sut()
+
+    local findings = clash.findings({
+      { mode = "n", keys = "gx", source = "/p/a.lua:3" },
+      { mode = "n", keys = "gx", source = "/p/a.lua:9" },
+    })
+
+    t.eq(
+      { "gx was set by /p/a.lua:3, then by /p/a.lua:9" },
+      vim.tbl_map(function(finding)
+        return finding.message
+      end, findings)
+    )
+  end)
 end)
