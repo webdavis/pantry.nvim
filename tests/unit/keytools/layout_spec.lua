@@ -42,4 +42,20 @@ t.describe("keytools popup layout", function()
 
     t.eq({ "  branches", "KeytoolsText" }, shown.rows[3][3])
   end)
+
+  t.it("lists the keys that open another menu after the keys that run something, with a folder and the name", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = "g", kind = "group", count = 2 },
+      { key = "h", desc = "Harpoon", kind = "both", count = 3 },
+      { key = "p", desc = "Paste", kind = "mapping" },
+    }, { "<Space>" })
+
+    t.eq({
+      { { " " }, { "p", "KeytoolsKey" }, { "  Paste", "KeytoolsText" } },
+      { { " " }, { "g", "KeytoolsKey" }, { "  \u{f07b} 2 keys", "KeytoolsGroup" } },
+      { { " " }, { "h", "KeytoolsKey" }, { "  \u{f07b} Harpoon", "KeytoolsGroup" } },
+    }, { shown.rows[3], shown.rows[4], shown.rows[5] })
+  end)
 end)
