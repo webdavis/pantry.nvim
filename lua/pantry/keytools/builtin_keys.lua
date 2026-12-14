@@ -23,8 +23,12 @@ M.read = function(lines)
     if chars then
       last = { mode = "n", keys = sequence.split(written(chars)), desc = text(rest) }
       records[#records + 1] = last
-    elseif last and line:match("^\t") then
-      last.desc = joined(last.desc, text(line))
+    elseif line:match("^\t") then
+      if last then
+        last.desc = joined(last.desc, text(line))
+      end
+    else
+      last = nil
     end
   end
   return records

@@ -27,4 +27,17 @@ t.describe("keytools builtin keys", function()
 
     t.eq("filter Nmove text through the {filter} command", records[1].desc)
   end)
+
+  t.it("skips rows saying not used, with their continuation lines", function()
+    local builtin_keys = make_sut()
+
+    local records = builtin_keys.read({
+      normal,
+      "|CTRL-A|\tCTRL-A\t\t2  add N to number",
+      " \t\tCTRL-Q\t\t   not used, or used for terminal",
+      "\t\t\t\t   control flow",
+    })
+
+    t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number" } }, records)
+  end)
 end)
