@@ -39,4 +39,17 @@ M.trimmed = function(counts, today, days)
   return kept
 end
 
+M.merged = function(one, two)
+  local all = {}
+  for _, counts in ipairs({ one, two }) do
+    for key, days_counted in pairs(counts) do
+      all[key] = all[key] or {}
+      for day, count in pairs(days_counted) do
+        all[key][day] = (all[key][day] or 0) + count
+      end
+    end
+  end
+  return all
+end
+
 return M

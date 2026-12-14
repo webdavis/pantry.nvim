@@ -51,4 +51,17 @@ t.describe("keytools usage", function()
 
     t.eq({ ["n gx"] = { ["2026-12-14"] = 2 } }, kept)
   end)
+
+  t.it("merges two sets of counts by adding them, leaving both as they were", function()
+    local usage = make_sut()
+    local one = { ["n gx"] = { ["2026-12-14"] = 2 } }
+    local two = { ["n gx"] = { ["2026-12-14"] = 1, ["2026-12-13"] = 1 }, ["n gc"] = { ["2026-12-14"] = 4 } }
+
+    local merged = usage.merged(one, two)
+
+    t.eq({
+      { ["n gx"] = { ["2026-12-14"] = 3, ["2026-12-13"] = 1 }, ["n gc"] = { ["2026-12-14"] = 4 } },
+      { ["2026-12-14"] = 2 },
+    }, { merged, one["n gx"] })
+  end)
 end)
