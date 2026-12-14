@@ -137,6 +137,8 @@ stand-in removes it, loads the plugin and runs the same command line again, so N
 against the plugin's own command: range or count, bang, arguments, modifiers and a `|` behave as if
 the plugin had been loaded all along. Nothing is typed again. When the plugin did not define the
 command, a notice names the plugin.
+A command name that two entries list stays with the first; the second gets no stand-in for it and a
+problem that names both plugins.
 
 Before the load, a stand-in reads its range as lines of the buffer, as most commands do. So a count
 past the last line, such as `:99Git` in a short buffer, is refused with `E16`, and for a plugin command

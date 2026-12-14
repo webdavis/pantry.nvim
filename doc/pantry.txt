@@ -2292,6 +2292,8 @@ there. A plugin already loaded when setup reaches its commands, such as a
 before setup gets no stand-in; its commands load it through |CmdUndefined|.
 A listed name that is already a command gets no stand-in and is a problem
 that names the plugin and the command.
+A name that two entries list stays with the first; the second gets no
+stand-in for it and a problem that names both plugins.
 >lua
     { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 <
