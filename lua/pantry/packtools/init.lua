@@ -41,6 +41,7 @@ M.actions = function()
     records = jar.records,
     entries = jar.entries,
     problems = jar.problems,
+    exists = files.exists,
     log = function()
       local log = require("pantry.packtools.adapters.log")
       return log.lines(log.path())

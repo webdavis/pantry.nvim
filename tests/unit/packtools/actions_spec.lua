@@ -55,6 +55,9 @@ local make_sut = function(given)
     log = function()
       return given.log or {}
     end,
+    exists = function(path)
+      return vim.tbl_contains(given.folders or {}, path)
+    end,
   })
   return actions, pack
 end
@@ -227,6 +230,15 @@ t.describe("packtools actions", function()
       { plugin = "oil", field = "install", message = "is not installed" },
       { plugin = "old", field = "list", message = "is installed but no longer in the list" },
     }, actions.health())
+  end)
+
+  t.it("flags a local entry whose folder does not exist as health", function()
+    local actions = make_sut({
+      entries = { { name = "mine", dir = "/code/mine" }, { name = "gone", dir = "/code/gone" } },
+      folders = { "/code/mine" },
+    })
+
+    t.eq({ { plugin = "gone", field = "dir", message = "/code/gone does not exist" } }, actions.health())
   end)
 
   t.it("gives the update log's lines", function()
