@@ -1,3 +1,4 @@
+local hover = require("pantry.ansible.project.present.hover")
 local index = require("pantry.ansible.project.core.index")
 local lookup = require("pantry.ansible.project.core.lookup")
 local messages = require("pantry.ansible.project.present.messages")
@@ -64,12 +65,50 @@ M.new = function(deps)
     end
   end
 
-  local fallback = function(previous, lhs)
+  local float = function(lines)
+    vim.lsp.util.open_floating_preview(lines, "markdown", {
+      focus_id = "pantry.ansible.hover",
+      max_width = math.max(20, math.min(80, vim.o.columns - 4)),
+    })
+  end
+
+  local preview = function(path)
+    if vim.fn.isdirectory(path) == 1 then
+      return { directory = true, lines = {} }
+    end
+    local ok, lines = pcall(vim.fn.readfile, path, "", 11)
+    return { lines = ok and lines or {} }
+  end
+
+  local describe = function(idx, what)
+    local root = idx.project.root
+    if what.kind == "file" then
+      return hover.file(root, what.ref, what.ref.found and preview(what.ref.found))
+    elseif what.kind == "role" then
+      return hover.role(root, what.ref, what.ref.found and lookup.role_info(idx, what.ref.found))
+    elseif what.kind == "handler" then
+      return hover.handlers(root, what.name, lookup.handlers(idx, what.name), deps.files.lines)
+    end
+  end
+
+  local look = function(buf, fallback)
+    local idx, path = read(buf)
+    local what = idx and lookup.at(idx, path, cursor())
+    local lines = what and describe(idx, what)
+    if not lines then
+      return fallback()
+    end
+    float(lines)
+  end
+
+  local fallback = function(buf, previous, lhs)
     return function()
       if previous.callback then
         previous.callback()
       elseif previous.rhs then
         vim.api.nvim_feedkeys(vim.keycode(previous.rhs), previous.noremap == 1 and "n" or "m", false)
+      elseif lhs == "K" and #vim.lsp.get_clients({ bufnr = buf, method = "textDocument/hover" }) > 0 then
+        vim.lsp.buf.hover()
       else
         local ran, problem = pcall(vim.cmd.normal, { vim.v.count1 .. lhs, bang = true })
         if not ran then
@@ -79,14 +118,19 @@ M.new = function(deps)
     end
   end
 
+  local map = function(keymaps, buf, lhs, run, desc)
+    local previous = vim.api.nvim_buf_call(buf, function()
+      return vim.fn.maparg(lhs, "n", false, true)
+    end)
+    keymaps.map("n", lhs, function()
+      run(buf, fallback(buf, previous, lhs))
+    end, { buffer = buf, desc = "ansible: " .. desc })
+  end
+
   part.attach = function(buf)
     local keymaps = deps.keys.new()
-    local previous = vim.api.nvim_buf_call(buf, function()
-      return vim.fn.maparg("gf", "n", false, true)
-    end)
-    keymaps.map("n", "gf", function()
-      go(buf, fallback(previous, "gf"))
-    end, { buffer = buf, desc = "ansible: Go to the file, role, handler or variable on this line" })
+    map(keymaps, buf, "gf", go, "Go to the file, role, handler or variable on this line")
+    map(keymaps, buf, "K", look, "Describe the file, role, handler, module or variable here")
     attached[buf] = keymaps
   end
 

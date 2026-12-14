@@ -1,5 +1,6 @@
 local index = require("pantry.ansible.project.core.index")
 local search = require("pantry.ansible.project.core.search")
+local tree = require("pantry.ansible.project.core.tree")
 local words = require("pantry.ansible.project.core.words")
 
 local M = {}
@@ -110,6 +111,23 @@ M.targets = function(idx, path, row, col)
     vim.list_extend(targets, target(idx, what))
   end
   return targets, whats[1]
+end
+
+M.role_info = function(idx, dir)
+  local info = { dir = dir, tasks = {}, defaults = {} }
+  for _, file in ipairs(idx.project.files) do
+    if vim.startswith(file.path, dir .. "/tasks/") then
+      info.tasks[#info.tasks + 1] = file.path:sub(#dir + 8)
+    end
+  end
+  for _, def in ipairs(idx.defs) do
+    if def.level == "role defaults" and vim.startswith(def.path, dir .. "/") then
+      info.defaults[#info.defaults + 1] = def.name
+    end
+  end
+  local meta = idx.trees[search.role_entry(idx.project, dir, "meta") or ""]
+  info.description = tree.text(tree.get(tree.get(meta, "galaxy_info"), "description"))
+  return info
 end
 
 return M
