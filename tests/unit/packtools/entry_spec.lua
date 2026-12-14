@@ -35,4 +35,12 @@ t.describe("packtools entry", function()
 
     t.eq("flash", checked.name)
   end)
+
+  t.it("reads a local folder as an entry named after the folder", function()
+    local entry = make_sut()
+
+    local checked = entry.check({ dir = "~/code/pns/" }, 1)
+
+    t.eq({ name = "pns", dir = "~/code/pns/", when = "late", wake = true }, checked)
+  end)
 end)
