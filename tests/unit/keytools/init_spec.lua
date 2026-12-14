@@ -122,4 +122,14 @@ t.describe("keytools jar", function()
 
     t.eq({ "t <C-Q>s" }, recorded_keys())
   end)
+
+  t.it("starts the record with the mappings that existed at setup", function()
+    local keytools = make_sut()
+    map("<C-q>e", "e", "Existing")
+    keytools.setup({ modes = { "t" }, record = true })
+
+    map("<C-q>e", "f", "Again")
+
+    t.eq({ "t <C-Q>e", "t <C-Q>e" }, recorded_keys())
+  end)
 end)

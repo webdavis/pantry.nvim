@@ -17,6 +17,10 @@ local current = function()
 end
 local report = Report.new(current)
 
+local as_set = function(record)
+  return { mode = record.mode, keys = table.concat(record.keys), buffer = record.buffer, source = record.source }
+end
+
 local findings = function()
   local found = report(options.modes, vim.api.nvim_get_current_buf())
   local now = current()
@@ -28,9 +32,10 @@ end
 
 M.setup = function(opts)
   options = config.resolve(opts)
-  snapshot = key_table.new(keymaps.read(options.modes))
+  local existing = keymaps.read(options.modes)
+  snapshot = key_table.new(existing)
   if options.record then
-    recorder.start({})
+    recorder.start(vim.tbl_map(as_set, existing))
   end
   enabled = true
 end
