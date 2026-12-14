@@ -1,4 +1,5 @@
 local buffers = require("pantry.autoreload.buffers")
+local defer = require("pantry.defer")(vim.defer_fn)
 local disk = require("pantry.disk")
 local feedback = require("pantry.autoreload.feedback")
 local highlight = require("pantry.autoreload.highlight")
@@ -10,6 +11,7 @@ local M = {}
 
 local following
 local highlights
+local notices
 
 M.disable = function()
   if not following then
@@ -21,6 +23,10 @@ M.disable = function()
   report.detach()
   highlights.clear()
   highlights = nil
+  if notices then
+    notices.stop()
+    notices = nil
+  end
 end
 
 M.is_enabled = function()
@@ -61,15 +67,22 @@ M.setup = function(opts)
   })
   buffers.attach(following)
   highlights = highlight.new(vim.hl.range)
-  local on_reload = feedback.new(opts, {
+  notices = feedback.new(opts, {
     highlight = highlights.show,
     notify = function(message)
       vim.notify(message)
     end,
+    name = function(buf)
+      return vim.fs.basename(vim.api.nvim_buf_get_name(buf))
+    end,
+    width = function()
+      return vim.v.echospace
+    end,
+    defer = defer,
   })
-  if on_reload then
+  if notices then
     highlight.define()
-    report.attach(on_reload)
+    report.attach(notices.reload)
   end
 end
 

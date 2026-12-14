@@ -31,15 +31,19 @@ editing started. The jar keeps your text.
 
 ## What it shows after a reload
 
-The lines that are new or changed are highlighted for a moment, and one notice says how many lines
-changed:
+The lines that are new or changed are highlighted for a moment. A notice names each file and how
+many of its lines changed:
 
 ```text
-reloaded: 3 lines changed on disk
+reloaded a.txt (6 lines), b.txt (2 lines)
 ```
 
-Removed lines are counted, but there is nothing left of them to highlight. A reload that changed no
-line shows nothing.
+Files that reload within 50 milliseconds of the first one share one notice, as after a branch
+switch. The notice stays on one line. When the names do not fit, it ends with a count, such as
+`and 3 more`. When no name fits, it says only how many files reloaded, such as `reloaded 4 files`.
+
+Removed lines are counted, but there is nothing left of them to highlight. A file whose reload
+changed no line is left out of the notice.
 
 The jar does this for every reload: its own, Neovim's, and one you ask for with `:checktime` or
 `:edit`.

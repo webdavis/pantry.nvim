@@ -35,8 +35,8 @@ t.describe("autoreload real", function()
     n.exec_lua("vim.wait(200)")
     r.file(vim.fs.dirname(path), "note.txt", { "one", "two two" })
     eq(
-      { { "one", "two two" }, { 2 }, { "reloaded: 1 line changed on disk" } },
-      { reads({ "one", "two two" }), highlighted_rows(), r.notices() }
+      { { "one", "two two" }, { 2 }, { "reloaded note.txt (1 line)" } },
+      { reads({ "one", "two two" }), highlighted_rows(), r.notice() }
     )
   end)
 end)

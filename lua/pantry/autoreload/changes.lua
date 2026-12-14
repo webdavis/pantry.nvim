@@ -18,12 +18,25 @@ M.between = function(old, new)
   return { ranges = ranges, count = count }
 end
 
----@return string?
-M.notice = function(count)
-  if count == 0 then
-    return nil
+local describe = function(file)
+  return ("%s (%d %s)"):format(file.name, file.count, file.count == 1 and "line" or "lines")
+end
+
+--- One line that fits in width columns.
+---@param files { name: string, count: integer }[]
+---@return string
+M.notice = function(files, width)
+  local names = vim.tbl_map(describe, files)
+  for shown = #names, 1, -1 do
+    local rest = #names - shown
+    local line = "reloaded "
+      .. table.concat(names, ", ", 1, shown)
+      .. (rest > 0 and (" and %d more"):format(rest) or "")
+    if vim.api.nvim_strwidth(line) <= width then
+      return line
+    end
   end
-  return ("reloaded: %d %s changed on disk"):format(count, count == 1 and "line" or "lines")
+  return ("reloaded %d %s"):format(#names, #names == 1 and "file" or "files"):sub(1, width)
 end
 
 return M
