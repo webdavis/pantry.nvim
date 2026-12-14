@@ -19,15 +19,46 @@ t.describe("autoreload changes", function()
     eq(2, changes.between({ "a", "b", "c" }, { "a" }).count)
   end)
 
-  t.it("the notice says how many lines changed", function()
-    eq("reloaded: 3 lines changed on disk", changes.notice(3))
+  t.it("the notice names each file and its changed lines", function()
+    local files = { { name = "a.txt", count = 6 }, { name = "b.txt", count = 2 } }
+
+    local notice = changes.notice(files, 80)
+
+    eq("reloaded a.txt (6 lines), b.txt (2 lines)", notice)
   end)
 
   t.it("the notice says line for one line", function()
-    eq("reloaded: 1 line changed on disk", changes.notice(1))
+    eq("reloaded a.txt (1 line)", changes.notice({ { name = "a.txt", count = 1 } }, 80))
   end)
 
-  t.it("there is no notice when no line changed", function()
-    eq({ 0, nil }, { changes.between({ "a", "b" }, { "a", "b" }).count, changes.notice(0) })
+  t.it("files that do not fit on one line are counted at the end", function()
+    local files = {}
+    for i = 1, 5 do
+      files[i] = { name = ("file%d.txt"):format(i), count = 2 }
+    end
+
+    local notice = changes.notice(files, 60)
+
+    eq("reloaded file1.txt (2 lines), file2.txt (2 lines) and 3 more", notice)
+  end)
+
+  t.it("a double-width name is measured in screen cells", function()
+    local files = { { name = "日本語.txt", count = 2 }, { name = "b.txt", count = 2 } }
+
+    eq("reloaded 日本語.txt (2 lines) and 1 more", changes.notice(files, 41))
+  end)
+
+  t.it("a notice too long for the width is cut to fit", function()
+    eq("", changes.notice({ { name = "a.txt", count = 2 } }, 0))
+  end)
+
+  t.it("the count of one file says file", function()
+    eq("reloaded 1 file", changes.notice({ { name = ("x"):rep(50), count = 2 } }, 30))
+  end)
+
+  t.it("when no name fits the notice counts the files", function()
+    local files = { { name = ("x"):rep(50), count = 2 }, { name = "b.txt", count = 2 } }
+
+    eq("reloaded 2 files", changes.notice(files, 30))
   end)
 end)

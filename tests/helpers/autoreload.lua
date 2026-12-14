@@ -3,6 +3,20 @@ local n = Helpers.n
 
 return function()
   local r = Helpers.saving("autoreload")
+  r.notices_after_collecting = function()
+    return n.exec_lua([[
+      vim.wait(200)
+      return _G.notices
+    ]])
+  end
+  r.notice = function()
+    return n.exec_lua([[
+      vim.wait(1000, function()
+        return #_G.notices > 0
+      end)
+      return _G.notices
+    ]])
+  end
   r.fake_loop = function()
     n.exec_lua([[
       local watches, queue = {}, {}

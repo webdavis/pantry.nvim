@@ -1,4 +1,5 @@
 local buffers = require("pantry.autoreload.buffers")
+local defer = require("pantry.defer")(vim.defer_fn)
 local disk = require("pantry.disk")
 local feedback = require("pantry.autoreload.feedback")
 local highlight = require("pantry.autoreload.highlight")
@@ -10,6 +11,7 @@ local M = {}
 
 local following
 local highlights
+local notices
 
 M.disable = function()
   if not following then
@@ -21,18 +23,33 @@ M.disable = function()
   report.detach()
   highlights.clear()
   highlights = nil
+  if notices then
+    notices.stop()
+    highlight.undefine()
+    notices = nil
+  end
 end
 
 M.is_enabled = function()
   return following ~= nil
 end
 
+local check_known = function(path, values, known)
+  for key in pairs(values) do
+    vim.validate(path .. "." .. tostring(key), key, function(name)
+      return known[name] == true
+    end, false, "a known option")
+  end
+end
+
 local validate = function(opts)
-  vim.validate("pantry.autoreload.highlight", opts.highlight, function(value)
+  check_known("pantry.autoreload", opts, { enabled = true, flash = true, notify = true })
+  vim.validate("pantry.autoreload.flash", opts.flash, function(value)
     return value == false or type(value) == "table"
   end, true, "false or a table")
-  if type(opts.highlight) == "table" then
-    vim.validate("pantry.autoreload.highlight.timeout", opts.highlight.timeout, function(timeout)
+  if type(opts.flash) == "table" then
+    check_known("pantry.autoreload.flash", opts.flash, { timeout = true })
+    vim.validate("pantry.autoreload.flash.timeout", opts.flash.timeout, function(timeout)
       return type(timeout) == "number" and timeout >= 0 and timeout % 1 == 0
     end, true, "a whole number of milliseconds")
   end
@@ -61,15 +78,22 @@ M.setup = function(opts)
   })
   buffers.attach(following)
   highlights = highlight.new(vim.hl.range)
-  local on_reload = feedback.new(opts, {
+  notices = feedback.new(opts, {
     highlight = highlights.show,
     notify = function(message)
       vim.notify(message)
     end,
+    name = function(buf)
+      return vim.fs.basename(vim.api.nvim_buf_get_name(buf))
+    end,
+    width = function()
+      return vim.v.echospace
+    end,
+    defer = defer,
   })
-  if on_reload then
+  if notices then
     highlight.define()
-    report.attach(on_reload)
+    report.attach(notices.reload)
   end
 end
 

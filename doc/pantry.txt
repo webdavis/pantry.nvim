@@ -674,13 +674,18 @@ appears under unsaved changes gets Neovim's warning that it was created
 after editing started.
 
 After a reload, the lines that are new or changed are highlighted for a
-moment with `PantryAutoreloadChange`, which links to |hl-DiffChange|. One
-notice says how many lines changed, for example
-`reloaded: 3 lines changed on disk`. Removed lines are counted. A reload
-that changed no line shows nothing. This happens for every reload: the
-jar's own, Neovim's, and one you ask for with |:checktime| or |:edit|. To
-compare, the jar keeps a copy of the lines of each file buffer, unless
-`highlight` and `notify` are both off.
+moment with `PantryAutoreloadChange`, which links to |hl-DiffChange|. A
+new reload of the same buffer replaces its earlier highlight. A notice
+names each file and how many of its lines changed, for example
+`reloaded a.txt (6 lines), b.txt (2 lines)`. Files that reload within 50
+milliseconds of the first one share one notice. The notice stays on one
+line. When the names do not fit, it ends with a count, such as `and 3
+more`. When no name fits, it says only how many files reloaded, such as
+`reloaded 4 files`. Removed lines are counted. A reload that changed no
+line is left out. This happens for every reload: the jar's own, Neovim's,
+and one you ask for with |:checktime| or |:edit|. To compare, the jar
+keeps a copy of the lines of each file buffer, unless `flash` and
+`notify` are both off.
 
 Newer versions of Neovim watch each file themselves and reload it when
 'autoread' is on. The jar sees this by Neovim's `nvim.autoread` autocmd
@@ -695,17 +700,20 @@ loaded the change that someone else made on disk.
 
 Setting the jar up again replaces the earlier setup. An option of the wrong
 type stops setup with an error that names it, such as
-`pantry.autoreload.highlight`.
+`pantry.autoreload.flash`. A misspelled option stops setup the same
+way, such as `pantry.autoreload.notfy`.
 
                                              *pantry.autoreload.disable()*
                                           *pantry.autoreload.is_enabled()*
 pantry.autoreload.disable()
-    Stops following files and stops the highlight and the notice.
+    Stops following files and stops the highlight and the notice. It
+    removes the `PantryAutoreloadChange` link, unless you set the group
+    yourself.
 pantry.autoreload.is_enabled()
     Returns whether the jar is set up and not disabled.
 
                                                 *pantry-autoreload-options*
-highlight
+flash
     A table with `timeout`, the milliseconds that changed lines stay
     highlighted. Set to `false` to turn the highlight off.
     Default: `{ timeout = 1500 }`.
@@ -715,7 +723,7 @@ notify
 >lua
     require("pantry").setup({
       autoreload = {
-        highlight = { timeout = 500 },
+        flash = { timeout = 500 },
         notify = false,
       },
     })

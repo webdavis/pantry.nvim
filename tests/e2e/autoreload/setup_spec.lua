@@ -38,17 +38,17 @@ t.describe("autoreload setup", function()
     n.exec_lua([[vim.wait(2000, function() return vim.api.nvim_get_current_line() == "two two" end)]])
     r.change({ "mine" })
     r.leave()
-    eq({ { "mine" }, { "reloaded: 1 line changed on disk" } }, { r.on_disk(path), r.notices() })
+    eq({ { "mine" }, { "reloaded note.txt (1 line)" } }, { r.on_disk(path), r.notice() })
   end)
 
   t.it("setting up again with every kind of feedback off reports nothing", function()
     r.setup({})
-    r.setup({ highlight = false, notify = false })
+    r.setup({ flash = false, notify = false })
     local path = r.file(r.folder(), "note.txt")
     r.open(path)
     r.file(vim.fs.dirname(path), "note.txt", { "two two" })
     n.command("checktime")
-    eq({ { "two two" }, {} }, { r.buffer(), r.notices() })
+    eq({ { "two two" }, {} }, { r.buffer(), r.notices_after_collecting() })
   end)
 
   t.it("disable stops reporting reloads and is_enabled reports it", function()
@@ -59,7 +59,7 @@ t.describe("autoreload setup", function()
     r.call("disable")
     r.file(vim.fs.dirname(path), "note.txt", { "two two" })
     n.command("checktime")
-    eq({ true, false, {} }, { before, is_enabled(), r.notices() })
+    eq({ true, false, {} }, { before, is_enabled(), r.notices_after_collecting() })
   end)
 
   t.it("setup names the option it rejects and starts nothing", function()
@@ -73,21 +73,25 @@ t.describe("autoreload setup", function()
       )
     end
     eq({
-      "pantry.autoreload.highlight",
-      "pantry.autoreload.highlight.timeout",
-      "pantry.autoreload.highlight.timeout",
+      "pantry.autoreload.flash",
+      "pantry.autoreload.flash.timeout",
+      "pantry.autoreload.flash.timeout",
       "pantry.autoreload.notify",
+      "pantry.autoreload.notfy",
+      "pantry.autoreload.flash.timout",
     }, {
-      rejected({ highlight = true }),
-      rejected({ highlight = { timeout = "fast" } }),
-      rejected({ highlight = { timeout = -1 } }),
+      rejected({ flash = true }),
+      rejected({ flash = { timeout = "fast" } }),
+      rejected({ flash = { timeout = -1 } }),
       rejected({ notify = "yes" }),
+      rejected({ notfy = false }),
+      rejected({ flash = { timout = 5 } }),
     })
     eq(false, is_enabled())
   end)
 
   t.it("rejecting false leaves the active setup in place", function()
-    r.setup({ highlight = false, notify = false })
+    r.setup({ flash = false, notify = false })
 
     local error_path = n.exec_lua([[
       local ok, err = pcall(require("pantry.autoreload").setup, false)
@@ -95,7 +99,7 @@ t.describe("autoreload setup", function()
     ]])
     reloaded_file()
 
-    eq({ "pantry.autoreload", true, {} }, { error_path, is_enabled(), r.notices() })
+    eq({ "pantry.autoreload", true, {} }, { error_path, is_enabled(), r.notices_after_collecting() })
   end)
 
   t.it("disable stops the disk watcher", function()
@@ -122,7 +126,7 @@ t.describe("autoreload setup", function()
   t.it("restarting the watcher does not make an outside change safe for manual sudo", function()
     local folder = r.folder()
     r.open(r.file(folder, "note.txt"))
-    r.setup({ highlight = false, notify = false })
+    r.setup({ flash = false, notify = false })
     n.exec_lua([[
       require("pantry.savetools").setup()
       vim.bo.autoread = false
@@ -143,7 +147,7 @@ t.describe("autoreload setup", function()
     r.file(folder, "note.txt", { "outside change" })
     n.exec_lua([[require("pantry.savetools").sudo()]])
     local before_restart = n.exec_lua("return _G.sudo_prompts")
-    r.setup({ highlight = false, notify = false })
+    r.setup({ flash = false, notify = false })
     n.exec_lua([[require("pantry.savetools").sudo()]])
 
     eq({ 1, 1, 1 }, { unchanged, before_restart, n.exec_lua("return _G.sudo_prompts") })
@@ -159,9 +163,26 @@ t.describe("autoreload setup", function()
     eq({ true, false }, { before, has_highlights() })
   end)
 
+  t.it("disable removes the highlight link that setup made", function()
+    r.setup({})
+
+    r.call("disable")
+
+    eq({}, n.api.nvim_get_hl(0, { name = "PantryAutoreloadChange" }))
+  end)
+
+  t.it("disable keeps a highlight that you set", function()
+    n.api.nvim_set_hl(0, "PantryAutoreloadChange", { link = "Visual" })
+    r.setup({})
+
+    r.call("disable")
+
+    eq({ link = "Visual" }, n.api.nvim_get_hl(0, { name = "PantryAutoreloadChange" }))
+  end)
+
   t.it("disable closes pending highlight timers", function()
     local timeout = 30000
-    r.setup({ highlight = { timeout = timeout }, notify = false })
+    r.setup({ flash = { timeout = timeout }, notify = false })
     n.exec_lua(
       [[
       local timeout = ...

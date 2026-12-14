@@ -112,7 +112,7 @@ t.describe("autoreload buffers", function()
         end,
       })
     ]])
-    r.setup({ highlight = false, notify = false })
+    r.setup({ flash = false, notify = false })
 
     r.file(vim.fs.dirname(path), "note.txt", { "two two" })
     n.command("checktime")

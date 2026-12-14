@@ -31,15 +31,20 @@ editing started. The jar keeps your text.
 
 ## What it shows after a reload
 
-The lines that are new or changed are highlighted for a moment, and one notice says how many lines
-changed:
+The lines that are new or changed are highlighted for a moment. A new reload of the same buffer
+replaces its earlier highlight. A notice names each file and how
+many of its lines changed:
 
 ```text
-reloaded: 3 lines changed on disk
+reloaded a.txt (6 lines), b.txt (2 lines)
 ```
 
-Removed lines are counted, but there is nothing left of them to highlight. A reload that changed no
-line shows nothing.
+Files that reload within 50 milliseconds of the first one share one notice, as after a branch
+switch. The notice stays on one line. When the names do not fit, it ends with a count, such as
+`and 3 more`. When no name fits, it says only how many files reloaded, such as `reloaded 4 files`.
+
+Removed lines are counted, but there is nothing left of them to highlight. A file whose reload
+changed no line is left out of the notice.
 
 The jar does this for every reload: its own, Neovim's, and one you ask for with `:checktime` or
 `:edit`.
@@ -51,7 +56,7 @@ of your own:
 vim.api.nvim_set_hl(0, "PantryAutoreloadChange", { link = "Visual" })
 ```
 
-To compare, the jar keeps a copy of the lines of each file buffer. With `highlight` and `notify`
+To compare, the jar keeps a copy of the lines of each file buffer. With `flash` and `notify`
 both off, it keeps none.
 
 ## What it leaves alone
@@ -88,18 +93,18 @@ made on disk. Once autoreload has loaded that change, your next edit saves as us
 
 ## Options
 
-| Option      | Default              | Meaning                                                                                     |
-| ----------- | -------------------- | ------------------------------------------------------------------------------------------- |
-| `highlight` | `{ timeout = 1500 }` | `timeout` is how many milliseconds the changed lines stay highlighted. `false` turns it off |
-| `notify`    | `true`               | Set to `false` to turn the notice off                                                       |
-| `enabled`   | `true`               | Set to `false` to leave the jar out                                                         |
+| Option    | Default              | Meaning                                                                                     |
+| --------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| `flash`   | `{ timeout = 1500 }` | `timeout` is how many milliseconds the changed lines stay highlighted. `false` turns it off |
+| `notify`  | `true`               | Set to `false` to turn the notice off                                                       |
+| `enabled` | `true`               | Set to `false` to leave the jar out                                                         |
 
 This keeps the highlight for half a second and shows no notice:
 
 ```lua
 require("pantry").setup({
   autoreload = {
-    highlight = { timeout = 500 },
+    flash = { timeout = 500 },
     notify = false,
   },
 })
@@ -109,11 +114,12 @@ require("pantry").setup({
 `:checkhealth pantry` does not list it.
 
 Setting the jar up again replaces the earlier setup, so changed options take full effect. An option
-of the wrong type stops setup with an error that names it, such as `pantry.autoreload.highlight`.
+of the wrong type stops setup with an error that names it, such as `pantry.autoreload.flash`.
+A misspelled option stops setup the same way, such as `pantry.autoreload.notfy`.
 
 ## Functions
 
-| Function       | What it does                                                      |
-| -------------- | ----------------------------------------------------------------- |
-| `disable()`    | Stops following files and stops the highlight and notice.         |
-| `is_enabled()` | Says whether the jar is set up and not disabled.                  |
+| Function       | What it does                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `disable()`    | Stops following files and stops the highlight and notice. It removes the `PantryAutoreloadChange` link, unless you set the group yourself. |
+| `is_enabled()` | Says whether the jar is set up and not disabled.                                                                                           |
