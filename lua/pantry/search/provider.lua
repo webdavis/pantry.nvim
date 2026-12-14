@@ -7,7 +7,7 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("pantry.search")
 
-M.new = function(view_of, views, closed, tops)
+M.new = function(view_of, views, closed, tops, spaces)
   local draw_badge = function(win, buf, row)
     vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
       virt_text = { { badge.text(views[win]), "PantrySearchBadge" } },
@@ -50,7 +50,10 @@ M.new = function(view_of, views, closed, tops)
       })
       return
     end
-    local chunks = labels.eol(row, views[win], opts) or {}
+    local space = spaces[win]
+    local line_width = vim.fn.virtcol({ row + 1, "$" }, false, win) - 1
+    local room = labels.room(line_width, space.width, space.wrap, space.leftcol)
+    local chunks = labels.eol(row, views[win], opts, room) or {}
     if opts.numbers ~= false then
       draw_numbers(win, buf, row, chunks)
     end
@@ -64,7 +67,9 @@ M.new = function(view_of, views, closed, tops)
       on_start = on_redraw,
       on_win = function(_, win, _, top, bottom)
         local seen = view_of(win, opts)
+        local info = vim.fn.getwininfo(win)[1]
         views[win], tops[win] = seen, top
+        spaces[win] = { width = info.width - info.textoff, wrap = vim.wo[win].wrap, leftcol = info.leftcol }
         closed[win] = seen and seen.matches and opts.folds ~= false and folds.closed(win, top, bottom) or {}
         return views[win] ~= nil
       end,

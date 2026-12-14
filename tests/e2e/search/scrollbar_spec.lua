@@ -40,15 +40,12 @@ t.describe("search scrollbar float", function()
     for _, mark in ipairs(n.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })) do
       coloured[mark[2] + 1] = mark[4].hl_group
     end
-    eq(
-      {
-        "PantrySearchScrollbarTrack",
-        "PantrySearchScrollbarThumb",
-        "PantrySearchScrollbar",
-        "PantrySearchScrollbarCurrent",
-      },
-      coloured
-    )
+    eq({
+      "PantrySearchScrollbarTrack",
+      "PantrySearchScrollbarThumb",
+      "PantrySearchScrollbar",
+      "PantrySearchScrollbarCurrent",
+    }, coloured)
   end)
 
   t.it("show() again repaints the same float", function()

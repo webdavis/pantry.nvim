@@ -40,6 +40,19 @@ t.describe("search draw", function()
     eq("foo three foo  2/5", screen.line(3))
   end)
 
+  t.it("the count shows at the end of the line only when its screen cells fit", function()
+    show({ "界界界界界界 x foo", "界界界界界 foo" })
+    n.api.nvim_set_option_value("columns", 20, {})
+
+    Helpers.type_keys("/foo<CR>")
+    local wide = screen.line(1)
+    Helpers.type_keys("n")
+    local fits = screen.line(2)
+
+    eq("界界界界界界 x foo", wide)
+    eq("界界界界界 foo  2/2", fits)
+  end)
+
   t.it("replaces the count and hides the labels and scrollbar when a search can span lines", function()
     n.exec_lua([[
       require("pantry.search").setup({ scrollbar = { min_width = 0, min_height = 0 }, hints = true, numbers = true })

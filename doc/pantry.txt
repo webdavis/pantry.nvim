@@ -938,7 +938,8 @@ from that window's own cursor:
 Piece      What it shows ~
 position   the line of the current match ends with `4/12`: the 4th of 12
            matches. Off a match, the last match before the cursor is the
-           current one, as in Neovim's own count
+           current one, as in Neovim's own count. It shows only when the
+           line leaves room for all of it
 badge      the count, such as `4 / 12`, at the top right corner of the
            window. It lies over the end of the top line and moves no text
 hints      a line with a match ends with the keys that reach its first

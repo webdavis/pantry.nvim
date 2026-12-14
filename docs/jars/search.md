@@ -22,7 +22,7 @@ window's own cursor:
 - **Position**, on by default. The line of the current match ends with `4/12`: the match is the
   4th of 12. When the cursor is off a match, the current match is the last one before the cursor,
   as in Neovim's own count. Before the first match the count shows `0` and no line has the
-  position.
+  position. The position shows only when the line leaves room for all of it.
 - **Badge**, on by default. The count, such as `4 / 12`, sits at the top right corner of the window.
   It lies over the end of the top line and moves no text.
 - **Hints**, off by default. A line with a match ends with the keys that take you to its first
