@@ -60,4 +60,15 @@ t.describe("packtools jar", function()
 
     t.eq(true, vim.g[name])
   end)
+
+  t.it("loads an event plugin only when its event fires", function()
+    local packtools = make_sut()
+    local dir, name = plugin()
+
+    packtools.setup({ { dir = dir, when = { event = "User", pattern = "PacktoolsJarEvent" } } })
+    local before = vim.g[name]
+    vim.api.nvim_exec_autocmds("User", { pattern = "PacktoolsJarEvent" })
+
+    t.eq({ nil, true }, { before, vim.g[name] })
+  end)
 end)
