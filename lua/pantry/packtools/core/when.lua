@@ -1,3 +1,5 @@
+local validate = require("pantry.validate")
+
 local M = {}
 
 local copy = function(value)
@@ -12,18 +14,7 @@ local copy = function(value)
 end
 
 local are_names = function(value)
-  if type(value) == "string" then
-    return true
-  end
-  if type(value) ~= "table" or #value == 0 then
-    return false
-  end
-  for _, item in ipairs(value) do
-    if type(item) ~= "string" then
-      return false
-    end
-  end
-  return true
+  return type(value) == "string" or validate.argv(value)
 end
 
 local event_of = function(value)
