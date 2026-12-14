@@ -45,6 +45,41 @@ t.describe("ansible completion", function()
     }, { inline, listed, flow })
   end)
 
+  t.it("a role name in a roles list, after role:, as an include_role name, and in meta dependencies", function()
+    local files =
+      { ["roles/web/tasks/main.yml"] = "- debug: msg=web\n", ["roles/db/tasks/main.yml"] = "- debug: msg=db\n" }
+
+    local found = {
+      offered({ "- hosts: all", "  roles:", "    - w" }, files),
+      offered({ "  roles:", "    - role: " }, files),
+      offered({ "- ansible.builtin.include_role:", "    name: d" }, files),
+      offered({ "dependencies:", "  - " }, files),
+    }
+
+    eq({
+      { 6, { "web role" } },
+      { 12, { "db role", "web role" } },
+      { 10, { "db role" } },
+      { 4, { "db role", "web role" } },
+    }, found)
+  end)
+
+  t.it("a tag of the project, or always or never, after tags: and in its lists", function()
+    local files = { ["site.yml"] = "- hosts: all\n  tasks:\n    - debug: msg=hi\n      tags: [install, config]\n" }
+
+    local found = {
+      offered({ "- debug: msg=hi", "  tags: in" }, files),
+      offered({ "- debug: msg=hi", "  tags: [config, " }, files),
+      offered({ "- debug: msg=hi", "  tags:", "    - n" }, files),
+    }
+
+    eq({
+      { 8, { "install tag" } },
+      { 17, { "always tag", "config tag", "install tag", "never tag" } },
+      { 6, { "never tag" } },
+    }, found)
+  end)
+
   t.it("a line with no key it knows offers nothing", function()
     eq(nil, offered({ "- name: Install", "  debug: msg=hi" }))
   end)

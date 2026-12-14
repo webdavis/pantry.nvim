@@ -1,6 +1,10 @@
+local search = require("pantry.ansible.project.core.search")
+local tree = require("pantry.ansible.project.core.tree")
+
 local M = {}
 
-local KINDS = { notify = "handler" }
+local KINDS = { notify = "handler", roles = "role", role = "role", dependencies = "role", tags = "tag" }
+local ROLE_INCLUDES = { include_role = true, import_role = true }
 
 local OWNER = "^%s*%-?%s*([%w_.]+):%s*$"
 
@@ -8,22 +12,27 @@ local indent = function(line)
   return #line:match("^%s*")
 end
 
-local owner = function(lines, row, before)
-  local key, value = before:match("^%s*%-?%s*([%w_.]+):%s*(.*)$")
-  if key then
-    return key, #before - #value
-  end
-  local item = before:match("^%s*%-%s*()")
-  if not item then
-    return nil
-  end
-  local own = indent(before)
+local enclosing = function(lines, row, own)
   for at = row - 1, 0, -1 do
     local line = lines[at + 1]
     local depth = line:find("%S") and indent(line)
     if depth and (depth < own or (depth == own and not line:match("^%s*%-"))) then
-      return line:match(OWNER), item - 1
+      return line:match(OWNER), at
     end
+  end
+end
+
+local owner = function(lines, row, before)
+  local key, value = before:match("^%s*%-?%s*([%w_.]+):%s*(.*)$")
+  if key == "name" then
+    local parent = enclosing(lines, row, indent(before))
+    return parent and ROLE_INCLUDES[tree.short(parent)] and "role" or nil, #before - #value
+  elseif key then
+    return key, #before - #value
+  end
+  local item = before:match("^%s*%-%s*()")
+  if item then
+    return enclosing(lines, row, indent(before)), item - 1
   end
 end
 
@@ -59,6 +68,12 @@ local candidates = {
       vim.list_extend(names, handler.listen)
     end
     return unique(names, "handler", base)
+  end,
+  role = function(idx, base)
+    return unique(search.role_names(idx.project), "role", base)
+  end,
+  tag = function(idx, base)
+    return unique(vim.list_extend({ "always", "never" }, vim.tbl_keys(idx.tags)), "tag", base)
   end,
 }
 
