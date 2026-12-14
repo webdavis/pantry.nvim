@@ -10,11 +10,19 @@ local runner = require("pantry.keytools.adapters.runner")
 
 local M = {}
 
+local tables = {}
+
+local table_for = function(mode, buffer)
+  local id = mode .. buffer
+  tables[id] = tables[id] or key_table.new(menu_keys.read(mode, buffer))
+  return tables[id]
+end
+
 local reader_for = function(options)
   return reader.new({
     key_table = function(mode)
       local buffer = vim.api.nvim_get_current_buf()
-      local keys = key_table.new(menu_keys.read(mode, buffer))
+      local keys = table_for(mode, buffer)
       return {
         follow = function(prefix_keys)
           return keys.follow(mode, prefix_keys, buffer)
@@ -56,6 +64,7 @@ M.start = function(options)
     follow(mode, key, vim.v.count, vim.v.register)
   end)
   M.refresh = function()
+    tables = {}
     prefix.update(prefix_keys(options))
   end
   changes.watch(M.refresh)
@@ -66,7 +75,7 @@ local idle = M.refresh
 
 M.stop = function()
   changes.stop()
-  M.refresh = idle
+  M.refresh, tables = idle, {}
   prefix.disable()
   runner.disable()
   popup.hide()
