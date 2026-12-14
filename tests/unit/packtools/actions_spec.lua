@@ -68,4 +68,34 @@ t.describe("packtools actions", function()
     }, actions.list())
   end)
 
+
+  t.it("lists a local folder, a plugin not installed yet and one installed but no longer listed", function()
+    local actions = make_sut({
+      entries = {
+        { name = "mine", dir = "/code/mine", when = "late" },
+        { name = "flash", src = "https://github.com/folke/flash.nvim", version = "v2", when = "late" },
+      },
+      installed = { old = { rev = "def5678", src = "https://github.com/x/old.nvim" } },
+    })
+
+    t.eq({
+      { name = "mine", state = "local", source = "/code/mine", when = "late", loaded = false },
+      {
+        name = "flash",
+        state = "missing",
+        version = "v2",
+        source = "https://github.com/folke/flash.nvim",
+        when = "late",
+        loaded = false,
+      },
+      {
+        name = "old",
+        state = "unlisted",
+        version = "def5678",
+        source = "https://github.com/x/old.nvim",
+        loaded = false,
+      },
+    }, actions.list())
+  end)
+
 end)
