@@ -20,4 +20,12 @@ t.describe("keytools timing", function()
 
     t.eq("now", when)
   end)
+
+  t.it("waits for the pause after one key that is not the leader, such as g", function()
+    local timing = make_sut()
+
+    local when = timing.of("n", { "g" }, "<Space>")
+
+    t.eq("pause", when)
+  end)
 end)
