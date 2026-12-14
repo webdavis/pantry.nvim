@@ -32,6 +32,7 @@ end
 
 M.setup = function(opts)
   options = config.resolve(opts)
+  recorder.stop()
   local existing = keymaps.read(options.modes)
   snapshot = key_table.new(existing)
   if options.record then

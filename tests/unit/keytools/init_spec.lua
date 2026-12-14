@@ -142,4 +142,14 @@ t.describe("keytools jar", function()
 
     t.eq(true, vim.api.nvim_set_keymap == original)
   end)
+
+  t.it("records each set once after setup runs again", function()
+    local keytools = make_sut()
+    keytools.setup({ modes = { "t" }, record = true })
+    keytools.setup({ modes = { "t" }, record = true })
+
+    map("<C-q>s", "s", "Set")
+
+    t.eq({ "t <C-Q>s" }, recorded_keys())
+  end)
 end)
