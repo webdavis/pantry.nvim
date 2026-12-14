@@ -37,4 +37,33 @@ M.plan = function(sections, height, footer, gaps)
   return { gaps = gaps, shown = shown }
 end
 
+local RESERVED_BEFORE = "Project files"
+
+M.fit = function(sections, view, height, footer)
+  local sizes, reserved = {}, nil
+  local reserve = function()
+    if view.reserve and view.reserve > 0 and not reserved then
+      table.insert(sizes, { count = view.reserve, keep = view.reserve })
+      reserved = #sizes
+    end
+  end
+  for _, section in ipairs(sections) do
+    if section.title == RESERVED_BEFORE then
+      reserve()
+    end
+    local is_whole = view.expanded[section.title]
+    table.insert(sizes, {
+      count = #section.rows,
+      cap = not is_whole and section.cap or nil,
+      keep = is_whole and #section.rows or view.shown[section.title],
+    })
+  end
+  reserve()
+  local planned = M.plan(sizes, height, footer, view.gaps)
+  if reserved then
+    table.remove(planned.shown, reserved)
+  end
+  return planned
+end
+
 return M

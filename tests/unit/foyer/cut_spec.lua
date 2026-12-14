@@ -36,4 +36,40 @@ t.describe("foyer cut", function()
   t.it("the blank lines kept from an earlier draw stay", function()
     eq({ gaps = true, shown = { 1 } }, cut.plan(sizes(1), 4, false, true))
   end)
+
+  local section = function(title, count, cap)
+    local rows = {}
+    for index = 1, count do
+      rows[index] = { text = title .. index }
+    end
+    return { title = title, rows = rows, cap = cap }
+  end
+
+  local fit = function(sections, view, height)
+    return cut.fit(sections, vim.tbl_extend("force", { expanded = {}, shown = {} }, view or {}), height, false)
+  end
+
+  t.it("a section is cut to its cap, unless it was shown whole", function()
+    local sections = { section("Changed", 5, 2) }
+
+    eq({ 2 }, fit(sections, {}, 30).shown)
+    eq({ 5 }, fit(sections, { expanded = { Changed = true } }, 30).shown)
+  end)
+
+  t.it("a redraw never cuts below the rows it showed before, and keeps its blank lines", function()
+    local sections = { section("Changed", 5), section("Recent", 5) }
+
+    local planned = fit(sections, { shown = { Changed = 5 }, gaps = true }, 12)
+
+    eq({ gaps = true, shown = { 5, 1 } }, planned)
+  end)
+
+  t.it("room kept for tasks on their way comes before the project files and is not a section", function()
+    local sections = { section("Changed", 4), section("Project files", 4) }
+
+    local planned = fit(sections, { reserve = 2 }, 10)
+
+    eq({ gaps = false, shown = { 1, 1 } }, planned)
+    eq({ gaps = false, shown = { 2, 2 } }, fit(sections, {}, 10))
+  end)
 end)

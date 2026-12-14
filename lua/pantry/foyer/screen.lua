@@ -9,6 +9,7 @@ local layout = require("pantry.foyer.layout")
 local model = require("pantry.foyer.model")
 local project_files = require("pantry.foyer.project")
 local source = require("pantry.foyer.source")
+local start = require("pantry.foyer.start")
 
 local M = {}
 
@@ -151,34 +152,17 @@ M.show = function(config, tools, at_start)
   local answered = {}
 
   local plan = function(built, height, fresh)
-    local sizes = vim.tbl_map(function(section)
-      local is_whole = state.expanded[section.title]
-      local kept = not fresh and state.shown[section.title] or nil
-      return {
-        count = #section.rows,
-        cap = not is_whole and section.cap or nil,
-        keep = is_whole and #section.rows or kept,
-      }
-    end, built.sections)
-    local reserved
-    if config.tasks and not answered.tasks and config.tasks.limit > 0 then
-      reserved = #sizes + 1
-      for index, section in ipairs(built.sections) do
-        if section.title == "Project files" then
-          reserved = math.min(reserved, index)
-        end
-      end
-      local rows = math.min(config.tasks.limit, 2)
-      table.insert(sizes, reserved, { count = rows, keep = rows })
-    end
-    local gaps
+    local pending_tasks = config.tasks and not answered.tasks
+    local kept = { shown = {} }
     if not fresh then
-      gaps = state.gaps
+      kept = { shown = state.shown, gaps = state.gaps }
     end
-    local planned = cut.plan(sizes, height, config.hint, gaps)
-    if reserved then
-      table.remove(planned.shown, reserved)
-    end
+    local planned = cut.fit(built.sections, {
+      expanded = state.expanded,
+      shown = kept.shown,
+      gaps = kept.gaps,
+      reserve = pending_tasks and math.min(config.tasks.limit, 2) or nil,
+    }, height, config.hint)
     state.gaps, state.shown = planned.gaps, {}
     for index, section in ipairs(built.sections) do
       state.shown[section.title] = planned.shown[index]
@@ -315,13 +299,19 @@ M.show = function(config, tools, at_start)
   end
 
   local try_open = function(is_late)
-    local is_unmoved = vim.api.nvim_get_current_buf() == before
-      and vim.api.nvim_buf_get_changedtick(before) == before_tick
-      and (not is_late or tools.mode() == "n")
-    if model.has_choice(build()) and is_unmoved then
+    local step = start.step({
+      has_choice = model.has_choice(build()),
+      same_buffer = vim.api.nvim_get_current_buf() == before,
+      unchanged = vim.api.nvim_buf_get_changedtick(before) == before_tick,
+      is_late = is_late,
+      mode = tools.mode(),
+      is_pending = is_pending(),
+      at_start = at_start,
+    })
+    if step == "open" then
       open_screen()
-    elseif not is_unmoved or not is_pending() then
-      if is_unmoved and not at_start then
+    elseif step ~= "wait" then
+      if step == "say" then
         tools.notify(NOTHING)
       end
       close()

@@ -33,4 +33,16 @@ M.is_bare = function(state)
     and not has_command(state.argv)
 end
 
+M.step = function(state)
+  local is_unmoved = state.same_buffer and state.unchanged and (not state.is_late or state.mode == "n")
+  if not is_unmoved then
+    return "drop"
+  elseif state.has_choice then
+    return "open"
+  elseif state.is_pending then
+    return "wait"
+  end
+  return state.at_start and "drop" or "say"
+end
+
 return M
