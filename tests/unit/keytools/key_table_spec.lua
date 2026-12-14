@@ -26,4 +26,13 @@ t.describe("keytools key table", function()
 
     t.eq({ { key = "g", longer = true } }, next_keys)
   end)
+
+  t.it("marks a key that is both a mapping and the start of longer mappings", function()
+    local paste = record("n", { "<Space>", "p" })
+    local key_table = make_sut({ record("n", { "<Space>", "p", "p" }), paste })
+
+    local next_keys = key_table.follow("n", { "<Space>" })
+
+    t.eq({ { key = "p", mapping = paste, longer = true } }, next_keys)
+  end)
 end)
