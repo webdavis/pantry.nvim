@@ -40,7 +40,7 @@ startup, so the start screen still shows:
   opts = {
     -- Add your other jars here, such as rsi = {}.
     foyer = {
-      tasks = { source = "TASKS.md", title = "Tasks", count = 3 },
+      tasks = { source = "TASKS.md", title = "Tasks", limit = 3 },
     },
   },
   keys = {
@@ -349,7 +349,7 @@ set its own color for it. The jar never changes a color that you or a colorschem
 | `icon`      | none                                                                   | A function from a path to a glyph and a highlight group                 |
 | `untracked` | `true`                                                                 | Set to `false` to leave untracked files out of `Work in progress`       |
 | `ignored`   | `false`                                                                | Set to `true` to keep the files git ignores in `Recent in this project` |
-| `tasks`     | `{ source = "TASKS.md", title = "Tasks", count = 3 }`                  | The task source, below. `false` leaves the card out                     |
+| `tasks`     | `{ source = "TASKS.md", title = "Tasks", limit = 3 }`                  | The task source, below. `false` leaves the card out                     |
 | `pins`      | `{ r = "README.md", a = "AGENTS.md", t = "TASKS.md", J = "justfile" }` | A letter for each pinned file. `false` leaves the row out               |
 | `actions`   | `{}`                                                                   | A letter for each action: `{ label = string, run = function }`          |
 | `auto`      | `true`                                                                 | Set to `false` to show the screen only from `:Foyer` or `open()`        |
@@ -363,7 +363,7 @@ set its own color for it. The jar never changes a color that you or a colorschem
 | `map`    | none         | `function(data, root)` that turns a program's output into a list of tasks             |
 | `open`   | none         | `function(task, root)` that opens a task                                              |
 | `title`  | `"Tasks"`    | The title of the card                                                                 |
-| `count`  | `3`          | The most tasks to show                                                                |
+| `limit`  | `3`          | The most tasks to show                                                                |
 
 The summary of the `Tasks` card names the task file, or the program, and counts the open tasks.
 
@@ -387,9 +387,9 @@ it, and first removes what that setup put in place: the start autocommands, `:Fo
 of the highlight groups. It also closes the screen when the screen is open.
 
 Setup checks every option before it puts anything in place. A bad value stops setup with an error
-that names the option, such as `pantry.foyer.tasks.count: expected an integer of at least 0`, and the
+that names the option, such as `pantry.foyer.tasks.limit: expected an integer of at least 0`, and the
 setup before it stays as it was. `width` must be a whole number of at least 1. `limit` and
-`tasks.count` must be whole numbers of at least 0.
+`tasks.limit` must be whole numbers of at least 0.
 
 `enabled = false` leaves the jar out, as it does for every jar. pantry then does not set it up, and
 `:checkhealth pantry` does not list it. A later setup with `enabled = false` undoes an earlier one,

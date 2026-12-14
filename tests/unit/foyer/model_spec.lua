@@ -9,7 +9,7 @@ t.describe("foyer model", function()
     local defaults = {
       limit = 9,
       untracked = true,
-      tasks = { source = "TASKS.md", count = 3, title = "Tasks" },
+      tasks = { source = "TASKS.md", limit = 3, title = "Tasks" },
       pins = {},
       actions = {},
     }
@@ -254,7 +254,7 @@ t.describe("foyer model", function()
       table.insert(items, { text = "Task " .. index })
     end
     local model = build(
-      { tasks = { source = "TASKS.md", count = 12 } },
+      { tasks = { source = "TASKS.md", limit = 12 } },
       { tasks = { name = "TASKS.md", items = items } }
     )
     eq(9, #model.tasks)

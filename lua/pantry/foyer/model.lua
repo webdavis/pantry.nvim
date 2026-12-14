@@ -50,7 +50,7 @@ M.build = function(config, facts)
 
   local answer = config.tasks and facts.tasks or nil
   local items = answer and answer.items or {}
-  local open = vim.list_slice(items, 1, math.min(config.tasks and config.tasks.count or 0, KEYED_ROWS))
+  local open = vim.list_slice(items, 1, math.min(config.tasks and config.tasks.limit or 0, KEYED_ROWS))
   model.source = answer and { title = config.tasks.title, name = answer.name, open = #items, problem = answer.problem }
   local uncommitted = changed.ordered(facts.changed, config.untracked)
   local is_measured = facts.unstaged ~= nil and facts.staged ~= nil

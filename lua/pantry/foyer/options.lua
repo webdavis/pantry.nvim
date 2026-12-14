@@ -8,7 +8,7 @@ local defaults = function()
     limit = 9,
     width = 74,
     hint = true,
-    tasks = { source = "TASKS.md", count = 3, title = "Tasks" },
+    tasks = { source = "TASKS.md", limit = 3, title = "Tasks" },
     untracked = true,
     ignored = false,
     pins = { r = "README.md", a = "AGENTS.md", t = "TASKS.md", J = "justfile" },
@@ -54,7 +54,7 @@ local check_tasks = function(tasks, defaults)
   check("tasks.map", tasks.map, function_or_off, "a function")
   check("tasks.open", tasks.open, function_or_off, "a function")
   check("tasks.title", tasks.title, "string")
-  check("tasks.count", tasks.count, integer(0))
+  check("tasks.limit", tasks.limit, integer(0))
 end
 
 local check_keys = function(pins, actions)

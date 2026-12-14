@@ -27,7 +27,7 @@ t.describe("foyer screen", function()
       width = 40,
       hint = false,
       untracked = true,
-      tasks = { source = "TASKS.md", count = 3, title = "Tasks" },
+      tasks = { source = "TASKS.md", limit = 3, title = "Tasks" },
       pins = {},
       actions = {},
     }
@@ -216,7 +216,7 @@ t.describe("foyer screen", function()
         end
       end,
     })
-    show({ tasks = { source = { "chores" }, title = "Tasks", count = 3 } }, fake)
+    show({ tasks = { source = { "chores" }, title = "Tasks", limit = 3 } }, fake)
 
     press("q")
 
@@ -253,7 +253,7 @@ t.describe("foyer screen", function()
     local mapped = false
     show({
       tasks = {
-        count = 3,
+        limit = 3,
         title = "Tasks",
         source = { "chores" },
         map = function(items)
@@ -276,7 +276,7 @@ t.describe("foyer screen", function()
     local opened = {}
     show({
       tasks = {
-        count = 3,
+        limit = 3,
         title = "Tasks",
         source = { "chores", "list" },
         open = function(item, root)
@@ -293,7 +293,7 @@ t.describe("foyer screen", function()
 
   t.it("a failing source command shows what failed on one dim line, and the screen still draws", function()
     local fake = with_command({ code = 2, stdout = "", stderr = "no such project\n" })
-    show({ tasks = { count = 3, title = "Tasks", source = { "chores", "list" } } }, fake)
+    show({ tasks = { limit = 3, title = "Tasks", source = { "chores", "list" } } }, fake)
     fake.finish()
     fake.answer("## main\0")
     eq({

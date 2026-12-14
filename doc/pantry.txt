@@ -1244,7 +1244,7 @@ pantry.foyer.is_enabled()
 Each setup starts again from the defaults and replaces the setup before
 it, after doing what |pantry.foyer.disable()| does. Setup checks every option
 first. A bad value stops it with an error that names the option, such as
-`pantry.foyer.tasks.count`, and the setup before it stays. A later setup
+`pantry.foyer.tasks.limit`, and the setup before it stays. A later setup
 with `enabled = false`, through either setup function, undoes an earlier
 one.
 
@@ -1367,7 +1367,7 @@ tasks
       `open`     a function that is given a task and the project folder
                and opens the task. Default: opens `path` at `line`.
       `title`    the title of the card. Default: `"Tasks"`.
-      `count`    the most tasks to show. Default: `3`.
+      `limit`    the most tasks to show. Default: `3`.
 
 pins
     A table from a letter to a file name in the project folder. A letter
@@ -1394,7 +1394,7 @@ suggests a key for |:Foyer|:
       lazy = false,
       opts = {
         foyer = {
-          tasks = { source = "TASKS.md", title = "Tasks", count = 3 },
+          tasks = { source = "TASKS.md", title = "Tasks", limit = 3 },
         },
       },
       keys = {
