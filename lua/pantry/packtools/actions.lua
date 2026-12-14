@@ -113,6 +113,18 @@ M.new = function(ports)
     end)
   end
 
+  actions.delete = function()
+    local gone = vim.tbl_map(function(plugin)
+      return plugin.spec.name
+    end, unlisted())
+    if #gone > 0 then
+      ports.pack.del(gone)
+    end
+    return vim.tbl_map(function(name)
+      return { plugin = name }
+    end, gone)
+  end
+
   return actions
 end
 

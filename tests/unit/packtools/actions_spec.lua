@@ -157,4 +157,17 @@ t.describe("packtools actions", function()
     t.eq({ { plugin = "oil", from = "ccc", to = "aaa" } }, changed)
   end)
 
+
+  t.it("deletes only the plugins no longer in the list and gives their names", function()
+    local actions, pack = make_sut({
+      entries = { oil },
+      installed = { oil = { rev = "aaa" }, old = { rev = "bbb" } },
+    })
+
+    local deleted = actions.delete()
+
+    t.eq({ "del", { "old" } }, { pack.calls[2][1], pack.calls[2][2] })
+    t.eq({ { plugin = "old" } }, deleted)
+  end)
+
 end)
