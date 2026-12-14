@@ -138,6 +138,10 @@ against the plugin's own command: range or count, bang, arguments, modifiers and
 the plugin had been loaded all along. Nothing is typed again. When the plugin did not define the
 command, a notice names the plugin.
 
+Before the load, a stand-in reads its range as lines of the buffer, as most commands do. So a count
+past the last line, such as `:99Git` in a short buffer, is refused with `E16`, and for a plugin command
+that counts something other than lines, such as buffers, `$` means the last line.
+
 ```lua
 { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 ```

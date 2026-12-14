@@ -2273,6 +2273,9 @@ plugin and runs the same command line again, so Neovim reads it against the
 plugin's own command: range or count, bang, arguments, modifiers and a `|`
 behave as if the plugin had been loaded all along; nothing is typed again.
 When the plugin did not define the command, a notice names the plugin.
+Before the load a stand-in reads its range as buffer lines: a count past the
+last line is refused with |E16|, and `$` means the last line even for a
+command that counts buffers.
 Completing a stand-in's arguments loads the plugin and offers its command's
 completions. When the plugin loads in any way, its stand-ins are removed
 before its files are read, so a plugin that defines a command without `!`
