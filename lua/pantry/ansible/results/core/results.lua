@@ -33,7 +33,7 @@ M.collect = function(run)
     end, vim.tbl_keys(task.hosts))
     if path and #hosts > 0 then
       found[path] = found[path] or {}
-      local entry = found[path][line] or { line = line, counts = {}, results = {}, runs = 0 }
+      local entry = found[path][line] or { path = path, line = line, counts = {}, results = {}, runs = 0 }
       found[path][line] = entry
       entry.runs = entry.runs + 1
       table.sort(hosts)

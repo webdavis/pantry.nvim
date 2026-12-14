@@ -84,7 +84,7 @@ M.new = function(parts)
       detach(buf)
       return
     end
-    if attached[buf] or not next(config.keys) then
+    if attached[buf] then
       return
     end
     local keymaps = keys.new()
@@ -92,6 +92,11 @@ M.new = function(parts)
       keymaps.map("n", lhs, function()
         perform(name)
       end, { buffer = buf, desc = "ansible: " .. actions[name].desc })
+    end
+    for _, part in ipairs(parts) do
+      if part.attach then
+        part.attach(buf, keymaps)
+      end
     end
     attached[buf] = keymaps
   end

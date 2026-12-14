@@ -98,6 +98,8 @@ class CallbackModule(CallbackBase):
         if not (result._task.no_log or result._result.get("_ansible_no_log")):
             event["msg"] = result._result.get("msg")
             event["diff"] = result._result.get("diff")
+            if status == "failed":
+                event["stderr"] = result._result.get("stderr")
         self._send(event)
 
     def v2_runner_on_ok(self, result):

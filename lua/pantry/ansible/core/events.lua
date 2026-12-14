@@ -41,6 +41,7 @@ fold.result = function(state, event)
       duration = event.duration,
       msg = event.msg,
       diff = event.diff,
+      stderr = event.stderr,
     }
   end
   if (event.status == "failed" and not event.ignored) or event.status == "unreachable" then
