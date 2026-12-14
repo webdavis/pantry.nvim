@@ -24,4 +24,12 @@ t.describe("ansible vault config", function()
       config.has_password_source({}, { "[defaults]", "# vault_password_file = pw" }),
     })
   end)
+
+  t.it("the vault IDs of a project come from its identity list, the environment first, else default", function()
+    eq({ { "dev", "prod" }, { "stage" }, { "default" } }, {
+      config.identities({}, { "[defaults]", "vault_identity_list = dev@pw.txt, prod@prompt" }),
+      config.identities({ ANSIBLE_VAULT_IDENTITY_LIST = "stage@pw" }, { "[defaults]", "vault_identity_list = dev@pw" }),
+      config.identities({}, { "[defaults]", "vault_password_file = pw.txt" }),
+    })
+  end)
 end)
