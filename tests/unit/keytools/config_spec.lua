@@ -202,4 +202,15 @@ t.describe("keytools config", function()
     t.eq(false, ok)
     t.matches("pantry%.keytools%.hints: expected boolean", problem)
   end)
+
+  t.it("rejects symbols that are not on, off or a table of key names to text, naming the option", function()
+    local config = make_sut()
+    local problem = function(symbols)
+      return select(2, pcall(config.resolve, { symbols = symbols }))
+    end
+
+    t.matches("pantry%.keytools%.symbols: expected a boolean or a table of key names to text", problem("yes"))
+    t.matches("pantry%.keytools%.symbols%.Space: expected string", problem({ Space = 1 }))
+    t.eq(true, (pcall(config.resolve, { symbols = { Space = "SPC", ["C-"] = "^" } })))
+  end)
 end)

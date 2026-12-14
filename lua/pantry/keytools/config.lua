@@ -38,6 +38,12 @@ M.resolve = function(opts)
   vim.validate("pantry.keytools.record", opts.record, "boolean", true)
   vim.validate("pantry.keytools.menu", opts.menu, "boolean", true)
   vim.validate("pantry.keytools.hints", opts.hints, "boolean", true)
+  vim.validate("pantry.keytools.symbols", opts.symbols, function(symbols)
+    return type(symbols) == "boolean" or type(symbols) == "table"
+  end, true, "a boolean or a table of key names to text")
+  for name, text in pairs(type(opts.symbols) == "table" and opts.symbols or {}) do
+    vim.validate("pantry.keytools.symbols." .. name, text, "string")
+  end
   whole("pantry.keytools.pause", opts.pause, 0, 5000)
   whole("pantry.keytools.settle", opts.settle, 0, 1000)
   vim.validate("pantry.keytools.lint", opts.lint, vim.islist, true, "a list of check names")
