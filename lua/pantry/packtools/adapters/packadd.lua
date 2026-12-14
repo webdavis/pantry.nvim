@@ -9,7 +9,7 @@ local source_all = function(root, folder)
   end
 end
 
-M.load = function(entry)
+M.load = function(entry, why)
   local starting = vim.v.vim_did_init == 0
   if entry.dir then
     vim.opt.runtimepath:append(entry.dir)
@@ -20,7 +20,7 @@ M.load = function(entry)
   if not root then
     return
   end
-  for _, folder in ipairs(sourcing.folders(entry, starting)) do
+  for _, folder in ipairs(sourcing.folders(entry, starting, why)) do
     source_all(root, folder)
   end
 end

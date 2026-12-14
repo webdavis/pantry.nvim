@@ -1,0 +1,43 @@
+local t = require("test.testutil")
+local repos = require("tests.helpers.packtools_repos")
+
+local nvim = function(home, ...)
+  local argv = { vim.v.progpath, "--headless", "-u", home .. "/init.lua", ... }
+  local done = vim.system(argv, { env = repos.xdg(home), text = true }):wait()
+  return { code = done.code, stdout = done.stdout, stderr = done.stderr }
+end
+
+local plugin = {
+  "vim.g.read = (vim.g.read or 0) + 1",
+  "vim.api.nvim_create_user_command('PtBar', function() vim.g.bar = true end, {})",
+}
+
+local init = function(home, repo, use)
+  vim.fn.writefile({
+    ("vim.opt.runtimepath:prepend(%q)"):format(vim.fn.getcwd()),
+    ("require('pantry.packtools').setup({ plugins = { { src = %q, when = 'used', cmds = { 'PtBar' } } } })"):format(
+      repo
+    ),
+    use,
+  }, home .. "/init.lua")
+end
+
+t.describe("packtools plugin used in the init file", function()
+  local home
+
+  t.before_each(function()
+    home = repos.home()
+  end)
+
+  t.after_each(function()
+    vim.fn.delete(home, "rf")
+  end)
+
+  t.it("runs a command the plugin defines in its plugin files", function()
+    init(home, repos.repository(home, "ptbar", { ["plugin/ptbar.lua"] = plugin }), "vim.cmd('PtBar')")
+
+    local started = nvim(home, "+lua io.stdout:write(tostring(vim.g.bar))", "+qa")
+
+    t.eq({ 0, "true" }, { started.code, started.stdout })
+  end)
+end)

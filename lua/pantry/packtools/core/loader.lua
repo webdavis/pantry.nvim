@@ -19,7 +19,7 @@ M.new = function(ports)
     loaded[entry.name] = true
     local at = ports.clock()
     local files = function()
-      ports.packadd(entry, trigger)
+      ports.packadd(entry, trigger, why)
     end
     if not step(entry, "files", files) then
       loaded[entry.name] = nil

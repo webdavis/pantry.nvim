@@ -16,12 +16,12 @@ M.new = function(ports)
   loading.records = records.new()
   local caught = catchup.new(ports.autocmds)
   local loads = loader.new({
-    packadd = function(entry, trigger)
+    packadd = function(entry, trigger, why)
       if early[entry.name] then
         return
       end
       caught.around(entry, function()
-        ports.packadd(entry)
+        ports.packadd(entry, why)
       end, trigger)
     end,
     clock = ports.clock,
