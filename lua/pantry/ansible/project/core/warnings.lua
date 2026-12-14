@@ -1,4 +1,5 @@
 local lookup = require("pantry.ansible.project.core.lookup")
+local words = require("pantry.ansible.project.core.words")
 
 local M = {}
 
@@ -6,6 +7,19 @@ local COLLECTION = "^[%w_]+%.[%w_]+%.[%w_]+$"
 
 local warn = function(found, at, kind, name)
   found[#found + 1] = { row = at.row, col = at.col, end_col = at.end_col, kind = kind, name = name }
+end
+
+local undefined = function(idx)
+  local known = {}
+  for _, def in ipairs(idx.defs) do
+    known[def.name] = true
+  end
+  for _, use in ipairs(idx.uses) do
+    known[use.name] = known[use.name] or use.guarded
+  end
+  return function(name)
+    return not (known[name] or idx.locals[name] or words.magic(name) or (idx.encrypted and name:match("^vault_")))
+  end
 end
 
 local unfound = function(ref, name, may_be_collection)
@@ -28,6 +42,12 @@ M.find = function(idx, path)
   for _, ref in ipairs(idx.refs) do
     if ref.path == path and not ref.optional and unfound(ref, ref.source, ref.kind == "playbook") then
       warn(found, ref, ref.kind == "template" and "no_template" or "no_file", ref.source)
+    end
+  end
+  local missing = not idx.inventory.dynamic and undefined(idx)
+  for _, use in ipairs(missing and idx.uses or {}) do
+    if use.path == path and missing(use.name) then
+      warn(found, use, "undefined", use.name)
     end
   end
   table.sort(found, function(a, b)

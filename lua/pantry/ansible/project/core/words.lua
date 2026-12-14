@@ -152,10 +152,19 @@ M.MAGIC = set({
   "item",
   "environment",
   "vars",
+  "template_host",
+  "template_path",
+  "template_fullpath",
+  "template_destpath",
+  "template_uid",
+  "template_run_date",
 })
 
 M.magic = function(name)
-  return M.MAGIC[name] == true or name:match("^ansible_") ~= nil
+  return M.MAGIC[name] == true
+    or name:match("^ansible_") ~= nil
+    or name:match("^facter_") ~= nil
+    or name:match("^ohai_") ~= nil
 end
 
 return M

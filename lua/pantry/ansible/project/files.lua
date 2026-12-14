@@ -26,21 +26,21 @@ M.new = function(yaml)
     return stat and ("%d.%d.%d"):format(stat.mtime.sec, stat.mtime.nsec, stat.size)
   end
 
-  local buffer_lines = function(path)
+  local buffer = function(path)
     local buf = vim.fn.bufnr(path)
     if buf > 0 and vim.api.nvim_buf_is_loaded(buf) and not vim.b[buf].pantry_ansible_vault then
-      return vim.api.nvim_buf_get_lines(buf, 0, -1, false), "b" .. vim.api.nvim_buf_get_changedtick(buf)
+      return buf
     end
   end
 
   local parse = function(path)
-    local lines, key = buffer_lines(path)
-    key = key or stamp(path)
+    local buf = buffer(path)
+    local key = buf and "b" .. vim.api.nvim_buf_get_changedtick(buf) or stamp(path)
     local cached = cache[path]
     if cached and cached.key == key then
       return cached
     end
-    lines = lines or read_lines(path)
+    local lines = buf and vim.api.nvim_buf_get_lines(buf, 0, -1, false) or read_lines(path)
     local entry = { key = key, lines = lines }
     if (lines[1] or ""):match("^%$ANSIBLE_VAULT") then
       entry.encrypted = true
@@ -88,6 +88,7 @@ M.new = function(yaml)
       local entry = parse(path)
       sources[#sources + 1] = {
         path = path,
+        key = entry.key,
         dir = dir,
         lines = entry.lines,
         tree = path:match("%.ya?ml$") and entry.tree or nil,
@@ -108,7 +109,7 @@ M.new = function(yaml)
     return sources
   end
 
-  reader.describe = function(root)
+  local list = function(root)
     local cfg = vim.fs.joinpath(root, "ansible.cfg")
     local settings = config.read(read_lines(cfg), root, vim.env.HOME or "", {
       ANSIBLE_ROLES_PATH = vim.env.ANSIBLE_ROLES_PATH,
@@ -124,6 +125,20 @@ M.new = function(yaml)
     end
     table.sort(found.files)
     table.sort(found.templates)
+    return settings, found
+  end
+
+  reader.paths = function(root)
+    local _, found = list(root)
+    return vim.list_extend(vim.list_extend({}, found.files), found.templates)
+  end
+
+  reader.load = function(path)
+    parse(path)
+  end
+
+  reader.describe = function(root)
+    local settings, found = list(root)
     local exists = {}
     local project = {
       root = root,
@@ -142,10 +157,12 @@ M.new = function(yaml)
     }
     for _, path in ipairs(found.files) do
       local entry = parse(path)
-      project.files[#project.files + 1] = { path = path, tree = entry.tree, encrypted = entry.encrypted }
+      project.files[#project.files + 1] =
+        { path = path, key = entry.key, tree = entry.tree, encrypted = entry.encrypted }
     end
     for _, path in ipairs(found.templates) do
-      project.templates[#project.templates + 1] = { path = path, lines = parse(path).lines }
+      local entry = parse(path)
+      project.templates[#project.templates + 1] = { path = path, key = entry.key, lines = entry.lines }
     end
     return project
   end

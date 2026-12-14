@@ -74,8 +74,14 @@ for _, word in ipairs({
   NOT_VARIABLES[word] = true
 end
 
-local GUARDS =
-  { "^%s*|%s*default%f[^%w_]", "^%s*|%s*d%f[^%w_]", "^%s*is%s+not%s+defined", "^%s*is%s+defined", "^%s*is%s+undefined" }
+local GUARDS = {
+  "^%s*|%s*default%f[^%w_]",
+  "^%s*|%s*d%f[^%w_]",
+  "^%s*is%s+not%s+defined",
+  "^%s*is%s+defined",
+  "^%s*is%s+undefined",
+  "^%s*|%s*mandatory%f[^%w_]",
+}
 
 local skip_chain = function(text, at)
   while true do

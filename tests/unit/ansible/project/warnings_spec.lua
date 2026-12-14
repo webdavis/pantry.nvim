@@ -90,4 +90,87 @@ t.describe("ansible warnings", function()
 
     eq({}, found)
   end)
+
+  t.it("a variable defined nowhere is a warning, in a playbook and in a template", function()
+    local files = {
+      ["site.yml"] = table.concat({
+        "- hosts: all",
+        "  tasks:",
+        '    - debug: msg="{{ missing_one }}"',
+        "      when: missing_two",
+      }, "\n"),
+      ["templates/motd.j2"] = "Welcome to {{ template_host }}, {{ missing_three }}",
+    }
+
+    local found = { warned(files, "site.yml"), warned(files, "templates/motd.j2") }
+
+    eq({ { "3:21 undefined missing_one", "4:12 undefined missing_two" }, { "1:35 undefined missing_three" } }, found)
+  end)
+
+  t.it("a variable from facts, register, set_fact, a loop, vars_prompt, the inventory or Jinja is defined", function()
+    local files = {
+      ["site.yml"] = table.concat({
+        "- hosts: all",
+        "  vars_prompt:",
+        "    - name: answer",
+        "      prompt: Answer?",
+        "  tasks:",
+        "    - command: echo {{ ansible_hostname }} {{ inventory_hostname }} {{ answer }} {{ host_port }}",
+        "      register: out",
+        "    - set_fact: seen=yes",
+        "    - set_fact:",
+        '        later: "{{ out.stdout }}"',
+        '    - debug: msg="{{ item }} {{ seen }} {{ later }} {{ hostvars[inventory_hostname].foo }}"',
+        "      loop: [1]",
+        '    - debug: msg="{{ pkg }} {{ idx }}"',
+        '      loop: "{{ packages }}"',
+        "      loop_control:",
+        "        loop_var: pkg",
+        "        index_var: idx",
+        '    - debug: msg="{% set x = 1 %}{{ x }} {{ playbook_dir }}"',
+      }, "\n"),
+      ["hosts.ini"] = "[web]\nbob host_port=22\n[web:vars]\npackages=[]\n",
+    }
+
+    local found = warned(files, "site.yml")
+
+    eq({}, found)
+  end)
+
+  t.it(
+    "a variable given a default, checked as defined or marked mandatory anywhere may come from extra vars",
+    function()
+      local files = {
+        ["site.yml"] = table.concat({
+          "- hosts: all",
+          "  tasks:",
+          "    - assert:",
+          "        that: release is defined",
+          '    - debug: msg="{{ release }} {{ build | mandatory }} {{ build }} {{ maybe | default(1) }}"',
+        }, "\n"),
+      }
+
+      local found = warned(files, "site.yml")
+
+      eq({}, found)
+    end
+  )
+
+  t.it(
+    "a vault_ variable may hide in a vault file, and with a dynamic inventory any variable may come from it",
+    function()
+      local vaulted = {
+        ["site.yml"] = '- hosts: all\n  tasks:\n    - debug: msg="{{ vault_db_password }} {{ db_user }}"\n',
+        ["group_vars/all/vault.yml"] = "$ANSIBLE_VAULT;1.1;AES256\n6638",
+      }
+      local dynamic = {
+        ["site.yml"] = '- hosts: all\n  tasks:\n    - debug: msg="{{ ec2_tag_role }}"\n',
+        ["aws_ec2.yml"] = "plugin: amazon.aws.aws_ec2\n",
+      }
+
+      local found = { warned(vaulted, "site.yml"), warned(dynamic, "site.yml", { inventory = { "aws_ec2.yml" } }) }
+
+      eq({ { "3:45 undefined db_user" }, {} }, found)
+    end
+  )
 end)

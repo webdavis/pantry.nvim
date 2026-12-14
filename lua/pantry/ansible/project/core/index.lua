@@ -38,6 +38,10 @@ M.rank.register = M.rank.set_fact
 local FILE_MODULES = { template = "template", copy = "copy", file = "file" }
 
 local spot = function(idx, path, node, what)
+  if idx.borrowed and idx.borrowed[path] then
+    idx.spots[path] = vim.list_extend({}, idx.spots[path])
+    idx.borrowed[path] = nil
+  end
   idx.spots[path] = idx.spots[path] or {}
   table.insert(
     idx.spots[path],
@@ -163,6 +167,12 @@ local module_args = function(idx, ctx, module, key, args)
         define(idx, ctx.path, pair.key, pair.value, "set_fact")
       end
     end
+    for name in pairs(form) do
+      if name ~= "cacheable" then
+        local at = { text = name, row = args.row, col = args.col, end_row = args.end_row, end_col = args.end_col }
+        define(idx, ctx.path, at, nil, "set_fact")
+      end
+    end
   end
 end
 
@@ -207,9 +217,12 @@ local walk_task = function(idx, ctx, node)
   if register and register.kind == "scalar" then
     define(idx, ctx.path, register, nil, "register")
   end
-  local loop_var = tree.text(tree.get(tree.get(node, "loop_control"), "loop_var"))
-  if loop_var then
-    idx.locals[loop_var] = true
+  local loop_control = tree.get(node, "loop_control")
+  for _, key in ipairs({ "loop_var", "index_var" }) do
+    local name = tree.text(tree.get(loop_control, key))
+    if name then
+      idx.locals[name] = true
+    end
   end
   for _, notify in ipairs(tree.scalars(tree.get(node, "notify"))) do
     idx.notifies[#idx.notifies + 1] = {
@@ -389,8 +402,8 @@ local vars_level = function(file, kind, inventory_dirs, referenced, loose)
   return nil
 end
 
-M.build = function(project)
-  local idx = {
+local empty = function(project)
+  return {
     project = project,
     spots = {},
     refs = {},
@@ -401,39 +414,68 @@ M.build = function(project)
     handlers = {},
     locals = {},
     tags = {},
-    kinds = {},
-    trees = {},
-    encrypted = false,
   }
+end
+
+M.inventories = function(project)
   local inventories, inventory_dirs = {}, {}
   for _, source in ipairs(project.inventory) do
     inventories[source.path] = true
     inventory_dirs[source.dir or vim.fs.dirname(source.path)] = true
   end
-  for _, file in ipairs(project.files) do
-    local kind = M.classify(project, file, inventories)
-    idx.kinds[file.path], idx.trees[file.path] = kind, file.tree
-    idx.encrypted = idx.encrypted or file.encrypted == true
-    local handlers = kind == "role_handlers" or kind == "handlers"
-    local ctx = { path = file.path, playbook = kind == "playbook", handlers = handlers }
-    if kind == "playbook" then
-      for _, play in ipairs(tree.items(file.tree)) do
-        walk_play(idx, file.path, play)
-      end
-    elseif kind == "tasks" or kind == "role_tasks" or handlers then
-      walk_tasks(idx, ctx, file.tree)
-    elseif kind == "role_meta" then
-      for _, entry in ipairs(tree.items(tree.get(file.tree, "dependencies"))) do
-        role_entry(idx, ctx, entry)
-      end
+  return inventories, inventory_dirs
+end
+
+-- What one file adds to the index. It depends only on the file and its kind, so it can be kept while the file stays.
+M.part = function(project, file, kind)
+  local idx = empty(project)
+  if kind == "template" then
+    scan_template(idx, file)
+    return idx
+  end
+  local handlers = kind == "role_handlers" or kind == "handlers"
+  local ctx = { path = file.path, playbook = kind == "playbook", handlers = handlers }
+  if kind == "playbook" then
+    for _, play in ipairs(tree.items(file.tree)) do
+      walk_play(idx, file.path, play)
     end
-    if kind ~= "inventory" then
-      scan_uses(idx, file.path, file.tree)
+  elseif kind == "tasks" or kind == "role_tasks" or handlers then
+    walk_tasks(idx, ctx, file.tree)
+  elseif kind == "role_meta" then
+    for _, entry in ipairs(tree.items(tree.get(file.tree, "dependencies"))) do
+      role_entry(idx, ctx, entry)
     end
   end
-  for _, template in ipairs(project.templates) do
-    idx.kinds[template.path] = "template"
-    scan_template(idx, template)
+  if kind ~= "inventory" then
+    scan_uses(idx, file.path, file.tree)
+  end
+  return idx
+end
+
+local LISTS = { "refs", "roles", "defs", "uses", "notifies", "handlers" }
+
+-- Joins the parts of every file, given as { file = , kind = , part = } in the order of the files, and resolves what
+-- one file names in another.
+M.assemble = function(project, parts)
+  local idx = empty(project)
+  idx.kinds, idx.trees, idx.encrypted, idx.borrowed = {}, {}, false, {}
+  local _, inventory_dirs = M.inventories(project)
+  for _, entry in ipairs(parts) do
+    local file, part = entry.file, entry.part
+    idx.kinds[file.path], idx.trees[file.path] = entry.kind, file.tree
+    idx.encrypted = idx.encrypted or file.encrypted == true
+    for path, spots in pairs(part.spots) do
+      idx.spots[path], idx.borrowed[path] = spots, true
+    end
+    for _, name in ipairs(LISTS) do
+      vim.list_extend(idx[name], part[name])
+    end
+    for name in pairs(part.locals) do
+      idx.locals[name] = true
+    end
+    for name in pairs(part.tags) do
+      idx.tags[name] = true
+    end
   end
   local referenced, loose = {}, false
   for _, ref in ipairs(idx.refs) do
@@ -476,7 +518,21 @@ M.build = function(project)
       { kind = "variable", name = def.name }
     )
   end
+  idx.borrowed = nil
   return idx
+end
+
+M.build = function(project)
+  local inventories = M.inventories(project)
+  local parts = {}
+  for _, file in ipairs(project.files) do
+    local kind = M.classify(project, file, inventories)
+    parts[#parts + 1] = { file = file, kind = kind, part = M.part(project, file, kind) }
+  end
+  for _, template in ipairs(project.templates) do
+    parts[#parts + 1] = { file = template, kind = "template", part = M.part(project, template, "template") }
+  end
+  return M.assemble(project, parts)
 end
 
 return M
