@@ -2144,8 +2144,9 @@ dir       A local folder used as it is. vim.pack does not manage it. Set
 name      The plugin's name and folder name. Default: the last path part.
 version   A branch, tag or commit as text, or a |vim.version.range()|.
           Default: the default branch.
-when      `"startup"`, `"late"` or `{ event = ..., pattern = ... }`.
-          Default: `"late"`.
+when      `"startup"`, `"late"`, `"used"` or `{ event = ..., pattern = ... }`.
+          `"used"` loads only on a key, a command, a `require` or
+          |pantry.packtools.load()|. Default: `"late"`.
 setup     A function that runs once, right after the plugin's files load.
 wake      `false` stops a `require` of the plugin's module from loading it.
           Default: `true`.
@@ -2224,15 +2225,17 @@ pantry.packtools.json({name})
 Each item of `keys` is `{ lhs, rhs }` with optional `desc`, `mode` (text or
 a list, default `"n"`), `silent`, `nowait` and `expr`. At setup each becomes
 one real mapping with its `desc`, never removed. Pressing it loads the
-plugin if needed, then runs `rhs`. A function is called; with `expr = true`
-its result runs as keys. Text such as `<Plug>(...)` or `<cmd>...<cr>` is
-returned from an |:map-<expr>| mapping after the load, so it runs exactly as
-a mapping to that text: counts, registers, visual selections, operators
-waiting for a motion and |.| all work. No typed key is typed again. The
-plugin loads under |textlock|, so its files and `setup` cannot change text
-or windows then.
+plugin if needed, then runs `rhs`. A function is called after the load;
+with `expr = true` its result runs as keys, and the plugin loads while the
+expression is evaluated, under |textlock|. Text such as `<Plug>(...)` or
+`<cmd>...<cr>` runs exactly as a mapping to that text: counts, registers,
+visual selections, operators waiting for a motion and |.| all work. On the
+first press the |:map-<expr>| mapping returns a |<Cmd>| that loads the
+plugin, then the register, count, visual selection or operator, then the
+text, so `setup` may open windows or change text. Later presses return the
+text alone. No typed key is typed again.
 >lua
-    { src = "gbprod/yanky.nvim", when = { event = "User", pattern = "Never" },
+    { src = "gbprod/yanky.nvim", when = "used",
       keys = {
         { "p", "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put" },
         { "<leader>yh", function() require("yanky").history() end },
@@ -2244,8 +2247,7 @@ fires |CmdUndefined|, which loads the plugin; Neovim then runs the command
 itself with its range, bang, arguments and modifiers. Completion cannot offer
 the names before the load.
 >lua
-    { src = "tpope/vim-fugitive",
-      when = { event = "User", pattern = "Never" }, cmds = { "Git", "G" } },
+    { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 <
                                                      *pantry.packtools.load()*
 pantry.packtools.load({name})
