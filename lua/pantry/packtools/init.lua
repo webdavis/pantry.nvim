@@ -19,6 +19,7 @@ local wakeup = require("pantry.packtools.wakeup")
 local M = {}
 
 local enabled = false
+local listed, found = {}, {}
 local kept = records.new()
 local caught = catchup.new({ groups = replay.groups, buffers = replay.buffers, replay = replay.replay })
 local loads = loader.new({
@@ -42,6 +43,7 @@ M.setup = function(opts)
   local options = config.resolve(opts)
   stop()
   local entries, problems = list.check(options.plugins or {})
+  listed, found = entries, problems
   notice.problems(problems)
   pack.new(vim.pack, notice.problem).add(entries)
   local split = plan.split(entries)
@@ -60,6 +62,23 @@ end
 M.disable = function()
   stop()
   enabled = false
+end
+
+M.actions = function()
+  return require("pantry.packtools.actions").new({
+    pack = vim.pack,
+    records = kept,
+    entries = function()
+      return listed
+    end,
+    problems = function()
+      return found
+    end,
+    log = function()
+      local log = require("pantry.packtools.adapters.log")
+      return log.lines(log.path())
+    end,
+  })
 end
 
 M.is_enabled = function()
