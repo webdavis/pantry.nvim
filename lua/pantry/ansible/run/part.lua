@@ -259,19 +259,27 @@ M.new = function(deps)
     end,
   })
 
-  local launch_from = function(buf, mode)
+  local scope = function(buf)
     local path = vim.api.nvim_buf_get_name(buf)
     local found = target.of({ path = path, type = vim.b[buf].yamlect_type, yamlect = deps.yamlect() })
     if found.problem then
       notify(notices.cannot_run(found.problem, vim.fs.basename(path)), vim.log.levels.WARN)
+      return nil
+    end
+    return { root = deps.root(path), kind = found.kind, path = found.path, name = found.name }
+  end
+
+  local launch_from = function(buf, mode)
+    local spec = scope(buf)
+    if not spec then
       return
     end
-    local spec = { root = deps.root(path), kind = found.kind, path = found.path, name = found.name, mode = mode }
-    if found.kind == "playbook" then
+    spec.mode = mode
+    if spec.kind == "playbook" then
       start(spec)
       return
     end
-    deps.ask(("Hosts for role %s: "):format(found.name), function(hosts)
+    deps.ask(("Hosts for role %s: "):format(spec.name), function(hosts)
       if hosts and vim.trim(hosts) ~= "" then
         spec.hosts = vim.trim(hosts)
         start(spec)
