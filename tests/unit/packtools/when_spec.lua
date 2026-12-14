@@ -20,4 +20,13 @@ t.describe("packtools when", function()
 
     t.eq({ "startup", "late" }, read)
   end)
+
+  t.it("reads an event description as a copy with its event and pattern", function()
+    local when = make_sut()
+    local written = { event = { "BufReadPre", "BufNewFile" }, pattern = "*.swift" }
+
+    local read = when.read(written)
+
+    t.eq({ { event = { "BufReadPre", "BufNewFile" }, pattern = "*.swift" }, false }, { read, read == written })
+  end)
 end)
