@@ -2,12 +2,14 @@ local all_key = require("pantry.keytools.adapters.all_key")
 local changes = require("pantry.keytools.adapters.changes")
 local core_popup = require("pantry.keytools.core.popup")
 local input = require("pantry.keytools.adapters.input")
+local jump = require("pantry.keytools.adapters.jump")
 local marks = require("pantry.keytools.adapters.marks")
 local menu = require("pantry.keytools.core.menu")
 local notation = require("pantry.keytools.adapters.notation")
 local open_things = require("pantry.keytools.adapters.open_things")
 local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
+local recorder = require("pantry.keytools.adapters.recorder")
 local registers = require("pantry.keytools.adapters.registers")
 local runner = require("pantry.keytools.adapters.runner")
 local spelling = require("pantry.keytools.adapters.spelling")
@@ -47,6 +49,9 @@ local menu_for = function(options, counts, records)
     run = runner.run,
     pass = runner.pass,
     again = runner.again,
+    jump = function(record)
+      jump.to(record, options.record and recorder.sets() or {}, notation.typed(vim.g.mapleader or "\\"))
+    end,
     replaying = function()
       return vim.fn.reg_executing() ~= ""
     end,

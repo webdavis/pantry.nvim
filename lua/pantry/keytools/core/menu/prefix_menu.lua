@@ -68,6 +68,7 @@ M.new = function(ports, options)
     run = ports.run,
     pass = ports.pass,
     again = ports.again,
+    jump = ports.jump,
     replaying = ports.replaying,
     leader = function()
       return ports.typed(ports.leader() or "\\")
