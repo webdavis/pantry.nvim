@@ -55,9 +55,13 @@ M.new = function()
     local code = vim.keycode(lhs)
     for _, mode in ipairs(type(modes) == "table" and modes or { modes }) do
       for _, single in ipairs(SINGLE_MODES[mode] or { mode }) do
-        local key = { mode = single, lhs = code, rhs = rhs, buffer = opts.buffer }
-        key.previous = find(key.buffer, single, code)
-        owned[("%s %s %s"):format(key.buffer or "", single, code)] = key
+        local id = ("%s %s %s"):format(opts.buffer or "", single, code)
+        local earlier = owned[id]
+        local previous = find(opts.buffer, single, code)
+        if earlier and previous and previous.callback == earlier.rhs then
+          previous = earlier.previous
+        end
+        owned[id] = { mode = single, lhs = code, rhs = rhs, buffer = opts.buffer, previous = previous }
       end
     end
     vim.keymap.set(modes, lhs, rhs, opts)

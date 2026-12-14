@@ -46,4 +46,14 @@ t.describe("owned keymaps", function()
 
     eq(mine, vim.api.nvim_buf_get_keymap(buf, "n")[1].callback)
   end)
+
+  t.it("unmapping a key mapped twice gives back the mapping from before the first", function()
+    local maps = keys.new()
+    maps.map("n", "Y", function() end, {})
+    maps.map("n", "Y", function() end, {})
+
+    maps.unmap()
+
+    eq("y$", vim.fn.maparg("Y", "n"))
+  end)
 end)
