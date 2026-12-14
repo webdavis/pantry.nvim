@@ -2,8 +2,15 @@ local lookup = require("pantry.ansible.project.core.lookup")
 
 local M = {}
 
+local COLLECTION = "^[%w_]+%.[%w_]+%.[%w_]+$"
+
 local warn = function(found, at, kind, name)
   found[#found + 1] = { row = at.row, col = at.col, end_col = at.end_col, kind = kind, name = name }
+end
+
+local unfound = function(ref, name, may_be_collection)
+  local collection = may_be_collection and name:match(COLLECTION) and not name:match("%.ya?ml$")
+  return not ref.templated and not ref.found and not collection
 end
 
 M.find = function(idx, path)
@@ -13,6 +20,19 @@ M.find = function(idx, path)
       warn(found, notify, "no_handler", notify.name)
     end
   end
+  for _, role in ipairs(idx.roles) do
+    if role.path == path and unfound(role, role.name, true) then
+      warn(found, role, "no_role", role.name)
+    end
+  end
+  for _, ref in ipairs(idx.refs) do
+    if ref.path == path and not ref.optional and unfound(ref, ref.source, ref.kind == "playbook") then
+      warn(found, ref, ref.kind == "template" and "no_template" or "no_file", ref.source)
+    end
+  end
+  table.sort(found, function(a, b)
+    return a.row < b.row or (a.row == b.row and a.col < b.col)
+  end)
   return found
 end
 
