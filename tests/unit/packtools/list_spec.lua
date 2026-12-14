@@ -22,4 +22,12 @@ t.describe("packtools list", function()
       { plugin = 3, field = "dir", message = "must be text" },
     }, problems)
   end)
+
+  t.it("skips a nil in the list and keeps the entries after it", function()
+    local list = make_sut()
+
+    local entries, problems = list.check({ "a/one.nvim", nil, "a/three.nvim" })
+
+    t.eq({ { "one.nvim", "three.nvim" }, {} }, { names(entries), problems })
+  end)
 end)
