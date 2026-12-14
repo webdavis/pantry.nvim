@@ -11,12 +11,14 @@ local outline_view = require("pantry.ansible.project.present.outline")
 local rendered = require("pantry.ansible.project.present.preview")
 local hosts_view = require("pantry.ansible.project.present.hosts")
 local ssh = require("pantry.ansible.project.core.ssh")
+local warnings = require("pantry.ansible.project.core.warnings")
 local text = require("pantry.ansible.present.text")
 
 local M = {}
 
 M.new = function(deps)
   local part = { options = {}, defaults = {}, actions = {}, api = {} }
+  local attached = {}
   local chosen = {}
   local terminals = {}
   local trusted = {}
@@ -190,6 +192,23 @@ M.new = function(deps)
   end
 
   part.lookups = { K = look, gf = go }
+
+  local check = function(buf)
+    local idx, path = read(buf)
+    if idx then
+      deps.diagnostics.show(buf, warnings.find(idx, path))
+    end
+  end
+
+  part.attach = function(buf)
+    attached[buf] = true
+    check(buf)
+  end
+
+  part.detach = function(buf)
+    attached[buf] = nil
+    deps.diagnostics.clear(buf)
+  end
 
   local evaluate_for_host = function(buf, expression)
     if vim.b[buf].pantry_ansible_vault then
@@ -398,7 +417,21 @@ M.new = function(deps)
     vim.api.nvim_create_autocmd("BufWritePost", {
       group = group,
       callback = function(event)
-        deps.ask.forget(deps.root(vim.api.nvim_buf_get_name(event.buf)))
+        local root = deps.root(vim.api.nvim_buf_get_name(event.buf))
+        deps.ask.forget(root)
+        for buf in pairs(attached) do
+          if deps.root(vim.api.nvim_buf_get_name(buf)) == root then
+            check(buf)
+          end
+        end
+      end,
+    })
+    vim.api.nvim_create_autocmd({ "TextChanged", "InsertLeave" }, {
+      group = group,
+      callback = function(event)
+        if attached[event.buf] then
+          deps.diagnostics.later(event.buf, check)
+        end
       end,
     })
   end
@@ -407,6 +440,9 @@ M.new = function(deps)
     if group then
       vim.api.nvim_del_augroup_by_id(group)
       group = nil
+    end
+    for buf in pairs(attached) do
+      part.detach(buf)
     end
     deps.ask.stop()
     deps.list.close()
