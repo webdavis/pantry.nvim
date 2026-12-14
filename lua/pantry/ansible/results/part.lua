@@ -92,6 +92,18 @@ M.new = function(deps)
     end,
   }
 
+  part.actions.task = {
+    desc = "Run only the task under the cursor or the selected tasks, on hosts you choose",
+    modes = { "n", "x" },
+    run = function(buf)
+      local source = deps.source(buf)
+      local target = deps.runner.scope(buf)
+      if target then
+        deps.task(target, source, open_form)
+      end
+    end,
+  }
+
   part.attach = function(buf, keymaps)
     local fallback = deps.fallback(buf, "K")
     keymaps.map("n", "K", function()

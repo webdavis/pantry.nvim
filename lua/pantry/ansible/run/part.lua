@@ -15,7 +15,8 @@ local M = {}
 local KEEP_FINISHED = 20
 local FEED_GRACE = 2000
 
-local SPEC = { "root", "kind", "path", "name", "hosts", "mode", "args", "narrowed" }
+local SPEC =
+  { "root", "kind", "path", "name", "hosts", "mode", "args", "files", "playbook", "remap", "narrowed", "snapshot" }
 
 local spec_of = function(run)
   local spec = {}
@@ -66,6 +67,9 @@ M.new = function(deps)
   local forget_playbook = function(run)
     if run.kind == "role" then
       deps.remove(run.playbook)
+    end
+    for path in pairs(run.files or {}) do
+      deps.remove(path)
     end
   end
 
@@ -139,6 +143,14 @@ M.new = function(deps)
     end
   end
 
+  local changed_since = function(spec)
+    for _, place in ipairs(spec.snapshot and spec.remap or {}) do
+      if deps.stamp(place.source) ~= spec.snapshot[place.source] then
+        return place.source
+      end
+    end
+  end
+
   local start = function(spec)
     if spec.narrowed and not spec.args then
       notify(notices.narrowed(spec), vim.log.levels.WARN)
@@ -149,13 +161,27 @@ M.new = function(deps)
       notify(notices.unsaved(unsaved), vim.log.levels.WARN)
       return
     end
+    local edited = changed_since(spec)
+    if edited then
+      notify(notices.edited(vim.fs.basename(edited)), vim.log.levels.WARN)
+      return
+    end
     local id = ledger.next_id(vim.list_extend(saved(), runs))
     local run = vim.tbl_extend("force", spec, { id = id, started = deps.now(), state = events.new() })
+    if spec.remap and not spec.snapshot then
+      run.snapshot = {}
+      for _, place in ipairs(spec.remap) do
+        run.snapshot[place.source] = deps.stamp(place.source)
+      end
+    end
     run.typed = deps.typing.count()
-    run.playbook = spec.path
+    run.playbook = spec.playbook or spec.path
     if spec.kind == "role" then
       run.playbook = launch.role_playbook_path(spec, id)
       deps.write_file(run.playbook, launch.role_playbook(spec, spec.hosts))
+    end
+    for path, lines in pairs(spec.files or {}) do
+      deps.write_file(path, lines)
     end
     local argv = vim.list_extend(launch.argv(program(spec.root), run.playbook, spec.mode), spec.args or {})
     local term, problem = deps.terminal.start(argv, {

@@ -28,6 +28,22 @@ t.describe("ansible launch", function()
     }, lines)
   end)
 
+  t.it("chosen tasks of a role run alone, without fact gathering", function()
+    local role = { kind = "role", path = "/lab/roles/web", name = "web" }
+
+    local lines = launch.role_playbook(role, "lab", ".pantry-task-1.yml")
+
+    eq({
+      '- name: "Chosen tasks of role web"',
+      '  hosts: "lab"',
+      "  gather_facts: false",
+      "  tasks:",
+      "    - ansible.builtin.import_role:",
+      '        name: "web"',
+      '        tasks_from: ".pantry-task-1.yml"',
+    }, lines)
+  end)
+
   t.it("a role's playbook sits beside its roles folder, so the vars beside the playbooks load", function()
     local role = { kind = "role", path = "/lab/roles/web", name = "web" }
 

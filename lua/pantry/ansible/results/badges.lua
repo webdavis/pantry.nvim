@@ -35,7 +35,8 @@ M.new = function(deps)
     paths, ticks, check = {}, {}, run.mode == "check"
     for path, lines in pairs(results.collect(run)) do
       local real = deps.resolve(path)
-      if deps.mtime(real) <= run.started then
+      local same = run.snapshot and deps.stamp(real) == run.snapshot[path]
+      if same or (not run.snapshot and deps.mtime(real) <= run.started) then
         paths[real] = lines
       end
     end

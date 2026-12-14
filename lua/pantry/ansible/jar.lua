@@ -89,7 +89,7 @@ M.new = function(parts)
     end
     local keymaps = keys.new()
     for lhs, name in pairs(config.keys) do
-      keymaps.map("n", lhs, function()
+      keymaps.map(actions[name].modes or "n", lhs, function()
         perform(name)
       end, { buffer = buf, desc = "ansible: " .. actions[name].desc })
     end

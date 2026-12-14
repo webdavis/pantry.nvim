@@ -38,6 +38,10 @@ M.narrowed = function(spec)
   return ("ansible: %s ran with choices that are gone. Use the options screen."):format(spec.name)
 end
 
+M.edited = function(name)
+  return ("ansible: %s changed since its tasks were chosen."):format(name)
+end
+
 M.no_run = function(root)
   return ("ansible: no run yet in %s"):format(root)
 end
