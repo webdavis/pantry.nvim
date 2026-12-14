@@ -1,9 +1,10 @@
 local t = require("test.testutil")
 
 local make_sut = function(groups, buffers)
-  local seen = { replayed = {} }
+  local seen = { replayed = {}, group_reads = 0 }
   local ports = {
     groups = function()
+      seen.group_reads = seen.group_reads + 1
       return vim.deepcopy(groups)
     end,
     buffers = function()
@@ -27,5 +28,13 @@ t.describe("packtools catchup", function()
     end)
 
     t.eq({ { "OilNew", 3 }, { "OilNew", 7 } }, seen.replayed)
+  end)
+
+  t.it("reads no autocommands when no file is open", function()
+    local catchup, seen = make_sut({ "Old" }, {})
+
+    catchup.around({ name = "oil" }, function() end)
+
+    t.eq(0, seen.group_reads)
   end)
 end)
