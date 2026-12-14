@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local task = require("pantry.markdown.task")
+local task = require("pantry.markdown.core.task")
 local eq = t.eq
 
 local cases = {

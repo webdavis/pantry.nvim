@@ -1,4 +1,4 @@
-local task = require("pantry.markdown.task")
+local task = require("pantry.markdown.core.task")
 
 local M = {}
 
