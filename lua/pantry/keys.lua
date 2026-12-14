@@ -39,6 +39,9 @@ local unmap = function(key)
   local found = find(key.buffer, key.mode, key.lhs)
   if found and found.callback == key.rhs then
     vim.keymap.del(key.mode, found.lhs, { buffer = key.buffer })
+    if key.previous then
+      vim.fn.mapset(key.mode, false, key.previous)
+    end
   end
 end
 
@@ -47,14 +50,15 @@ M.new = function()
   local owned = {}
 
   keymaps.map = function(modes, lhs, rhs, opts)
-    vim.keymap.set(modes, lhs, rhs, opts)
     local code = vim.keycode(lhs)
     for _, mode in ipairs(type(modes) == "table" and modes or { modes }) do
       for _, single in ipairs(SINGLE_MODES[mode] or { mode }) do
         local key = { mode = single, lhs = code, rhs = rhs, buffer = opts.buffer }
+        key.previous = find(key.buffer, single, code)
         owned[("%s %s %s"):format(key.buffer or "", single, code)] = key
       end
     end
+    vim.keymap.set(modes, lhs, rhs, opts)
   end
 
   keymaps.unmap = function()

@@ -26,4 +26,13 @@ t.describe("owned keymaps", function()
     eq("p", vim.api.nvim_buf_get_keymap(buf, "x")[1].rhs)
     eq({}, vim.api.nvim_buf_get_keymap(buf, "s"))
   end)
+
+  t.it("unmapping gives back the built-in mapping the key had", function()
+    local maps = keys.new()
+    maps.map("n", "Y", function() end, {})
+
+    maps.unmap()
+
+    eq("y$", vim.fn.maparg("Y", "n"))
+  end)
 end)
