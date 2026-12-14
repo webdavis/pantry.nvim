@@ -280,4 +280,23 @@ t.describe("keytools popup layout", function()
     )
     t.eq({ { "g", "h", "i", "j" }, 3 }, { keys_of(past_the_end), past_the_end.page })
   end)
+
+  t.it(
+    "shows only the rows whose key or description holds the filter, ignoring case, and the filter in the trail",
+    function()
+      local layout = make_sut()
+
+      local shown = layout.of({
+        { key = "a", desc = "Add", kind = "mapping" },
+        { key = "b", desc = "Branches", kind = "mapping" },
+        { key = "D", desc = "Remove", kind = "mapping" },
+      }, { "<Space>" }, nil, { filter = "d" })
+
+      t.eq({
+        { { " " }, { "<Space>", "KeytoolsKey" }, { " › ", "KeytoolsFaint" }, { "/d", "KeytoolsKey" } },
+        { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+        { { " " }, { "D", "KeytoolsKey" }, { "  Remove", "KeytoolsText" } },
+      }, { shown.rows[1], shown.rows[3], shown.rows[4] })
+    end
+  )
 end)
