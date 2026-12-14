@@ -26,6 +26,13 @@ return function(on_path)
     map = function(mapping)
       seen.mapped[#seen.mapped + 1] = mapping
     end,
+    deferred = function(name, run)
+      seen.deferred = run
+      return "<run " .. name .. ">"
+    end,
+    pending = function()
+      return "<leave>", "<prefix>"
+    end,
     autocmds = {
       groups = function()
         return {}

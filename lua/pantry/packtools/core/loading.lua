@@ -76,9 +76,15 @@ M.new = function(ports)
     wake(entries)
     for _, entry in ipairs(entries) do
       for _, key in ipairs(entry.keys or {}) do
-        ports.map(keys.mapping(key, function()
-          loads.load(entry, "key")
-        end))
+        ports.map(keys.mapping(key, {
+          load = function()
+            loads.load(entry, "key")
+          end,
+          deferred = function(run)
+            return ports.deferred(entry.name, run)
+          end,
+          pending = ports.pending,
+        }))
       end
     end
     schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm }).arm(split)

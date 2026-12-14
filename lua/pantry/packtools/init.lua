@@ -25,7 +25,9 @@ local jar = loading.new({
   moment = moment,
   listing = files.listing,
   on_path = files.on_path,
-  map = keymap,
+  map = keymap.map,
+  deferred = keymap.deferred,
+  pending = keymap.pending,
   changes = {
     listen = function(on)
       require("pantry.packtools.adapters.changes").listen(on)

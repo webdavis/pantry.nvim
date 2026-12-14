@@ -67,7 +67,7 @@ M.read = function(value)
   return keys, problems
 end
 
-M.mapping = function(key, load)
+M.mapping = function(key, ports)
   local text = type(key.rhs) == "string"
   return {
     mode = key.mode,
@@ -80,10 +80,11 @@ M.mapping = function(key, load)
       remap = text or nil,
     },
     callback = function()
-      load()
       if text then
-        return key.rhs
+        local leave, prefix = ports.pending()
+        return leave .. ports.deferred(ports.load) .. prefix .. key.rhs
       end
+      ports.load()
       return key.rhs()
     end,
   }
