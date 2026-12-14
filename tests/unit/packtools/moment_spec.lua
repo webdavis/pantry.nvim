@@ -58,21 +58,10 @@ t.describe("packtools moment", function()
     t.eq(1, count.runs)
   end)
 
-  t.it("runs when the screen opens if a message waits for Press ENTER, before any key is read", function()
+  t.it("waits for SafeState when the screen opens, even with the terminal's replies waiting as typeahead", function()
     local count = counter()
 
     moment.arm(count.run, probe({ screen = true, waiting = true }))
-    vim.api.nvim_exec_autocmds("UIEnter", {})
-    local at_screen = count.runs
-    vim.api.nvim_exec_autocmds("SafeState", {})
-
-    t.eq({ 1, 1 }, { at_screen, count.runs })
-  end)
-
-  t.it("waits for SafeState when the screen opens with no message waiting", function()
-    local count = counter()
-
-    moment.arm(count.run, probe({ screen = true }))
     vim.api.nvim_exec_autocmds("UIEnter", {})
 
     t.eq(0, count.runs)

@@ -9,36 +9,30 @@ local real = {
   screen = function()
     return #vim.api.nvim_list_uis() > 0
   end,
-  waiting = function()
-    return vim.fn.getchar(1) ~= 0 or vim.fn.execute("messages") ~= ""
-  end,
 }
 
 M.stop = function()
   pcall(vim.api.nvim_del_augroup_by_name, group)
 end
 
+-- The first SafeState comes just before the first screen is drawn, so the screen is drawn first. nested lets
+-- the loads fire ColorScheme and FileType.
 M.arm = function(run, probe)
   probe = probe or real
   M.stop()
   if probe.started() or not probe.screen() then
     return run()
   end
-  local once = function()
-    M.stop()
-    run()
-  end
   vim.api.nvim_create_augroup(group, {})
-  vim.api.nvim_create_autocmd("UIEnter", {
+  vim.api.nvim_create_autocmd("SafeState", {
     group = group,
     nested = true,
     callback = function()
-      if probe.waiting() then
-        once()
-      end
+      M.stop()
+      vim.cmd.redraw()
+      run()
     end,
   })
-  vim.api.nvim_create_autocmd("SafeState", { group = group, nested = true, callback = once })
 end
 
 return M
