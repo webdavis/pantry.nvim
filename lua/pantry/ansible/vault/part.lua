@@ -48,6 +48,11 @@ M.new = function(deps)
     end,
   }
 
+  part.actions["vault edit"] = {
+    desc = "Edit the inline !vault value under the cursor",
+    run = values.edit,
+  }
+
   part.validate = function() end
 
   part.setup = function()

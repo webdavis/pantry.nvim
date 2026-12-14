@@ -48,6 +48,44 @@ M.new = function()
     })
   end
 
+  float.edit = function(name, lines, save, group)
+    float.close_all()
+    local buf = vim.api.nvim_create_buf(false, false)
+    vim.bo[buf].swapfile = false
+    vim.bo[buf].undofile = false
+    vim.bo[buf].buftype = "acwrite"
+    vim.bo[buf].bufhidden = "wipe"
+    vim.api.nvim_buf_set_name(buf, "ansible-vault://" .. name)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.bo[buf].modified = false
+    local width = math.min(math.max(40, vim.fn.strdisplaywidth(lines[1] or "")), math.max(vim.o.columns - 4, 1))
+    local win = vim.api.nvim_open_win(buf, true, {
+      relative = "editor",
+      row = math.floor((vim.o.lines - #lines) / 3),
+      col = math.floor((vim.o.columns - width) / 2),
+      width = width,
+      height = math.min(math.max(#lines, 3), math.max(vim.o.lines - 6, 1)),
+      title = " " .. name .. " ",
+      footer = " :w saves  q closes ",
+    })
+    shown[win] = true
+    vim.api.nvim_create_autocmd({ "BufWriteCmd", "FileWriteCmd", "FileAppendCmd" }, {
+      group = group,
+      buffer = buf,
+      callback = function()
+        if save(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) then
+          vim.bo[buf].modified = false
+          vim.schedule(function()
+            close(win)
+          end)
+        end
+      end,
+    })
+    vim.keymap.set("n", "q", function()
+      close(win)
+    end, { buffer = buf, desc = "ansible: close without saving" })
+  end
+
   float.close_all = function()
     for win in pairs(shown) do
       close(win)

@@ -32,7 +32,16 @@ M.at = function(lines, row)
   if row > last or not label then
     return nil
   end
-  return { row = top, last = last, prefix = prefix, key = key, label = label, vault = vault }
+  local indent = lines[top + 1]:match("^%s*")
+  return { row = top, last = last, prefix = prefix, key = key, label = label, vault = vault, indent = indent }
+end
+
+M.block = function(prefix, key, vault, indent)
+  local lines = { prefix .. key .. ": !vault |" }
+  for _, line in ipairs(vault) do
+    lines[#lines + 1] = indent .. line
+  end
+  return lines
 end
 
 return M

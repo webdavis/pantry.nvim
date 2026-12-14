@@ -33,4 +33,16 @@ M.dropped = function(names)
   )
 end
 
+M.no_value = function()
+  return "ansible: no !vault value under the cursor."
+end
+
+M.value_kept = function(key, problem)
+  return ("ansible: %s keeps its old value: %s"):format(key, because(problem))
+end
+
+M.value_moved = function(key)
+  return ("ansible: %s moved or changed while you edited it, so it keeps its old value."):format(key)
+end
+
 return M
