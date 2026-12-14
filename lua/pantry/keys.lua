@@ -32,7 +32,23 @@ local find = function(buffer, mode, lhs)
   end
 end
 
+local live = {}
+
+local forget = function(key)
+  local others = live[key.id]
+  others[key] = nil
+  for other in pairs(others) do
+    if other.previous and other.previous.callback == key.rhs then
+      other.previous = key.previous
+    end
+  end
+  if not next(others) then
+    live[key.id] = nil
+  end
+end
+
 local unmap = function(key)
+  forget(key)
   if key.buffer and not vim.api.nvim_buf_is_valid(key.buffer) then
     return
   end
@@ -58,10 +74,16 @@ M.new = function()
         local id = ("%s %s %s"):format(opts.buffer or "", single, code)
         local earlier = owned[id]
         local previous = find(opts.buffer, single, code)
-        if earlier and previous and previous.callback == earlier.rhs then
-          previous = earlier.previous
+        if earlier then
+          if previous and previous.callback == earlier.rhs then
+            previous = earlier.previous
+          end
+          forget(earlier)
         end
-        owned[id] = { mode = single, lhs = code, rhs = rhs, buffer = opts.buffer, previous = previous }
+        local key = { id = id, mode = single, lhs = code, rhs = rhs, buffer = opts.buffer, previous = previous }
+        owned[id] = key
+        live[id] = live[id] or {}
+        live[id][key] = true
       end
     end
     vim.keymap.set(modes, lhs, rhs, opts)

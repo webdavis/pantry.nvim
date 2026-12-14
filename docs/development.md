@@ -80,7 +80,8 @@ resolves. Every jar keeps this contract:
 - `disable()` removes everything setup added. It removes only what the jar added. It never removes a
   mapping that the user made. Map keys with `pantry.keys`. Its `unmap()` gives each key back the
   mapping it had before `map()`, in each mode and buffer. A key that the user changed while the jar
-  was on stays as the user left it.
+  was on stays as the user left it. All jars share one record of the mappings they replaced. So
+  when two jars map the same key, the user's mapping comes back after both turn off, in either order.
 - `is_enabled()` returns whether the jar is on right now. `:checkhealth pantry` reports it. For a
   jar without it, `:checkhealth pantry` says "state unknown".
 

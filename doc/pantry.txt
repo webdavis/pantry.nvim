@@ -56,6 +56,8 @@ Each jar also has its own setup function, for example
 `require("pantry.rsi").setup({})`. Every jar has `disable()`, which removes
 what its setup added. A key that the jar mapped gets back the mapping it had
 before. This does not happen when you changed the key while the jar was on.
+When two jars map the same key, your mapping comes back after both turn off,
+in either order.
 Every jar has `is_enabled()`, which says whether it is on.
 
 Run `:checkhealth pantry` to see whether each jar that |pantry.setup()| set

@@ -111,4 +111,53 @@ t.describe("owned keymaps", function()
     eq("a", vim.api.nvim_buf_get_keymap(buf, "n")[1].rhs)
     eq("b", vim.api.nvim_buf_get_keymap(buf, "x")[1].rhs)
   end)
+
+  t.describe("two jars on one key", function()
+    local user = "<Cmd>let g:user = 1<CR>"
+
+    local two_jars = function()
+      vim.keymap.set("n", "gy", user, { buffer = buf })
+      return { keys.new(), keys.new() }
+    end
+
+    local set_up = function(jar)
+      jar.unmap()
+      jar.map("n", "gy", function() end, { buffer = buf })
+    end
+
+    t.it("give back the user's mapping when the first jar turns off first", function()
+      local first, second = unpack(two_jars())
+      set_up(first)
+      set_up(second)
+
+      first.unmap()
+      second.unmap()
+
+      eq(user, vim.api.nvim_buf_get_keymap(buf, "n")[1].rhs)
+    end)
+
+    t.it("give back the user's mapping when the second jar turns off first", function()
+      local first, second = unpack(two_jars())
+      set_up(first)
+      set_up(second)
+
+      second.unmap()
+      first.unmap()
+
+      eq(user, vim.api.nvim_buf_get_keymap(buf, "n")[1].rhs)
+    end)
+
+    t.it("give back the user's mapping after both jars are set up twice", function()
+      local first, second = unpack(two_jars())
+      for _ = 1, 2 do
+        set_up(first)
+        set_up(second)
+      end
+
+      first.unmap()
+      second.unmap()
+
+      eq(user, vim.api.nvim_buf_get_keymap(buf, "n")[1].rhs)
+    end)
+  end)
 end)
