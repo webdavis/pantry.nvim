@@ -5,7 +5,7 @@ local trimmed = function(text)
 end
 
 local command_of = function(rhs)
-  local command = rhs and rhs:match("^<[Cc][Mm][Dd]>(.*)<[Cc][Rr]>$")
+  local command = rhs and (rhs:match("^<[Cc][Mm][Dd]>(.*)<[Cc][Rr]>$") or rhs:match("^:(.*)<[Cc][Rr]>$"))
   return command and trimmed(command)
 end
 

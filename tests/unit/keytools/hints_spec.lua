@@ -20,4 +20,13 @@ t.describe("keytools hints", function()
 
     t.eq({ mode = "n", keys = "<Space>gm", desc = "Merge" }, hint)
   end)
+
+  t.it("names a mapping that types the command after a colon, keeping case", function()
+    local hints = make_sut()
+    local records = { mapping({ "g", "M" }, ":git merge<CR>"), mapping({ "g", "m" }, ":Git merge<cr>") }
+
+    local hint = hints.find("Git merge", records)
+
+    t.eq("gm", hint.keys)
+  end)
 end)
