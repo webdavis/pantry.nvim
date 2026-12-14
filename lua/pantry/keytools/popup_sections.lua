@@ -1,6 +1,16 @@
+local row_fit = require("pantry.keytools.row_fit")
+
 local M = {}
 
 local FOLDER = "\u{f07b}"
+local DESC = 18
+
+local beside_take = function(row, look)
+  if not row.taken or look.cells(row.desc or "") <= DESC then
+    return row
+  end
+  return vim.tbl_extend("force", row, { desc = row_fit.cut({ { row.desc } }, DESC, look.cells)[1][1] })
+end
 
 local text_of = function(row, strength, gap)
   local desc = row.desc or ""
@@ -70,6 +80,9 @@ local only_section = function(rows)
 end
 
 M.of = function(rows, look)
+  rows = vim.tbl_map(function(row)
+    return beside_take(row, look)
+  end, rows)
   local widths = { key = 0, desc = 0 }
   for _, row in ipairs(rows) do
     local size = look.cells(M.key_of(row, look.label))

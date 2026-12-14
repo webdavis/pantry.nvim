@@ -171,6 +171,21 @@ t.describe("keytools popup layout", function()
     }, { unpack(shown.rows, 3, 7) })
   end)
 
+  t.it("cuts a description beside a take to 18 cells, so the take stays in view", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = '"', desc = "double quoted string without the quotes", kind = "mapping", object = {}, taken = "x" },
+    }, { "y", "i" })
+
+    t.eq({
+      { " " },
+      { '"', "KeytoolsKey" },
+      { "  double quoted str…", "KeytoolsText" },
+      { "  x", "KeytoolsTaken" },
+    }, shown.rows[3])
+  end)
+
   t.it("ends with a thin line and the keys that close the popup, go back and filter, centred", function()
     local layout = make_sut()
 
