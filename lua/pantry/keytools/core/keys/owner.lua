@@ -33,8 +33,12 @@ end
 
 M.named = function(records, roots)
   return vim.tbl_map(function(record)
-    local owner = default_of_neovim(record) and "neovim" or M.name(record.source, roots)
-    return vim.tbl_extend("force", record, { owner = owner })
+    local default = default_of_neovim(record)
+    local bundled = record.source and roots.runtime and holds(roots.runtime, record.source)
+    return vim.tbl_extend("force", record, {
+      owner = default and "neovim" or M.name(record.source, roots),
+      from_neovim = (default or bundled) or nil,
+    })
   end, records)
 end
 
