@@ -398,13 +398,35 @@ t.describe("foyer screen", function()
         return exists
       end,
     })
-    show({ pins = { j = "justfile" } }, fake)
+    show({ pins = { w = "WIKI.md" } }, fake)
 
     exists = false
     fake.answer(porcelain("main"))
-    press("j")
+    press("w")
 
     eq({}, fake.opened)
+  end)
+
+  t.it("pins and actions are chosen with j, k and Enter, like every other row", function()
+    local ran = 0
+    local fake = show({
+      pins = { r = "README.md" },
+      actions = {
+        n = {
+          desc = "new file",
+          action = function()
+            ran = ran + 1
+          end,
+        },
+      },
+    })
+    local first = vim.api.nvim_get_current_line()
+
+    press("<CR>")
+    move("j")
+    press("<CR>")
+
+    eq({ "r  README.md", { { "/work/pantry/README.md" } }, 1 }, { vim.trim(first), fake.opened, ran })
   end)
 
   t.it("an action letter runs its function", function()

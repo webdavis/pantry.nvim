@@ -143,9 +143,10 @@ cells, so wide characters fit too.
 | `q`                     | Closes the screen and goes back to the buffer you were in |
 
 The rows of `Changed`, `Recent` and `Tasks` are numbered together, from top to bottom: `1` to `9`,
-then `0`. A row past the tenth has no number. The cursor starts on the first row and moves only from
-row to row. The row under the cursor is lit. Opening a file closes the screen. A digit with no row
-does nothing.
+then `0`. A row past the tenth has no number. The cursor starts on the first row that does
+something, and moves only between such rows: files, tasks, pins and actions alike. `j`, `k`, the
+arrow keys and `<CR>` work the same on each. The row under the cursor is lit. Opening a file closes
+the screen. A digit with no row does nothing.
 
 `limit` caps the file rows of `Changed` and `Recent` together. When `Changed` has more files than
 `limit`, its title says how many show, such as `Changed (9 of 13)`, and a last row says how many
@@ -357,8 +358,8 @@ require("pantry").setup({
 })
 ```
 
-A pin letter must be one letter other than `q`, and so must an action letter. An action cannot use a
-letter that a pin uses.
+A pin letter must be one letter other than `j`, `k` and `q`, which move and close. So must an action
+letter. An action cannot use a letter that a pin uses.
 
 ### Setting it up again
 

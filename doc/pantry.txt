@@ -1224,12 +1224,13 @@ The project folder is the git repository the working directory is in, or
 the working directory itself outside a repository. A file that is both
 changed and recent takes one row, under Changed.
 
-The rows of Changed, Recent and Tasks are numbered `1` to `9`, then `0`,
-from top to bottom. A row past the tenth has no number. A digit opens its
-row, and a digit with no row does nothing. The cursor starts on the first
-row and moves only from row to row, and `<CR>` opens the row under it.
-Each pin and each action has its own letter. `q` closes the screen.
-Opening a file closes it too.
+The rows of Changed, Recent and Tasks are numbered `1` to `9`, then `0`, from
+top to bottom. A row past the tenth has no number. A digit opens its row, and
+a digit with no row does nothing. The cursor starts on the first row that does
+something, and moves only between such rows: files, tasks, pins and actions
+alike. `j`, `k`, the arrow keys and `<CR>` work the same on each. Each pin and
+each action has its own letter. `q` closes the screen. Opening a file closes
+it too.
 
 `limit` caps the file rows of Changed and Recent together. When Changed
 has more files than `limit`, its title says how many show, such as
@@ -1395,14 +1396,15 @@ pins
     A table from a letter to a file name in the project folder. A letter
     that you add joins the defaults. Set a letter to `false` to drop it, or
     `pins` to `false` to leave the row out. A pin letter is one letter
-    other than `q`.
+    other than `j`, `k` and `q`, which move and close.
     Default: `{ r = "README.md", a = "AGENTS.md", t = "TASKS.md",
     J = "justfile" }`.
 
 actions
     A table from a letter to `{ desc = string, action = function }`. Each
     action is a row under Project files, after the pins, with its letter.
-    An action letter is one letter other than `q` that no pin uses.
+    An action letter is one letter other than `j`, `k` and `q` that no
+    pin uses.
     Default: `{}`.
 
 autoopen

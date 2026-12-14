@@ -64,14 +64,14 @@ local check_keys = function(pins, actions)
   for key, name in pairs(pins or {}) do
     check("pins." .. tostring(key), name, function(value)
       return is_letter(key) and (value == false or type(value) == "string")
-    end, "a file name or false, on one letter other than q")
+    end, "a file name or false, on one letter other than j, k and q")
   end
   check("actions", actions, "table")
   for key, action in pairs(actions) do
     local path = "actions." .. tostring(key)
     check(path, action, function(value)
       return is_letter(key) and type(value) == "table" and not (pins and pins[key])
-    end, "a table on one letter that is not q and that no pin uses")
+    end, "a table on one letter other than j, k and q that no pin uses")
     check_fields("pantry.foyer." .. path, action, { desc = true, action = true })
     check(path .. ".desc", action.desc, "string")
     check(path .. ".action", action.action, "function")

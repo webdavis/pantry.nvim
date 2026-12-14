@@ -1,7 +1,7 @@
 local M = {}
 
 M.is_letter = function(key)
-  return type(key) == "string" and key:match("^%a$") ~= nil and key ~= "q"
+  return type(key) == "string" and key:match("^%a$") ~= nil and not key:match("^[jkq]$")
 end
 
 M.present = function(pins, root, existing)

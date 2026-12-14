@@ -143,7 +143,7 @@ M.show = function(config, tools)
     local drawn = layout.draw(built, config, window, plan, {})
     paint(buf, drawn)
     state.rows = vim.tbl_filter(function(placed)
-      return placed.row.key == nil and placed.row.more == nil
+      return placed.row.more == nil
     end, drawn.rows)
     if #state.rows > 0 then
       state.index = math.min(state.index, #state.rows)

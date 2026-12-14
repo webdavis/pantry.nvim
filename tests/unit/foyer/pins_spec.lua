@@ -33,8 +33,8 @@ t.describe("foyer pins", function()
   end
 
   t.it("pins are listed in letter order", function()
-    local pins = { t = "TASKS.md", j = "justfile", r = "README.md", a = "AGENTS.md", z = "z", b = "b", m = "m" }
-    eq({ "a", "b", "j", "m", "r", "t", "z" }, letters(require("pantry.foyer.pins").present(pins, "/project", existing)))
+    local pins = { t = "TASKS.md", J = "justfile", r = "README.md", a = "AGENTS.md", z = "z", b = "b", m = "m" }
+    eq({ "J", "a", "b", "m", "r", "t", "z" }, letters(require("pantry.foyer.pins").present(pins, "/project", existing)))
   end)
 
   t.it("a pin on q or on a row key is left out", function()
