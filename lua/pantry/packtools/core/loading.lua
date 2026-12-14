@@ -1,4 +1,5 @@
 local builds = require("pantry.packtools.core.builds")
+local commands = require("pantry.packtools.core.commands")
 local catchup = require("pantry.packtools.core.catchup")
 local keys = require("pantry.packtools.core.keys")
 local list = require("pantry.packtools.core.list")
@@ -98,16 +99,13 @@ M.new = function(ports)
       end
     end
     schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm }).arm(split)
-    for _, entry in ipairs(entries) do
-      if entry.cmds then
-        ports.events.once({ event = "CmdUndefined", pattern = entry.cmds }, function()
-          if loads.loaded(entry) and not early[entry.name] then
-            return ports.packadd(entry, "files")
-          end
-          loads.load(entry, "command")
-        end)
-      end
-    end
+    commands.arm(entries, split.startup, {
+      early = early,
+      loader = loads,
+      events = ports.events,
+      packadd = ports.packadd,
+      commands = ports.commands,
+    })
   end
 
   loading.entries = function()

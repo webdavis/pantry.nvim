@@ -5,17 +5,17 @@ local make_sut = require("tests.helpers.packtools_loading")
 local fugitive = { src = "tpope/vim-fugitive", when = { event = "User", pattern = "Never" }, cmds = { "Git", "G" } }
 
 t.describe("packtools loading on a command", function()
-  t.it("waits for its commands to be used, then loads the plugin and records why", function()
+  t.it("stands in for each of its commands, then loads the plugin when one is used and records why", function()
     local loading, seen = make_sut()
     loading.start({ fugitive })
-    local armed = vim.tbl_filter(function(step)
-      return step[1] == "events.once"
+    local added = vim.tbl_filter(function(step)
+      return step[1] == "commands.add"
     end, seen.steps)
 
-    seen.armed[#seen.armed]({ event = "CmdUndefined", buf = 1 })
+    seen.commands.G.load()
 
-    t.eq({ { { "events.once", "Never" }, { "events.once", { "Git", "G" } } }, "command" }, {
-      armed,
+    t.eq({ { { "commands.add", "Git" }, { "commands.add", "G" } }, "command" }, {
+      added,
       loading.records.slowest()[1].why,
     })
   end)

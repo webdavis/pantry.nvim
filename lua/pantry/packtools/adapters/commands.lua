@@ -1,0 +1,41 @@
+local M = {}
+
+local defined = function(name)
+  return vim.api.nvim_get_commands({})[name] or vim.api.nvim_buf_get_commands(0, {})[name]
+end
+
+local line_of = function(name, args)
+  local line = { cmd = name, bang = args.bang, mods = args.smods, args = args.args ~= "" and { args.args } or {} }
+  local real = defined(name)
+  if args.range > 0 and real.count then
+    line.count = args.line2
+  elseif args.range > 0 then
+    line.range = args.range == 1 and { args.line2 } or { args.line1, args.line2 }
+  end
+  return line
+end
+
+M.add = function(name, on)
+  local stand_in = { name = name }
+  local wake = function()
+    M.remove(stand_in)
+    on.load()
+    return defined(name) ~= nil
+  end
+  stand_in.callback = function(args)
+    if wake() then
+      vim.api.nvim_cmd(line_of(name, args), {})
+    end
+  end
+  vim.api.nvim_create_user_command(name, stand_in.callback, { nargs = "*", range = true, bang = true })
+  return stand_in
+end
+
+M.remove = function(stand_in)
+  local found = vim.api.nvim_get_commands({})[stand_in.name]
+  if found and found.callback == stand_in.callback then
+    vim.api.nvim_del_user_command(stand_in.name)
+  end
+end
+
+return M

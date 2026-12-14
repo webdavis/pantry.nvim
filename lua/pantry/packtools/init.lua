@@ -31,6 +31,7 @@ local jar = loading.new({
   unmap = keymap.unmap,
   deferred = keymap.deferred,
   pending = keymap.pending,
+  commands = require("pantry.packtools.adapters.commands"),
   changes = {
     listen = function(on, busy)
       require("pantry.packtools.adapters.changes").listen(on, busy)

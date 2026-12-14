@@ -51,6 +51,20 @@ t.describe("packtools loading on demand through the real vim.pack", function()
     t.eq({ 2, 3, true, "one two", true }, n.exec_lua("return vim.g.ran"))
   end)
 
+  t.it("loads a plugin on its command while another command starts with the same name", function()
+    local repo = repos.repository(home, "barred", {
+      ["plugin/barred.lua"] = {
+        "vim.api.nvim_create_user_command('Pt', function(args) vim.g.ran = args.args end, { nargs = '*' })",
+      },
+    })
+    n.command("command! Ptsigns let g:wrong = 1")
+    setup({ { src = repo, when = never, cmds = { "Pt" } } })
+
+    n.command("Pt status | echo 1")
+
+    t.eq({ "status | echo 1", false }, n.exec_lua("return { vim.g.ran, vim.g.wrong ~= nil }"))
+  end)
+
   t.it("leaves a used plugin unloaded after the late batch until it is used", function()
     local repo = repos.repository(home, "used", { ["plugin/used.lua"] = { "vim.g.used = true" } })
     setup({

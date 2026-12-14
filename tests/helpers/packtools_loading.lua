@@ -1,5 +1,5 @@
 return function(on_path)
-  local seen = { steps = {}, armed = {}, detected = {}, mapped = {} }
+  local seen = { steps = {}, armed = {}, detected = {}, mapped = {}, commands = {} }
   local step = function(name)
     return function(value)
       seen.steps[#seen.steps + 1] = { name, value }
@@ -35,6 +35,14 @@ return function(on_path)
     pending = function()
       return "n", 3, "a", ""
     end,
+    commands = {
+      add = function(name, on)
+        seen.commands[name] = on
+        step("commands.add")(name)
+        return name
+      end,
+      remove = step("commands.remove"),
+    },
     autocmds = {
       groups = function()
         return {}
