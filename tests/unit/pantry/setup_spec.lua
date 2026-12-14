@@ -1,10 +1,22 @@
 local t = require("test.testutil")
 local pantry = require("pantry")
 
-local NAMES = { "stand_in", "broken", "also_broken" }
+local NAMES = { "stand_in", "broken", "also_broken", "alpha", "bravo", "charlie", "kilo", "xray" }
 
 local stand_in = function(name, jar)
   package.loaded["pantry." .. name] = jar
+end
+
+local recording = function(names)
+  local started = {}
+  for _, name in ipairs(names) do
+    stand_in(name, {
+      setup = function()
+        table.insert(started, name)
+      end,
+    })
+  end
+  return started
 end
 
 local failing = function(message, tried)
@@ -22,6 +34,14 @@ t.describe("pantry.setup", function()
       package.loaded["pantry." .. name] = nil
       pantry.enabled[name] = nil
     end
+  end)
+
+  t.it("sets up the jars in alphabetical order by name", function()
+    local started = recording({ "xray", "charlie", "alpha", "kilo", "bravo" })
+
+    pantry.setup({ xray = {}, charlie = {}, alpha = {}, kilo = {}, bravo = {} })
+
+    t.eq({ "alpha", "bravo", "charlie", "kilo", "xray" }, started)
   end)
 
   t.it("turns off a jar that has no disable without an error", function()
