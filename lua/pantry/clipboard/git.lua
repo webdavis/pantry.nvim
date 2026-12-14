@@ -11,10 +11,17 @@ local github_repository = function(remote)
   end
 end
 
+local without_head = function(ctx)
+  if ctx.git({ "rev-parse", "--git-dir" }) then
+    return "the repository has no commit yet"
+  end
+  return "the file is not in a git repository"
+end
+
 local permalink = function(ctx)
   local commit, reason = ctx.git({ "rev-parse", "HEAD" })
   if not commit then
-    return nil, reason or "the file is not in a git repository"
+    return nil, reason or without_head(ctx)
   end
   local name = vim.fs.basename(ctx.real_path)
   local entry, file_reason = ctx.git({ "--literal-pathspecs", "ls-tree", "-z", "--full-name", commit, "--", name })

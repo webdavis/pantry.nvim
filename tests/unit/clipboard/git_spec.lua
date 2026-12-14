@@ -78,6 +78,12 @@ t.describe("clipboard git", function()
     eq({ nil, "the file is not in a git repository" }, { copies.github_link.text(in_repo({})) })
   end)
 
+  t.it("a repository with no commit has no GitHub link, and says so", function()
+    local ctx = in_repo({ ["rev-parse --git-dir"] = ".git" })
+
+    eq({ nil, "the repository has no commit yet" }, { copies.github_link.text(ctx) })
+  end)
+
   t.it("a file absent from the linked commit has no GitHub link", function()
     local answers = github("git@github.com:owner/repo.git")
     answers[tracked] = nil
