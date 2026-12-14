@@ -8,7 +8,8 @@ M.text = function(view)
     return view.notice
   end
   local total = (view.partial and ">" or "") .. #view.matches
-  return (view.beyond and total or view.place.current) .. "/" .. total
+  local count = (view.beyond and total or view.place.current) .. "/" .. total
+  return view.scope and count .. " " .. view.scope or count
 end
 
 M.new = function(notify)

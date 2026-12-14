@@ -176,7 +176,7 @@ t.describe("search setup", function()
     ]])
     Helpers.type_keys("/foo<CR>")
     n.api.nvim_win_set_cursor(0, { 2, 3 })
-    eq("1/1", n.exec_lua([[return require("pantry.search").status()]]))
+    eq("1/1 comments", n.exec_lua([[return require("pantry.search").status()]]))
 
     n.exec_lua([[require("pantry.search").setup({ scrollbar = false })]])
 
@@ -194,7 +194,7 @@ t.describe("search setup", function()
     ]])
     Helpers.type_keys("/foo<CR>")
     n.api.nvim_win_set_cursor(0, { 2, 3 })
-    eq("1/1", n.exec_lua([[return require("pantry.search").status()]]))
+    eq("1/1 comments", n.exec_lua([[return require("pantry.search").status()]]))
 
     n.exec_lua([[
       local search = require("pantry.search")

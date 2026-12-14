@@ -65,7 +65,7 @@ t.describe("search view", function()
 
     n.exec_lua([[require("pantry.search").syntax("comments")]])
 
-    eq("1/1", status(n.api.nvim_get_current_win()))
+    eq("1/1 comments", status(n.api.nvim_get_current_win()))
   end)
 
   t.it("starting Tree-sitter refreshes a previously empty comment scope", function()
@@ -73,10 +73,10 @@ t.describe("search view", function()
     n.api.nvim_win_set_cursor(0, { 1, 17 })
     n.exec_lua([[require("pantry.search").syntax("comments")]])
     local win = n.api.nvim_get_current_win()
-    eq("", status(win))
+    eq("0/0 comments", status(win))
 
     n.exec_lua([[vim.treesitter.start(0, "lua")]])
 
-    eq("1/1", status(win))
+    eq("1/1 comments", status(win))
   end)
 end)

@@ -49,6 +49,17 @@ M.new = function(marks, applied, start)
     marks[buf] = nil
   end
 
+  scope.label = function(buf)
+    local names = {}
+    if kind ~= "all" then
+      table.insert(names, kind)
+    end
+    if block_of(buf) then
+      table.insert(names, "in block")
+    end
+    return names[1] and table.concat(names, " ")
+  end
+
   scope.apply = function(buf, matches, whole)
     local block = block_of(buf)
     local key = kind .. " " .. table.concat(block or {}, " ")

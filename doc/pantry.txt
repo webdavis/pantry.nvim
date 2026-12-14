@@ -1040,6 +1040,10 @@ scope. Both read the buffer through Neovim's built-in tree-sitter. Neovim's
 own `n` and `N` do not know the scope, so map |pantry.search.next()| and
 |pantry.search.prev()|.
 
+While a scope is on, the count names it in the position, the badge and
+`status()`, such as `2/5 comments`, `1/3 in block` or `1/2 code in block`.
+With no match in the scope, the count shows `0/0 comments`.
+
                                                        *pantry.search.next()*
                                                        *pantry.search.prev()*
 pantry.search.next()
@@ -1092,13 +1096,14 @@ pantry.search.quickfix({opts})
                                                      *pantry.search.status()*
                                                                *PantrySearch*
 pantry.search.status()
-    Returns the index and the total, such as `4/12`. It returns
-    `spans lines, not counted` for a pattern that can span lines, or an
-    empty string when no search is showing. The jar fires the |User| event
-    `PantrySearch` only when that text changes. The total does not stop at
-    'maxsearchcount'. The jar raises the option if its full total is larger
-    but no more than 9999. |pantry.search.disable()| restores your last value
-    unless you changed it again.
+    Returns the index and the total, such as `4/12`, and the scope, such
+    as `2/5 comments`. It returns `spans lines, not counted` for a pattern
+    that can span lines, or an empty string when no search is showing. The
+    jar fires the |User| event `PantrySearch` only when that text changes.
+    The total does not stop at 'maxsearchcount'. The jar raises the option
+    if its full total is larger but no more than 9999.
+    |pantry.search.disable()| restores your last value unless you changed
+    it again.
 >lua
     vim.o.statusline = "%f %{v:lua.require'pantry.search'.status()}"
     vim.api.nvim_create_autocmd("User", {

@@ -91,4 +91,19 @@ t.describe("search scope", function()
 
     eq({ 100, 100, 150 }, { #partial, partial.scanned, #whole })
   end)
+
+  t.it("label() names the scopes that limit a buffer", function()
+    local scope = make_sut()
+    local buf = lua_buffer({ "local function f()", "  return foo", "end" })
+    local whole = scope.label(buf)
+
+    scope.syntax("comments")
+    local syntax = scope.label(buf)
+    scope.here(buf, { row = 1, col = 2 })
+    local both = scope.label(buf)
+    scope.syntax("all")
+    local block = scope.label(buf)
+
+    eq({ nil, "comments", "comments in block", "in block" }, { whole, syntax, both, block })
+  end)
 end)

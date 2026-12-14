@@ -14,7 +14,7 @@ local state = function()
   }
 end
 
-M.new = function(prepare)
+M.new = function(prepare, label)
   local uncounted = { notice = "spans lines, not counted" }
 
   return function(win, opts)
@@ -34,9 +34,11 @@ M.new = function(prepare)
     end
     local found = find(buf)
     local cursor = cursor_of(win)
-    local place = locate(found, cursor, typing)
+    local scope = label(buf)
+    local place = locate(found, cursor, typing) or scope and { current = 0, before = 0, upto = 0 }
     return place
       and {
+        scope = scope,
         matches = found,
         place = place,
         forward = vim.v.searchforward == 1,

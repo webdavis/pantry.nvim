@@ -15,6 +15,12 @@ t.describe("search status", function()
     eq(">3/>3", status.text(vim.tbl_extend("force", view, { beyond = true })))
   end)
 
+  t.it("the count names the scope it is limited to, even with no match in it", function()
+    local view = { matches = { {}, {}, {}, {}, {} }, place = { current = 2 }, scope = "comments" }
+    eq("2/5 comments", status.text(view))
+    eq("0/0 comments", status.text({ matches = {}, place = { current = 0 }, scope = "comments" }))
+  end)
+
   t.it("publishes only when the status text changes", function()
     local fired = 0
     local publish = status.new(function()

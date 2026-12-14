@@ -107,6 +107,10 @@ lands on the match. An offset that lands outside a match gives only the warning.
 Two scopes limit which matches count. The hints, the position, the numbers, the scrollbar, the list
 and the quickfix list show only the matches inside the scope.
 
+While a scope is on, the count names it in the position, the badge and `status()`, such as
+`2/5 comments`, `1/3 in block` or `1/2 code in block`. With no match in the scope, the count shows
+`0/0 comments`.
+
 - `syntax(kind)` keeps the matches in one kind of text: `"code"`, `"comments"`, `"strings"` or
   `"all"`. Without an argument it moves to the next kind in that order. It applies to every buffer.
   Any other kind is an error, and the scope stays as it was.
@@ -185,9 +189,9 @@ Map `n` and `N` if you want to stay inside a scope. Keep Neovim's keys for match
 
 ## Show the position in a statusline
 
-`status()` returns the index and the total, such as `4/12`. It returns `spans lines, not counted`
-for a pattern that can span lines, or an empty string when no search is showing. The jar fires the
-`User` event `PantrySearch` only when that text changes.
+`status()` returns the index and the total, such as `4/12`, and the scope, such as `2/5 comments`.
+It returns `spans lines, not counted` for a pattern that can span lines, or an empty string when no
+search is showing. The jar fires the `User` event `PantrySearch` only when that text changes.
 
 ```lua
 vim.o.statusline = "%f %{v:lua.require'pantry.search'.status()}"
