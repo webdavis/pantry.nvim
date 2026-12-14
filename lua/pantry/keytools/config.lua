@@ -16,6 +16,7 @@ local defaults = {
   groups = {},
   icons = {},
   toggles = {},
+  labels = {},
   sticky = {},
   lists = {},
   allow = {},
@@ -57,6 +58,16 @@ M.resolve = function(opts)
   vim.validate("pantry.keytools.groups", opts.groups, "table", true)
   for prefix, name in pairs(opts.groups or {}) do
     vim.validate("pantry.keytools.groups." .. prefix, name, "string")
+  end
+  vim.validate("pantry.keytools.labels", opts.labels, "table", true)
+  for modes, labels in pairs(opts.labels or {}) do
+    vim.validate("pantry.keytools.labels." .. modes, modes, function(given)
+      return type(given) == "string" and given:match("^[nxo]+$") ~= nil
+    end, 'modes from "n", "x", "o"')
+    vim.validate("pantry.keytools.labels." .. modes, labels, "table")
+    for keys, desc in pairs(labels) do
+      vim.validate(("pantry.keytools.labels.%s.%s"):format(modes, keys), desc, "string")
+    end
   end
   vim.validate("pantry.keytools.toggles", opts.toggles, "table", true)
   for keys, state in pairs(opts.toggles or {}) do
