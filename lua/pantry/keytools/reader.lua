@@ -1,39 +1,7 @@
+local entries_of = require("pantry.keytools.entries")
 local timing = require("pantry.keytools.timing")
 
 local M = {}
-
-local find = function(entries, key)
-  for _, entry in ipairs(entries) do
-    if entry.key == key then
-      return entry
-    end
-  end
-end
-
-local neovims_own = function(record)
-  return record.id == nil
-end
-
-local operator = function(entry)
-  return entry ~= nil and entry.mapping ~= nil and neovims_own(entry.mapping) and entry.mapping.arg == "motion"
-end
-
-local merged = function(entries, more)
-  local all, by_key = {}, {}
-  for _, entry in ipairs(vim.list_extend({ unpack(entries) }, more)) do
-    local seen = by_key[entry.key]
-    if seen then
-      seen.mapping, seen.longer = seen.mapping or entry.mapping, seen.longer or entry.longer
-    else
-      by_key[entry.key] = { key = entry.key, mapping = entry.mapping, longer = entry.longer }
-      all[#all + 1] = by_key[entry.key]
-    end
-  end
-  table.sort(all, function(a, b)
-    return a.key < b.key
-  end)
-  return all
-end
 
 local with = function(keys, key)
   local longer = { unpack(keys) }
@@ -68,7 +36,7 @@ M.new = function(ports)
         return entries
       end
       pending_table = pending_table or ports.key_table("o")
-      return merged(entries, pending_table.follow({ unpack(keys, after_operator + 1) }))
+      return entries_of.merged(entries, pending_table.follow({ unpack(keys, after_operator + 1) }))
     end
 
     local row = function(keys, entry)
@@ -86,7 +54,7 @@ M.new = function(ports)
       end
     end
 
-    after_operator = operator(find(key_table.follow({}), first)) and 1 or nil
+    after_operator = entries_of.operator(entries_of.find(key_table.follow({}), first)) and 1 or nil
     while true do
       local entries = follow(keys)
       local cancel = offer(
@@ -103,7 +71,7 @@ M.new = function(ports)
       if key == "<Esc>" or key == "<BS>" and #keys == 1 then
         return ports.hide()
       end
-      local entry = find(entries, key)
+      local entry = entries_of.find(entries, key)
       if key == "<BS>" and not entry then
         keys = { unpack(keys, 1, #keys - 1) }
         if pending and #pending.keys > #keys then
@@ -122,16 +90,16 @@ M.new = function(ports)
         return ports.run(pending, count, register, typed_before, #after > 0 and after or nil)
       elseif entry.mapping and not entry.longer then
         ports.hide()
-        if neovims_own(entry.mapping) then
+        if entries_of.neovims_own(entry.mapping) then
           return ports.pass(with(keys, key), count, register)
         end
         return ports.run(entry.mapping, count, register, before(entry.mapping))
       else
         keys = with(keys, key)
-        if operator(entry) then
+        if entries_of.operator(entry) then
           after_operator = #keys
         end
-        if entry.mapping and not neovims_own(entry.mapping) then
+        if entry.mapping and not entries_of.neovims_own(entry.mapping) then
           pending = entry.mapping
         end
       end
