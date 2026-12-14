@@ -250,4 +250,34 @@ t.describe("keytools popup layout", function()
       { { "" }, { ",.:;", "KeytoolsKey" }, { " Toggle at end-of-line", "KeytoolsText" } },
     }, { unpack(shown.rows, 3, 5) })
   end)
+
+  t.it("keeps the header and the legend in place and shows the rows that fit from the page asked for", function()
+    local layout = require("pantry.keytools.layout").new({
+      cells = vim.fn.strdisplaywidth,
+      label = function(key)
+        return key
+      end,
+      room = function()
+        return 8
+      end,
+    })
+    local rows = {}
+    for index, key in ipairs({ "a", "b", "c", "d", "e", "f", "g", "h", "i", "j" }) do
+      rows[index] = { key = key, desc = "Run " .. index, kind = "mapping" }
+    end
+    local keys_of = function(shown)
+      return vim.tbl_map(function(row)
+        return row[2][1]
+      end, { unpack(shown.rows, 3, #shown.rows - 2) })
+    end
+
+    local second, past_the_end =
+      layout.of(rows, { "<Space>" }, nil, { page = 1 }), layout.of(rows, {}, nil, { page = 9 })
+
+    t.eq(
+      { 8, { "c", "d", "e", "f" }, 1, { "<C-d>/<C-u>", "KeytoolsLegendKey" } },
+      { #second.rows, keys_of(second), second.page, second.rows[8][8] }
+    )
+    t.eq({ { "g", "h", "i", "j" }, 3 }, { keys_of(past_the_end), past_the_end.page })
+  end)
 end)

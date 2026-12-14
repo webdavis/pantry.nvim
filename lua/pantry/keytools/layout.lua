@@ -2,6 +2,7 @@ local fold = require("pantry.keytools.fold")
 local header = require("pantry.keytools.popup_header")
 local legend = require("pantry.keytools.popup_legend")
 local row_fit = require("pantry.keytools.row_fit")
+local scroll = require("pantry.keytools.popup_scroll")
 local sections = require("pantry.keytools.popup_sections")
 
 local M = {}
@@ -26,23 +27,27 @@ end
 M.new = function(look)
   local layout = {}
 
-  layout.of = function(rows, keys, name)
+  layout.of = function(rows, keys, name, view)
     rows = fold.rows(owners_removed(rows))
     name = name and without_owner(name)
     local body = sections.of(rows, look)
-    local width = math.max(MIN, header.need(keys, name, look), legend.need(look))
+    local room = look.room and look.room() - 4 or #body
+    local scrolling = #body > room
+    local width = math.max(MIN, header.need(keys, name, look), legend.need(look, scrolling))
     for _, row in ipairs(body) do
       width = math.max(width, row_fit.width(row, look.cells) + 1)
     end
     width = math.min(width, MAX)
+    local seen, page = scroll.of(body, room, view and view.page or 0)
     local shown = { header.of(keys, name, look, width), header.rule(width) }
-    vim.list_extend(shown, body)
-    vim.list_extend(shown, { header.rule(width), legend.of(look, width) })
+    vim.list_extend(shown, seen)
+    vim.list_extend(shown, { header.rule(width), legend.of(look, width, scrolling) })
     return {
       rows = vim.tbl_map(function(row)
         return row_fit.cut(row, width - 1, look.cells)
       end, shown),
       width = width,
+      page = page,
     }
   end
 
