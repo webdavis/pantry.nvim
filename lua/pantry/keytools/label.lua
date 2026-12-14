@@ -1,6 +1,6 @@
 local M = {}
 
-local symbols = {
+local defaults = {
   space = "␣",
   cr = "↵",
   tab = "⇥",
@@ -13,7 +13,11 @@ local symbols = {
   ["d-"] = "⌘",
 }
 
-M.new = function()
+M.new = function(given)
+  local symbols = vim.tbl_extend("force", {}, defaults)
+  for name, text in pairs(type(given) == "table" and given or {}) do
+    symbols[name:lower()] = text
+  end
   return function(key)
     local name = key:match("^<(.+)>$")
     if not name then

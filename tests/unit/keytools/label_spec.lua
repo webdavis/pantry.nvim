@@ -22,4 +22,10 @@ t.describe("keytools key label", function()
       vim.tbl_map(label, { "<C-X>", "<M-x>", "<A-x>", "<S-Tab>", "<C-S-CR>", "<D-s>", "<C-F5>", "<F5>" })
     )
   end)
+
+  t.it("takes the symbol of any key or modifier from the table given, whatever its case, keeping the others", function()
+    local label = make_sut({ Space = "SPC", ["c-"] = "^" })
+
+    t.eq({ "SPC", "^X", "↵" }, vim.tbl_map(label, { "<Space>", "<C-X>", "<CR>" }))
+  end)
 end)
