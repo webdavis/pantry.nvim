@@ -16,7 +16,14 @@ end
 
 local defer = require("pantry.defer")(vim.defer_fn)
 
+local known = { "ensure_installed", "skip", "progress", "highlight", "indent", "folds", "enabled" }
+
 local validate = function(opts)
+  for name in pairs(opts) do
+    vim.validate("pantry.parsers." .. tostring(name), name, function(value)
+      return vim.list_contains(known, value)
+    end, "a known option")
+  end
   vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, strings, true, "a list of language names")
   vim.validate("pantry.parsers.skip", opts.skip, strings, true, "a list of filetypes")
   vim.validate("pantry.parsers.progress", opts.progress, "boolean", true)

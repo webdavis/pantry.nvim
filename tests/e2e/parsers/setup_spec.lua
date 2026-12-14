@@ -163,11 +163,13 @@ t.describe("parsers setup", function()
       "pantry.parsers.ensure_installed",
       "pantry.parsers.skip",
       "pantry.parsers.progress",
+      "pantry.parsers.ensure_instaled",
     }, {
       rejected({ ensure_installed = "all" }),
       rejected({ ensure_installed = { "lua", 3 } }),
       rejected({ skip = { checkhealth = true } }),
       rejected({ progress = "yes" }),
+      rejected({ ensure_instaled = { "lua" } }),
     })
     eq(false, p.is_enabled())
   end)

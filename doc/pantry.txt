@@ -867,7 +867,8 @@ message ends as cancelled, with the text `no longer waiting for python` or
 |pantry.parsers.disable()| does the same.
 
 An option of the wrong type stops setup with an error that names it, such as
-`pantry.parsers.skip`.
+`pantry.parsers.skip`. An unknown option, such as a misspelled one, stops
+setup the same way.
 
                                                 *pantry.parsers.disable()*
                                              *pantry.parsers.is_enabled()*

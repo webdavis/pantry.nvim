@@ -120,7 +120,8 @@ for no longer turns tree-sitter on. Its progress message ends as cancelled, with
 install. `disable()` does the same.
 
 An option of the wrong type stops setup with an error that names it, such as
-`pantry.parsers.skip`.
+`pantry.parsers.skip`. An unknown option, such as a misspelled one, stops setup the same
+way.
 
 ## Functions
 
