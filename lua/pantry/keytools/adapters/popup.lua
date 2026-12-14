@@ -6,6 +6,11 @@ local namespace = vim.api.nvim_create_namespace("pantry.keytools.popup")
 local buffer, window
 
 local BACKGROUND = 0x14161b
+local STRENGTHS = { 78, 35 }
+local own_fades = function()
+  return { KeytoolsKey = true, KeytoolsText = true, KeytoolsGroup = true, KeytoolsTaken = true }
+end
+local faded = own_fades()
 
 local links = {
   KeytoolsKey = "Identifier",
@@ -41,10 +46,23 @@ local colours = function()
     bold = title.bold,
     italic = title.italic,
   })
-  for _, base in ipairs({ "KeytoolsKey", "KeytoolsText", "KeytoolsGroup", "KeytoolsTaken" }) do
+  for base in pairs(faded) do
     local colour = fg(base)
-    for _, strength in ipairs({ 78, 35 }) do
+    for _, strength in ipairs(STRENGTHS) do
       vim.api.nvim_set_hl(0, base .. strength, { fg = colour and mix(colour, background, strength) })
+    end
+  end
+end
+
+local fade_too = function(rows)
+  for _, row in ipairs(rows) do
+    for _, chunk in ipairs(row) do
+      for _, strength in ipairs(STRENGTHS) do
+        local base = chunk[2] and chunk[2]:match("^(.+)" .. strength .. "$")
+        if base then
+          faded[base] = true
+        end
+      end
     end
   end
 end
@@ -82,6 +100,7 @@ M.show = function(layout)
     buffer = vim.api.nvim_create_buf(false, true)
   end
   vim.api.nvim_buf_set_lines(buffer, 0, -1, false, lines)
+  fade_too(layout.rows)
   colours()
   paint(layout.rows)
   local config = {
@@ -117,7 +136,7 @@ M.hide = function()
   if buffer and vim.api.nvim_buf_is_valid(buffer) then
     vim.api.nvim_buf_delete(buffer, { force = true })
   end
-  window, buffer = nil, nil
+  window, buffer, faded = nil, nil, own_fades()
   pcall(vim.api.nvim_del_augroup_by_name, "pantry.keytools.popup")
 end
 

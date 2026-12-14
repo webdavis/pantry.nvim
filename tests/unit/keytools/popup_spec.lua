@@ -142,6 +142,26 @@ t.describe("keytools popup adapter", function()
     t.eq({ { fg = 0xffffff, bold = true, italic = true }, { fg = 0x8c8c8c, bold = true, italic = true } }, titles)
   end)
 
+  t.it("fades an icon's own colour toward the background in the rows that use it faded", function()
+    local popup = make_sut()
+    vim.api.nvim_set_hl(0, "KeytoolsNormal", { bg = 0x000000 })
+    vim.api.nvim_set_hl(0, "KeytoolsIconTest", { fg = 0xffffff })
+
+    popup.show({
+      rows = { { { "a", "KeytoolsIconTest78" }, { "b", "KeytoolsIconTest35" } } },
+      width = 30,
+    })
+    local faded = {
+      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTest78" }).fg,
+      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTest35" }).fg,
+    }
+    for _, name in ipairs({ "KeytoolsNormal", "KeytoolsIconTest", "KeytoolsIconTest78", "KeytoolsIconTest35" }) do
+      vim.api.nvim_set_hl(0, name, {})
+    end
+
+    t.eq({ 0xc7c7c7, 0x595959 }, faded)
+  end)
+
   t.it("fades the text an object would take toward the background", function()
     local popup = make_sut()
     vim.api.nvim_set_hl(0, "KeytoolsNormal", { bg = 0x000000 })
