@@ -48,6 +48,13 @@ M.actions = function()
     entries = jar.entries,
     problems = jar.problems,
     builds = jar.builds,
+    settle = function(busy)
+      while busy() do
+        vim.wait(60000, function()
+          return not busy()
+        end)
+      end
+    end,
     exists = files.exists,
     log = function()
       local log = require("pantry.packtools.adapters.log")

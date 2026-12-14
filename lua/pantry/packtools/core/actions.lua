@@ -1,3 +1,4 @@
+local bootstrap = require("pantry.packtools.core.bootstrap")
 local changes = require("pantry.packtools.core.changes")
 local health = require("pantry.packtools.core.health")
 local plugins = require("pantry.packtools.core.plugins")
@@ -21,6 +22,7 @@ M.new = function(ports)
     health = health.new(ports, reading, installed).health,
     builds = building.builds,
     build = building.build,
+    bootstrap = bootstrap.new(ports, changing, reading),
   }
 end
 
