@@ -82,6 +82,12 @@ M.new = function(ports)
     return rows
   end
 
+  actions.times = function()
+    return vim.tbl_map(function(record)
+      return { plugin = record.plugin, ms = record.took / 1e6, why = record.why }
+    end, ports.records.slowest())
+  end
+
   return actions
 end
 

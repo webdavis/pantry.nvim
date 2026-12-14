@@ -118,4 +118,19 @@ t.describe("packtools actions", function()
     t.eq({ "get", nil, { info = false } }, pack.calls[1])
   end)
 
+
+  t.it("gives the load times slowest first in milliseconds", function()
+    local actions = make_sut({
+      records = {
+        { plugin = "quick", at = 1, took = 500000, why = "startup" },
+        { plugin = "slow", at = 2, took = 12000000, why = "late" },
+      },
+    })
+
+    t.eq(
+      { { plugin = "slow", ms = 12, why = "late" }, { plugin = "quick", ms = 0.5, why = "startup" } },
+      actions.times()
+    )
+  end)
+
 end)
