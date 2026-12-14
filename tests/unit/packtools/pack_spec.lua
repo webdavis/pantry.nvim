@@ -50,6 +50,31 @@ t.describe("packtools pack", function()
     }, seen.problems)
   end)
 
+  t.it("reports each plugin's install failure beside a bad version", function()
+    local failure = table.concat({
+      "vim.pack:",
+      "",
+      "`oil`:",
+      "pack.lua:828: `no-such-tag` is not a branch/tag/commit. Available:",
+      "Tags: v1",
+      "",
+      "`ghost`:",
+      "git clone failed",
+      "remote: Repository not found.",
+    }, "\n")
+    local pack, seen = make_sut(failure)
+
+    pack.add({
+      { name = "oil", src = "https://github.com/stevearc/oil.nvim", version = "no-such-tag" },
+      { name = "ghost", src = "https://github.com/nobody/ghost" },
+    })
+
+    t.eq({
+      { plugin = "oil", field = "version", message = "no-such-tag is not a branch, tag or commit" },
+      { plugin = "ghost", field = "install", message = "git clone failed\nremote: Repository not found." },
+    }, seen.problems)
+  end)
+
   t.it("reports any other install failure as it came", function()
     local pack, seen = make_sut("vim.pack: git is not installed")
 
