@@ -1,5 +1,5 @@
 return function(on_path)
-  local seen = { steps = {}, armed = {}, detected = {} }
+  local seen = { steps = {}, armed = {}, detected = {}, mapped = {} }
   local step = function(name)
     return function(value)
       seen.steps[#seen.steps + 1] = { name, value }
@@ -22,6 +22,9 @@ return function(on_path)
     end,
     on_path = function()
       return on_path or {}
+    end,
+    map = function(mapping)
+      seen.mapped[#seen.mapped + 1] = mapping
     end,
     autocmds = {
       groups = function()

@@ -1,5 +1,6 @@
 local builds = require("pantry.packtools.core.builds")
 local catchup = require("pantry.packtools.core.catchup")
+local keys = require("pantry.packtools.core.keys")
 local list = require("pantry.packtools.core.list")
 local loader = require("pantry.packtools.core.loader")
 local plan = require("pantry.packtools.core.plan")
@@ -73,6 +74,13 @@ M.new = function(ports)
       loads.load(entry, "startup")
     end
     wake(entries)
+    for _, entry in ipairs(entries) do
+      for _, key in ipairs(entry.keys or {}) do
+        ports.map(keys.mapping(key, function()
+          loads.load(entry, "key")
+        end))
+      end
+    end
     schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm }).arm(split)
   end
 

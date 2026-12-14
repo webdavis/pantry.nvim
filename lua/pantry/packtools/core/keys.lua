@@ -67,4 +67,22 @@ M.read = function(value)
   return keys, problems
 end
 
+M.mapping = function(key, load)
+  local text = type(key.rhs) == "string"
+  return {
+    mode = key.mode,
+    lhs = key.lhs,
+    opts = {
+      desc = key.desc,
+      silent = key.silent,
+      nowait = key.nowait,
+      expr = text or key.expr,
+      remap = text or nil,
+    },
+    callback = function()
+      load()
+    end,
+  }
+end
+
 return M

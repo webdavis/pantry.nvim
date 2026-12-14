@@ -1,0 +1,27 @@
+local t = require("test.testutil")
+
+local make_sut = require("tests.helpers.packtools_loading")
+
+local never = { event = "User", pattern = "Never" }
+
+local yanky = function(keys)
+  return { src = "gbprod/yanky.nvim", when = never, keys = keys }
+end
+
+t.describe("packtools loading on a key", function()
+  t.it("maps each key once at start, with its options and text run as keys", function()
+    local loading, seen = make_sut()
+
+    loading.start({ yanky({ { "p", "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put after" } }) })
+
+    local mapping = vim.deepcopy(seen.mapped)
+    mapping[1].callback = nil
+    t.eq({
+      {
+        mode = { "n", "x" },
+        lhs = "p",
+        opts = { desc = "Put after", expr = true, remap = true },
+      },
+    }, mapping)
+  end)
+end)
