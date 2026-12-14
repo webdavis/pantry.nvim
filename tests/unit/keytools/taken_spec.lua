@@ -84,4 +84,10 @@ t.describe("keytools taken adapter", function()
 
     t.eq("ocal function f()", vim.api.nvim_buf_get_lines(0, 0, 1, true)[1])
   end)
+
+  t.it("answers the number of lines for a take over more than one line", function()
+    buffer = scratch({ "f(", "  a,", "  b", ")" }, { 2, 2 })
+
+    t.eq({ 2, 4 }, { make_sut().of(own({ "i", "(" })), make_sut().of(own({ "i", "p" })) })
+  end)
 end)
