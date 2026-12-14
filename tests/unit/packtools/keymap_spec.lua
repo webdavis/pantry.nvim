@@ -19,4 +19,14 @@ t.describe("packtools keymap", function()
 
     t.eq({ "", "" }, { vim.fn.maparg(",k", "n"), vim.fn.maparg(",k", "x") })
   end)
+
+  t.it("leaves a key the user has mapped again since", function()
+    local mapped = mapping()
+    keymap.map(mapped)
+    vim.keymap.set("n", ",k", "dd")
+
+    keymap.unmap(mapped)
+
+    t.eq({ "dd", "" }, { vim.fn.maparg(",k", "n"), vim.fn.maparg(",k", "x") })
+  end)
 end)

@@ -7,7 +7,11 @@ M.map = function(mapping)
 end
 
 M.unmap = function(mapping)
-  vim.keymap.del(mapping.mode, mapping.lhs)
+  for _, mode in ipairs(mapping.mode) do
+    if vim.fn.maparg(mapping.lhs, mode, false, true).callback == mapping.callback then
+      vim.keymap.del(mode, mapping.lhs)
+    end
+  end
 end
 
 M.deferred = function(name, run)
