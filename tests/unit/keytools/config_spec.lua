@@ -25,6 +25,14 @@ t.describe("keytools config", function()
     t.eq({ false, 300, {} }, { options.menu, options.pause, options.exclude })
   end)
 
+  t.it("settles a list that shows at once for 80 ms by default", function()
+    local config = make_sut()
+
+    local options = config.resolve(nil)
+
+    t.eq(80, options.settle)
+  end)
+
   t.it("checks only the modes given", function()
     local config = make_sut()
 

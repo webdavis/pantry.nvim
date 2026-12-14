@@ -1,7 +1,14 @@
 local M = {}
 
-local defaults =
-  { modes = { "n", "x", "o" }, record = false, lint = { "clash" }, menu = false, pause = 300, exclude = {} }
+local defaults = {
+  modes = { "n", "x", "o" },
+  record = false,
+  lint = { "clash" },
+  menu = false,
+  pause = 300,
+  settle = 80,
+  exclude = {},
+}
 local readable = { n = true, x = true, o = true, i = true, t = true }
 local checks = { builtin = true, clash = true, replaced = true, undescribed = true, wait = true }
 
