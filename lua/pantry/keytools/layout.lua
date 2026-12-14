@@ -1,9 +1,17 @@
 local M = {}
 
-local FOLDER = "\u{f07b}"
+local FOLDER, MIN = "\u{f07b}", 30
 
 local cells = function(text)
   return #text:gsub("[\128-\191]", "")
+end
+
+local row_cells = function(row)
+  local total = 0
+  for _, chunk in ipairs(row) do
+    total = total + cells(chunk[1])
+  end
+  return total
 end
 
 local trail = function(keys, name)
@@ -72,7 +80,11 @@ M.of = function(rows, keys, name)
     vim.list_extend(shown, section_rows(rows, section, key_width))
   end
   vim.list_extend(shown, { {}, legend })
-  return { rows = shown }
+  local width = MIN
+  for _, row in ipairs(shown) do
+    width = math.max(width, row_cells(row) + 1)
+  end
+  return { rows = shown, width = width }
 end
 
 return M

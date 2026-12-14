@@ -95,4 +95,13 @@ t.describe("keytools popup layout", function()
       },
     }, { unpack(shown.rows, 4) })
   end)
+
+  t.it("is as wide as its longest row with a column to spare, and never under 30 columns", function()
+    local layout = make_sut()
+
+    local narrow = layout.of({ { key = "a", desc = "Add", kind = "mapping" } }, { "<Space>" })
+    local wide = layout.of({ { key = "a", desc = ("x"):rep(35), kind = "mapping" } }, { "<Space>" })
+
+    t.eq({ 30, 40 }, { narrow.width, wide.width })
+  end)
 end)
