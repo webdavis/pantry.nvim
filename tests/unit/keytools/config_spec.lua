@@ -185,4 +185,13 @@ t.describe("keytools config", function()
     t.matches('pantry%.keytools%.order%.sort: expected "alpha" or "use"', problem({ sort = "time" }))
     t.eq(true, (pcall(config.resolve, { order = { groups = false, sort = "use" } })))
   end)
+
+  t.it("rejects a hints option that is not a boolean, naming the option", function()
+    local config = make_sut()
+
+    local ok, problem = pcall(config.resolve, { hints = "yes" })
+
+    t.eq(false, ok)
+    t.matches("pantry%.keytools%.hints: expected boolean", problem)
+  end)
 end)
