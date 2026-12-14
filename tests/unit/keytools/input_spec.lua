@@ -40,4 +40,16 @@ t.describe("keytools input adapter", function()
 
     t.eq({ true, "x" }, { mapped, key })
   end)
+
+  t.it("skips the work when a key comes within the time given", function()
+    local input = make_sut()
+    local worked = false
+    vim.api.nvim_feedkeys("x", "n", false)
+
+    local key = input.read_key_after(50, function()
+      worked = true
+    end)
+
+    t.eq({ false, "x" }, { worked, key })
+  end)
 end)

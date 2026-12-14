@@ -4,8 +4,10 @@ M.read_key = function()
   return vim.fn.keytrans(vim.fn.getcharstr())
 end
 
-M.read_key_after = function(_, work)
-  work()
+M.read_key_after = function(ms, work)
+  if not vim.wait(ms, M.waiting, 5) then
+    work()
+  end
   return M.read_key()
 end
 
