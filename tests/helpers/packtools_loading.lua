@@ -86,10 +86,8 @@ return function(on_path)
       end,
       stop = step("moment.stop"),
     },
-    listing = function(entries)
-      return vim.tbl_map(function(entry)
-        return { plugin = entry.name, modules = { entry.name } }
-      end, entries)
+    holds = function(entry, path)
+      return path == "lua/" .. entry.name .. "/"
     end,
     changes = {
       listen = function(on)

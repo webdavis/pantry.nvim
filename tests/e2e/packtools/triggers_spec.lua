@@ -127,4 +127,11 @@ t.describe("packtools loading on demand through the real vim.pack", function()
 
     t.eq({ 1, true }, n.exec_lua("return { vim.g.woken_runs, vim.g.ready }"))
   end)
+
+  t.it("wakes a plugin whose module sits in a folder with no init file", function()
+    local nested = repos.repository(home, "nested", { ["lua/x/y.lua"] = { "return { name = 'y' }" } })
+    n.exec_lua([[require("pantry.packtools").setup({ plugins = { { src = ..., when = "used" } } })]], nested)
+
+    t.eq("y", n.exec_lua("return require('x.y').name"))
+  end)
 end)

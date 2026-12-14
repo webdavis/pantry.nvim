@@ -1,19 +1,18 @@
 local t = require("test.testutil")
 
-local make_sut = function(entries)
-  local seen = { loads = {}, listings = 0 }
+local make_sut = function(entries, loaded)
+  local seen = { loads = {} }
   local ports = {
     loader = {
       load = function(entry, why)
         seen.loads[#seen.loads + 1] = { entry.name, why }
       end,
+      loaded = function(entry)
+        return loaded == entry.name
+      end,
     },
-    listing = function()
-      seen.listings = seen.listings + 1
-      return {
-        { plugin = "oil", modules = { "oil" } },
-        { plugin = "obsidian", modules = { "obsidian" } },
-      }
+    exists = function(entry, path)
+      return path == "lua/" .. entry.name .. "/"
     end,
   }
   return require("pantry.packtools.core.wakeup").new(ports, entries), seen
@@ -47,13 +46,12 @@ t.describe("packtools wakeup", function()
     t.eq({}, seen.loads)
   end)
 
-  t.it("lists the plugins' modules only at the first miss", function()
-    local wakeup, seen = make_sut({ { name = "oil" } })
-    t.eq(0, seen.listings)
+  t.it("wakes no plugin that is already loaded", function()
+    local wakeup, seen = make_sut({ { name = "oil" } }, "oil")
 
-    wakeup.find("oil")
-    wakeup.find("telescope")
+    local woke = wakeup.find("oil.missing")
 
-    t.eq(1, seen.listings)
+    t.eq(false, woke)
+    t.eq({}, seen.loads)
   end)
 end)

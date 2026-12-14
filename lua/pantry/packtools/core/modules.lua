@@ -1,22 +1,24 @@
 local M = {}
 
-M.index = function(listing)
-  local index = {}
-  for _, held in ipairs(listing) do
-    for _, name in ipairs(held.modules) do
-      index[name] = index[name] or held.plugin
-    end
-  end
-  return index
-end
+-- A plugin may ship lua/<first>/<second>.lua with no init file, so its folder alone marks it as the owner.
+M.new = function(exists)
+  local modules = {}
+  local missed = {}
 
-M.owner = function(index, name)
-  repeat
-    if index[name] then
-      return index[name]
+  modules.owner = function(entries, name)
+    local first = name:match("^[^.]+")
+    if missed[first] then
+      return nil
     end
-    name = name:match("^(.+)%.[^.]+$")
-  until not name
+    for _, entry in ipairs(entries) do
+      if exists(entry, "lua/" .. first .. ".lua") or exists(entry, "lua/" .. first .. "/") then
+        return entry
+      end
+    end
+    missed[first] = true
+  end
+
+  return modules
 end
 
 return M
