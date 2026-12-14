@@ -35,6 +35,14 @@ yamlect-types:
 format:
     stylua lua tests scripts
 
+# Pin the test harness to the newest commit on Neovim's master branch
+bump-harness:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rev="$(git ls-remote --exit-code https://github.com/neovim/neovim refs/heads/master | cut -f1)"
+    perl -pi -e "s/^harness := \"\K[0-9a-f]+/$rev/" "{{ justfile() }}"
+    echo "The harness is pinned to $rev."
+
 [private]
 _parsers:
     @[ "$(cat deps/parsers.ok 2>/dev/null)" = "{{ parser_stamp }}" ] || LATEST_PLUGINS= just _plugins
