@@ -87,7 +87,7 @@ To show no progress, set `progress = false`.
 | Option             | Default                  | Meaning                                                 |
 | ------------------ | ------------------------ | ------------------------------------------------------- |
 | `ensure_installed` | none                     | A list of languages to install when the jar is set up   |
-| `ignore`           | `{ checkhealth = true }` | Filetypes to leave alone, as keys with the value `true` |
+| `skip`             | `{ checkhealth = true }` | Filetypes to leave alone, as keys with the value `true` |
 | `progress`         | `true`                   | Set to `false` to show no install progress              |
 | `highlight`        | `true`                   | Set to `false` so the jar starts no highlighting        |
 | `indent`           | `true`                   | Set to `false` to keep your own indent                  |
@@ -97,16 +97,16 @@ To show no progress, set `progress = false`.
 Folds are off by default. With Neovim's default `foldlevel`, every function is closed when a file
 opens. With `folds = true`, also set `foldlevelstart = 99`, so files open unfolded.
 
-`checkhealth` is ignored by default because its language is `vimdoc`. Tree-sitter would color a
+`checkhealth` is skipped by default because its language is `vimdoc`. Tree-sitter would color a
 health report as a help file.
 
-Your `ignore` table replaces the default. To add a filetype and keep the default, list both:
+Your `skip` table replaces the default. To add a filetype and keep the default, list both:
 
 ```lua
 require("pantry").setup({
   parsers = {
     ensure_installed = { "lua", "python", "rust" },
-    ignore = { checkhealth = true, bigfile = true },
+    skip = { checkhealth = true, bigfile = true },
   },
 })
 ```
@@ -120,7 +120,7 @@ for no longer turns tree-sitter on. Its progress message ends as cancelled, with
 install. `disable()` does the same.
 
 An option of the wrong type stops setup with an error that names it, such as
-`pantry.parsers.ignore`.
+`pantry.parsers.skip`.
 
 ## Functions
 

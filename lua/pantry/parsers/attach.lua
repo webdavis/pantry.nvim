@@ -1,9 +1,9 @@
 local M = {}
 
 M.new = function(deps)
-  local ignore = deps.ignore or { checkhealth = true }
+  local skip = deps.skip or { checkhealth = true }
   return function(buf, filetype)
-    if ignore[filetype] then
+    if skip[filetype] then
       return
     end
     local language = deps.language_for(filetype) or filetype

@@ -75,12 +75,12 @@ t.describe("parsers teardown", function()
     eq("camel", n.api.nvim_get_option_value("spelloptions", { buf = 0 }))
   end)
 
-  t.it("setting up again removes highlighting from a newly ignored filetype", function()
+  t.it("setting up again removes highlighting from a newly skipped filetype", function()
     p.setup()
     local buf = p.open("c", "int main(void) {}")
     local before = p.highlighted(buf)
 
-    p.setup({ ignore = { c = true } })
+    p.setup({ skip = { c = true } })
     n.api.nvim_set_option_value("filetype", "c", { buf = buf })
 
     eq(true, before)

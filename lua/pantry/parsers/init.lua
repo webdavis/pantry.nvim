@@ -18,10 +18,10 @@ local defer = require("pantry.defer")(vim.defer_fn)
 
 local validate = function(opts)
   vim.validate("pantry.parsers.ensure_installed", opts.ensure_installed, strings, true, "a list of language names")
-  vim.validate("pantry.parsers.ignore", opts.ignore, function(ignore)
-    return type(ignore) == "table"
-      and vim.iter(pairs(ignore)):all(function(filetype, skip)
-        return type(filetype) == "string" and type(skip) == "boolean"
+  vim.validate("pantry.parsers.skip", opts.skip, function(skip)
+    return type(skip) == "table"
+      and vim.iter(pairs(skip)):all(function(filetype, value)
+        return type(filetype) == "string" and type(value) == "boolean"
       end)
   end, true, "a set of filetypes like { checkhealth = true }")
   vim.validate("pantry.parsers.progress", opts.progress, "boolean", true)
@@ -69,7 +69,7 @@ M.setup = function(opts)
     progress = progress,
   })
   local attach = Attach.new({
-    ignore = opts.ignore,
+    skip = opts.skip,
     language_for = vim.treesitter.language.get_lang,
     start = editor.start,
     available = config.get_available,

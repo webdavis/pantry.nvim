@@ -867,7 +867,7 @@ message ends as cancelled, with the text `no longer waiting for python` or
 |pantry.parsers.disable()| does the same.
 
 An option of the wrong type stops setup with an error that names it, such as
-`pantry.parsers.ignore`.
+`pantry.parsers.skip`.
 
                                                 *pantry.parsers.disable()*
                                              *pantry.parsers.is_enabled()*
@@ -882,7 +882,7 @@ pantry.parsers.is_enabled()
 ensure_installed
     A list of languages to install when the jar is set up.
 
-ignore
+skip
     Filetypes to leave alone, as keys with the value `true`. Your table
     replaces the default. `checkhealth` is in the default because its
     language is `vimdoc`, which would color a health report as a help file.
@@ -906,7 +906,7 @@ folds
     require("pantry").setup({
       parsers = {
         ensure_installed = { "lua", "python", "rust" },
-        ignore = { checkhealth = true, bigfile = true },
+        skip = { checkhealth = true, bigfile = true },
 <
 
 ==============================================================================
