@@ -29,6 +29,7 @@ return require("pantry.ansible.vault.part").new({
   ask = function(prompt)
     local asked, answer = pcall(vim.fn.inputsecret, prompt)
     vim.cmd.redraw()
+    vim.api.nvim_echo({ { "" } }, false, {})
     return asked and answer or ""
   end,
   system = function(argv, opts)

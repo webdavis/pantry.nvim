@@ -106,7 +106,6 @@ return require("pantry.ansible.results.part").new({
   inventory = inventory,
   float = float,
   remember = remember,
-  fallback = require("pantry.ansible.results.fallback"),
   quickfix = require("pantry.ansible.results.quickfix"),
   notify = notify,
   root = function()

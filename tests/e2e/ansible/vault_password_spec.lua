@@ -38,6 +38,22 @@ t.describe("ansible vault password", function()
     )
   end)
 
+  t.it("the password prompt is cleared once the password for K is typed", function()
+    v.needs_ansible()
+    local root = v.project({ ["group_vars/all/vars.yml"] = v.inline("db_password") }, { password = "none" })
+    v.setup()
+    local ui = Screen.new(80, 24, nil, n.get_session())
+    n.command("edit " .. root .. "/group_vars/all/vars.yml")
+    n.api.nvim_win_set_cursor(0, { 3, 4 })
+    n.api.nvim_input("K")
+    v.wait_for_prompt()
+
+    n.api.nvim_input(v.PASSWORD .. "<CR>")
+    v.wait_float()
+
+    ui:expect({ any = vim.pesc(v.SECRETS.inline), none = vim.pesc("Vault password") })
+  end)
+
   t.it("a wrong password leaves the buffer as the file is and says so in one line", function()
     v.needs_ansible()
     local root = v.project({ ["vault.yml"] = v.VAULTS.default, ["pw.txt"] = { "not-the-password" } })

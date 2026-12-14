@@ -5,9 +5,46 @@ local M = {}
 
 local NAME = "pantry.ansible"
 
+local BUILTIN = {
+  gf = function()
+    vim.api.nvim_feedkeys((vim.v.count > 0 and vim.v.count or "") .. "gf", "ni", false)
+  end,
+  K = function(buf)
+    if #vim.lsp.get_clients({ bufnr = buf, method = "textDocument/hover" }) > 0 then
+      vim.lsp.buf.hover()
+    else
+      vim.api.nvim_feedkeys("K", "ni", false)
+    end
+  end,
+}
+
+local earlier = function(buf, key)
+  local found = vim.api.nvim_buf_call(buf, function()
+    return vim.fn.maparg(key, "n", false, true)
+  end)
+  if not next(found) then
+    return BUILTIN[key]
+  end
+  local feed = function(keys)
+    vim.api.nvim_feedkeys(keys, found.noremap == 1 and "n" or "m", false)
+  end
+  return function()
+    if found.expr ~= 1 and found.callback then
+      found.callback()
+    elseif found.expr ~= 1 then
+      feed(vim.keycode(found.rhs))
+    elseif found.callback then
+      local keys = found.callback() or ""
+      feed(found.replace_keycodes == 1 and vim.keycode(keys) or keys)
+    else
+      feed(vim.api.nvim_eval(found.rhs))
+    end
+  end
+end
+
 M.new = function(parts)
   local jar = {}
-  local actions, known = {}, { enabled = true, keys = true }
+  local actions, known, lookups = {}, { enabled = true, keys = true }, {}
   for _, part in ipairs(parts) do
     for name, action in pairs(part.actions) do
       actions[name] = action
@@ -17,6 +54,10 @@ M.new = function(parts)
     end
     for name, call in pairs(part.api or {}) do
       jar[name] = call
+    end
+    for key, find in pairs(part.lookups or {}) do
+      lookups[key] = lookups[key] or {}
+      table.insert(lookups[key], find)
     end
   end
   local names = vim.tbl_keys(actions)
@@ -94,10 +135,16 @@ M.new = function(parts)
         perform(name)
       end, { buffer = buf, desc = "ansible: " .. actions[name].desc })
     end
-    for _, part in ipairs(parts) do
-      if part.attach then
-        part.attach(buf, keymaps)
-      end
+    for key, finds in pairs(lookups) do
+      local otherwise = earlier(buf, key)
+      keymaps.map("n", key, function()
+        for _, find in ipairs(finds) do
+          if find(buf) then
+            return
+          end
+        end
+        otherwise(buf)
+      end, { buffer = buf, desc = "ansible: " .. key })
     end
     attached[buf] = keymaps
   end

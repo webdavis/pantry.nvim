@@ -27,6 +27,25 @@ M.new = function(deps)
     replace = deps.replace,
     hash = deps.hash,
   })
+  local float = require("pantry.ansible.vault.float").new({ notify = notify })
+  local values = require("pantry.ansible.vault.values").new({
+    lock = lock,
+    notify = notify,
+    float = float,
+    root = function(buf)
+      local path = vim.api.nvim_buf_get_name(buf)
+      return deps.project(path) or vim.fs.dirname(path)
+    end,
+    group = function()
+      return group
+    end,
+  })
+
+  part.lookups = {
+    K = function(buf)
+      return values.show(buf)
+    end,
+  }
 
   part.validate = function() end
 
@@ -40,6 +59,7 @@ M.new = function(deps)
       vim.api.nvim_del_augroup_by_id(group)
       group = nil
     end
+    float.close_all()
     local dropped = files.stop(carry)
     if not carry then
       secrets.clear()

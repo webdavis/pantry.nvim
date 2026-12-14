@@ -35,4 +35,8 @@ M.dropped = function(names)
   )
 end
 
+M.value_not_written = function()
+  return "ansible: a decrypted value is not written to a file."
+end
+
 return M
