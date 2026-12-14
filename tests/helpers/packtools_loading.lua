@@ -1,5 +1,5 @@
-return function()
-  local seen = { steps = {}, armed = {} }
+return function(on_path)
+  local seen = { steps = {}, armed = {}, detected = {} }
   local step = function(name)
     return function(value)
       seen.steps[#seen.steps + 1] = { name, value }
@@ -17,7 +17,12 @@ return function()
     packadd = function(entry)
       step("packadd")(entry.name)
     end,
-    detect = function() end,
+    detect = function(entry)
+      seen.detected[#seen.detected + 1] = entry.name
+    end,
+    on_path = function()
+      return on_path or {}
+    end,
     autocmds = {
       groups = function()
         return {}

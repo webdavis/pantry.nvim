@@ -11,7 +11,7 @@ local M = {}
 
 M.new = function(ports)
   local loading = {}
-  local entries, problems = {}, {}
+  local entries, problems, early = {}, {}, {}
   loading.records = records.new()
   local caught = catchup.new(ports.autocmds)
   local loads = loader.new({
@@ -54,7 +54,10 @@ M.new = function(ports)
     if loading.builds.watch(entries) then
       ports.changes.listen(loading.builds.changed)
     end
-    ports.pack.add(entries)
+    early = ports.on_path(entries)
+    ports.pack.add(vim.tbl_filter(function(entry)
+      return not early[entry.name]
+    end, entries))
     for _, entry in ipairs(entries) do
       local ok, wrong = pcall(ports.detect, entry)
       if not ok then

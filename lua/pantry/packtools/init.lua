@@ -25,6 +25,7 @@ local jar = loading.new({
   events = events,
   moment = moment,
   listing = files.listing,
+  on_path = files.on_path,
   changes = changes,
   later = vim.schedule,
   build = build.run,
