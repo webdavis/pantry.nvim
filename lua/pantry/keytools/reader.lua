@@ -1,5 +1,6 @@
 local entries_of = require("pantry.keytools.entries")
 local menu_rows = require("pantry.keytools.menu_rows")
+local menu_view = require("pantry.keytools.menu_view")
 local offer_of = require("pantry.keytools.offer")
 
 local M = {}
@@ -36,7 +37,7 @@ M.new = function(ports)
       return entries_of.merged(entries, pending_table.follow({ unpack(keys, after_operator + 1) }))
     end
 
-    local keys, pending = { first }, nil
+    local keys, pending, view = { first }, nil, menu_view.new()
     local names = { first == ports.leader() and "leader" or nil }
 
     local before = function(record)
@@ -49,16 +50,17 @@ M.new = function(ports)
     while true do
       local entries = follow(keys)
       local rows = menu_rows.of(keys, entries, follow, ports.usage, ports.order)
-      local cancel = offer(mode, keys, rows, names[#keys])
+      local cancel = offer(mode, keys, rows, names[#keys], view)
       local key = ports.read_key()
       if cancel then
         cancel()
       end
-      if key == "<Esc>" or key == "<BS>" and #keys == 1 then
-        return ports.hide()
-      end
       local entry = entries_of.find(entries, key)
-      if key == "<BS>" and not entry then
+      if view.press(key, entry) then
+      elseif key == "<Esc>" or key == "<BS>" and #keys == 1 then
+        return ports.hide()
+      elseif key == "<BS>" and not entry then
+        view = menu_view.new()
         keys = { unpack(keys, 1, #keys - 1) }
         if pending and #pending.keys > #keys then
           pending = nil
@@ -84,7 +86,7 @@ M.new = function(ports)
         end
         return run(entry.mapping, count, register, before(entry.mapping))
       else
-        keys = with(keys, key)
+        keys, view = with(keys, key), menu_view.new()
         names[#keys] = entry.mapping and entry.mapping.desc
         if entries_of.operator(entry) then
           after_operator = #keys

@@ -21,7 +21,18 @@ local table_for = function(mode, buffer)
 end
 
 local reader_for = function(options, counts)
-  local popup_layout = layout.new({ cells = vim.fn.strdisplaywidth, label = label.new(options.symbols) })
+  local popup_layout = layout.new({
+    cells = vim.fn.strdisplaywidth,
+    label = label.new(options.symbols),
+    room = function()
+      return math.floor(vim.o.lines * 9 / 10) - 2
+    end,
+  })
+  local laid_out = function(rows, keys, name, view)
+    local laid = popup_layout.of(rows, keys, name, view)
+    view.page = laid.page
+    return laid
+  end
   return reader.new({
     key_table = function(mode)
       local buffer = vim.api.nvim_get_current_buf()
@@ -34,11 +45,11 @@ local reader_for = function(options, counts)
     end,
     read_key = input.read_key,
     waiting = input.waiting,
-    show = function(rows, keys, name)
-      popup.show(popup_layout.of(rows, keys, name))
+    show = function(...)
+      popup.show(laid_out(...))
     end,
-    show_after = function(ms, rows, keys, name)
-      return popup.show_after(ms, popup_layout.of(rows, keys, name))
+    show_after = function(ms, ...)
+      return popup.show_after(ms, laid_out(...))
     end,
     hide = popup.hide,
     run = runner.run,
