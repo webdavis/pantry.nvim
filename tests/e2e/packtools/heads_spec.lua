@@ -22,4 +22,10 @@ t.describe("packtools heads of plugin folders", function()
 
     t.eq({ [plugin] = repos.git(plugin, "--git-dir=" .. plugin .. "/.git", "rev-parse", "HEAD") }, heads({ plugin }))
   end)
+
+  t.it("gives no HEAD for a folder that is not a checkout inside one that is", function()
+    local parent = repos.repository(home, "parent", { ["plain/a.lua"] = { "" } })
+
+    t.eq({}, heads({ parent .. "/plain" }))
+  end)
 end)
