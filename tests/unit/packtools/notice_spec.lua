@@ -43,4 +43,18 @@ t.describe("packtools notice", function()
       },
     }, seen)
   end)
+
+  t.it("shows a problem it has already shown no more", function()
+    local problem = { plugin = "neogit", field = "when", message = "must be startup, late or an event description" }
+
+    local seen = shown(function()
+      notice.problem(problem)
+      notice.problems({ problem, { plugin = "neogit", field = "wake", message = "must be true or false" } })
+    end)
+
+    t.eq({
+      "packtools: neogit: when must be startup, late or an event description",
+      "packtools: neogit: wake must be true or false",
+    }, { seen[1][1], seen[2][1] })
+  end)
 end)
