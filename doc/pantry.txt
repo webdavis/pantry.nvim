@@ -2157,10 +2157,12 @@ cmds      Command names that load the plugin when used. See
           |pantry-packtools-cmds|.
 
 The list keeps its order, and a plugin listed twice keeps its first entry. A
-mistake in the list does not stop setup: one notice names each wrong entry
-and field, that field or entry is left out, and the rest loads. The same
-problems show in `health`. A wrong packtools option stops setup with an
-error that names it.
+mistake in the list, or a plugin vim.pack could not install, does not stop
+setup: that field or entry is left out and the rest loads. One notice fits on
+the message line, so no |hit-enter| prompt stops Neovim; with several
+problems it says how many and where. With a screen it waits until startup is
+over. `health` gives every problem in full. A wrong packtools option stops
+setup with an error that names it.
 
                                                        *pantry-packtools-when*
 `"startup"` loads during setup. `"late"` loads once the first screen is drawn
@@ -2201,23 +2203,31 @@ pantry.packtools.actions()
                     `missing`, `local`, `unlisted` or `outside`.
     times()         Load times, slowest first: `plugin`, `ms`, `why`.
     log()           The lines of vim.pack's update log.
-    health()        List mistakes, plugins not installed or no longer
-                    listed, missing folders and revisions that differ
-                    from the lock file.
+    health()        List mistakes, install failures, plugins not installed
+                    or no longer listed, missing folders, revisions that
+                    differ from the lock file, and lock file addresses that
+                    differ from the list's.
     update(names)   Updates the named plugins, or all, without asking.
     restore()       Puts every plugin at its lock file revision, fetching
                     only the plugins whose revision is not on disk.
     clean()         Deletes every installed plugin no longer in the list,
-                    except plugins added outside the list.
+                    except plugins added outside the list. While the list
+                    has a problem it deletes nothing and says so in a row.
     builds()        One row per build step: `plugin`, `state`, `output`.
     build(name)     Runs one plugin's build step again.
 
+A build step is due until it succeeds at the installed revision; packtools
+records that revision under |stdpath()| `state`. A Neovim with no screen
+waits for running build steps before it quits.
+
                                                      *pantry.packtools.json()*
 pantry.packtools.json({name})
-    Prints the rows of `list`, `health`, `log`, `times`, `restore` or
-    `clean` as one line of JSON. `restore` waits for every build step and
-    adds a row per plugin not installed and per build step. Neovim exits
-    with 1 for another name or when a `restore` or `clean` row failed.
+    Prints the rows of `list`, `health`, `log`, `times`, `restore`, `build`
+    or `clean` as one line of JSON. `restore` runs every due build step,
+    waits for every build step and adds a row per plugin not installed and
+    per build step. `build` runs only the due build steps and waits for them.
+    Neovim exits with 1 for another name or when a `restore`, `build` or
+    `clean` row failed.
 >sh
     nvim --headless "+lua require('pantry.packtools').json('restore')" +qa
 <
