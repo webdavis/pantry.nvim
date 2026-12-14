@@ -1,9 +1,7 @@
-local prefixes = require("pantry.keytools.core.menu.prefixes")
-local reader = require("pantry.keytools.core.menu.reader")
+local prefix_menu = require("pantry.keytools.core.menu.prefix_menu")
 
 local M = {}
 
-M.reader = reader.new
-M.prefixes = prefixes.of
+M.new = prefix_menu.new
 
 return M
