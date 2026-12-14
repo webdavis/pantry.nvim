@@ -109,6 +109,13 @@ return require("pantry.ansible.results.part").new({
   fallback = require("pantry.ansible.results.fallback"),
   quickfix = require("pantry.ansible.results.quickfix"),
   notify = notify,
+  root = function()
+    local cwd = vim.fn.getcwd()
+    return vim.fs.root(cwd .. "/", "ansible.cfg") or cwd
+  end,
+  executable = function(program)
+    return vim.fn.executable(program) == 1
+  end,
   cursor_line = function()
     return vim.api.nvim_win_get_cursor(0)[1]
   end,

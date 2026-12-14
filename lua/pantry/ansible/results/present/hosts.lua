@@ -46,4 +46,12 @@ M.unreadable = function(problem)
   return "Could not read the inventory: " .. problem
 end
 
+M.health = function(argv, found)
+  local command = table.concat(argv, " ")
+  if found then
+    return { "ok", ("the host list reads the inventory with %s"):format(command) }
+  end
+  return { "warn", ("the host list needs %s, which is not installed"):format(command) }
+end
+
 return M

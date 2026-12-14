@@ -1,4 +1,5 @@
 local failures_text = require("pantry.ansible.results.present.failures")
+local hosts_text = require("pantry.ansible.results.present.hosts")
 local options_core = require("pantry.ansible.results.core.options")
 local results = require("pantry.ansible.results.core.results")
 
@@ -141,7 +142,11 @@ M.new = function(deps)
     end
   end
 
-  part.health = function() end
+  part.health = function(report)
+    local argv = deps.runner.tool(deps.root(), "ansible-inventory")
+    local line = hosts_text.health(argv, deps.executable(argv[1]))
+    report[line[1]](line[2])
+  end
 
   return part
 end
