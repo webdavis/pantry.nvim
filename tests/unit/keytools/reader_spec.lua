@@ -189,11 +189,12 @@ t.describe("keytools reader", function()
   )
 
   t.it("follows an operator with the keys of operator-pending mode, and lists them at once after two keys", function()
+    local word, paragraph = own("o", { "i", "w" }), own("o", { "i", "p" })
     local reader, log = make_sut({
       own("n", { "y" }, { arg = "motion" }),
       own("n", { "y", "y" }),
-      own("o", { "i", "w" }),
-      own("o", { "i", "p" }),
+      word,
+      paragraph,
     }, { "i", "w" })
 
     reader.follow("n", "y", 2, "a")
@@ -201,10 +202,33 @@ t.describe("keytools reader", function()
     t.eq({
       { show_after = 300, rows = { { key = "i", kind = "group", count = 2 }, { key = "y", kind = "mapping" } } },
       { cancel = true },
-      { show = { { key = "p", kind = "mapping" }, { key = "w", kind = "mapping" } } },
+      {
+        show = {
+          { key = "p", kind = "mapping", object = paragraph },
+          { key = "w", kind = "mapping", object = word },
+        },
+      },
       { hide = true },
       { pass = "yiw", count = 2, register = "a" },
     }, log)
+  end)
+
+  t.it("gives each row after an operator and i or a the operator-pending object it names", function()
+    local word, block = own("o", { "a", "w" }), mapping("o", { "a", "b" })
+    local reader, log = make_sut({
+      own("n", { "c" }, { arg = "motion" }),
+      mapping("n", { "c", "a", "x" }),
+      word,
+      block,
+    }, { "a", "<Esc>" })
+
+    reader.follow("n", "c")
+
+    t.eq({
+      { key = "b", kind = "mapping", object = block },
+      { key = "w", kind = "mapping", object = word },
+      { key = "x", kind = "mapping" },
+    }, log[3].show)
   end)
 
   t.it("runs an operator-pending mapping after the operator typed before it", function()
@@ -253,10 +277,11 @@ t.describe("keytools reader", function()
   end)
 
   t.it("goes back to the keys after an operator on <BS>, and cancels on a second one", function()
+    local word = own("o", { "i", "w" })
     local reader, log = make_sut({
       own("n", { "d" }, { arg = "motion" }),
       own("n", { "d", "d" }),
-      own("o", { "i", "w" }),
+      word,
     }, { "i", "<BS>", "<BS>" })
 
     reader.follow("n", "d")
@@ -265,7 +290,7 @@ t.describe("keytools reader", function()
     t.eq({
       { show_after = 300, rows = after_operator },
       { cancel = true },
-      { show = { { key = "w", kind = "mapping" } } },
+      { show = { { key = "w", kind = "mapping", object = word } } },
       { show_after = 300, rows = after_operator },
       { cancel = true },
       { hide = true },

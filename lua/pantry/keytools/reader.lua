@@ -11,6 +11,15 @@ local with = function(keys, key)
   return longer
 end
 
+local OBJECTS = { i = true, a = true }
+
+local with_objects = function(rows, entries)
+  for _, row in ipairs(rows) do
+    local mapping = row.kind == "mapping" and entries_of.find(entries, row.key).mapping
+    row.object = mapping and mapping.mode == "o" and mapping or nil
+  end
+end
+
 M.new = function(ports)
   local reader = {}
 
@@ -50,6 +59,9 @@ M.new = function(ports)
     while true do
       local entries = follow(keys)
       local rows = menu_rows.of(keys, entries, follow, ports.usage, ports.order)
+      if after_operator and #keys == after_operator + 1 and OBJECTS[keys[#keys]] then
+        with_objects(rows, entries)
+      end
       local cancel = offer(mode, keys, rows, names[#keys], view)
       local key = ports.read_key()
       if cancel then
