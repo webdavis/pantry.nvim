@@ -12,14 +12,23 @@ local beside_take = function(row, look)
   return vim.tbl_extend("force", row, { desc = row_fit.cut({ { row.desc } }, DESC, look.cells)[1][1] })
 end
 
-local text_of = function(row, strength, gap)
+local text_of = function(row, strength, gap, icons)
   local desc = row.desc or ""
-  if row.kind == "mapping" then
-    return { gap .. desc, "KeytoolsText" .. strength }
+  if row.kind ~= "mapping" then
+    return {
+      {
+        gap .. FOLDER .. " " .. (row.desc and desc or row.count .. (row.count == 1 and " key" or " keys")),
+        "KeytoolsGroup" .. strength,
+      },
+    }
   end
+  if not icons then
+    return { { gap .. desc, "KeytoolsText" .. strength } }
+  end
+  local icon = row.icon or { " " }
   return {
-    gap .. FOLDER .. " " .. (row.desc and desc or row.count .. (row.count == 1 and " key" or " keys")),
-    "KeytoolsGroup" .. strength,
+    { gap .. icon[1] .. " ", (icon[2] or "KeytoolsText") .. strength },
+    { desc, "KeytoolsText" .. strength },
   }
 end
 
@@ -51,12 +60,14 @@ local section_rows = function(rows, section, widths, look)
       if group_of(row) == section.group and (row.kind ~= "mapping") == groups then
         local key = M.key_of(row, look.label)
         local start = 1 + widths.key - look.cells(key)
-        shown[#shown + 1] = {
+        local shown_row = {
           { (" "):rep(math.max(0, start)) },
           { key, "KeytoolsKey" .. (section.strength or "") },
-          text_of(row, section.strength or "", (" "):rep(math.max(1, math.min(2, 2 + start)))),
-          row.taken and taken_of(row, widths.desc, section.strength or "", look) or nil,
         }
+        local gap = (" "):rep(math.max(1, math.min(2, 2 + start)))
+        vim.list_extend(shown_row, text_of(row, section.strength or "", gap, widths.icons))
+        shown_row[#shown_row + 1] = row.taken and taken_of(row, widths.desc, section.strength or "", look) or nil
+        shown[#shown + 1] = shown_row
       end
     end
   end
@@ -92,6 +103,7 @@ M.of = function(rows, look)
     local size = look.cells(M.key_of(row, look.label))
     widths.key = size <= 2 and math.max(widths.key, size) or widths.key
     widths.desc = row.taken and math.max(widths.desc, look.cells(row.desc or "")) or widths.desc
+    widths.icons = widths.icons or row.icon ~= nil
   end
   local shown = {}
   for _, section in ipairs(only_section(rows) or sections) do

@@ -96,6 +96,24 @@ t.describe("keytools popup layout", function()
     }, { shown.rows[3], shown.rows[4], shown.rows[5] })
   end)
 
+  t.it("puts each key row's icon between key and text, faded with its row, and a blank where a row has none", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = "a", desc = "Add", kind = "mapping", group = "most", icon = { "A", "KeytoolsIconAdd" } },
+      { key = "b", desc = "Blame", kind = "mapping", group = "rarely", icon = { "B" } },
+      { key = "c", desc = "Commit", kind = "mapping", group = "rarely" },
+    }, { "<Space>" })
+
+    t.eq({
+      { { " " }, { "a", "KeytoolsKey" }, { "  A ", "KeytoolsIconAdd" }, { "Add", "KeytoolsText" } },
+      {},
+      { { " " }, { "── ", "KeytoolsRule" }, { "rarely used", "KeytoolsTitle" }, { " ──", "KeytoolsRule" } },
+      { { " " }, { "b", "KeytoolsKey78" }, { "  B ", "KeytoolsText78" }, { "Blame", "KeytoolsText78" } },
+      { { " " }, { "c", "KeytoolsKey78" }, { "    ", "KeytoolsText78" }, { "Commit", "KeytoolsText78" } },
+    }, { unpack(shown.rows, 3, 7) })
+  end)
+
   t.it(
     "splits the rows into most, rarely and never used, each later section after a blank row and a dashed title, its colours at 78% and 35%",
     function()
