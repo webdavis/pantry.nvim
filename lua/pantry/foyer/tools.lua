@@ -21,9 +21,6 @@ return {
   root = function()
     return vim.fs.root(vim.fn.getcwd(), ".git") or vim.fn.getcwd()
   end,
-  display_path = function(path)
-    return vim.fn.fnamemodify(path, ":~")
-  end,
   git = function(root, question, done)
     return run(git.argv(root, question), {}, function(result)
       done(result.code == 0 and result.stdout or nil)
@@ -45,14 +42,16 @@ return {
     return is_file(path) and vim.fn.readfile(path) or nil
   end,
   exists = is_file,
+  wait = vim.wait,
+  mode = function()
+    return vim.api.nvim_get_mode().mode
+  end,
+  notify = function(message)
+    vim.notify(message, vim.log.levels.INFO)
+  end,
   realpath = function(path)
     return vim.uv.fs_realpath(path) or path
   end,
-  mtime = function(path)
-    local stat = vim.uv.fs_stat(path)
-    return stat and stat.mtime.sec
-  end,
-  now = os.time,
   open = function(path, line)
     vim.cmd.edit(vim.fn.fnameescape(path))
     if line then

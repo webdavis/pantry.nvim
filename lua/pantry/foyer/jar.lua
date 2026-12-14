@@ -18,6 +18,10 @@ M.new = function(screen, tools, highlights, report_health)
     screen.show(config, tools)
   end
 
+  jar.close = function()
+    screen.close()
+  end
+
   jar.is_enabled = function()
     return enabled
   end
@@ -26,8 +30,7 @@ M.new = function(screen, tools, highlights, report_health)
     report_health(
       "foyer",
       enabled,
-      "The foyer screen shows no branch, no commits and no Work in progress card. "
-        .. "Recent in this project lists files that git ignores."
+      "The foyer screen shows no branch and no Changed section. Recent lists files that git ignores."
     )
   end
 
@@ -60,7 +63,7 @@ M.new = function(screen, tools, highlights, report_health)
       vim.api.nvim_create_user_command("Foyer", command, { desc = "Show the foyer screen" })
     end
     highlights.install()
-    if not config.auto then
+    if not config.autoopen then
       return
     end
     local stdin = false
@@ -78,9 +81,10 @@ M.new = function(screen, tools, highlights, report_health)
           lines = vim.api.nvim_buf_get_lines(0, 0, -1, false),
           stdin = stdin,
           reason = vim.v.startreason,
+          argv = vim.v.argv,
         }
         if start.is_bare(state) then
-          jar.open()
+          screen.show(config, tools, true)
         end
       end,
     })

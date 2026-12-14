@@ -42,7 +42,7 @@ t.describe("foyer tools", function()
     eq({ [root .. "/a.log"] = true }, answer)
   end)
 
-  t.it("git status lists each untracked file inside a new folder", function()
+  t.it("git status lists an untracked folder once, without the files inside it", function()
     local root = repository("main", { ["tracked.txt"] = { "first" } })
     vim.fn.mkdir(root .. "/new")
     vim.fn.writefile({ "one" }, root .. "/new/one.txt")
@@ -56,10 +56,7 @@ t.describe("foyer tools", function()
       return answer ~= nil
     end)
 
-    eq({
-      { path = root .. "/new/one.txt", status = "??", word = "new" },
-      { path = root .. "/new/two.txt", status = "??", word = "new" },
-    }, changed.files(answer, root))
+    eq({ { path = root .. "/new/", status = "?" } }, changed.files(answer, root))
   end)
 
   t.it("a question to git that cannot start answers with nothing", function()

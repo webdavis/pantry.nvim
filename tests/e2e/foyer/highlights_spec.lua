@@ -18,16 +18,12 @@ t.describe("foyer highlights", function()
   end
 
   t.it("each foyer highlight links to a standard group, and a colorscheme can set its own", function()
-    vim.api.nvim_set_hl(0, "PantryFoyerKey", { fg = "#ff0000" })
+    vim.api.nvim_set_hl(0, "PantryFoyerContext", { fg = "#ff0000" })
     highlights.install()
-    eq({
-      "Title",
-      "PmenuSel",
-      "CursorLine",
-    }, { link("PantryFoyerTitle"), link("PantryFoyerKeyCurrent"), link("PantryFoyerCursorRow") })
-    eq(0xff0000, vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }).fg)
+    eq({ "Title", "CursorLine" }, { link("PantryFoyerTitle"), link("PantryFoyerCursorRow") })
+    eq(0xff0000, vim.api.nvim_get_hl(0, { name = "PantryFoyerContext" }).fg)
     for name in pairs(vim.api.nvim_get_hl(0, {})) do
-      if name:match("^PantryFoyer") and name ~= "PantryFoyerKey" then
+      if name:match("^PantryFoyer") and name ~= "PantryFoyerContext" then
         eq({ name, 1 }, { name, vim.fn.hlexists(link(name) or "") })
       end
     end

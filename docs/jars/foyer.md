@@ -22,12 +22,20 @@ The screen shows when Neovim starts with nothing to edit:
 - No file arguments.
 - An empty buffer with no name.
 - No piped input.
+- No command to run, such as `+cmd`, `-c cmd` or `-S`.
 
 File arguments are the ones Neovim was started with. A file that a plugin adds to the argument list
 later does not count.
 
 The screen stays away after `:restart`, because your session comes back. It shows after `:restart!`,
 which brings nothing back.
+
+The screen shows only when it has something to choose: a file, a task, a pin or an action. At start,
+a screen with nothing to choose stays away, and Neovim keeps its empty buffer. `:Foyer` then says
+`No project items` and keeps the buffer you are in. When only a slow task program can still bring
+something, the screen opens when the program answers with tasks, as long as you are still in the
+same buffer, in normal mode, and have not changed it. Turning foyer off or setting it up again stops
+a screen that waits.
 
 To show it again at any other time, run `:Foyer`. The jar maps no key for it. This
 [lazy.nvim](https://github.com/folke/lazy.nvim) spec suggests one. `lazy = false` keeps the setup at
@@ -40,7 +48,7 @@ startup, so the start screen still shows:
   opts = {
     -- Add your other jars here, such as rsi = {}.
     foyer = {
-      tasks = { source = "TASKS.md", title = "Tasks", count = 3 },
+      tasks = { source = "TASKS.md", title = "Tasks", limit = 3 },
     },
   },
   keys = {
@@ -49,104 +57,117 @@ startup, so the start screen still shows:
 }
 ```
 
-The screen is drawn at once. Git and a task program run in the background, and their parts appear
-when they answer. A task file is read, and a `source` function is called, while the screen opens,
-so keep a `source` function quick.
+The screen waits for git, at most 150 ms, and then draws once. A task file is read, and a `source`
+function is called, before that, so keep a `source` function quick. A task program runs in the
+background, and its tasks fill the `Tasks` section when it answers. The line counts fill in when git
+has measured them. A row that is drawn keeps its key. A row that comes late takes a digit that the
+screen has not shown yet, and the cursor stays on the row it was on. When that row goes away, the
+cursor moves to the nearest row. `Recent` waits for git status, so a changed file never shows first
+as a recent file.
 
-The screen sits in the middle of its window, and moves back to the middle when the window changes
-size. It is as wide as `width`, or as the window when the window is narrower. While it shows, the
-window has no line numbers, sign column, fold column, `list` marks or cursor line. Your own settings
+The screen sits near the top of its window, in the middle of its width. It moves back to the
+middle when the window changes size. It is as wide as `width`. In a narrower window it leaves a
+margin of three columns on each side. While it shows, the window shows nothing but the screen: no
+line numbers, sign column, fold column, status column, window bar, `list` marks, cursor line, cursor
+column, color column, spelling marks, wrapped lines or `~` marks below the end. Your own settings
 return when you close the screen or open a file.
+
+The screen is a buffer named `pantry://foyer`, and its filetype is `pantry-foyer`. A statusline or
+another plugin can skip it by that filetype. Only one screen shows at a time: showing it in one
+window closes it in the others.
 
 ## What it shows
 
 ```text
-  dotfiles   ~/workspaces/Ivy/webdavis/dotfiles
-   main   ↑0 ↓0   last commit 20 min ago · Merge pull request #171
+   pantry.nvim   main ↑2 ↓1
 
-╭─ Work in progress ───────────────────────────────── 4 files · +46 −20 ─╮
-│  1  ● modified  lua/plugins/pantry.lua              +40 −3   ▰▰▰▰▱  2m │
-│  2  ✓ staged    .chezmoiremove                      +6       ▰▱▱▱▱  1h │
-│  3  ✗ deleted   lua/plugins/hlslens.lua                 −17  ▰▰▱▱▱     │
-│  4  ✚ new       docs/ideas/foyer.md                      untracked  3h │
-╰────────────────────────────────────────────────────────────────────────╯
+   Changed (3)
+   1  M  lua/pantry/foyer/screen.lua                                 +12 −4
+      D  src/old_widget.lua                                              −2
+   2  ?  review.txt
 
-╭─ Tasks ───────────────────────────────────────── from chores · 2 open ─╮
-│  5  ☐ Fix having to press Enter to exit Neovim              today   P1 │
-│  6  ☐ Review the pantry jars                                  fri   P3 │
-╰────────────────────────────────────────────────────────────────────────╯
+   Recent
+   3  lib/account.lua
+   4  lib/ledger.lua
 
-╭─ Recent in this project ───────────────────────────────────────────────╮
-│  7  dot_config/nvim/lua/config/keymaps.lua                             │
-│  8  dot_config/nvim/lua/config/autocmds.lua                            │
-│  9  README.md                                                          │
-╰────────────────────────────────────────────────────────────────────────╯
+   Tasks  TASKS.md
+   5  Check payment totals
+   6  Reconcile December payout
 
-  Project files in ~/workspaces/Ivy/webdavis/dotfiles
-   J  justfile    a  AGENTS.md    r  README.md    t  TASKS.md
+   Project files
+   J  justfile
+   a  AGENTS.md
+   r  README.md
 
-  ↵ / 1–9 open · letters open project files · q close
+   q close   Enter open   j/k select
 ```
 
-| Part                     | What it shows                                                                                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Header                   | The project folder and its path, then the branch, the commits ahead of and behind its remote and the last commit |
-| `Work in progress`       | The uncommitted files of the repository                                                                          |
-| `Tasks`                  | The first open tasks from the task source                                                                        |
-| `Recent in this project` | The files under the project folder that you opened last and that still exist                                     |
-| `Project files`          | The pinned files that exist in the project folder                                                                |
-| Hint                     | The keys the screen has                                                                                          |
+| Part            | What it shows                                                                   |
+| --------------- | ------------------------------------------------------------------------------- |
+| Header          | The project folder, then the branch and the commits ahead of and behind it      |
+| `Changed`       | The uncommitted files of the repository, and how many there are                 |
+| `Recent`        | The files under the project folder that you opened last and that still exist    |
+| `Tasks`         | The first open tasks from the task source, and the name of the source           |
+| `Project files` | The pinned files that exist in the project folder, then your actions            |
+| Footer          | The keys of the screen                                                          |
 
 The project folder is the git repository that the working directory is in. Outside a repository it
-is the working directory, and the screen has no branch, no remote, no last commit and no
-`Work in progress` card.
+is the working directory, and the screen has no branch and no `Changed` section.
 
-A card with nothing to show is left out. A file that is both changed and recent takes one row, under
-`Work in progress`.
+A section with nothing to show is left out. A file that is both changed and recent takes one row,
+under `Changed`.
 
-Each row of `Work in progress` shows:
+Each row of `Changed` shows:
 
-- The status in words: `modified`, `staged`, `deleted`, `new` or `renamed`. A renamed file is listed
-  under its new name.
-- The folder inside the project, then the file name.
-- The lines it adds and removes, staged and unstaged together, and a bar of five cells for the size
-  of the change.
-- How long ago the file changed on disk.
+- The status letter that `git status --short` shows: `M`, `A`, `D`, `R` or `?`. A renamed file is
+  listed under its new name.
+- The path inside the project.
+- The lines it adds and removes, staged and unstaged together, against the right edge. A zero is not
+  drawn.
 
-Untracked files come after every tracked change and say `untracked` in place of their lines. An
-untracked folder is listed as the files inside it. Files that git ignores are not changes, so this
-card never lists them, whatever `ignored` says.
+A deleted file takes a dim row with no key, as there is nothing to open. Untracked files come after
+every tracked change. An untracked folder takes one dim row, such as `node_modules/`, with no key.
+Files that git ignores are not changes, so `Changed` never lists them, whatever `ignored` says.
 
-The summary in the top border counts every changed file, shown or not. It adds the lines of the
-tracked changes once git has measured them. Untracked and binary files have no line count, so a
-card of only those shows no line total.
+The screen shows only what it knows. Until git answers, a row has no line counts. Untracked and
+binary files have no line counts. The commits ahead of and behind the remote show only when they are
+not zero.
 
-The screen shows only what it knows. Until git answers, a row has no line counts and no bar. A file
-dated in the future has no age, and a branch with no remote, or whose remote branch is gone, shows
-no `↑ ↓` counts.
+A detached HEAD shows `detached at` and the short commit, such as `detached at 4dd910b`. A repository
+with no commit yet shows its branch and `(no commits)`.
 
-Each row of `Recent in this project` shows the folder inside the project and the file name. The
-files are in the order you opened them, the last one first. With `ignored = false`, files that git
-ignores are left out. Git is asked in the background, and the card appears when it answers. Outside
-a git repository the option does nothing.
+Each row of `Recent` shows the path inside the project. The files are in the order you opened them,
+the last one first. With `ignored = false`, files that git ignores are left out. Git is asked in the
+background, and the section appears when it answers. Outside a git repository the option does
+nothing.
 
-A path too long for its row loses its left end behind `…`. The file name stays whole while it can.
-When even the file name does not fit, a `…` still stands for the folder.
+A path too long for its row first loses its line counts. Then it loses whole folders from the left,
+and `…/` stands for them. The file name stays whole while it can. The screen counts widths in screen
+cells, so wide characters fit too.
 
 ## Keys
 
-| Key          | What it does                                              |
-| ------------ | --------------------------------------------------------- |
-| `<CR>`       | Opens the row under the cursor                            |
-| `1` to `9`   | Open the row with that number                             |
-| A pin letter | Opens that pinned file                                    |
-| `q`          | Closes the screen and goes back to the buffer you were in |
+| Key                     | What it does                                              |
+| ----------------------- | --------------------------------------------------------- |
+| `<CR>`                  | Opens the row under the cursor                            |
+| `1` to `9`, then `0`    | Open the row with that number                             |
+| A pin or action letter  | Opens that pinned file, or runs that action               |
+| `q`                     | Closes the screen and goes back to the buffer you were in |
 
-The rows of `Work in progress`, `Tasks` and `Recent in this project` are numbered together, from top
-to bottom. The cursor starts on the first row and moves only from row to row. The row under the
-cursor shows a bar at its left and a lit key. Opening a file closes the screen.
+The rows of `Changed`, `Recent` and `Tasks` are numbered together, from top to bottom: `1` to `9`,
+then `0`. A row past the tenth has no number. The cursor starts on the first row that does
+something, and moves only between such rows: files, tasks, pins and actions alike. `j`, `k`, the
+arrow keys and `<CR>` work the same on each. The row under the cursor is lit. Opening a file closes
+the screen. A digit with no row does nothing.
 
-There are nine rows. When the open tasks and the file rows need more, the file rows give way.
+The screen fits the height of its window. While a task program has not answered yet, the screen
+keeps room for a `Tasks` title and its first rows. When it is too tall, the blank lines above the
+header, below it and above the footer go first. Then the longest sections lose rows, but each keeps
+at least one. The title of a cut section says how many rows show, such as `Changed (7 of 13)`. Its
+last row says how many more there are, such as `6 more`. Choose that row to show the whole section.
+The footer always stays on screen: when the rows do not fit, it sits on the last line of the window.
+`limit` caps the file rows of `Changed` and `Recent` together, and a `Changed` section cut by
+`limit` reads the same way.
 
 A letter that a pin or an action uses does only that in the screen. The default pin `J` opens
 `justfile`.
@@ -166,11 +187,11 @@ The default is `"TASKS.md"`.
 ### A task file
 
 A task file is read from the project folder when its path is relative. A path that starts with `/`
-or `~` is used as it is, with `~` standing for your home folder. The tasks are the lines that start
-with `- [ ]`, and a task row opens the file at the line of the task. A missing file has no tasks, and
-the card stays out.
+or `~` is used as it is, with `~` standing for your home folder. A task is a list item with an empty
+box: `- [ ]`, `* [ ]`, `+ [ ]` or `1. [ ]`. It may be indented. A task row opens the file at the line
+of the task. A missing file has no tasks, and the section stays out.
 
-`map` reads only the output of a program. With a task file, the card says
+`map` reads only the output of a program. With a task file, the section says
 `map reads only the output of a command`.
 
 ### A task program
@@ -180,8 +201,8 @@ The program's output becomes the list of tasks. Each task is a table:
 | Field      | Type             | Meaning                                                               |
 | ---------- | ---------------- | --------------------------------------------------------------------- |
 | `text`     | string           | The task. The only field a task needs.                                |
-| `due`      | string           | Drawn as a chip, such as `today` or `fri`.                            |
-| `priority` | string or number | Drawn against the right edge. `1` reads `P1`.                         |
+| `due`      | string           | Drawn against the right edge, such as `today` or `fri`.               |
+| `priority` | string or number | Drawn after `due`. `1` reads `P1`.                                    |
 | `path`     | string           | The file the task opens, from the project folder when it is relative. |
 | `line`     | integer          | The line of `path` the task opens at.                                 |
 
@@ -229,7 +250,7 @@ or the output as text when it is not.
 ### A source function
 
 `source(root)` is given the project folder and returns a task file, a program, or `nil`. `nil` means
-this project has no tasks, and the card stays out:
+this project has no tasks, and the section stays out:
 
 ```lua
 source = function(root)
@@ -241,9 +262,9 @@ end,
 
 ### Opening a task
 
-A task opens its `path` at its `line`, and does nothing without a `path`. To open tasks another way,
-give `open(task, root)` a function. It is given the task, with its own fields, and the project
-folder:
+A task opens its `path` at its `line`. A task without a `path` takes a dim row with no key. To open
+tasks another way, give `open(task, root)` a function. It is given the task, with its own fields,
+and the project folder:
 
 ```lua
 open = function(task, root)
@@ -253,7 +274,7 @@ end,
 
 ### When the task source fails
 
-A failure never stops the screen and never slows the start. The `Tasks` card shows one dim line
+A failure never stops the screen and never slows the start. The `Tasks` section shows one dim line
 that says what failed:
 
 | What went wrong                               | The line                                                                        |
@@ -271,14 +292,15 @@ that says what failed:
 
 ## Add keys of your own
 
-An action is a letter, a label and a function. The actions are drawn as one row of keys:
+An action is a letter, a description and a function. Each action is a row under `Project files`,
+after the pins, with its letter:
 
 ```lua
 require("pantry").setup({
   foyer = {
     actions = {
-      n = { label = "new file", run = vim.cmd.enew },
-      x = { label = "quit", run = vim.cmd.quit },
+      n = { desc = "new file", action = vim.cmd.enew },
+      x = { desc = "quit", action = vim.cmd.quit },
     },
   },
 })
@@ -306,38 +328,14 @@ A function that returns no glyph leaves that file without an icon.
 ## Colors
 
 Each part has its own highlight group. Each group links to a standard group, and a colorscheme can
-set its own color for it. The jar never changes a color that you or a colorscheme set.
+set its own color for it. The jar never changes a color that you or a colorscheme set. Names, keys
+and status letters are drawn in `Normal`.
 
-| Group                   | Links to         | Colors                                               |
-| ----------------------- | ---------------- | ---------------------------------------------------- |
-| `PantryFoyerTitle`      | `Title`          | The folder name and the card titles                  |
-| `PantryFoyerPath`       | `Comment`        | The path in the header                               |
-| `PantryFoyerBranch`     | `DiffAdd`        | The branch                                           |
-| `PantryFoyerTracking`   | `Special`        | The commits ahead and behind                         |
-| `PantryFoyerCommit`     | `Comment`        | The time of the last commit                          |
-| `PantryFoyerBorder`     | `FloatBorder`    | The card borders                                     |
-| `PantryFoyerSummary`    | `Comment`        | The summaries in the top borders                     |
-| `PantryFoyerKey`        | `Pmenu`          | A key                                                |
-| `PantryFoyerKeyCurrent` | `PmenuSel`       | The key of the row under the cursor                  |
-| `PantryFoyerCursorRow`  | `CursorLine`     | The row under the cursor                             |
-| `PantryFoyerCursorBar`  | `Special`        | The bar at the left of that row                      |
-| `PantryFoyerModified`   | `Changed`        | `modified`                                           |
-| `PantryFoyerStaged`     | `Added`          | `staged`                                             |
-| `PantryFoyerDeleted`    | `Removed`        | `deleted`                                            |
-| `PantryFoyerNew`        | `Special`        | `new`                                                |
-| `PantryFoyerRenamed`    | `Changed`        | `renamed`                                            |
-| `PantryFoyerDirectory`  | `Comment`        | The folder of a file                                 |
-| `PantryFoyerName`       | `@markup.strong` | The name of a file                                   |
-| `PantryFoyerAdded`      | `Added`          | The added lines, and a bar of mostly added lines     |
-| `PantryFoyerRemoved`    | `Removed`        | The removed lines, and a bar of mostly removed lines |
-| `PantryFoyerUntracked`  | `Comment`        | `untracked`                                          |
-| `PantryFoyerTime`       | `Comment`        | How long ago a file changed                          |
-| `PantryFoyerCheckbox`   | `Comment`        | The box before a task                                |
-| `PantryFoyerDue`        | `DiffChange`     | The due chip                                         |
-| `PantryFoyerPriority`   | `DiagnosticWarn` | The priority                                         |
-| `PantryFoyerProblem`    | `Comment`        | The line that says what failed                       |
-| `PantryFoyerLabel`      | `Comment`        | `Project files in` and the project path              |
-| `PantryFoyerHint`       | `NonText`        | The hint                                             |
+| Group                  | Links to     | Colors                                                                    |
+| ---------------------- | ------------ | ------------------------------------------------------------------------- |
+| `PantryFoyerTitle`     | `Title`      | The folder name and the section titles                                    |
+| `PantryFoyerContext`   | `Comment`    | The branch, the counts, the task source, rows that do nothing, the footer |
+| `PantryFoyerCursorRow` | `CursorLine` | The row under the cursor                                                  |
 
 ## Options
 
@@ -345,14 +343,14 @@ set its own color for it. The jar never changes a color that you or a colorschem
 | ----------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `limit`     | `9`                                                                    | The most file rows to show, changed and recent together                 |
 | `width`     | `74`                                                                   | The width of the screen in columns                                      |
-| `hint`      | `true`                                                                 | Set to `false` to leave out the hint                                    |
+| `hint`      | `true`                                                                 | Set to `false` to leave out the footer                                  |
 | `icon`      | none                                                                   | A function from a path to a glyph and a highlight group                 |
-| `untracked` | `true`                                                                 | Set to `false` to leave untracked files out of `Work in progress`       |
-| `ignored`   | `false`                                                                | Set to `true` to keep the files git ignores in `Recent in this project` |
-| `tasks`     | `{ source = "TASKS.md", title = "Tasks", count = 3 }`                  | The task source, below. `false` leaves the card out                     |
+| `untracked` | `true`                                                                 | Set to `false` to leave untracked files off the screen                  |
+| `ignored`   | `false`                                                                | Set to `true` to keep the files git ignores in `Recent`                 |
+| `tasks`     | `{ source = "TASKS.md", title = "Tasks", limit = 3 }`                  | The task source, below. `false` leaves the section out                  |
 | `pins`      | `{ r = "README.md", a = "AGENTS.md", t = "TASKS.md", J = "justfile" }` | A letter for each pinned file. `false` leaves the row out               |
-| `actions`   | `{}`                                                                   | A letter for each action: `{ label = string, run = function }`          |
-| `auto`      | `true`                                                                 | Set to `false` to show the screen only from `:Foyer` or `open()`        |
+| `actions`   | `{}`                                                                   | A letter for each action: `{ desc = string, action = function }`        |
+| `autoopen`  | `true`                                                                 | Set to `false` to show the screen only from `:Foyer` or `open()`        |
 | `enabled`   | `true`                                                                 | Set to `false` to leave the jar out                                     |
 
 `tasks` takes these fields:
@@ -362,10 +360,10 @@ set its own color for it. The jar never changes a color that you or a colorschem
 | `source` | `"TASKS.md"` | A task file, a program as a list of words, or `function(root)` giving either or `nil` |
 | `map`    | none         | `function(data, root)` that turns a program's output into a list of tasks             |
 | `open`   | none         | `function(task, root)` that opens a task                                              |
-| `title`  | `"Tasks"`    | The title of the card                                                                 |
-| `count`  | `3`          | The most tasks to show                                                                |
+| `title`  | `"Tasks"`    | The title of the section                                                              |
+| `limit`  | `3`          | The most tasks to show                                                                |
 
-The summary of the `Tasks` card names the task file, or the program, and counts the open tasks.
+The `Tasks` title names the task file, or the program.
 
 A pin that you add joins the defaults. To drop a default pin, set its letter to `false`:
 
@@ -377,8 +375,8 @@ require("pantry").setup({
 })
 ```
 
-A pin letter must be one letter other than `q`, and so must an action letter. An action cannot use a
-letter that a pin uses.
+A pin letter must be one letter other than `j`, `k` and `q`, which move and close. So must an action
+letter. An action cannot use a letter that a pin uses.
 
 ### Setting it up again
 
@@ -387,26 +385,27 @@ it, and first removes what that setup put in place: the start autocommands, `:Fo
 of the highlight groups. It also closes the screen when the screen is open.
 
 Setup checks every option before it puts anything in place. A bad value stops setup with an error
-that names the option, such as `pantry.foyer.tasks.count: expected an integer of at least 0`, and the
+that names the option, such as `pantry.foyer.tasks.limit: expected an integer of at least 0`, and the
 setup before it stays as it was. `width` must be a whole number of at least 1. `limit` and
-`tasks.count` must be whole numbers of at least 0.
+`tasks.limit` must be whole numbers of at least 0.
 
 `enabled = false` leaves the jar out, as it does for every jar. pantry then does not set it up, and
 `:checkhealth pantry` does not list it. A later setup with `enabled = false` undoes an earlier one,
 whether it comes through `require("pantry").setup` or `require("pantry.foyer").setup`.
 
 `:checkhealth pantry` says whether foyer is on. When foyer is on, it also says whether git is
-installed. Without git, the screen shows no branch, no commits and no `Work in progress` card.
-`Recent in this project` then lists files that git ignores. The report warns about this.
+installed. Without git, the screen shows no branch and no `Changed` section. `Recent` then lists
+files that git ignores. The report warns about this.
 
 ## Functions
 
 Call this from a mapping or from the command line.
 
-| Function       | What it does                                                        |
-| -------------- | ------------------------------------------------------------------- |
-| `open()`       | Shows the screen in the current window, unless it already shows it. |
-| `disable()`    | Undoes everything setup put in place, and closes the screen.        |
-| `is_enabled()` | Says whether the jar is set up and not disabled.                    |
+| Function       | What it does                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| `open()`       | Shows the screen in the current window, unless it already shows it or there is nothing to choose. |
+| `close()`      | Closes the screen and goes back to the buffer you were in.                                        |
+| `disable()`    | Undoes everything setup put in place, and closes the screen.                                      |
+| `is_enabled()` | Says whether the jar is set up and not disabled.                                                  |
 
 `:Foyer` calls `open()`.

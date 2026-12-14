@@ -1,29 +1,56 @@
 local changed = require("pantry.foyer.changed")
 local current = require("pantry.foyer.current")
+local cursor = require("pantry.foyer.cursor")
+local cut = require("pantry.foyer.cut")
+local footers = require("pantry.foyer.footer")
 local git = require("pantry.foyer.git")
 local keys = require("pantry.keys")
 local layout = require("pantry.foyer.layout")
 local model = require("pantry.foyer.model")
 local project_files = require("pantry.foyer.project")
 local source = require("pantry.foyer.source")
+local start = require("pantry.foyer.start")
 
 local M = {}
 
 local namespace = vim.api.nvim_create_namespace("pantry.foyer")
 
-local BARE =
-  { number = false, relativenumber = false, signcolumn = "no", foldcolumn = "0", list = false, cursorline = false }
+local BARE = {
+  number = false,
+  relativenumber = false,
+  signcolumn = "no",
+  foldcolumn = "0",
+  list = false,
+  cursorline = false,
+  cursorcolumn = false,
+  colorcolumn = "",
+  spell = false,
+  wrap = false,
+  statuscolumn = "",
+  winbar = "",
+  fillchars = "eob: ",
+  scrolloff = 1,
+}
 
-local QUESTIONS = { status = git.status, unstaged = git.unstaged, staged = git.staged, commit = git.log }
+local FIRST_PAINT_WAIT = 150
+local NOTHING = "No project items"
+local NAME = "pantry://foyer"
+
+local QUESTIONS = { status = git.status, unstaged = git.unstaged, staged = git.staged }
 
 local map = function(buf, key, run)
   vim.keymap.set("n", key, run, { buffer = buf, nowait = true })
 end
 
-local open_buffer = function()
+local open_buffer = function(before)
   local buf = vim.api.nvim_create_buf(false, true)
+  local named, problem = pcall(vim.api.nvim_buf_set_name, buf, NAME)
+  if not named then
+    vim.api.nvim_buf_delete(buf, { force = true })
+    error(problem, 0)
+  end
   vim.bo[buf].bufhidden = "wipe"
-  vim.b[buf].pantry_foyer = true
+  vim.b[buf].pantry_foyer = before
   vim.api.nvim_set_current_buf(buf)
   for name, value in pairs(BARE) do
     vim.wo[0][0][name] = value
@@ -44,98 +71,158 @@ local paint = function(buf, drawn)
   end
 end
 
-local map_rows = function(buf, mappings, drawn, open)
+local map_rows = function(buf, mappings, placed, open)
   mappings.unmap()
-  local occupied = {}
-  for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
-    occupied[vim.keycode(mapping.lhs)] = true
-  end
   local bind = function(key, run)
-    if not occupied[vim.keycode(key)] then
-      mappings.map("n", key, run, { buffer = buf, nowait = true })
+    mappings.map("n", key, run, { buffer = buf, nowait = true })
+  end
+  local bound = {}
+  for _, row in ipairs(placed) do
+    if row.key then
+      bound[row.key] = true
+      bind(row.key, function()
+        open(row.row)
+      end)
     end
   end
-  local bind_file = function(row)
-    bind(row.key, function()
-      open(row)
-    end)
-  end
-  for _, action in ipairs(drawn.actions) do
-    bind(action.key, action.run)
-  end
-  for _, placed in ipairs(drawn.rows) do
-    bind_file(placed.row)
-  end
-  for _, pin in ipairs(drawn.pins) do
-    bind_file(pin)
+  for digit = 0, 9 do
+    if not bound[tostring(digit)] then
+      bind(tostring(digit), function() end)
+    end
   end
 end
+
+local leave = function(buf)
+  local before = vim.b[buf].pantry_foyer
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    if vim.api.nvim_buf_is_valid(before) then
+      vim.api.nvim_win_set_buf(win, before)
+    else
+      vim.api.nvim_win_call(win, vim.cmd.enew)
+    end
+  end
+  if vim.api.nvim_buf_is_valid(buf) then
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end
+end
+
+local waiting = {}
 
 M.close = function()
+  for stop in pairs(waiting) do
+    stop()
+  end
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.b[buf].pantry_foyer then
-      vim.api.nvim_buf_delete(buf, { force = true })
+    if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].pantry_foyer then
+      leave(buf)
     end
   end
 end
 
-M.show = function(config, tools)
+M.show = function(config, tools, at_start)
   if vim.b.pantry_foyer then
     return
   end
-  local before = vim.api.nvim_get_current_buf()
-  local buf = open_buffer()
-  local root = tools.root()
-  local project = project_files.new(root, tools)
-  local recent = tools.recent()
-  local facts = {
-    root = root,
-    path = project.path,
-    project = project.root,
-    changed = {},
-    now = tools.now(),
-  }
+  local project = project_files.new(tools.root(), tools)
+  local oldfiles = tools.recent()
+  local facts = { root = project.root, recent = project.recent(oldfiles) }
   local open_task = config.tasks and config.tasks.open or function(item, root)
     source.open(item, root, tools)
   end
+  local state = { rows = {}, keys = {}, expanded = {} }
+  local draw
   local open = function(row)
-    if row.item then
+    if row.more then
+      state.expanded[row.more] = true
+      state.target = row.next
+      draw(false)
+    elseif row.item then
       open_task(row.item, facts.root)
+    elseif row.action then
+      row.action()
     else
       tools.open(row.path)
     end
   end
-  local state = { rows = {}, index = 1 }
   local mappings = keys.new()
+  local footer = footers.new()
+  local buf
+  local waited = false
 
-  local draw = function()
-    facts.recent = project.recent(recent)
+  local answered = {}
+
+  local plan = function(built, height, fresh)
+    local pending_tasks = config.tasks and not answered.tasks
+    local kept = { shown = {} }
+    if not fresh then
+      kept = { shown = state.shown, gaps = state.gaps }
+    end
+    local planned = cut.fit(built.sections, {
+      expanded = state.expanded,
+      shown = kept.shown,
+      gaps = kept.gaps,
+      reserve = pending_tasks and math.min(config.tasks.limit, 2) or nil,
+    }, height, config.hint)
+    state.gaps, state.shown = planned.gaps, {}
+    for index, section in ipairs(built.sections) do
+      state.shown[section.title] = planned.shown[index]
+    end
+    return planned
+  end
+
+  local build = function()
+    facts.recent = project.recent(oldfiles)
     facts.pins = project.pins(config.pins)
     local built = model.build(config, facts)
-    project.date(built, facts.now)
+    for _, section in ipairs(built.sections) do
+      if section.title == "Recent" then
+        facts.recent_drawn = #section.rows
+      end
+    end
+    return built
+  end
+
+  draw = function(fresh)
+    local built = build()
     local win = vim.fn.win_findbuf(buf)[1]
     local window = { width = vim.api.nvim_win_get_width(win), height = vim.api.nvim_win_get_height(win) }
-    local drawn = layout.draw(built, config, window)
+    local drawn = layout.draw(built, config, window, plan(built, window.height, fresh), state.keys)
     paint(buf, drawn)
+    local was = current.find(state.rows, state.target)
+    state.keys = drawn.keys
     state.rows = drawn.rows
-    if #drawn.rows > 0 then
-      state.index = math.min(state.index, #drawn.rows)
-      current.place(buf, win, drawn.rows, state.index)
-    else
-      vim.api.nvim_win_set_cursor(win, drawn.cursor)
+    local selected = current.find(state.rows, state.target)
+      or (was and current.nearest(state.rows, was.line))
+      or state.rows[1]
+    local room = window.height - (drawn.footer and 1 or 0)
+    vim.api.nvim_win_call(win, function()
+      vim.fn.winrestview({ topline = cursor.topline(selected and selected.line or 1, room) })
+    end)
+    if selected then
+      state.target = selected.row.target
+      current.place(buf, win, selected)
     end
-    map_rows(buf, mappings, drawn, open)
+    state.footer = drawn.footer
+    if drawn.footer then
+      footer.show(win, drawn.footer)
+    end
+    map_rows(buf, mappings, drawn.rows, open)
   end
 
   local jobs = {}
   local closed = false
-  local resized
-  local close = function()
+  local window_events = {}
+  local close
+  close = function()
     if closed then
       return
     end
     closed = true
-    vim.api.nvim_del_autocmd(resized)
+    waiting[close] = nil
+    footer.hide()
+    for _, autocmd in ipairs(window_events) do
+      vim.api.nvim_del_autocmd(autocmd)
+    end
     for _, cancel in ipairs(jobs) do
       cancel()
     end
@@ -147,7 +234,7 @@ M.show = function(config, tools)
       if closed then
         return
       end
-      if not vim.api.nvim_buf_is_valid(buf) then
+      if buf and not vim.api.nvim_buf_is_valid(buf) then
         close()
         return
       end
@@ -166,37 +253,96 @@ M.show = function(config, tools)
     end
   end
 
+  local is_pending = function()
+    return not answered.status
+      or (config.ignored == false and not answered.ignored)
+      or (config.tasks and not answered.tasks)
+      or false
+  end
+
+  local before = vim.api.nvim_get_current_buf()
+  local before_tick = vim.api.nvim_buf_get_changedtick(before)
+  local open_screen = function()
+    waiting[close] = nil
+    M.close()
+    local opened, result = pcall(open_buffer, before)
+    if not opened then
+      close()
+      error(result, 0)
+    end
+    buf = result
+    current.follow(buf, state)
+    map(buf, "q", function()
+      leave(buf)
+    end)
+    map(buf, "<CR>", function()
+      local selected = current.find(state.rows, state.target)
+      if selected then
+        open(selected.row)
+      end
+    end)
+    window_events[1] = vim.api.nvim_create_autocmd("WinResized", {
+      callback = while_open(function()
+        draw(true)
+      end),
+    })
+    window_events[2] = vim.api.nvim_create_autocmd("WinScrolled", {
+      callback = while_open(function()
+        if state.footer then
+          footer.show(vim.fn.win_findbuf(buf)[1], state.footer)
+        end
+      end),
+    })
+    vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
+    draw(true)
+    vim.bo[buf].filetype = "pantry-foyer"
+  end
+
+  local try_open = function(is_late)
+    local step = start.step({
+      has_choice = model.has_choice(build()),
+      same_buffer = vim.api.nvim_get_current_buf() == before,
+      unchanged = vim.api.nvim_buf_get_changedtick(before) == before_tick,
+      is_late = is_late,
+      mode = tools.mode(),
+      is_pending = is_pending(),
+      at_start = at_start,
+    })
+    if step == "open" then
+      open_screen()
+    elseif step ~= "wait" then
+      if step == "say" then
+        tools.notify(NOTHING)
+      end
+      close()
+    end
+  end
+
   local learn = function(field)
     return while_open(function(answer)
-      facts[field] = answer
+      facts[field], answered[field] = answer, true
       if field == "status" then
-        facts.changed = project.changed(changed.files(answer, root))
+        facts.files = changed.files(answer, facts.root)
+        facts.branch = changed.branch(answer)
       end
-      draw()
+      if buf then
+        draw(false)
+      elseif waited then
+        try_open(true)
+      end
     end)
   end
 
-  current.follow(buf, state)
-  map(buf, "q", function()
-    if vim.api.nvim_buf_is_valid(before) then
-      vim.api.nvim_set_current_buf(before)
-    else
-      vim.cmd.enew()
-    end
-  end)
-  map(buf, "<CR>", function()
-    local line = vim.api.nvim_win_get_cursor(0)[1]
-    for _, placed in ipairs(state.rows) do
-      if placed.line == line then
-        open(placed.row)
-      end
-    end
-  end)
-  resized = vim.api.nvim_create_autocmd("WinResized", { callback = while_open(draw) })
-  vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
-
-  draw()
-  if config.tasks and not closed then
+  for field, question in pairs(QUESTIONS) do
+    track(tools.git(facts.root, question, learn(field)))
+  end
+  if config.ignored == false then
+    local learn_ignored = learn("ignored")
+    track(tools.ignored(facts.root, facts.recent, function(ignored)
+      learn_ignored(ignored or {})
+    end))
+  end
+  if config.tasks then
     local task_tools = {
       read = tools.read,
       run = function(argv, cwd, done)
@@ -205,17 +351,13 @@ M.show = function(config, tools)
     }
     track(source.load(config.tasks, facts.root, task_tools, learn("tasks")))
   end
-  if config.ignored == false and not closed then
-    local learn_ignored = learn("ignored")
-    track(tools.ignored(root, facts.recent, function(ignored)
-      learn_ignored(ignored or {})
-    end))
-  end
-  for field, question in pairs(QUESTIONS) do
-    if closed then
-      break
-    end
-    track(tools.git(facts.root, question, learn(field)))
+  tools.wait(FIRST_PAINT_WAIT, function()
+    return answered.status and (config.ignored or answered.ignored) or false
+  end)
+  waited = true
+  try_open(false)
+  if not buf and not closed then
+    waiting[close] = true
   end
 end
 

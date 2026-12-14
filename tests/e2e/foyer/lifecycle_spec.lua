@@ -29,21 +29,21 @@ t.describe("foyer lifecycle", function()
   end
 
   t.it("each setup starts again from the defaults", function()
-    local config = config_after({ tasks = false, width = 50 }, { tasks = { count = 1 } })
-    eq({ { source = "TASKS.md", count = 1, title = "Tasks" }, 74 }, { config.tasks, config.width })
+    local config = config_after({ tasks = false, width = 50 }, { tasks = { limit = 1 } })
+    eq({ { source = "TASKS.md", limit = 1, title = "Tasks" }, 74 }, { config.tasks, config.width })
   end)
 
   local installed = function()
     return {
       sut.is_enabled(),
       vim.fn.exists(":Foyer") == 2,
-      vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }).link,
+      vim.api.nvim_get_hl(0, { name = "PantryFoyerContext" }).link,
     }
   end
 
   t.it("disable undoes everything setup installed, and is_enabled reports it", function()
     sut.setup({})
-    eq({ true, true, "Pmenu" }, installed())
+    eq({ true, true, "Comment" }, installed())
 
     sut.disable()
     vim.api.nvim_exec_autocmds("VimEnter", { modeline = false })
@@ -74,7 +74,7 @@ t.describe("foyer lifecycle", function()
       called = true
     end, {})
 
-    sut.setup({ auto = false })
+    sut.setup({ autoopen = false })
     vim.cmd.Foyer()
     sut.disable()
 
@@ -86,13 +86,16 @@ t.describe("foyer lifecycle", function()
   end)
 
   t.it("setup and disable keep a color that the user set", function()
-    vim.api.nvim_set_hl(0, "PantryFoyerKey", { fg = "#ff0000" })
+    vim.api.nvim_set_hl(0, "PantryFoyerContext", { fg = "#ff0000" })
 
     sut.setup({})
-    local after_setup = vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" })
+    local after_setup = vim.api.nvim_get_hl(0, { name = "PantryFoyerContext" })
     sut.disable()
 
-    eq({ { fg = 0xff0000 }, { fg = 0xff0000 } }, { after_setup, vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }) })
+    eq(
+      { { fg = 0xff0000 }, { fg = 0xff0000 } },
+      { after_setup, vim.api.nvim_get_hl(0, { name = "PantryFoyerContext" }) }
+    )
   end)
 
   local problem = function(opts)
@@ -107,8 +110,8 @@ t.describe("foyer lifecycle", function()
     eq("pantry.foyer.hint", problem({ hint = "yes" }))
     eq("pantry.foyer.icon", problem({ icon = "λ" }))
     eq("pantry.foyer.tasks", problem({ tasks = true }))
-    eq("pantry.foyer.tasks.count", problem({ tasks = { count = -1 } }))
-    eq("pantry.foyer.tasks.count", problem({ tasks = { count = 1.5 } }))
+    eq("pantry.foyer.tasks.limit", problem({ tasks = { limit = -1 } }))
+    eq("pantry.foyer.tasks.limit", problem({ tasks = { limit = 1.5 } }))
     eq("pantry.foyer.tasks.source", problem({ tasks = { source = { "chores", 3 } } }))
     eq("pantry.foyer.tasks.map", problem({ tasks = { map = "json" } }))
     eq("pantry.foyer.tasks.command", problem({ tasks = { command = { "chores" } } }))
@@ -116,9 +119,9 @@ t.describe("foyer lifecycle", function()
     eq("pantry.foyer.pins.r", problem({ pins = { r = true } }))
     eq("pantry.foyer.pins.q", problem({ pins = { q = "quit.md" } }))
     eq("pantry.foyer.actions", problem({ actions = false }))
-    eq("pantry.foyer.actions.f.label", problem({ actions = { f = { run = vim.cmd.enew } } }))
-    eq("pantry.foyer.actions.1", problem({ actions = { ["1"] = { label = "one", run = vim.cmd.enew } } }))
-    eq("pantry.foyer.actions.r", problem({ actions = { r = { label = "read", run = vim.cmd.enew } } }))
+    eq("pantry.foyer.actions.f.desc", problem({ actions = { f = { action = vim.cmd.enew } } }))
+    eq("pantry.foyer.actions.1", problem({ actions = { ["1"] = { desc = "one", action = vim.cmd.enew } } }))
+    eq("pantry.foyer.actions.r", problem({ actions = { r = { desc = "read", action = vim.cmd.enew } } }))
     eq({ false, false }, installed())
   end)
 
@@ -131,7 +134,7 @@ t.describe("foyer lifecycle", function()
   t.it("a bad option leaves the setup before it in place", function()
     sut.setup({})
     problem({ width = "wide" })
-    eq({ true, true, "Pmenu" }, installed())
+    eq({ true, true, "Comment" }, installed())
   end)
 
   t.it("setup(false) is invalid and leaves the active setup in place", function()
@@ -160,7 +163,7 @@ t.describe("foyer lifecycle", function()
       })
     end
 
-    sut.setup({ auto = false })
+    sut.setup({ autoopen = false })
     sut.disable()
     vim.api.nvim_exec_autocmds("User", { pattern = "PantryFixture" })
 

@@ -1,63 +1,54 @@
 local M = {}
 
-local word = function(status)
-  if status == "??" then
-    return "new"
-  elseif status:find("[RC]") then
-    return "renamed"
-  elseif status:find("D") then
-    return "deleted"
-  elseif status:sub(1, 1) == "A" then
-    return "new"
-  elseif status:sub(2, 2) == " " then
-    return "staged"
+local FIELDS_BEFORE_PATH = { ["1"] = 8, ["2"] = 9, u = 10 }
+
+local letter = function(status)
+  if status:find("D") then
+    return "D"
   end
-  return "modified"
+  local staged = status:sub(1, 1)
+  return staged ~= "." and staged or status:sub(2, 2)
 end
 
 M.files = function(output, root)
   local files = {}
   local is_old_name = false
   for entry in (output or ""):gmatch("[^%z]+") do
-    local status = entry:sub(1, 2)
+    local kind = entry:sub(1, 1)
+    local fields = FIELDS_BEFORE_PATH[kind]
     if is_old_name then
       is_old_name = false
-    elseif status ~= "##" then
-      table.insert(files, { path = root .. "/" .. entry:sub(4), status = vim.trim(status), word = word(status) })
-      is_old_name = status:find("[RC]") ~= nil
+    elseif kind == "?" then
+      table.insert(files, { path = root .. "/" .. entry:sub(3), status = "?" })
+    elseif fields then
+      local path = entry:match("^" .. ("%S+ "):rep(fields) .. "(.*)$")
+      table.insert(files, { path = root .. "/" .. path, status = letter(entry:sub(3, 4)) })
+      is_old_name = kind == "2"
     end
   end
   return files
 end
 
-local branch_line = function(output)
-  return (output or ""):match("^## ([^%z]+)")
-end
-
 M.branch = function(output)
-  local line = branch_line(output)
-  if line then
-    line = line:gsub("^No commits yet on ", "")
-    return line:match("^(.-)%.%.%.") or line
+  local head = (output or ""):match("# branch%.head ([^%z]+)")
+  if not head then
+    return nil
   end
-end
-
-M.tracking = function(output)
-  local line = branch_line(output)
-  if line and line:find("%.%.%.") and not line:find("%[gone%]$") then
-    return { ahead = tonumber(line:match("ahead (%d+)")) or 0, behind = tonumber(line:match("behind (%d+)")) or 0 }
+  local commit = output:match("# branch%.oid ([^%z]+)")
+  if head == "(detached)" then
+    return "detached at " .. commit:sub(1, 7)
+  elseif commit == "(initial)" then
+    return head .. " (no commits)"
   end
-end
-
-M.ordered = function(files, with_untracked)
-  local is_untracked = function(file)
-    return file.status == "??"
+  local ahead, behind = output:match("# branch%.ab %+(%d+) %-(%d+)")
+  local counts = { head }
+  if ahead and ahead ~= "0" then
+    table.insert(counts, "↑" .. ahead)
   end
-  local is_tracked = function(file)
-    return not is_untracked(file)
+  if behind and behind ~= "0" then
+    table.insert(counts, "↓" .. behind)
   end
-  local tracked = vim.tbl_filter(is_tracked, files)
-  return with_untracked and vim.list_extend(tracked, vim.tbl_filter(is_untracked, files)) or tracked
+  return table.concat(counts, " ")
 end
 
 return M

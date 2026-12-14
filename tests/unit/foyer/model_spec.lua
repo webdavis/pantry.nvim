@@ -2,302 +2,288 @@ local t = require("test.testutil")
 local changed = require("pantry.foyer.changed")
 local model = require("pantry.foyer.model")
 local project_files = require("pantry.foyer.project")
+local porcelain = require("tests.helpers.foyer").porcelain
 local eq = t.eq
 
 t.describe("foyer model", function()
   local build = function(config, facts)
-    local defaults = {
+    config = vim.tbl_extend("force", {
       limit = 9,
       untracked = true,
-      tasks = { source = "TASKS.md", count = 3, title = "Tasks" },
+      ignored = true,
+      tasks = { source = "TASKS.md", limit = 3, title = "Tasks" },
       pins = {},
       actions = {},
-    }
-    config = vim.tbl_extend("force", defaults, config)
-    facts = vim.tbl_extend("force", {
-      root = "/work/pantry",
-      recent = {},
-      path = "/work/pantry",
-      mtimes = {},
-      now = 0,
-    }, facts)
+    }, config)
+    facts = vim.tbl_extend("force", { root = "/work/pantry", recent = {} }, facts)
     local project = project_files.new(facts.root, {
-      display_path = function()
-        return facts.path
-      end,
       exists = facts.exists or function()
         return true
       end,
       realpath = facts.realpath or function(path)
         return path
       end,
-      mtime = function(path)
-        return facts.mtimes[path]
-      end,
     })
-    facts.project = project.root
-    facts.changed = project.changed(changed.files(facts.status, facts.root))
-    facts.recent = project.recent(facts.recent)
-    facts.pins = project.pins(config.pins)
-    local built = model.build(config, facts)
-    project.date(built, facts.now)
-    return built
+    return model.build(config, {
+      root = project.root,
+      branch = changed.branch(facts.status),
+      files = not facts.unanswered and changed.files(facts.status, project.root) or nil,
+      unstaged = facts.unstaged,
+      staged = facts.staged,
+      recent = project.recent(facts.recent),
+      ignored = facts.ignored,
+      tasks = facts.tasks,
+      pins = project.pins(config.pins),
+      recent_drawn = facts.recent_drawn,
+    })
   end
 
-  t.it("the header names the project folder, its path, the branch, the remote and the last commit", function()
-    local header = build({}, {
-      status = "## main...origin/main [ahead 1]\0",
-      commit = "1000\0Merge pull request #171\n",
-      now = 2200,
-    }).header
-    eq({
-      folder = "pantry",
-      path = "/work/pantry",
-      branch = "main",
-      tracking = { ahead = 1, behind = 0 },
-      commit = { age = 1200, subject = "Merge pull request #171" },
-    }, header)
-  end)
-
-  t.it("outside a repository the header is just the folder and its path", function()
-    eq({ folder = "pantry", path = "/work/pantry" }, build({}, { status = nil }).header)
-  end)
-
-  t.it("the header uses the supplied display path", function()
-    eq("~/work/pantry", build({}, { path = "~/work/pantry" }).header.path)
-  end)
-
-  local keys_and_paths = function(section)
-    return vim.tbl_map(function(row)
-      return { row.key, row.path }
-    end, section)
+  local section = function(built, title)
+    for _, found in ipairs(built.sections) do
+      if found.title == title then
+        return found
+      end
+    end
   end
 
-  t.it("changed files take the first digits", function()
-    local model = build({}, { status = "## main\0 M lua/one.lua\0?? two.lua\0" })
-    eq({ { "1", "/work/pantry/lua/one.lua" }, { "2", "/work/pantry/two.lua" } }, keys_and_paths(model.changed))
+  local targets = function(found)
+    local listed = {}
+    for _, row in ipairs(found and found.rows or {}) do
+      table.insert(listed, row.target)
+    end
+    return listed
+  end
+
+  t.it("the header names the project folder and the branch", function()
+    eq({ folder = "pantry", branch = "main" }, build({}, { status = porcelain("main") }).header)
   end)
 
-  t.it("a changed row carries its name, folder and status", function()
-    local row = build({}, { status = "## main\0 M lua/one.lua\0" }).changed[1]
-    eq({ "one.lua", "lua/", "M" }, { row.name, row.directory, row.status })
+  t.it("outside a repository the header is the folder alone", function()
+    eq({ folder = "pantry" }, build({}, {}).header)
   end)
 
-  t.it("a changed row counts the lines it adds and removes, staged and unstaged", function()
-    local model = build({}, {
-      status = "## main\0MM lua/one.lua\0 M two.lua\0",
+  t.it("a screen has a choice only when some row does something", function()
+    local deleted = build({}, { status = porcelain("main", ".D gone.lua") })
+    local changed = build({}, { status = porcelain("main", ".M one.lua") })
+
+    eq(
+      { false, false, true },
+      { model.has_choice(build({}, {})), model.has_choice(deleted), model.has_choice(changed) }
+    )
+  end)
+
+  t.it("the sections come in order: Changed, Recent, Tasks, Project files, and empty ones are left out", function()
+    local built = build({ pins = { r = "README.md" } }, {
+      status = porcelain("main", ".M one.lua"),
+      recent = { "/work/pantry/two.lua" },
+      tasks = { name = "TASKS.md", items = { { text = "Write the docs" } } },
+    })
+
+    eq(
+      { "Changed", "Recent", "Tasks", "Project files" },
+      vim.tbl_map(function(found)
+        return found.title
+      end, built.sections)
+    )
+    eq({}, build({}, {}).sections)
+  end)
+
+  t.it("a changed row carries its path inside the project, its status letter and its line counts", function()
+    local built = build({}, {
+      status = porcelain("main", "MM lua/one.lua", ".M two.lua"),
       unstaged = "4\t1\tlua/one.lua\0",
       staged = "2\t0\tlua/one.lua\0",
     })
-    eq({ 6, 1 }, { model.changed[1].added, model.changed[1].removed })
-    eq({ nil, nil }, { model.changed[2].added, model.changed[2].removed })
+
+    local rows = section(built, "Changed").rows
+    eq({ "lua/one.lua", "M", 6, 1 }, { rows[1].text, rows[1].status, rows[1].added, rows[1].removed })
+    eq({ nil, nil }, { rows[2].added, rows[2].removed })
   end)
 
-  t.it("the work in progress counts every changed file and all their lines, shown or not", function()
-    local model = build({ limit = 1 }, {
-      status = "## main\0 M one.lua\0 M two.lua\0?? three.lua\0",
-      unstaged = "4\t1\tone.lua\0" .. "2\t3\ttwo.lua\0",
-      staged = "",
-    })
-    eq(1, #model.changed)
-    eq({ files = 3, added = 6, removed = 4 }, model.work)
+  t.it("a file inside an untracked folder is not a recent file, whatever untracked says", function()
+    local facts =
+      { status = porcelain("main", "?? untr/"), recent = { "/work/pantry/untr/inside.txt", "/work/pantry/one.lua" } }
+
+    local kept = build({}, facts)
+    local left_out = build({ untracked = false }, facts)
+
+    eq({ "/work/pantry/one.lua" }, targets(section(kept, "Recent")))
+    eq({ "/work/pantry/one.lua" }, targets(section(left_out, "Recent")))
+  end)
+
+  t.it("an untracked folder is one row that does nothing", function()
+    local built = build({}, { status = porcelain("main", "?? node_modules/") })
+
+    eq(
+      { { path = "/work/pantry/node_modules/", text = "node_modules/", status = "?" } },
+      section(built, "Changed").rows
+    )
+  end)
+
+  t.it("a deleted file is a row that does nothing", function()
+    local built = build({}, { status = porcelain("main", "MD gone.lua") })
+
+    eq({ { path = "/work/pantry/gone.lua", text = "gone.lua", status = "D" } }, section(built, "Changed").rows)
   end)
 
   t.it("no line is counted until git has answered for both the staged and the unstaged lines", function()
-    local model = build({}, { status = "## main\0MM one.lua\0", unstaged = "4\t1\tone.lua\0" })
-    eq({ nil, { files = 1 } }, { model.changed[1].added, model.work })
+    local built = build({}, { status = porcelain("main", "MM one.lua"), unstaged = "4\t1\tone.lua\0" })
+
+    eq(nil, section(built, "Changed").rows[1].added)
   end)
 
-  t.it("untracked files, whose lines git never counts, give the work in progress no line total", function()
-    local model = build({}, { status = "## main\0?? one.lua\0", unstaged = "", staged = "" })
-    eq({ files = 1 }, model.work)
-  end)
+  t.it("the changed section counts its files and is capped by limit", function()
+    local built = build({ limit = 1 }, { status = porcelain("main", ".M one.lua", ".M two.lua") })
 
-  t.it("a file or a commit dated in the future, as a wrong clock gives, has no age", function()
-    local model = build({}, {
-      status = "## main\0 M one.lua\0",
-      commit = "3000\0From the future\n",
-      now = 2000,
-      mtimes = { ["/work/pantry/one.lua"] = 2500 },
-    })
-    eq({ nil, { subject = "From the future" } }, { model.changed[1].age, model.header.commit })
-  end)
-
-  t.it("each file row tells how long ago its file changed", function()
-    local mtimes = { ["/work/pantry/one.lua"] = 1000, ["/work/pantry/two.lua"] = 400 }
-    local model = build({}, {
-      status = "## main\0 M one.lua\0 D gone.lua\0",
-      recent = { "/work/pantry/two.lua" },
-      now = 1600,
-      mtimes = mtimes,
-    })
     eq(
-      { 600, false, 1200 },
-      vim.tbl_map(function(row)
-        return row.age or false
-      end, { model.changed[1], model.changed[2], model.recent[1] })
+      { true, 1, 2 },
+      { section(built, "Changed").counted, section(built, "Changed").cap, #section(built, "Changed").rows }
     )
   end)
 
-  t.it("recent files follow the changed files and the keys run on", function()
-    local model = build(
+  t.it("recent files that are also changed take the one changed row", function()
+    local built = build(
       {},
-      { status = "## main\0 M one.lua\0", recent = { "/work/pantry/one.lua", "/work/pantry/docs/two.lua" } }
+      { status = porcelain("main", ".M one.lua"), recent = { "/work/pantry/one.lua", "/work/pantry/two.lua" } }
     )
-    eq({ { "1", "/work/pantry/one.lua" } }, keys_and_paths(model.changed))
-    eq({ { "2", "/work/pantry/docs/two.lua" } }, keys_and_paths(model.recent))
+
+    eq({ "/work/pantry/two.lua" }, targets(section(built, "Recent")))
   end)
 
-  t.it("a recent file outside the project is left out", function()
-    local model = build(
-      {},
-      { recent = { "/elsewhere/two.lua", "/work/pantry-old/three.lua", "/work/pantry/four.lua" } }
-    )
-    eq({ { "1", "/work/pantry/four.lua" } }, keys_and_paths(model.recent))
+  t.it("a recent file outside the project, or gone, is left out", function()
+    local exists = function(path)
+      return path ~= "/work/pantry/gone.lua"
+    end
+
+    local built = build({}, {
+      recent = { "/elsewhere/two.lua", "/work/pantry-old/three.lua", "/work/pantry/gone.lua", "/work/pantry/four.lua" },
+      exists = exists,
+    })
+
+    eq({ "/work/pantry/four.lua" }, targets(section(built, "Recent")))
   end)
 
   t.it("ignored = false leaves out the recent files git ignores, and shows none before git answers", function()
     local recent = { "/work/pantry/build.log", "/work/pantry/one.lua" }
-    eq({}, keys_and_paths(build({ ignored = false }, { recent = recent }).recent))
-    local model = build({ ignored = false }, { recent = recent, ignored = { ["/work/pantry/build.log"] = true } })
-    eq({ { "1", "/work/pantry/one.lua" } }, keys_and_paths(model.recent))
-    model = build({ ignored = true }, { recent = recent, ignored = { ["/work/pantry/build.log"] = true } })
-    eq(2, #model.recent)
-  end)
+    local ignored = { ["/work/pantry/build.log"] = true }
 
-  t.it("a recent file that is gone is left out", function()
-    local exists = function(path)
-      return path ~= "/work/pantry/docs/gone.lua"
-    end
-    local model = build(
-      {},
-      { recent = { "/work/pantry/docs/gone.lua", "/work/pantry/docs/here.lua" }, exists = exists }
+    eq(nil, section(build({ ignored = false }, { recent = recent }), "Recent"))
+    eq(
+      { "/work/pantry/one.lua" },
+      targets(section(build({ ignored = false }, { recent = recent, ignored = ignored }), "Recent"))
     )
-    eq({ { "1", "/work/pantry/docs/here.lua" } }, keys_and_paths(model.recent))
+    eq(2, #section(build({ ignored = true }, { recent = recent, ignored = ignored }), "Recent").rows)
   end)
 
-  t.it("limit sets how many file rows there are", function()
-    local model = build(
-      { limit = 2 },
-      { status = "## main\0 M one.lua\0", recent = { "/work/pantry/docs/two.lua", "/work/pantry/docs/three.lua" } }
-    )
-    eq(2, #model.changed + #model.recent)
+  t.it("recent files wait for git status, so a changed file is never first shown as merely recent", function()
+    local built = build({}, { unanswered = true, recent = { "/work/pantry/one.lua" } })
+
+    eq(nil, section(built, "Recent"))
   end)
 
-  local keys_and_texts = function(section)
-    return vim.tbl_map(function(row)
-      return { row.key, row.text }
-    end, section)
-  end
+  t.it("recent rows already drawn stay when git reports changes later", function()
+    local recent = { "/work/pantry/1.lua", "/work/pantry/2.lua", "/work/pantry/3.lua" }
 
-  t.it("open tasks take the keys between the changed and the recent files", function()
-    local model = build({}, {
-      status = "## main\0 M one.lua\0",
-      recent = { "/work/pantry/docs/two.lua" },
-      tasks = { name = "TASKS.md", items = { { text = "Write the docs" } } },
+    local built = build({ limit = 3 }, { status = porcelain("main", ".M one.lua"), recent = recent, recent_drawn = 3 })
+
+    eq(recent, targets(section(built, "Recent")))
+  end)
+
+  t.it("limit counts the changed and the recent rows together", function()
+    local built = build({ limit = 2 }, {
+      status = porcelain("main", ".M one.lua"),
+      recent = { "/work/pantry/two.lua", "/work/pantry/three.lua" },
     })
-    eq({ { "1", "/work/pantry/one.lua" } }, keys_and_paths(model.changed))
-    eq({ { "2", "Write the docs" } }, keys_and_texts(model.tasks))
-    eq({ { "3", "/work/pantry/docs/two.lua" } }, keys_and_paths(model.recent))
+
+    eq({ "/work/pantry/two.lua" }, targets(section(built, "Recent")))
   end)
 
-  t.it("a task row carries its task", function()
-    local item = { text = "Write the docs", due = "today", priority = 1, path = "/work/pantry/TASKS.md", line = 2 }
-    local row = build({}, { tasks = { name = "TASKS.md", items = { item } } }).tasks[1]
-    eq({ item, "Write the docs", "today", 1 }, { row.item, row.text, row.due, row.priority })
-  end)
+  t.it("untracked = false leaves untracked files out of Changed and out of Recent", function()
+    local built = build({ untracked = false }, {
+      status = porcelain("main", ".M one.lua", "?? notes.txt"),
+      recent = { "/work/pantry/notes.txt", "/work/pantry/two.lua" },
+    })
 
-  t.it("the task source gives its title, its name, the open count and what failed", function()
-    local items = { { text = "One" }, { text = "Two" }, { text = "Three" }, { text = "Four" } }
-    local model = build({}, { tasks = { name = "chores", items = items } })
-    eq(3, #model.tasks)
-    eq({ title = "Tasks", name = "chores", open = 4 }, model.source)
-    model = build({}, { tasks = { name = "chores", problem = "chores printed no JSON" } })
-    eq({}, model.tasks)
-    eq({ title = "Tasks", name = "chores", open = 0, problem = "chores printed no JSON" }, model.source)
-    eq(nil, build({}, {}).source)
-  end)
-
-  t.it("tasks = false leaves the tasks out", function()
-    local model = build({ tasks = false }, { tasks = { name = "TASKS.md", items = { { text = "One" } } } })
-    eq({ {}, nil }, { model.tasks, model.source })
-  end)
-
-  t.it("file rows give way so that every row has a key", function()
-    local recent = {}
-    for index = 1, 12 do
-      table.insert(recent, "/work/pantry/docs/" .. index .. ".lua")
-    end
-    local items = { { text = "One" }, { text = "Two" }, { text = "Three" } }
-    local model = build({}, { recent = recent, tasks = { name = "TASKS.md", items = items } })
-    eq(6, #model.recent)
-    eq("9", model.recent[6].key)
-  end)
-
-  t.it("the pins that exist are listed", function()
-    local exists = function(path)
-      return path == "/work/pantry/README.md"
-    end
-    local model = build({ pins = { r = "README.md", j = "justfile" } }, { exists = exists })
-    eq({ { key = "r", name = "README.md", path = "/work/pantry/README.md" } }, model.pins)
-  end)
-
-  t.it("actions are listed in letter order", function()
-    local find, grep = function() end, function() end
-    local model = build({ actions = { g = { label = "grep", run = grep }, f = { label = "find", run = find } } }, {})
-    eq({ { key = "f", label = "find", run = find }, { key = "g", label = "grep", run = grep } }, model.actions)
-  end)
-
-  t.it("tasks past the last key are not listed", function()
-    local items = {}
-    for index = 1, 12 do
-      table.insert(items, { text = "Task " .. index })
-    end
-    local model = build(
-      { tasks = { source = "TASKS.md", count = 12 } },
-      { tasks = { name = "TASKS.md", items = items } }
-    )
-    eq(9, #model.tasks)
-  end)
-
-  t.it("a recent file spelled another way takes the one row of its changed file", function()
-    local model = build({}, { status = "## main\0 M one.lua\0", recent = { "/work/pantry/lua/../one.lua" } })
-    eq({ { "1", "/work/pantry/one.lua" } }, keys_and_paths(model.changed))
-    eq({}, model.recent)
+    eq({ "/work/pantry/one.lua" }, targets(section(built, "Changed")))
+    eq({ "/work/pantry/two.lua" }, targets(section(built, "Recent")))
   end)
 
   t.it("a recent file reached through a symlink takes the one row of its changed file", function()
     local realpath = function(path)
       return (path:gsub("^/var/", "/private/var/"))
     end
-    local model = build({}, {
-      root = "/private/var/pantry",
-      status = "## main\0 M one.lua\0",
-      recent = { "/var/pantry/one.lua" },
+
+    local built = build({}, {
+      root = "/var/pantry",
+      status = porcelain("main", ".M lua/one.lua"),
+      recent = { "/var/pantry/lua/one.lua" },
       realpath = realpath,
     })
-    eq({ { "1", "/private/var/pantry/one.lua" } }, keys_and_paths(model.changed))
-    eq({}, model.recent)
+
+    eq(
+      { { "/private/var/pantry/lua/one.lua" }, "lua/one.lua" },
+      { targets(section(built, "Changed")), section(built, "Changed").rows[1].text }
+    )
+    eq(nil, section(built, "Recent"))
   end)
 
-  t.it("a recent file counts as inside a project reached through a symlink", function()
-    local realpath = function(path)
-      return (path:gsub("^/var/", "/private/var/"))
+  t.it("the tasks section names its source and lists the first tasks, with due date and priority", function()
+    local item = { text = "Write the docs", due = "today", priority = 1, path = "TASKS.md" }
+    local items = { item, { text = "Two", priority = "high" }, { text = "Three" }, { text = "Four" } }
+
+    local found = section(build({}, { tasks = { name = "chores", items = items } }), "Tasks")
+
+    eq({ "Tasks", "chores", 3 }, { found.title, found.context, #found.rows })
+    eq(
+      { "task 1", item, "Write the docs", "today  P1" },
+      { found.rows[1].target, found.rows[1].item, found.rows[1].text, found.rows[1].right }
+    )
+    eq("high", found.rows[2].right)
+    eq(nil, found.rows[3].right)
+  end)
+
+  t.it("a task with no path does nothing, unless tasks.open opens it", function()
+    local items = { { text = "Call the bank" }, { text = "Fix the exit", path = "TASKS.md" } }
+    local open = function() end
+
+    local plain = section(build({}, { tasks = { name = "chores", items = items } }), "Tasks")
+    local opened = section(
+      build({ tasks = { limit = 3, title = "Tasks", open = open } }, { tasks = { name = "chores", items = items } }),
+      "Tasks"
+    )
+
+    eq({ "task 2" }, targets(plain))
+    eq({ "task 1", "task 2" }, targets(opened))
+  end)
+
+  t.it("a task source that failed shows what failed as a row that does nothing", function()
+    local found = section(build({}, { tasks = { name = "chores", problem = "chores printed no JSON" } }), "Tasks")
+
+    eq({ { text = "chores printed no JSON" } }, found.rows)
+  end)
+
+  t.it("tasks = false leaves the tasks out", function()
+    eq({}, build({ tasks = false }, { tasks = { name = "TASKS.md", items = { { text = "One" } } } }).sections)
+  end)
+
+  t.it("the pins that exist, then the actions, are listed under Project files in letter order", function()
+    local exists = function(path)
+      return path ~= "/work/pantry/justfile"
     end
-    local model = build({}, { root = "/var/pantry", recent = { "/var/pantry/one.lua" }, realpath = realpath })
-    eq({ { "1", "/private/var/pantry/one.lua" } }, keys_and_paths(model.recent))
-  end)
+    local find = function() end
 
-  t.it("a file of a project reached through a symlink shows its folder inside the project", function()
-    local realpath = function(path)
-      return (path:gsub("^/var/", "/private/var/"))
-    end
-    local model = build({}, { root = "/var/pantry", status = "## main\0 M lua/one.lua\0", realpath = realpath })
-    eq("lua/", model.changed[1].directory)
-  end)
+    local found = section(
+      build({
+        pins = { r = "README.md", J = "justfile", a = "AGENTS.md" },
+        actions = { f = { desc = "find", action = find } },
+      }, { exists = exists }),
+      "Project files"
+    )
 
-  t.it("untracked = false leaves untracked files out of the changed files", function()
-    local model = build({ untracked = false }, { status = "## main\0 M one.lua\0?? two.lua\0" })
-    eq({ { "1", "/work/pantry/one.lua" } }, keys_and_paths(model.changed))
+    eq({
+      { target = "pin a", key = "a", path = "/work/pantry/AGENTS.md", text = "AGENTS.md" },
+      { target = "pin r", key = "r", path = "/work/pantry/README.md", text = "README.md" },
+      { target = "action f", key = "f", action = find, text = "find" },
+    }, found.rows)
   end)
 end)

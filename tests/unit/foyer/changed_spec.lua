@@ -1,87 +1,61 @@
 local t = require("test.testutil")
+local changed = require("pantry.foyer.changed")
 local eq = t.eq
 
 t.describe("foyer changed", function()
-  t.it("an untracked file keeps its whole name, spaces and accents too", function()
-    local files = require("pantry.foyer.changed").files("?? my notes/café.txt\0", "/repo")
-    eq({ { path = "/repo/my notes/café.txt", status = "??", word = "new" } }, files)
-  end)
+  local status = function(...)
+    return table.concat({ ... }, "\0") .. "\0"
+  end
+  local branch = status("# branch.oid 4dd910b2c3", "# branch.head main")
 
-  t.it("an unstaged change reports its whole path", function()
-    local files = require("pantry.foyer.changed").files(" M committed.txt\0", "/repo")
-    eq({ { path = "/repo/committed.txt", status = "M", word = "modified" } }, files)
+  t.it("an untracked file keeps its whole name, spaces and accents too", function()
+    eq({ { path = "/repo/my notes/café.txt", status = "?" } }, changed.files(status("? my notes/café.txt"), "/repo"))
   end)
 
   t.it("a renamed file reports the name it now has", function()
-    local files = require("pantry.foyer.changed").files("R  renamed.txt\0committed.txt\0", "/repo")
-    eq({ { path = "/repo/renamed.txt", status = "R", word = "renamed" } }, files)
+    local renamed = status("2 R. N... 100644 100644 100644 1a 1a R100 renamed file.txt", "committed.txt")
+
+    eq({ { path = "/repo/renamed file.txt", status = "R" } }, changed.files(renamed, "/repo"))
   end)
 
-  t.it("the branch line is not a file", function()
-    local files = require("pantry.foyer.changed").files("## main\0 M committed.txt\0", "/repo")
-    eq({ { path = "/repo/committed.txt", status = "M", word = "modified" } }, files)
+  t.it("the branch lines are not files", function()
+    local output = branch .. status("1 .M N... 100644 100644 100644 1a 1a committed.txt")
+
+    eq({ { path = "/repo/committed.txt", status = "M" } }, changed.files(output, "/repo"))
   end)
 
-  t.it("each file says its status in words", function()
-    local status = "M  staged.txt\0 M modified.txt\0MM both.txt\0 D deleted.txt\0D  removed.txt\0A  added.txt\0"
-    local words = vim.tbl_map(function(file)
-      return file.word
-    end, require("pantry.foyer.changed").files(status, "/repo"))
-    eq({ "staged", "modified", "modified", "deleted", "deleted", "new" }, words)
+  t.it("each file has git's own status letter, the staged one first", function()
+    local output = status(
+      "1 M. N... 100644 100644 100644 1a 1b staged.txt",
+      "1 .M N... 100644 100644 100644 1a 1a modified.txt",
+      "1 AM N... 000000 100644 100644 00 1b both.txt",
+      "1 .D N... 100644 100644 000000 1a 1a deleted.txt",
+      "u UU N... 100644 100644 100644 100644 1a 1b 1c conflict.txt"
+    )
+
+    local letters = vim.tbl_map(function(file)
+      return file.status
+    end, changed.files(output, "/repo"))
+
+    eq({ "M", "M", "A", "D", "U" }, letters)
   end)
 
-  t.it("outside a repository there are no changed files", function()
-    eq({}, require("pantry.foyer.changed").files(nil, "/folder"))
+  t.it("outside a repository there are no changed files and no branch", function()
+    eq({ {}, nil }, { changed.files(nil, "/folder"), changed.branch(nil) })
   end)
 
-  t.it("the branch is read from the branch line", function()
-    eq("main", require("pantry.foyer.changed").branch("## main...origin/main [ahead 1]\0 M committed.txt\0"))
+  t.it("the branch names the commits ahead of and behind its remote, when there are any", function()
+    eq("main ↑2 ↓3", changed.branch(branch .. status("# branch.upstream origin/main", "# branch.ab +2 -3")))
+    eq("main ↓1", changed.branch(branch .. status("# branch.upstream origin/main", "# branch.ab +0 -1")))
+    eq("main", changed.branch(branch .. status("# branch.upstream origin/main", "# branch.ab +0 -0")))
+    eq("main", changed.branch(branch))
   end)
 
-  t.it("a branch that follows no remote is read too", function()
-    eq("feat/foyer", require("pantry.foyer.changed").branch("## feat/foyer\0?? fresh.txt\0"))
+  t.it("a detached HEAD is named by its short commit", function()
+    eq("detached at 4dd910b", changed.branch(status("# branch.oid 4dd910b2c3e1", "# branch.head (detached)")))
   end)
 
-  t.it("a repository with no commit yet still names its branch", function()
-    eq("main", require("pantry.foyer.changed").branch("## No commits yet on main\0"))
-  end)
-
-  t.it("outside a repository there is no branch", function()
-    eq(nil, require("pantry.foyer.changed").branch(nil))
-  end)
-
-  t.it("the commits ahead of and behind the remote are read from the branch line", function()
-    local tracking = require("pantry.foyer.changed").tracking
-    eq({ ahead = 2, behind = 3 }, tracking("## main...origin/main [ahead 2, behind 3]\0"))
-    eq({ ahead = 0, behind = 1 }, tracking("## main...origin/main [behind 1]\0"))
-    eq({ ahead = 0, behind = 0 }, tracking("## main...origin/main\0 M one.lua\0"))
-    eq(nil, tracking("## main\0"))
-    eq(nil, tracking("## main...origin/main [gone]\0"))
-    eq(nil, tracking(nil))
-  end)
-
-  local paths = function(files)
-    return vim.tbl_map(function(file)
-      return file.path
-    end, files)
-  end
-
-  local listed_untracked_first = function()
-    return {
-      { path = "/repo/new.txt", status = "??" },
-      { path = "/repo/edited.txt", status = "M" },
-      { path = "/repo/newer.txt", status = "??" },
-      { path = "/repo/deleted.txt", status = "D" },
-    }
-  end
-
-  t.it("untracked files sit after every tracked change, whatever order git lists them in", function()
-    local ordered = require("pantry.foyer.changed").ordered(listed_untracked_first(), true)
-    eq({ "/repo/edited.txt", "/repo/deleted.txt", "/repo/new.txt", "/repo/newer.txt" }, paths(ordered))
-  end)
-
-  t.it("untracked files are left out when they are not wanted", function()
-    local ordered = require("pantry.foyer.changed").ordered(listed_untracked_first(), false)
-    eq({ "/repo/edited.txt", "/repo/deleted.txt" }, paths(ordered))
+  t.it("a repository with no commit yet says so after its branch", function()
+    eq("main (no commits)", changed.branch(status("# branch.oid (initial)", "# branch.head main")))
   end)
 end)

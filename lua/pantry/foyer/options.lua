@@ -8,12 +8,12 @@ local defaults = function()
     limit = 9,
     width = 74,
     hint = true,
-    tasks = { source = "TASKS.md", count = 3, title = "Tasks" },
+    tasks = { source = "TASKS.md", limit = 3, title = "Tasks" },
     untracked = true,
     ignored = false,
     pins = { r = "README.md", a = "AGENTS.md", t = "TASKS.md", J = "justfile" },
     actions = {},
-    auto = true,
+    autoopen = true,
   }
 end
 
@@ -54,7 +54,7 @@ local check_tasks = function(tasks, defaults)
   check("tasks.map", tasks.map, function_or_off, "a function")
   check("tasks.open", tasks.open, function_or_off, "a function")
   check("tasks.title", tasks.title, "string")
-  check("tasks.count", tasks.count, integer(0))
+  check("tasks.limit", tasks.limit, integer(0))
 end
 
 local check_keys = function(pins, actions)
@@ -64,17 +64,17 @@ local check_keys = function(pins, actions)
   for key, name in pairs(pins or {}) do
     check("pins." .. tostring(key), name, function(value)
       return is_letter(key) and (value == false or type(value) == "string")
-    end, "a file name or false, on one letter other than q")
+    end, "a file name or false, on one letter other than j, k and q")
   end
   check("actions", actions, "table")
   for key, action in pairs(actions) do
     local path = "actions." .. tostring(key)
     check(path, action, function(value)
       return is_letter(key) and type(value) == "table" and not (pins and pins[key])
-    end, "a table on one letter that is not q and that no pin uses")
-    check_fields("pantry.foyer." .. path, action, { label = true, run = true })
-    check(path .. ".label", action.label, "string")
-    check(path .. ".run", action.run, "function")
+    end, "a table on one letter other than j, k and q that no pin uses")
+    check_fields("pantry.foyer." .. path, action, { desc = true, action = true })
+    check(path .. ".desc", action.desc, "string")
+    check(path .. ".action", action.action, "function")
   end
 end
 
@@ -83,7 +83,7 @@ M.resolve = function(opts)
   local base = defaults()
   check_fields("pantry.foyer", opts, base, { enabled = true, icon = true })
   local config = vim.tbl_deep_extend("force", base, opts)
-  for _, name in ipairs({ "auto", "hint", "untracked", "ignored" }) do
+  for _, name in ipairs({ "autoopen", "hint", "untracked", "ignored" }) do
     check(name, config[name], "boolean")
   end
   check("enabled", config.enabled, function(value)

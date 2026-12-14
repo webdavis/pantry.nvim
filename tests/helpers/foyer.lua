@@ -6,9 +6,6 @@ M.make_tools = function(overrides)
     root = function()
       return "/work/pantry"
     end,
-    display_path = function(path)
-      return path
-    end,
     recent = function()
       return {}
     end,
@@ -19,14 +16,20 @@ M.make_tools = function(overrides)
     realpath = function(path)
       return path
     end,
-    mtime = function() end,
-    now = function()
-      return 0
+    wait = function(_, is_ready)
+      return is_ready()
+    end,
+    notify = function() end,
+    mode = function()
+      return "n"
     end,
   }
   fake.asked = {}
   fake.git = function(_, question, done)
     fake.asked[question[1] .. (question[2] == "--cached" and " --cached" or "")] = done
+    if question[1] == "status" and fake.status then
+      done(fake.status)
+    end
   end
   fake.answer = function(status)
     fake.asked.status(status)
@@ -38,6 +41,16 @@ M.make_tools = function(overrides)
     fake[name] = tool
   end
   return fake
+end
+
+M.porcelain = function(head, ...)
+  local entries = { "# branch.oid 0123456789abcdef", "# branch.head " .. head }
+  for _, file in ipairs({ ... }) do
+    local status, path = file:match("^(%S%S) (.*)$")
+    local entry = status == "??" and ("? " .. path) or ("1 " .. status .. " N... 100644 100644 100644 0 0 " .. path)
+    table.insert(entries, entry)
+  end
+  return table.concat(entries, "\0") .. "\0"
 end
 
 local git = function(root, ...)
