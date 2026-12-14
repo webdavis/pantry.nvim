@@ -37,7 +37,7 @@ local colours = function()
   local background = vim.api.nvim_get_hl(0, { name = "KeytoolsNormal", link = false }).bg or BACKGROUND
   for _, base in ipairs({ "KeytoolsKey", "KeytoolsText", "KeytoolsGroup" }) do
     local colour = fg(base)
-    for _, strength in ipairs({ 78, 50 }) do
+    for _, strength in ipairs({ 78, 42 }) do
       vim.api.nvim_set_hl(0, base .. strength, { fg = colour and mix(colour, background, strength) })
     end
   end

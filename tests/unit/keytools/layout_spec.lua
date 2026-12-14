@@ -97,7 +97,7 @@ t.describe("keytools popup layout", function()
   end)
 
   t.it(
-    "splits the rows into most, rarely and never used, each later section after a blank row and a dashed title, its colours at 78% and 50%",
+    "splits the rows into most, rarely and never used, each later section after a blank row and a dashed title, its colours at 78% and 42%",
     function()
       local layout = make_sut()
 
@@ -116,7 +116,7 @@ t.describe("keytools popup layout", function()
         { { " " }, { "g", "KeytoolsKey78" }, { "  \u{f07b} Git", "KeytoolsGroup78" } },
         {},
         { { " " }, { "── ", "KeytoolsRule" }, { "NOT USED YET", "KeytoolsTitle" }, { " ──", "KeytoolsRule" } },
-        { { " " }, { "c", "KeytoolsKey50" }, { "  Commit", "KeytoolsText50" } },
+        { { " " }, { "c", "KeytoolsKey42" }, { "  Commit", "KeytoolsText42" } },
       }, { unpack(shown.rows, 3, 10) })
     end
   )

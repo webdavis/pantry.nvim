@@ -21,7 +21,7 @@ end
 local sections = {
   { group = "most" },
   { group = "rarely", title = "RARELY USED", strength = "78" },
-  { group = "never", title = "NOT USED YET", strength = "50" },
+  { group = "never", title = "NOT USED YET", strength = "42" },
 }
 
 local section_rows = function(rows, section, key_width, look)
