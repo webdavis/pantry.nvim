@@ -13,6 +13,9 @@ local function make_sut(decide)
     nvim_buf_get_name = function(buf)
       return names[buf]
     end,
+    nvim_set_option_value = function(name, value, opts)
+      bo[opts.buf][name] = value
+    end,
   }
   local sut = session.new({
     api = api,
@@ -20,11 +23,14 @@ local function make_sut(decide)
       return ownership.new(api, b, bo)
     end,
     is_yaml = hook.is_yaml,
+    own_filetype = function()
+      return "conf"
+    end,
     catalog = assert(catalog.new()),
     changed = function() end,
     decide = decide,
   })
-  return sut, b
+  return sut, b, bo
 end
 
 t.describe("yamlect session", function()
@@ -38,9 +44,9 @@ t.describe("yamlect session", function()
     t.eq({ nil, "yaml" }, filetypes)
   end)
 
-  t.it("clears the type when an override finds no rule that still names the file", function()
+  t.it("gives the file back its own filetype when an override finds no rule that still names it", function()
     local named = { type = "ansible.inventory", filetype = "yaml.ansible" }
-    local sut, b = make_sut(function()
+    local sut, b, bo = make_sut(function()
       return named
     end)
     local _, publish = sut.detect("/project/inventory/production", 1)
@@ -49,6 +55,6 @@ t.describe("yamlect session", function()
 
     sut.reset(1)
 
-    t.eq({ nil, nil }, { b[1].yamlect_type, sut.get(1) })
+    t.eq({ nil, nil, "conf" }, { b[1].yamlect_type, sut.get(1), bo[1].filetype })
   end)
 end)

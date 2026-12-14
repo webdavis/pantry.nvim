@@ -61,4 +61,33 @@ t.describe("yamlect files with any name", function()
 
     t.eq({ "yaml.ansible", "ansible.inventory", "user", 1 }, result)
   end)
+
+  local stops = {
+    { "a rule stops naming it", "lua require('pantry.yamlect').setup()" },
+    { "yamlect is disabled", "lua require('pantry.yamlect').disable()" },
+  }
+  for _, example in ipairs(stops) do
+    t.it("gives a file back Neovim's own filetype when " .. example[1], function()
+      local result = n.exec_lua(function(command)
+        local root = vim.fn.tempname()
+        vim.fn.mkdir(root .. "/.git", "p")
+        vim.fn.mkdir(root .. "/inventory", "p")
+        local paths = { root .. "/inventory/hosts.cfg", root .. "/inventory/production" }
+        local buffers = {}
+        for index, path in ipairs(paths) do
+          vim.fn.writefile({ "[web]" }, path)
+          vim.cmd.edit(vim.fn.fnameescape(path))
+          buffers[index] = vim.api.nvim_get_current_buf()
+        end
+        assert(vim.bo[buffers[1]].filetype == "yaml.ansible" and vim.bo[buffers[2]].filetype == "yaml.ansible")
+
+        vim.cmd(command)
+        vim.cmd("bufdo edit!")
+
+        return { vim.bo[buffers[1]].filetype, vim.bo[buffers[2]].filetype }
+      end, example[2])
+
+      t.eq({ "cfg", "" }, result)
+    end)
+  end
 end)

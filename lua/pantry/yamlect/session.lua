@@ -69,24 +69,33 @@ M.new = function(deps)
     observe_ownership(buf, ownership.clear)
   end
 
+  local function give_back(buf)
+    api.nvim_set_option_value("filetype", deps.own_filetype(buf) or "", { buf = buf })
+  end
+
+  local function release(buf)
+    forget(buf)
+    give_back(buf)
+  end
+
   local function override(buf, path, name)
     overrides[buf] = name
     local result = safe_decide(path, buf)
     if not result then
-      forget(buf)
+      release(buf)
     elseif live and api.nvim_buf_is_loaded(buf) then
       apply(buf, result)
     end
   end
 
-  local function redetect(buf)
+  local function recheck(buf, unnamed)
     if not api.nvim_buf_is_loaded(buf) or not get(buf) then
       return
     end
     local path = loaded_path(buf)
     local result = path and safe_decide(path, buf)
     if not result then
-      forget(buf)
+      unnamed(buf)
       return
     end
     if live and api.nvim_buf_is_loaded(buf) and ownership.owns(buf) then
@@ -143,16 +152,27 @@ M.new = function(deps)
     forget = forget,
     name_changed = function(buf)
       if not deps.is_yaml(api.nvim_buf_get_name(buf)) then
-        redetect(buf)
+        recheck(buf, forget)
       end
     end,
-    redetect = redetect,
+    redetect = function(buf)
+      recheck(buf, release)
+    end,
     disable = function(keep_buffers)
       live = false
       if keep_buffers then
         return state, ownership.named()
       end
+      local other_names = {}
+      for _, buf in ipairs(ownership.named()) do
+        if api.nvim_buf_is_valid(buf) and not deps.is_yaml(api.nvim_buf_get_name(buf)) and ownership.get(buf) then
+          other_names[#other_names + 1] = buf
+        end
+      end
       ownership.clear_all()
+      for _, buf in ipairs(other_names) do
+        give_back(buf)
+      end
     end,
   }
 end
