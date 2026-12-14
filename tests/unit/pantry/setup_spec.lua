@@ -60,4 +60,40 @@ t.describe("pantry.setup", function()
 
     t.eq("pantry.setup failed: broken: { code = 1 }", (err:gsub("%s+", " ")))
   end)
+
+  t.it("turns off a jar that was on when its new setup fails", function()
+    local disabled = false
+    local jar = {
+      setup = function() end,
+      disable = function()
+        disabled = true
+      end,
+    }
+    stand_in("stand_in", jar)
+    pantry.setup({ stand_in = {} })
+    jar.setup = function()
+      error("bad option", 0)
+    end
+
+    pcall(pantry.setup, { stand_in = {} })
+
+    t.eq(true, disabled)
+    t.eq(nil, pantry.enabled.stand_in)
+  end)
+
+  t.it("turns off a jar whose first setup fails partway", function()
+    local disabled = false
+    stand_in("stand_in", {
+      setup = function()
+        error("bad option", 0)
+      end,
+      disable = function()
+        disabled = true
+      end,
+    })
+
+    pcall(pantry.setup, { stand_in = {} })
+
+    t.eq(true, disabled)
+  end)
 end)

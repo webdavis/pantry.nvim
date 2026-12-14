@@ -2,17 +2,21 @@ local M = {}
 
 M.enabled = {}
 
-local set_up = function(name, opts)
-  require("pantry." .. name).setup(opts)
-  M.enabled[name] = true
-end
-
 local turn_off = function(name)
   local jar = require("pantry." .. name)
   if jar.disable then
     jar.disable()
   end
   M.enabled[name] = nil
+end
+
+local set_up = function(name, opts)
+  local ok, err = pcall(require("pantry." .. name).setup, opts)
+  if not ok then
+    turn_off(name)
+    error(err, 0)
+  end
+  M.enabled[name] = true
 end
 
 M.setup = function(config)
