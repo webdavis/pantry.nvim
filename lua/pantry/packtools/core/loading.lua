@@ -22,6 +22,7 @@ M.new = function(ports)
       if early[entry.name] then
         return
       end
+      commands.remove(standing[entry.name], ports.commands.remove)
       caught.around(entry, function()
         ports.packadd(entry, why)
       end, trigger)
@@ -57,8 +58,8 @@ M.new = function(ports)
     end
     ports.changes.stop()
     unmap_keys()
-    for _, stand_in in ipairs(standing) do
-      ports.commands.remove(stand_in)
+    for _, stand_ins in pairs(standing) do
+      commands.remove(stand_ins, ports.commands.remove)
     end
     entries, standing = {}, {}
   end

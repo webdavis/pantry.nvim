@@ -17,11 +17,13 @@ M.arm = function(entries, at_startup, ports)
     startup[entry.name] = true
   end
   for _, entry in ipairs(entries) do
+    standing[entry.name] = {}
     if entry.cmds and (startup[entry.name] or ports.early[entry.name]) then
       undefined(entry, ports)
     else
       for _, name in ipairs(entry.cmds or {}) do
-        standing[#standing + 1] = ports.commands.add(name, {
+        local stand_ins = standing[entry.name]
+        stand_ins[#stand_ins + 1] = ports.commands.add(name, {
           load = function()
             ports.loader.load(entry, "command")
           end,
@@ -33,6 +35,13 @@ M.arm = function(entries, at_startup, ports)
     end
   end
   return standing
+end
+
+-- A plugin that defines a listed command without a bang fails while a stand-in of it exists.
+M.remove = function(stand_ins, remove)
+  for _, stand_in in ipairs(stand_ins or {}) do
+    remove(stand_in)
+  end
 end
 
 return M
