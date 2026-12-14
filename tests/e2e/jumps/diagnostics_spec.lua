@@ -75,16 +75,16 @@ t.describe("jumps diagnostics", function()
     eq(expected, target)
   end)
 
-  t.it("uses the legacy cursor position when both position options are present", function()
+  t.it("jumps from the configured position", function()
     diagnose()
-    n.exec_lua([[vim.diagnostic.config({ jump = { pos = { 1, 0 }, cursor_position = { 4, 0 } } })]])
+    n.exec_lua([[vim.diagnostic.config({ jump = { pos = { 4, 0 } } })]])
 
     local target = j.press("]E")
 
     eq(6, target)
   end)
 
-  t.it("selects from the legacy window when both window options are present", function()
+  t.it("jumps in the configured window", function()
     diagnose()
     j.at(5)
     local original = n.api.nvim_get_current_win()
@@ -97,7 +97,7 @@ t.describe("jumps diagnostics", function()
       vim.diagnostic.set(vim.api.nvim_create_namespace("test"), 0, {
         { lnum = 1, col = 0, message = "m", severity = vim.diagnostic.severity.ERROR },
       })
-      vim.diagnostic.config({ jump = { winid = original, win_id = preferred } })
+      vim.diagnostic.config({ jump = { winid = preferred } })
     ]],
       original,
       preferred

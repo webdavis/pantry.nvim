@@ -55,21 +55,15 @@ M.new = function(diagnostic, resume_from_source)
       if opts.diagnostic then
         return diagnostic.jump({ diagnostic = opts.diagnostic })
       end
-      if opts.cursor_position then
-        vim.deprecate("opts.cursor_position", "opts.pos", "0.13")
-      end
-      local win = opts.win_id or opts.winid or vim.api.nvim_get_current_win()
+      local win = opts.winid or vim.api.nvim_get_current_win()
       local buf = vim.api.nvim_win_get_buf(win)
-      local from = opts.cursor_position or opts.pos or vim.api.nvim_win_get_cursor(win)
+      local from = opts.pos or vim.api.nvim_win_get_cursor(win)
       local line_count = vim.api.nvim_buf_line_count(buf)
       local filter = vim.tbl_extend("force", opts, { severity = severity })
       local found = positions(diagnostic, buf, filter, line_count, resume_from_source)
       local target = targets.target(found, from, direction, count, line_count, opts.wrap ~= false)
       if target then
         return diagnostic.jump({ diagnostic = target.diagnostic })
-      end
-      if opts.win_id then
-        vim.deprecate("opts.win_id", "opts.winid", "0.13")
       end
       vim.api.nvim_echo({ { "No more valid diagnostics to move to", "WarningMsg" } }, true, {})
     end
