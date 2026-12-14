@@ -1,5 +1,6 @@
 local health_lines = require("pantry.ansible.present.health")
 local launch = require("pantry.ansible.core.launch")
+local ledger = require("pantry.ansible.core.ledger")
 local notices = require("pantry.ansible.present.notices")
 local project = require("pantry.ansible.core.project")
 local target = require("pantry.ansible.core.target")
@@ -28,7 +29,7 @@ M.new = function(deps)
   end
 
   local start = function(spec)
-    local run = vim.tbl_extend("force", spec, { id = #runs + 1, started = deps.now() })
+    local run = vim.tbl_extend("force", spec, { id = ledger.next_id(runs), started = deps.now() })
     local argv = launch.argv(program(spec.root), spec.path, spec.mode)
     local term, problem = deps.terminal.start(argv, {
       cwd = spec.root,
@@ -71,6 +72,26 @@ M.new = function(deps)
     desc = "Dry run the playbook or role with --check --diff",
     run = function(buf)
       launch_from(buf, "check")
+    end,
+  }
+
+  part.actions["run-last"] = {
+    desc = "Repeat the last run of the project",
+    run = function(buf)
+      local root = deps.root(vim.api.nvim_buf_get_name(buf))
+      local last = ledger.last(runs, root)
+      if not last then
+        deps.notify(notices.no_run(root), vim.log.levels.WARN)
+        return
+      end
+      start({
+        root = last.root,
+        kind = last.kind,
+        path = last.path,
+        name = last.name,
+        hosts = last.hosts,
+        mode = last.mode,
+      })
     end,
   }
 

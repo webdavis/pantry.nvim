@@ -48,6 +48,21 @@ t.describe("ansible run", function()
     ansible.wait_notice("ansible #1 site.yml failed · exit 2")
   end)
 
+  t.it("run last repeats the project's last run with its mode, from any file of the project", function()
+    ansible.needs_ansible()
+    local root =
+      ansible.project({ ["site.yml"] = ansible.playbook({ "- name: Say hello", "  debug:", "    msg: hi" }) })
+    ansible.setup()
+    n.command("edit " .. root .. "/site.yml")
+    n.command("Ansible dry-run")
+    ansible.wait_notice("ansible #1 site.yml dry run done")
+    n.command("edit " .. root .. "/inventory.ini")
+
+    n.command("Ansible run-last")
+
+    ansible.wait_notice("ansible #2 site.yml dry run done")
+  end)
+
   t.it("run in a file yamlect did not name Ansible starts nothing and says why", function()
     local root = ansible.project({ ["notes.yml"] = { "a: 1" } })
     ansible.setup({ command = { "false" } })
