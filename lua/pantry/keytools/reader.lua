@@ -18,16 +18,30 @@ M.new = function(ports)
     return ports.show_after(ports.pause, rows)
   end
 
-  reader.follow = function(mode, first)
+  local find = function(entries, key)
+    for _, entry in ipairs(entries) do
+      if entry.key == key then
+        return entry
+      end
+    end
+  end
+
+  reader.follow = function(mode, first, count, register)
     local key_table = ports.key_table(mode)
     local keys = { first }
-    local cancel = offer(mode, keys, vim.tbl_map(row, key_table.follow(keys)))
+    local entries = key_table.follow(keys)
+    local cancel = offer(mode, keys, vim.tbl_map(row, entries))
     local key = ports.read_key()
     if cancel then
       cancel()
     end
+    ports.hide()
     if key == "<Esc>" then
-      return ports.hide()
+      return
+    end
+    local entry = find(entries, key)
+    if entry and entry.mapping and not entry.longer then
+      return ports.run(entry.mapping, count, register)
     end
   end
 

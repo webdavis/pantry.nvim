@@ -49,6 +49,12 @@ local make_sut = function(records, typed, fields)
   return require("pantry.keytools.reader").new(ports), log
 end
 
+local actions = function(log)
+  return vim.tbl_filter(function(entry)
+    return entry.show == nil and entry.show_after == nil and entry.cancel == nil
+  end, log)
+end
+
 t.describe("keytools reader", function()
   t.it("shows what can follow the leader at once, and hides on <Esc> without running anything", function()
     local reader, log = make_sut(
@@ -71,5 +77,13 @@ t.describe("keytools reader", function()
       { cancel = true },
       { hide = true },
     }, log)
+  end)
+
+  t.it("hides and runs a mapping that a key completes, with the count and register", function()
+    local reader, log = make_sut({ mapping("n", { "g", "x" }) }, { "x" })
+
+    reader.follow("n", "g", 3, "a")
+
+    t.eq({ { hide = true }, { run = "gx", count = 3, register = "a" } }, actions(log))
   end)
 end)
