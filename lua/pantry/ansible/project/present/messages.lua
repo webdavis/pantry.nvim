@@ -36,6 +36,30 @@ M.target_text = function(target)
   return ""
 end
 
+local subject = function(what)
+  if what.kind == "role" then
+    return "role " .. what.ref.name
+  elseif what.kind == "handler" or what.kind == "handler_def" then
+    return "handler " .. what.name
+  elseif what.kind == "variable" then
+    return "variable " .. what.name
+  end
+  local path = what.path or what.ref.found or what.ref.source
+  return "file " .. path:match("[^/]*$")
+end
+
+M.uses_title = function(what)
+  return "ansible: uses of " .. subject(what)
+end
+
+M.no_uses = function(what)
+  return ("ansible: no uses of %s in the project"):format(subject(what))
+end
+
+M.NOTHING_TO_FIND = "ansible: no role, handler, variable or template here"
+
+M.NO_YAML = "ansible: the yaml tree-sitter parser is missing, so the jar cannot read the project"
+
 M.NO_ENVIRONMENT = "The project's environment does not exist yet. Run uv sync in the project, then ask again."
 
 return M

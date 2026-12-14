@@ -39,9 +39,9 @@ M.new = function(deps)
     pcall(vim.api.nvim_win_set_cursor, 0, { target.row + 1, target.col })
   end
 
-  local to_quickfix = function(title, targets)
+  local to_quickfix = function(title, targets, text_of)
     local items = vim.tbl_map(function(target)
-      return { filename = target.path, lnum = target.row + 1, col = target.col + 1, text = messages.target_text(target) }
+      return { filename = target.path, lnum = target.row + 1, col = target.col + 1, text = text_of(target) }
     end, targets)
     vim.fn.setqflist({}, " ", { title = title, items = items })
     vim.cmd("botright copen")
@@ -64,7 +64,7 @@ M.new = function(deps)
     elseif #found == 1 then
       open(found[1])
     else
-      to_quickfix(messages.list_title(what), found)
+      to_quickfix(messages.list_title(what), found, messages.target_text)
     end
   end
 
@@ -173,6 +173,36 @@ M.new = function(deps)
       attached[buf] = nil
     end
   end
+
+  local reading = function(run)
+    return function(buf)
+      local idx, path = read(buf)
+      if not idx then
+        notify(messages.NO_YAML)
+        return
+      end
+      run(idx, path, buf)
+    end
+  end
+
+  part.actions.uses = {
+    desc = "List the uses of the role, handler, variable or template here",
+    run = reading(function(idx, path)
+      local what = lookup.subject(idx, path, cursor())
+      if not what then
+        notify(messages.NOTHING_TO_FIND)
+        return
+      end
+      local uses = lookup.uses(idx, what)
+      if #uses == 0 then
+        notify(messages.no_uses(what))
+        return
+      end
+      to_quickfix(messages.uses_title(what), uses, function(use)
+        return vim.trim(deps.files.lines(use.path)[use.row + 1] or "")
+      end)
+    end),
+  }
 
   part.validate = function() end
 

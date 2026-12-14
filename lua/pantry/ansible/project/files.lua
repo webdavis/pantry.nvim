@@ -122,6 +122,8 @@ M.new = function(yaml)
         walk(path, found)
       end
     end
+    table.sort(found.files)
+    table.sort(found.templates)
     local exists = {}
     local project = {
       root = root,
