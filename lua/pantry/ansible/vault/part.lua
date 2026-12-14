@@ -1,4 +1,5 @@
 local clip = require("pantry.ansible.present.text").clip
+local words = require("pantry.ansible.vault.present.notices")
 
 local M = {}
 
@@ -35,12 +36,18 @@ M.new = function(deps)
     files.start(group)
   end
 
-  part.disable = function()
+  part.disable = function(carry)
     if group then
       vim.api.nvim_del_augroup_by_id(group)
       group = nil
     end
-    files.stop()
+    local dropped = files.stop(carry)
+    if not carry then
+      secrets.clear()
+    end
+    if #dropped > 0 then
+      notify(words.dropped(dropped))
+    end
   end
 
   part.health = function() end

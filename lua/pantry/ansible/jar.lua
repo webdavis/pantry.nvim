@@ -131,7 +131,7 @@ M.new = function(parts)
   jar.setup = function(opts)
     opts = opts == nil and {} or opts
     validate(opts)
-    teardown(true)
+    teardown(opts.enabled ~= false)
     if opts.enabled == false then
       return
     end
