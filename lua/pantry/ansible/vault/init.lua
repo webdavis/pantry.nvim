@@ -78,6 +78,10 @@ return require("pantry.ansible.vault.part").new({
     vim.cmd.redraw()
     return asked and answer or ""
   end,
+  confirm = function(question)
+    local asked, choice = pcall(vim.fn.confirm, question, "&Decrypt\n&Cancel", 2)
+    return asked and choice == 1
+  end,
   forget_undo = function(path)
     vim.uv.fs_unlink(vim.fn.undofile(path))
   end,

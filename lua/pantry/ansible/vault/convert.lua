@@ -51,6 +51,28 @@ M.new = function(deps)
     end
   end
 
+  convert.decrypt = function(buf)
+    if not deps.files.vault(buf) then
+      deps.notify(words.no_vault_here())
+      return
+    end
+    if deps.files.changed(buf) then
+      deps.notify(words.changed_on_disk(name_of(buf)))
+      return
+    end
+    if not deps.confirm(words.decrypt_question(name_of(buf))) then
+      return
+    end
+    local saved, problem = deps.replace(vim.api.nvim_buf_get_name(buf), deps.files.whole_text(buf))
+    if not saved then
+      deps.notify(words.not_saved(name_of(buf), { reason = problem }))
+      return
+    end
+    deps.files.release(buf)
+    vim.bo[buf].modified = false
+    deps.checked(buf)
+  end
+
   return convert
 end
 

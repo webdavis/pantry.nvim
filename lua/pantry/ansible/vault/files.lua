@@ -178,9 +178,7 @@ M.new = function(deps)
     local label = text.label(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or "") or "default"
     local plain, source = deps.lock.open(root, label, whole_text(buf))
     if not plain then
-      forget(buf)
-      vim.bo[buf].swapfile = vim.go.swapfile
-      vim.bo[buf].undofile = vim.go.undofile
+      files.release(buf)
       deps.notify(words.not_opened(name_of(path), source))
       return
     end
@@ -210,7 +208,19 @@ M.new = function(deps)
     open[buf] = vim.tbl_extend("force", vault, { hash = deps.hash(plain), file = path, stamp = stamp(path) })
   end
 
+  files.release = function(buf)
+    forget(buf)
+    vim.bo[buf].swapfile = vim.go.swapfile
+    vim.bo[buf].undofile = vim.go.undofile
+    settle(buf)
+  end
+
   files.whole_text = whole_text
+
+  files.changed = function(buf)
+    local vault = open[buf]
+    return vault ~= nil and stamp(vault.file) ~= vault.stamp
+  end
 
   files.vault = function(buf)
     return open[buf]

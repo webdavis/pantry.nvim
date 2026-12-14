@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
 local v = require("tests.helpers.ansible_vault")
+local Screen = require("test.functional.ui.screen")
 local n = Helpers.n
 local eq = t.eq
 
@@ -124,6 +125,94 @@ t.describe("ansible vault encrypt", function()
       vim.fn.readfile(root .. "/secrets.yml"),
       { n.eval("get(b:, 'pantry_ansible_vault', v:false)") },
       v.notices(),
+    })
+  end)
+end)
+
+local open_vault = function()
+  local root = v.project({ ["vault.yml"] = v.VAULTS.default })
+  v.setup()
+  n.command("edit " .. root .. "/vault.yml")
+  return root
+end
+
+local decrypt_answering = function(key)
+  local ui = Screen.new(100, 10, nil, n.get_session())
+  n.api.nvim_input(":Ansible vault decrypt<CR>")
+  ui:expect({ any = vim.pesc("vault.yml will be plain text on disk. Decrypt it?") })
+  n.api.nvim_input(key)
+end
+
+t.describe("ansible vault decrypt", function()
+  Helpers.new_child()
+
+  t.it(":checktime reloads nothing after a decrypt", function()
+    v.needs_ansible()
+    open_vault()
+    count_reloads()
+    decrypt_answering("d")
+    v.wait_for("return vim.b.pantry_ansible_vault == nil")
+
+    n.command("checktime")
+
+    eq(0, n.exec_lua("return _G.reloads"))
+  end)
+
+  t.it("refuses when another editor saved the vault since it was read", function()
+    v.needs_ansible()
+    local root = open_vault()
+    n.command("set columns=160")
+    vim.fn.writefile(v.VAULTS.old, root .. "/vault.yml")
+
+    n.command("Ansible vault decrypt")
+
+    eq({
+      v.VAULTS.old,
+      { "ansible: vault.yml changed on disk since it was read, so it is not saved. :w! saves over it." },
+    }, {
+      vim.fn.readfile(root .. "/vault.yml"),
+      v.notices(),
+    })
+  end)
+
+  t.it("asks first, then writes the file plain and leaves the buffer a plain file", function()
+    v.needs_ansible()
+    local root = open_vault()
+
+    decrypt_answering("d")
+
+    v.wait_for("return vim.b.pantry_ansible_vault == nil")
+    eq({ v.SECRETS.default, v.SECRETS.default, false }, {
+      vim.fn.readfile(root .. "/vault.yml"),
+      v.lines(),
+      n.api.nvim_get_option_value("modified", { buf = 0 }),
+    })
+  end)
+
+  t.it("a refused question leaves the file encrypted", function()
+    v.needs_ansible()
+    local root = open_vault()
+
+    decrypt_answering("c")
+
+    eq({ v.VAULTS.default, true }, {
+      vim.fn.readfile(root .. "/vault.yml"),
+      n.eval("get(b:, 'pantry_ansible_vault', v:false)"),
+    })
+  end)
+
+  t.it("a failed write leaves the file encrypted and says why", function()
+    v.needs_ansible()
+    local root = open_vault()
+    vim.fn.setfperm(root, "r-xr-xr-x")
+
+    decrypt_answering("d")
+
+    v.wait_notice("vault.yml is not saved, the file is unchanged")
+    vim.fn.setfperm(root, "rwxr-xr-x")
+    eq({ v.VAULTS.default, true }, {
+      vim.fn.readfile(root .. "/vault.yml"),
+      n.eval("get(b:, 'pantry_ansible_vault', v:false)"),
     })
   end)
 end)

@@ -73,6 +73,7 @@ M.new = function(deps)
     files = files,
     notify = notify,
     project = deps.project,
+    confirm = deps.confirm,
     replace = deps.replace,
     forget_undo = deps.forget_undo,
     checked = warning.check,
@@ -113,6 +114,11 @@ M.new = function(deps)
   part.actions["vault encrypt"] = {
     desc = "Encrypt this plain file as a vault",
     run = convert.encrypt,
+  }
+
+  part.actions["vault decrypt"] = {
+    desc = "Write this vault as plain text, after a question",
+    run = convert.decrypt,
   }
 
   part.validate = function() end
