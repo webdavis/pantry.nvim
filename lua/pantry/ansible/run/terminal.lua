@@ -8,6 +8,9 @@ M.start = function(argv, opts)
       cwd = opts.cwd,
       env = opts.env,
       on_exit = function(_, code)
+        if vim.api.nvim_get_current_buf() == buf and vim.api.nvim_get_mode().mode == "t" then
+          vim.cmd.stopinsert()
+        end
         opts.on_exit(code)
       end,
     })
@@ -17,6 +20,15 @@ M.start = function(argv, opts)
     return nil, ("could not start %s"):format(argv[1])
   end
   vim.bo[buf].bufhidden = "hide"
+  -- Neovim closes an ended terminal on the next key typed into it, which would lose the run's output.
+  vim.api.nvim_create_autocmd("TermEnter", {
+    buffer = buf,
+    callback = function()
+      if vim.fn.jobwait({ job }, 0)[1] ~= -1 then
+        vim.schedule(vim.cmd.stopinsert)
+      end
+    end,
+  })
   return { buf = buf, job = job, pid = vim.fn.jobpid(job) }
 end
 

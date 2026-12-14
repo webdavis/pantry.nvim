@@ -8,15 +8,23 @@ local is_argv = require("pantry.validate").argv
 
 local M = {}
 
+local spec_of = function(run)
+  return { root = run.root, kind = run.kind, path = run.path, name = run.name, hosts = run.hosts, mode = run.mode }
+end
+
 M.new = function(deps)
   local part = { options = { "command" }, defaults = {}, actions = {}, api = {} }
   local config = {}
   local runs = {}
-  local selected, group
+  local selected, group, view
 
   local program = function(root)
     local command = config.command
     return project.playbook(type(command) == "string" and { command } or command, deps.facts(root))
+  end
+
+  local notify = function(message, level)
+    deps.notify(notices.fit(message, deps.width()), level)
   end
 
   local forget_playbook = function(run)
@@ -33,13 +41,14 @@ M.new = function(deps)
     run.duration = deps.now() - run.started
     run.result = run.stopping and "stopped" or (code == 0 and "done" or "failed")
     forget_playbook(run)
-    deps.notify(notices.ended(run))
+    view.refresh()
+    notify(notices.ended(run))
   end
 
   local start = function(spec)
     local unsaved = deps.save(project.unsaved(spec.root, deps.buffers()))
     if unsaved then
-      deps.notify(notices.unsaved(unsaved), vim.log.levels.WARN)
+      notify(notices.unsaved(unsaved), vim.log.levels.WARN)
       return
     end
     local id = ledger.next_id(runs)
@@ -58,18 +67,59 @@ M.new = function(deps)
     })
     if not term then
       forget_playbook(run)
-      deps.notify("ansible: " .. problem, vim.log.levels.ERROR)
+      notify("ansible: " .. problem, vim.log.levels.ERROR)
       return
     end
     run.term = term
     runs[#runs + 1] = run
+    return run
   end
+
+  local stop = function(run)
+    if run.result then
+      return
+    end
+    if deps.confirm(("Stop #%d %s?"):format(run.id, run.name)) then
+      run.stopping = true
+      deps.terminal.interrupt(run.term)
+      view.refresh()
+    end
+  end
+
+  local show = function(run)
+    selected = run.id
+    view.show(run)
+  end
+
+  view = deps.view.new({
+    now = deps.now,
+    toggles = function()
+      local toggles = {}
+      for lhs, name in pairs(config.keys or {}) do
+        if name == "view" then
+          toggles[#toggles + 1] = lhs
+        end
+      end
+      return toggles
+    end,
+    stop = stop,
+    rerun = function(run)
+      if not run.result then
+        notify(notices.still_going(run), vim.log.levels.WARN)
+        return
+      end
+      local again = start(spec_of(run))
+      if again then
+        show(again)
+      end
+    end,
+  })
 
   local launch_from = function(buf, mode)
     local path = vim.api.nvim_buf_get_name(buf)
     local found = target.of({ path = path, type = vim.b[buf].yamlect_type, yamlect = deps.yamlect() })
     if found.problem then
-      deps.notify(notices.cannot_run(found.problem, vim.fs.basename(path)), vim.log.levels.WARN)
+      notify(notices.cannot_run(found.problem, vim.fs.basename(path)), vim.log.levels.WARN)
       return
     end
     local spec = { root = deps.root(path), kind = found.kind, path = found.path, name = found.name, mode = mode }
@@ -105,17 +155,38 @@ M.new = function(deps)
       local root = deps.root(vim.api.nvim_buf_get_name(buf))
       local last = ledger.last(runs, root)
       if not last then
-        deps.notify(notices.no_run(root), vim.log.levels.WARN)
+        notify(notices.no_run(root), vim.log.levels.WARN)
         return
       end
-      start({
-        root = last.root,
-        kind = last.kind,
-        path = last.path,
-        name = last.name,
-        hosts = last.hosts,
-        mode = last.mode,
-      })
+      start(spec_of(last))
+    end,
+  }
+
+  part.actions.stop = {
+    desc = "Stop the current run",
+    run = function()
+      local run = ledger.current(runs, selected)
+      if not run then
+        notify("ansible: no run is going", vim.log.levels.WARN)
+        return
+      end
+      stop(run)
+    end,
+  }
+
+  part.actions.view = {
+    desc = "Show or hide the run view",
+    run = function()
+      if view.showing() then
+        view.hide()
+        return
+      end
+      local run = ledger.current(runs, selected) or ledger.find(runs, selected) or runs[#runs]
+      if not run then
+        notify("ansible: no run yet", vim.log.levels.WARN)
+        return
+      end
+      show(run)
     end,
   }
 
@@ -124,19 +195,6 @@ M.new = function(deps)
       return command == nil or (type(command) == "string" and command ~= "") or is_argv(command)
     end, "a program name or a list of words")
   end
-
-  part.actions.stop = {
-    desc = "Stop the current run",
-    run = function()
-      local run = ledger.current(runs, selected)
-      if not run then
-        deps.notify("ansible: no run is going", vim.log.levels.WARN)
-      elseif deps.confirm(("Stop #%d %s?"):format(run.id, run.name)) then
-        run.stopping = true
-        deps.terminal.interrupt(run.term)
-      end
-    end,
-  }
 
   local stop_all = function()
     local stopped = runs
@@ -166,13 +224,14 @@ M.new = function(deps)
       vim.api.nvim_del_augroup_by_id(group)
       group = nil
     end
+    view.hide()
     if carry then
       return
     end
     for _, run in ipairs(stop_all()) do
       deps.terminal.close(run.term)
     end
-    config = {}
+    config, selected = {}, nil
   end
 
   part.health = function(report)

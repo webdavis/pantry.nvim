@@ -18,6 +18,14 @@ M.last = function(runs, root)
   return last
 end
 
+M.find = function(runs, id)
+  for _, run in ipairs(runs) do
+    if run.id == id then
+      return run
+    end
+  end
+end
+
 local active = function(run)
   return run.result == nil
 end

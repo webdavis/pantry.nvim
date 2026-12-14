@@ -41,7 +41,7 @@ t.describe("ansible stop", function()
     start_slow_run()
 
     n.api.nvim_input("<Bslash>ax")
-    n.api.nvim_input("y")
+    n.api.nvim_input("y<CR>")
 
     ansible.wait_notice("ansible #1 site.yml stopped")
   end)
@@ -51,7 +51,7 @@ t.describe("ansible stop", function()
     start_slow_run()
 
     n.api.nvim_input("<Bslash>ax")
-    n.api.nvim_input("n")
+    n.api.nvim_input("n<CR>")
 
     eq(true, n.exec_lua("return vim.wait(1000, function() return #_G.notices > 0 end)") == false)
   end)

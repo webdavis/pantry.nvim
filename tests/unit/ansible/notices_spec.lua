@@ -41,6 +41,14 @@ t.describe("ansible notices", function()
     eq("ansible #7 site.yml done · exit 0  1:02:03", text)
   end)
 
+  t.it("a notice is cut to the width of the message line, so it never asks for Enter", function()
+    local run = make_run({ name = "a-very-long-playbook-name.yml", result = "done", exit = 0, duration = 5 })
+
+    local text = notices.fit(notices.ended(run), 30)
+
+    eq("ansible #7 a-very-long-playbo…", text)
+  end)
+
   t.it("each reason a file cannot run says what is missing", function()
     local messages = {
       notices.cannot_run("no_yamlect", "site.yml"),

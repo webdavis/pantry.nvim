@@ -1,17 +1,22 @@
 return require("pantry.ansible.run.part").new({
+  view = require("pantry.ansible.run.view"),
   terminal = require("pantry.ansible.run.terminal"),
   now = os.time,
   notify = function(message, level)
     vim.notify(message, level)
   end,
   confirm = function(question)
-    return vim.fn.confirm(question, "&Yes\n&No", 2) == 1
+    local asked, answer = pcall(vim.fn.input, question .. " [y/N] ")
+    return asked and answer:lower():match("^y") ~= nil
   end,
   ask = function(prompt, done)
     vim.ui.input({ prompt = prompt }, done)
   end,
   write_file = function(path, lines)
     vim.fn.writefile(lines, path)
+  end,
+  width = function()
+    return vim.v.echospace
   end,
   runnable = function(path)
     local ran, process = pcall(vim.system, { path, "--version" })

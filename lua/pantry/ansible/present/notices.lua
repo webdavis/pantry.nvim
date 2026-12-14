@@ -1,3 +1,4 @@
+local text = require("pantry.ansible.present.text")
 local words = require("pantry.ansible.present.run")
 
 local M = {}
@@ -5,6 +6,14 @@ local M = {}
 M.ended = function(run)
   local text = ("ansible %s %s  %s"):format(words.title(run), words.outcome(run), words.clock(run.duration))
   return text, run.result == "done" and vim.log.levels.INFO or vim.log.levels.WARN
+end
+
+M.still_going = function(run)
+  return ("ansible: #%d %s is still going."):format(run.id, run.name)
+end
+
+M.fit = function(message, width)
+  return text.clip(message, width)
 end
 
 local CANNOT_RUN = {
