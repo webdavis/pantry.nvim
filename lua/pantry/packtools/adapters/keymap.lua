@@ -16,20 +16,12 @@ M.pending = function()
   return vim.fn.mode(1), vim.v.count, vim.v.register, vim.v.operator
 end
 
-M.new = function(runner)
-  local keymap = { map = M.map, unmap = M.unmap, pending = M.pending }
-  local waiting = {}
+local modes = { "n", "x", "s", "o", "i", "c", "t" }
 
-  keymap.deferred = function(name, run)
-    waiting[name] = run
-    return ("<Cmd>lua %s(%q)<CR>"):format(runner, name)
-  end
-
-  keymap.run = function(name)
-    waiting[name]()
-  end
-
-  return keymap
+M.deferred = function(id, run)
+  local plug = ("<Plug>(packtools-load-%d)"):format(id)
+  vim.keymap.set(modes, plug, run)
+  return plug
 end
 
 return M

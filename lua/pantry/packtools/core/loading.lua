@@ -83,7 +83,7 @@ M.new = function(ports)
       loads.load(entry, "startup")
     end
     wake(entries)
-    for _, entry in ipairs(entries) do
+    for at, entry in ipairs(entries) do
       for _, key in ipairs(entry.keys or {}) do
         local mapping = keys.mapping(key, {
           load = function()
@@ -93,7 +93,7 @@ M.new = function(ports)
             return loads.loaded(entry)
           end,
           deferred = function(run)
-            return ports.deferred(entry.name, run)
+            return ports.deferred(at, run)
           end,
           pending = ports.pending,
         })

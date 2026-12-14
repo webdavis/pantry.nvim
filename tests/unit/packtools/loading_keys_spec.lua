@@ -31,7 +31,7 @@ t.describe("packtools loading on a key", function()
 
     local keys = seen.mapped[1].callback()
 
-    t.eq({ '<run yanky.nvim>"a3<Plug>(YankyPutAfter)', 0 }, { keys, #loading.records.slowest() })
+    t.eq({ '<run 1>"a3<Plug>(YankyPutAfter)', 0 }, { keys, #loading.records.slowest() })
   end)
 
   t.it("loads the plugin for the key when the load it gave runs", function()
