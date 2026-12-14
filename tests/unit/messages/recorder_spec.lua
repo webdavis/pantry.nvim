@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local Recorder = require("pantry.messages.recorder")
+local Recorder = require("pantry.messages.core.recorder")
 
 local make_sut = function(read_messages, msg_show)
   local ui2 = { msg_show = msg_show or function() end }
