@@ -31,6 +31,10 @@ M.new = function(ports)
     ports.records.add({ plugin = entry.name, at = at, took = ports.clock() - at, why = why })
   end
 
+  loader.loaded = function(entry)
+    return loaded[entry.name] == true
+  end
+
   return loader
 end
 

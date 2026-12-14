@@ -80,6 +80,9 @@ M.mapping = function(key, ports)
       remap = text or nil,
     },
     callback = function()
+      if text and ports.loaded() then
+        return key.rhs
+      end
       if text then
         local leave, prefix = ports.pending()
         return leave .. ports.deferred(ports.load) .. prefix .. key.rhs

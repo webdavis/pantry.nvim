@@ -41,6 +41,14 @@ t.describe("packtools loading on a key", function()
     })
   end)
 
+  t.it("gives the text alone once the plugin has loaded", function()
+    local loading, seen = make_sut()
+    loading.start({ yanky({ { "p", "<Plug>(YankyPutAfter)" } }) })
+    loading.load("yanky.nvim")
+
+    t.eq("<Plug>(YankyPutAfter)", seen.mapped[1].callback())
+  end)
+
   t.it("calls a function key after loading and gives what it returns", function()
     local loading, seen = make_sut()
     local order = {}

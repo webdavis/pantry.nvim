@@ -80,6 +80,9 @@ M.new = function(ports)
           load = function()
             loads.load(entry, "key")
           end,
+          loaded = function()
+            return loads.loaded(entry)
+          end,
           deferred = function(run)
             return ports.deferred(entry.name, run)
           end,
