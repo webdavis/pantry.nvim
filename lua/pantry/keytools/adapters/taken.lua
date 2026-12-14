@@ -12,10 +12,21 @@ local text_of = function(take)
   return line:sub(take.from[2] + 1, last + vim.str_utf_end(line, last))
 end
 
+local MARKS = { "[", "]", "<", ">" }
+
 M.of = function(record)
+  local view, marks, operatorfunc = vim.fn.winsaveview(), {}, vim.go.operatorfunc
+  for _, mark in ipairs(MARKS) do
+    marks[mark] = vim.api.nvim_buf_get_mark(0, mark)
+  end
   found = nil
   vim.go.operatorfunc = "v:lua.require'pantry.keytools.adapters.taken'.record"
   vim.cmd("normal! g@" .. table.concat(record.keys))
+  vim.go.operatorfunc = operatorfunc
+  for mark, at in pairs(marks) do
+    vim.api.nvim_buf_set_mark(0, mark, at[1], at[2], {})
+  end
+  vim.fn.winrestview(view)
   return found and text_of(found)
 end
 

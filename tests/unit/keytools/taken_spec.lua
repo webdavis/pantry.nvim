@@ -6,6 +6,35 @@ end
 
 local LINES = { "local function f()", "  return call(a, b)", "end" }
 
+local state = function()
+  local registers = {}
+  for register in ('"0123456789abcdefghijklmnopqrstuvwxyz-'):gmatch(".") do
+    registers[register] = vim.fn.getreg(register)
+  end
+  local marks = {}
+  for _, mark in ipairs({ "<", ">", "[", "]" }) do
+    marks[mark] = vim.api.nvim_buf_get_mark(0, mark)
+  end
+  return {
+    cursor = vim.api.nvim_win_get_cursor(0),
+    view = vim.fn.winsaveview(),
+    marks = marks,
+    visual = vim.fn.visualmode(),
+    registers = registers,
+    jumps = #vim.fn.getjumplist()[1],
+    operatorfunc = vim.go.operatorfunc,
+    mode = vim.api.nvim_get_mode().mode,
+  }
+end
+
+local marked = function()
+  vim.fn.setreg("a", "kept")
+  vim.api.nvim_buf_set_mark(0, "<", 1, 2, {})
+  vim.api.nvim_buf_set_mark(0, ">", 1, 4, {})
+  vim.api.nvim_buf_set_mark(0, "[", 3, 0, {})
+  vim.api.nvim_buf_set_mark(0, "]", 3, 1, {})
+end
+
 local scratch = function(lines, cursor)
   local buffer = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_set_current_buf(buffer)
@@ -30,5 +59,18 @@ t.describe("keytools taken adapter", function()
     buffer = scratch()
 
     t.eq("a, b", make_sut().of(own({ "i", "(" })))
+  end)
+
+  t.it("leaves the cursor, view, marks, registers, jump list and operator function as they were", function()
+    buffer = scratch()
+    marked()
+    vim.go.operatorfunc = "Kept"
+    local before = state()
+
+    make_sut().of(own({ "i", "(" }))
+
+    local after = state()
+    vim.go.operatorfunc = ""
+    t.eq(before, after)
   end)
 end)
