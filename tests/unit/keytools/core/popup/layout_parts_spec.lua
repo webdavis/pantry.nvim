@@ -28,10 +28,21 @@ t.describe("keytools popup layout parts", function()
       { { " " }, { "K", "KeytoolsKey" }, { "  Hover", "KeytoolsText" } },
       {},
       title("yours"),
-      { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
+      { { " " }, { "a", "KeytoolsKey35" }, { "  Add", "KeytoolsText35" } },
       {},
       title("neovim"),
       { { " " }, { "x", "KeytoolsKey" }, { "  Cut", "KeytoolsText" } },
     }, { unpack(shown.rows, 3, 10) })
+  end)
+
+  t.it("draws every row of the parts at full strength when every key has the same use", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = "x", desc = "Cut", kind = "mapping", group = "never", part = "neovim" },
+      { key = "a", desc = "Add", kind = "mapping", group = "never", part = "yours" },
+    }, {})
+
+    t.eq({ { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } }, shown.rows[4])
   end)
 end)
