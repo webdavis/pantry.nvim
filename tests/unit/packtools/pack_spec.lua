@@ -28,4 +28,25 @@ t.describe("packtools pack", function()
     t.eq({ { name = "oil", src = "https://github.com/stevearc/oil.nvim", version = "v2" } }, seen.specs)
     t.eq({ load = false, confirm = false }, seen.opts)
   end)
+
+  t.it("reports a version that names no branch, tag or commit", function()
+    local failure = table.concat({
+      "vim.pack:",
+      "",
+      "`oil`:",
+      "pack.lua:828: `no-such-tag` is not a branch/tag/commit. Available:",
+      "Tags: v1",
+      "Branches: main",
+    }, "\n")
+    local pack, seen = make_sut(failure)
+
+    pack.add({
+      { name = "oil", src = "https://github.com/stevearc/oil.nvim", version = "no-such-tag" },
+      { name = "flash", src = "https://github.com/folke/flash.nvim" },
+    })
+
+    t.eq({
+      { plugin = "oil", field = "version", message = "no-such-tag is not a branch, tag or commit" },
+    }, seen.problems)
+  end)
 end)
