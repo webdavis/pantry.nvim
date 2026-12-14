@@ -81,6 +81,11 @@ M.actions = function()
   })
 end
 
+M.json = function(name)
+  local cli = require("pantry.packtools.adapters.cli")
+  cli.exit(cli.print(M.actions(), name, cli.stdout))
+end
+
 M.is_enabled = function()
   return enabled
 end
