@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
 local ansible = require("tests.helpers.ansible")
+local v = require("tests.helpers.ansible_vault")
 local n = Helpers.n
 local eq = t.eq
 
@@ -54,5 +55,25 @@ t.describe("ansible warnings", function()
     n.exec_lua("require('pantry.ansible').disable()")
 
     eq({}, messages())
+  end)
+
+  t.it("a vault_ variable defined only in an encrypted vault gets no warning, even with the vault open", function()
+    v.needs_ansible()
+    local root = v.project({
+      ["group_vars/all/vault.yml"] = v.VAULTS.default,
+      ["site.yml"] = { "- hosts: all", "  tasks:", '    - debug: msg="{{ vault_db_password }} {{ nowhere }}"' },
+    })
+    ansible.setup()
+    n.command("edit " .. root .. "/site.yml")
+    local closed = messages()
+    n.command("edit " .. root .. "/group_vars/all/vault.yml")
+    v.wait_decrypted(root .. "/group_vars/all/vault.yml")
+    n.command("edit " .. root .. "/site.yml")
+    n.command("doautocmd TextChanged")
+    vim.uv.sleep(400)
+
+    eq({ "3:45 nowhere is defined nowhere in the project" }, closed)
+    eq(closed, messages())
+    eq({}, v.leaks())
   end)
 end)

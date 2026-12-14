@@ -2,7 +2,6 @@ local doc = require("pantry.ansible.project.present.doc")
 local evaluate = require("pantry.ansible.project.core.evaluate")
 local hover = require("pantry.ansible.project.present.hover")
 local jinja = require("pantry.ansible.project.core.jinja")
-local index = require("pantry.ansible.project.core.index")
 local inventory = require("pantry.ansible.project.core.inventory")
 local lookup = require("pantry.ansible.project.core.lookup")
 local messages = require("pantry.ansible.project.present.messages")
@@ -34,7 +33,7 @@ M.new = function(deps)
       return nil
     end
     local path = vim.api.nvim_buf_get_name(buf)
-    return index.build(deps.files.describe(deps.root(path))), path
+    return deps.indexes.read(deps.root(path)), path
   end
 
   local key_for = function(action)
@@ -194,6 +193,9 @@ M.new = function(deps)
   part.lookups = { K = look, gf = go }
 
   local check = function(buf)
+    if not deps.indexes.ready(deps.root(vim.api.nvim_buf_get_name(buf))) then
+      return
+    end
     local idx, path = read(buf)
     if idx then
       deps.diagnostics.show(buf, warnings.find(idx, path))
@@ -202,7 +204,13 @@ M.new = function(deps)
 
   part.attach = function(buf)
     attached[buf] = true
-    check(buf)
+    if deps.yaml() then
+      deps.indexes.warm(deps.root(vim.api.nvim_buf_get_name(buf)), function()
+        if attached[buf] then
+          check(buf)
+        end
+      end)
+    end
   end
 
   part.detach = function(buf)
@@ -448,6 +456,7 @@ M.new = function(deps)
     deps.list.close()
     deps.beside.close()
     deps.files.forget()
+    deps.indexes.forget()
     for _, job in ipairs(terminals) do
       vim.fn.jobstop(job)
     end

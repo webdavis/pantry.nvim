@@ -156,4 +156,43 @@ M.marks = function(root)
   return vim.tbl_map(vim.fs.basename, vim.fn.glob(root .. "/MARK-*", true, true))
 end
 
+-- A project of 231 YAML files: 10 roles of 20 task files of 30 tasks each, as the review of speed used.
+M.large = function()
+  local root = vim.fn.resolve(vim.fn.tempname())
+  local write = function(name, lines)
+    vim.fn.mkdir(vim.fs.dirname(root .. "/" .. name), "p")
+    vim.fn.writefile(lines, root .. "/" .. name)
+  end
+  write("ansible.cfg", { "[defaults]", "inventory = inventory.ini" })
+  write("inventory.ini", { "[web]", "localhost ansible_connection=local" })
+  local site = { "- hosts: web", "  gather_facts: false", "  roles:" }
+  for r = 1, 10 do
+    site[#site + 1] = "    - role" .. r
+    local main = {}
+    for f = 1, 20 do
+      main[#main + 1] = "- import_tasks: t" .. f .. ".yml"
+      local tasks = {}
+      for k = 1, 30 do
+        vim.list_extend(tasks, {
+          ("- name: Task %d %d"):format(f, k),
+          "  ansible.builtin.debug:",
+          ('    msg: "{{ greeting_%d }} {{ item }}"'):format(r),
+          "  loop: [1, 2]",
+          ("  when: flag_%d | default(true)"):format(r),
+          "  notify: restart " .. r,
+        })
+      end
+      write(("roles/role%d/tasks/t%d.yml"):format(r, f), tasks)
+    end
+    write(("roles/role%d/tasks/main.yml"):format(r), main)
+    write(
+      ("roles/role%d/defaults/main.yml"):format(r),
+      { ("greeting_%d: hello"):format(r), ("flag_%d: true"):format(r) }
+    )
+    write(("roles/role%d/handlers/main.yml"):format(r), { "- name: restart " .. r, "  ansible.builtin.debug: msg=r" })
+  end
+  write("site.yml", site)
+  return root
+end
+
 return M

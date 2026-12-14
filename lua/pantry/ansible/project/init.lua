@@ -21,8 +21,17 @@ local leftovers = require("pantry.ansible.project.leftovers").new({
   end,
 })
 
+local files = require("pantry.ansible.project.files").new(yaml)
+
 return require("pantry.ansible.project.part").new({
-  files = require("pantry.ansible.project.files").new(yaml),
+  files = files,
+  indexes = require("pantry.ansible.project.indexes").new({
+    files = files,
+    now = vim.uv.hrtime,
+    defer = function(run)
+      vim.defer_fn(run, 0)
+    end,
+  }),
   ask = ask,
   inspect = require("pantry.ansible.project.inspect").new({
     ask = ask,
