@@ -14,13 +14,19 @@ end
 local read_group = "packtools_read"
 
 -- Neovim reads the plugin files of the whole path after the init file, so a file read during init is skipped then.
+-- v:vim_did_init turns 1 just before that read, so a :runtime in the init file still runs the file.
 local skip_startup_read = function(file)
   local group = vim.api.nvim_create_augroup(read_group, { clear = false })
   vim.api.nvim_create_autocmd("SourceCmd", {
     group = group,
     pattern = vim.fn.fnameescape(vim.fn.resolve(vim.fs.dirname(file)) .. "/" .. vim.fs.basename(file)),
-    once = true,
-    callback = function() end,
+    callback = function(args)
+      if vim.v.vim_did_init == 0 then
+        vim.cmd.source(vim.fn.fnameescape(args.file))
+        return
+      end
+      return true
+    end,
   })
   vim.api.nvim_create_autocmd("VimEnter", {
     group = group,

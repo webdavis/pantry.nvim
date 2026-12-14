@@ -52,6 +52,18 @@ t.describe("packtools plugin used in the init file", function()
     t.eq({ 0, "1" }, { started.code, started.stdout })
   end)
 
+  t.it("reads the plugin files again when the init file asks with :runtime after load()", function()
+    init(
+      home,
+      repos.repository(home, "ptbar", { ["plugin/ptbar.lua"] = plugin }),
+      "require('pantry.packtools').load('ptbar') vim.cmd('runtime! plugin/ptbar.lua') vim.g.asked = vim.g.read"
+    )
+
+    local started = nvim(home, "+lua io.stdout:write(vim.g.asked .. ' ' .. vim.g.read)", "+qa")
+
+    t.eq({ 0, "2 2" }, { started.code, started.stdout })
+  end)
+
   t.it("runs a command of a plugin loaded at startup, and reads its files once", function()
     init(home, repos.repository(home, "ptbar", { ["plugin/ptbar.lua"] = plugin }), "vim.cmd('PtBar')", "startup")
 
