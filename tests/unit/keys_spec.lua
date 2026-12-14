@@ -68,4 +68,13 @@ t.describe("owned keymaps", function()
 
     eq(1, vim.api.nvim_buf_get_keymap(buf, "n")[1].expr)
   end)
+
+  t.it("unmapping a key that had no mapping leaves it unmapped", function()
+    local maps = keys.new()
+    maps.map("n", "gy", function() end, { buffer = buf })
+
+    maps.unmap()
+
+    eq({}, vim.api.nvim_buf_get_keymap(buf, "n"))
+  end)
 end)
