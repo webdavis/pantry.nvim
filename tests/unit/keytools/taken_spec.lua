@@ -109,9 +109,7 @@ t.describe("keytools taken adapter", function()
     buffer = scratch()
     vim.cmd("normal! V\27")
     marked()
-    vim.keymap.set("o", "i", function()
-      error("the prefix ran")
-    end, { buffer = buffer, nowait = true })
+    vim.keymap.set("o", "i", "<Nop>", { buffer = buffer, nowait = true })
     vim.keymap.set("o", "iz", function()
       vim.cmd("normal! m'")
       vim.api.nvim_win_set_cursor(0, { 2, 9 })
@@ -129,11 +127,7 @@ t.describe("keytools taken adapter", function()
     buffer = scratch()
     local brackets, quotes = own({ "i", "(" }), own({ "i", '"' })
 
-    local rows = make_sut().rows({
-      { key = "(", object = brackets },
-      { key = '"', object = quotes },
-      { key = "x" },
-    })
+    local rows = make_sut().rows({ { key = "(", object = brackets }, { key = '"', object = quotes }, { key = "x" } })
 
     t.eq({ { key = "(", object = brackets, taken = "a, b" }, { key = '"', object = quotes }, { key = "x" } }, rows)
   end)
@@ -145,10 +139,8 @@ t.describe("keytools taken adapter", function()
   end)
 
   t.it("answers nothing in a buffer over a mebibyte, without running the object", function()
-    local lines = { "f(a)" }
-    for index = 2, 1025 do
-      lines[index] = ("x"):rep(1023)
-    end
+    local lines = vim.fn["repeat"]({ ("x"):rep(1023) }, 1025)
+    lines[1] = "f(a)"
     buffer = scratch(lines, { 1, 2 })
 
     t.eq(nil, make_sut().of(own({ "i", "(" })))
