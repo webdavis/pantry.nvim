@@ -2151,6 +2151,9 @@ wake      `false` stops a `require` of the plugin's module from loading it.
           Default: `true`.
 build     A step run after an install or a change. See
           |pantry-packtools-build|.
+keys      Keys that load the plugin when pressed. See |pantry-packtools-keys|.
+cmds      Command names that load the plugin when used. See
+          |pantry-packtools-cmds|.
 
 The list keeps its order, and a plugin listed twice keeps its first entry. A
 mistake in the list does not stop setup: one notice names each wrong entry
@@ -2217,10 +2220,42 @@ pantry.packtools.json({name})
 >sh
     nvim --headless "+lua require('pantry.packtools').json('restore')" +qa
 <
+                                                       *pantry-packtools-keys*
+Each item of `keys` is `{ lhs, rhs }` with optional `desc`, `mode` (text or
+a list, default `"n"`), `silent`, `nowait` and `expr`. At setup each becomes
+one real mapping with its `desc`, never removed. Pressing it loads the
+plugin if needed, then runs `rhs`. A function is called; with `expr = true`
+its result runs as keys. Text such as `<Plug>(...)` or `<cmd>...<cr>` is
+returned from an |:map-<expr>| mapping after the load, so it runs exactly as
+a mapping to that text: counts, registers, visual selections, operators
+waiting for a motion and |.| all work. No typed key is typed again. The
+plugin loads under |textlock|, so its files and `setup` cannot change text
+or windows then.
+>lua
+    { src = "gbprod/yanky.nvim", when = { event = "User", pattern = "Never" },
+      keys = {
+        { "p", "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put" },
+        { "<leader>yh", function() require("yanky").history() end },
+      } },
+<
+                                                       *pantry-packtools-cmds*
+`cmds` lists command names. The first use of one before the plugin loads
+fires |CmdUndefined|, which loads the plugin; Neovim then runs the command
+itself with its range, bang, arguments and modifiers. Completion cannot offer
+the names before the load.
+>lua
+    { src = "tpope/vim-fugitive",
+      when = { event = "User", pattern = "Never" }, cmds = { "Git", "G" } },
+<
+                                                     *pantry.packtools.load()*
+pantry.packtools.load({name})
+    Loads the listed plugin {name} now if it has not loaded. A name that is
+    not listed is a problem notice.
+
                                                   *pantry.packtools.disable()*
 pantry.packtools.disable()
-    Removes the wake-up step, the event triggers, the late load and the
-    build watch. Loaded plugins stay.
+    Removes the wake-up step, the event and command triggers, the late load
+    and the build watch. Keys and loaded plugins stay.
 
                                                *pantry.packtools.is_enabled()*
 pantry.packtools.is_enabled()
