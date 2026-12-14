@@ -61,8 +61,7 @@ t.describe("packtools pack", function()
       "Tags: v1",
       "",
       "`ghost`:",
-      "git clone failed",
-      "remote: Repository not found.",
+      "...share/nvim/runtime/lua/vim/pack.lua:251: fatal: repository 'https://github.com/nobody/ghost' not found",
     }, "\n")
     local pack, seen = make_sut(failure)
 
@@ -73,7 +72,11 @@ t.describe("packtools pack", function()
 
     t.eq({
       { plugin = "oil", field = "version", message = "no-such-tag is not a branch, tag or commit" },
-      { plugin = "ghost", field = "install", message = "git clone failed\nremote: Repository not found." },
+      {
+        plugin = "ghost",
+        field = "install",
+        message = "fatal: repository 'https://github.com/nobody/ghost' not found",
+      },
     }, seen.problems)
   end)
 
