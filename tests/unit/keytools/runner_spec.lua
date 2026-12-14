@@ -35,4 +35,19 @@ t.describe("keytools runner adapter", function()
 
     t.eq({ "three four", "one two " }, { vim.api.nvim_get_current_line(), vim.fn.getreg("a") })
   end)
+
+  t.it("runs a file-local callback mapping through a private copy, with the count and register", function()
+    local runner = make_sut()
+    buffer = scratch("one")
+    local seen
+    vim.keymap.set("n", "<C-q>c", function()
+      seen = { vim.v.count, vim.v.register }
+    end, { buffer = buffer })
+
+    runner.run({ mode = "n", keys = { "<C-Q>", "c" }, buffer = buffer }, 3, "a")
+    typed()
+
+    t.eq({ 3, "a" }, seen)
+    t.eq("<Plug>(keytools-1)", vim.fn.keytrans(vim.api.nvim_buf_get_keymap(buffer, "n")[1].lhsraw))
+  end)
 end)
