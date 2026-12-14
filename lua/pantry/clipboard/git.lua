@@ -46,6 +46,13 @@ local permalink = function(ctx)
   )
 end
 
+local why_no_blame = function(ctx)
+  if ctx.git({ "rev-parse", "--verify", "--quiet", "HEAD" }) then
+    return "git has no commit for this line"
+  end
+  return without_head(ctx)
+end
+
 local separators = { unix = "\n", dos = "\r\n", mac = "\r" }
 
 local as_saved = function(lines, fileformat, endofline)
@@ -61,7 +68,7 @@ local commit_of_line = function(ctx)
   local blame, reason = ctx.git({ "blame", "-L", line, "--porcelain", "--contents", "-", "--", file }, source)
   local sha = (blame or ""):match("^(%x+)%s")
   if not sha then
-    return nil, reason or "git has no commit for this line"
+    return nil, reason or why_no_blame(ctx)
   elseif sha:match("^0+$") then
     return nil, "the line is not committed yet"
   end

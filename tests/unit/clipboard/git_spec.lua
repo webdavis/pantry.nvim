@@ -22,8 +22,9 @@ local github = function(remote)
   }
 end
 
-local blamed = function(output, fileformat, endofline)
-  local ctx = in_repo({ ["blame -L 3,3 --porcelain --contents - -- a.lua"] = output })
+local blamed = function(output, fileformat, endofline, answers)
+  answers = vim.tbl_extend("force", answers or {}, { ["blame -L 3,3 --porcelain --contents - -- a.lua"] = output })
+  local ctx = in_repo(answers)
   ctx.read_buffer = function()
     return { "one", "two", "three" }, fileformat or "unix", endofline ~= false
   end
@@ -110,8 +111,17 @@ t.describe("clipboard git", function()
   t.it("a line that is not committed yet, or a file git does not know, has no SHA", function()
     local zeros = ("0"):rep(40) .. " 3 3 1"
 
+    local known = { ["rev-parse --git-dir"] = ".git", ["rev-parse --verify --quiet HEAD"] = "abc123" }
+
     eq({ nil, "the line is not committed yet" }, { copies.commit.text(blamed(zeros)) })
-    eq({ nil, "git has no commit for this line" }, { copies.commit.text(blamed(nil)) })
+    eq({ nil, "git has no commit for this line" }, { copies.commit.text(blamed(nil, nil, nil, known)) })
+  end)
+
+  t.it("commit says when the file is not in a git repository, or the repository has no commit", function()
+    local empty = { ["rev-parse --git-dir"] = ".git" }
+
+    eq({ nil, "the file is not in a git repository" }, { copies.commit.text(blamed(nil)) })
+    eq({ nil, "the repository has no commit yet" }, { copies.commit.text(blamed(nil, nil, nil, empty)) })
   end)
 
   t.it("the text sent to blame ends its lines the way the file does", function()
