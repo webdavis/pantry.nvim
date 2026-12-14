@@ -20,6 +20,12 @@ local each_one_of = function(path, list, allowed, expected)
   end
 end
 
+local whole = function(path, value, low, high)
+  vim.validate(path, value, function(number)
+    return type(number) == "number" and number % 1 == 0 and number >= low and number <= high
+  end, true, ("a whole number from %d to %d"):format(low, high))
+end
+
 M.resolve = function(opts)
   vim.validate("pantry.keytools", opts, "table", true)
   opts = opts or {}
@@ -27,9 +33,7 @@ M.resolve = function(opts)
   each_one_of("pantry.keytools.modes", opts.modes, readable, 'one of "n", "x", "o", "i", "t"')
   vim.validate("pantry.keytools.record", opts.record, "boolean", true)
   vim.validate("pantry.keytools.menu", opts.menu, "boolean", true)
-  vim.validate("pantry.keytools.pause", opts.pause, function(pause)
-    return type(pause) == "number" and pause % 1 == 0 and pause >= 0 and pause <= 5000
-  end, true, "a whole number from 0 to 5000")
+  whole("pantry.keytools.pause", opts.pause, 0, 5000)
   vim.validate("pantry.keytools.lint", opts.lint, vim.islist, true, "a list of check names")
   each_one_of("pantry.keytools.lint", opts.lint, checks, 'one of "builtin", "clash", "replaced", "undescribed", "wait"')
   vim.validate("pantry.keytools.exclude", opts.exclude, vim.islist, true, "a list of keys")
