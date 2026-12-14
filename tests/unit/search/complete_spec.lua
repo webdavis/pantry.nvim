@@ -4,11 +4,15 @@ local eq = t.eq
 
 t.describe("search complete", function()
   t.it("only a search command line gets suggestions", function()
-    eq({ true, true }, { complete.wanted("/"), complete.wanted("?") })
+    eq({ true, true }, { complete.wanted("/", 1), complete.wanted("?", 1) })
     eq(
       { false, false, false, false },
-      { complete.wanted(":"), complete.wanted("="), complete.wanted("@"), complete.wanted("") }
+      { complete.wanted(":", 1), complete.wanted("=", 1), complete.wanted("@", 1), complete.wanted("", 1) }
     )
+  end)
+
+  t.it("a buffer over 5000 lines gets no suggestions", function()
+    eq({ true, false }, { complete.wanted("/", 5000), complete.wanted("/", 5001) })
   end)
 
   t.it("the menu must open with nothing selected, so 'wildmode' is swapped and put back", function()

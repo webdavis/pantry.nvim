@@ -5,7 +5,7 @@ local screen = Helpers.screen()
 local eq = t.eq
 
 t.describe("search draw", function()
-  Helpers.new_child([[require("pantry").setup({ search = { map = false, hints = true, badge = false } })]])
+  Helpers.new_child([[require("pantry").setup({ search = { scrollbar = false, hints = true, badge = false } })]])
 
   local show = function(lines)
     n.api.nvim_set_option_value("lines", 16, {})
@@ -17,11 +17,11 @@ t.describe("search draw", function()
     show({ "foo one", "two", "foo three foo", "four", "foo five" })
     Helpers.type_keys("/foo<CR>")
     eq("foo one  ↑ 1N", screen.line(1))
-    eq("foo three foo  2/4 · ↑1 ↓2", screen.line(3))
+    eq("foo three foo  2/4", screen.line(3))
     eq("foo five  ↓ 2n", screen.line(5))
     n.command("split")
     n.api.nvim_win_set_cursor(0, { 5, 0 })
-    eq("foo five  4/4 · ↑3 ↓0", screen.line(5))
+    eq("foo five  4/4", screen.line(5))
     eq("foo five  ↓ 2n", screen.line(13))
     n.command("nohlsearch")
     eq("foo one", screen.line(1))
@@ -30,19 +30,80 @@ t.describe("search draw", function()
   t.it("a search being typed shows its count before Enter, unless preview is off", function()
     show({ "foo one", "two", "foo three foo", "four", "foo five" })
     Helpers.type_keys("/fo")
-    eq("foo three foo  2/5 · ↑1 ↓3", screen.line(3))
+    eq("foo three foo  2/5", screen.line(3))
     Helpers.type_keys("<Esc>")
     eq("foo three foo", screen.line(3))
-    n.exec_lua([[require("pantry.search").setup({ preview = false, map = false, badge = false })]])
+    n.exec_lua([[require("pantry.search").setup({ preview = false, scrollbar = false, badge = false })]])
     Helpers.type_keys("/fo")
     eq("foo three foo", screen.line(3))
     Helpers.type_keys("<CR>")
-    eq("foo three foo  2/5 · ↑1 ↓3", screen.line(3))
+    eq("foo three foo  2/5", screen.line(3))
   end)
 
-  t.it("replaces the count and hides the labels and map when a search can span lines", function()
+  t.it("counts again when insert mode ends, not on each key typed in it", function()
+    show({ "foo", "x" })
+    Helpers.type_keys("/foo<CR>")
+    local status = function()
+      return n.exec_lua([[return require("pantry.search").status()]])
+    end
+
+    Helpers.type_keys("jA foo")
+    local typing = status()
+    Helpers.type_keys("<Esc>")
+    local left = status()
+
+    eq({ "1/1", "2/2" }, { typing, left })
+    eq("x foo  2/2  ↑ 1N", screen.line(2))
+  end)
+
+  t.it("typing new lines in insert mode leaves the match numbers where their matches went", function()
+    n.exec_lua([[require("pantry.search").setup({ numbers = true })]])
+    local lines = {}
+    for row = 1, 40 do
+      lines[row] = row % 2 == 0 and ("a"):rep(30) .. " fee" or "x"
+    end
+    show(lines)
+    Helpers.type_keys("/fee<CR>", "gg", "L", "o", "<CR>", "<CR>", "<CR>")
+    n.command("redraw")
+
+    local errors = n.api.nvim_get_vvar("errmsg")
+    local ns = n.api.nvim_get_namespaces()["pantry.search.numbers"]
+    local misplaced = vim.tbl_filter(function(mark)
+      local line = n.api.nvim_buf_get_lines(0, mark[2], mark[2] + 1, false)[1]
+      return line:sub(mark[3] - 2, mark[3]) ~= "fee"
+    end, n.api.nvim_buf_get_extmarks(0, ns, 0, -1, {}))
+
+    eq({ "", {} }, { errors, misplaced })
+  end)
+
+  t.it("numbers follow the search being typed", function()
+    n.exec_lua([[require("pantry.search").setup({ numbers = true })]])
+    show({ "fee table", "x" })
+    Helpers.type_keys("/fee<CR>")
+
+    Helpers.type_keys("/tab")
+    local typed = screen.line(1)
+    Helpers.type_keys("<Esc>")
+
+    eq("fee tab‹1›le  1/1", typed)
+  end)
+
+  t.it("the count shows at the end of the line only when its screen cells fit", function()
+    show({ "界界界界界界 x foo", "界界界界界 foo" })
+    n.api.nvim_set_option_value("columns", 20, {})
+
+    Helpers.type_keys("/foo<CR>")
+    local wide = screen.line(1)
+    Helpers.type_keys("n")
+    local fits = screen.line(2)
+
+    eq("界界界界界界 x foo", wide)
+    eq("界界界界界 foo  2/2", fits)
+  end)
+
+  t.it("replaces the count and hides the labels and scrollbar when a search can span lines", function()
     n.exec_lua([[
-      require("pantry.search").setup({ map = { min_width = 0, min_height = 0 }, hints = true, numbers = true })
+      require("pantry.search").setup({ scrollbar = { min_width = 0, min_height = 0 }, badge = true, hints = true, numbers = true })
     ]])
     show({ "start", "foo", "bar", "foo solo" })
     Helpers.type_keys("/foo<CR>")

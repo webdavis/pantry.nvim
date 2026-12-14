@@ -24,8 +24,8 @@ M.new = function()
     return register("win", dropped)
   end
 
-  registry.buf = function()
-    return register("buf")
+  registry.buf = function(dropped)
+    return register("buf", dropped)
   end
 
   local forget = function(kind, id)
@@ -45,7 +45,7 @@ M.new = function()
   end
 
   registry.detach = function()
-    vim.api.nvim_create_augroup(group, {})
+    pcall(vim.api.nvim_del_augroup_by_name, group)
   end
 
   registry.attach = function()

@@ -34,7 +34,7 @@ M.new = function(view_of, redraw, wrap, invalidate_native, dialect)
         end
       end,
     })
-    if opts.wrap ~= false then
+    if opts.wrap_notice ~= false then
       vim.api.nvim_create_autocmd("SearchWrapped", {
         group = group,
         callback = function()
@@ -70,7 +70,7 @@ M.new = function(view_of, redraw, wrap, invalidate_native, dialect)
         end
       end,
     })
-    vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
+    vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertLeave" }, {
       group = group,
       callback = function()
         local win = vim.api.nvim_get_current_win()
@@ -82,7 +82,7 @@ M.new = function(view_of, redraw, wrap, invalidate_native, dialect)
 
   follow.detach = function()
     vim.on_key(nil, ns)
-    vim.api.nvim_create_augroup(group, {})
+    pcall(vim.api.nvim_del_augroup_by_name, group)
     last_key, attached = nil, false
   end
 

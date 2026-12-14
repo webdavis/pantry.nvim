@@ -27,11 +27,13 @@ local show = function(source, place)
 end
 
 M.open = function(source, laid, title, line)
-  local height = math.max(1, math.min(#laid.lines, 10))
+  local height = math.max(1, math.min(#laid.lines, 10)) + 1
   local buf = buffer_of(laid)
   local origin_buf = vim.api.nvim_win_get_buf(source)
   local origin = vim.api.nvim_win_call(source, vim.fn.winsaveview)
   local win = vim.api.nvim_open_win(buf, true, { split = "below", win = -1, height = height })
+  vim.api.nvim_set_hl(ns, "Search", {})
+  vim.api.nvim_win_set_hl_ns(win, ns)
   local under_cursor = function()
     return vim.api.nvim_win_is_valid(source) and laid.places[vim.api.nvim_win_get_cursor(win)[1]]
   end
@@ -67,7 +69,11 @@ M.open = function(source, laid, title, line)
   vim.wo[win].winfixheight = true
   vim.api.nvim_win_set_cursor(win, { line or 1, 0 })
   vim.bo[buf].filetype = "pantry-search"
-  return win
+  return function()
+    if vim.api.nvim_buf_is_valid(buf) then
+      leave()
+    end
+  end
 end
 
 return M

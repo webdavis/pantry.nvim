@@ -1,10 +1,9 @@
+local status = require("pantry.search.status")
+
 local M = {}
 
 M.text = function(view)
-  if view.notice then
-    return " " .. view.notice .. " "
-  end
-  return (" %d / %d "):format(view.place.current, #view.matches)
+  return " " .. status.text(view) .. " "
 end
 
 return M

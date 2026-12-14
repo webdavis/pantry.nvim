@@ -3,15 +3,15 @@ local Helpers = require("tests.helpers")
 local n = Helpers.n
 local eq = t.eq
 
-t.describe("search map float", function()
+t.describe("search scrollbar float", function()
   Helpers.new_child([[
     local cache = require("pantry.search.cache").new()
     cache.attach()
-    _G.search_map = require("pantry.search.map").new(cache.win)
+    _G.search_scrollbar = require("pantry.search.scrollbar").new(cache.win)
   ]])
 
   local show = function(cells)
-    n.exec_lua([[_G.search_map.show(vim.api.nvim_get_current_win(), ...)]], cells)
+    n.exec_lua([[_G.search_scrollbar.show(vim.api.nvim_get_current_win(), ...)]], cells)
   end
 
   local floats = function()
@@ -40,7 +40,12 @@ t.describe("search map float", function()
     for _, mark in ipairs(n.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })) do
       coloured[mark[2] + 1] = mark[4].hl_group
     end
-    eq({ "PantrySearchMapTrack", "PantrySearchMapThumb", "PantrySearchMap", "PantrySearchMapCurrent" }, coloured)
+    eq({
+      "PantrySearchScrollbarTrack",
+      "PantrySearchScrollbarThumb",
+      "PantrySearchScrollbar",
+      "PantrySearchScrollbarCurrent",
+    }, coloured)
   end)
 
   t.it("show() again repaints the same float", function()
@@ -52,7 +57,7 @@ t.describe("search map float", function()
     eq(2, #n.api.nvim_buf_get_extmarks(buf, -1, 0, -1, {}))
   end)
 
-  t.it("show() leaves a map that has not changed alone", function()
+  t.it("show() leaves a scrollbar that has not changed alone", function()
     show({ "track", "match" })
     local buf = n.api.nvim_win_get_buf(floats()[1])
     local tick = n.api.nvim_buf_get_changedtick(buf)
@@ -63,10 +68,10 @@ t.describe("search map float", function()
   t.it("hide() closes the float", function()
     show({ "track", "match" })
     local buf = n.api.nvim_win_get_buf(floats()[1])
-    n.exec_lua([[_G.search_map.hide(vim.api.nvim_get_current_win())]])
+    n.exec_lua([[_G.search_scrollbar.hide(vim.api.nvim_get_current_win())]])
     eq(0, #floats())
     eq(false, n.api.nvim_buf_is_valid(buf))
-    n.exec_lua([[_G.search_map.hide(vim.api.nvim_get_current_win())]])
+    n.exec_lua([[_G.search_scrollbar.hide(vim.api.nvim_get_current_win())]])
   end)
 
   t.it("the float closes with the window it belongs to", function()

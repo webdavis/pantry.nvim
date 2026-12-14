@@ -18,13 +18,13 @@ t.describe("search setup", function()
       PantrySearchPosition = "DiagnosticVirtualTextInfo",
       PantrySearchFold = "DiagnosticVirtualTextInfo",
       PantrySearchBadge = "CurSearch",
-      PantrySearchNumber = "DiagnosticVirtualTextHint",
-      PantrySearchMapTrack = "PmenuSbar",
-      PantrySearchMapThumb = "PmenuThumb",
-      PantrySearchMap = "Search",
-      PantrySearchMapCurrent = "CurSearch",
+      PantrySearchNumber = "LineNr",
+      PantrySearchScrollbarTrack = "PmenuSbar",
+      PantrySearchScrollbarThumb = "PmenuThumb",
+      PantrySearchScrollbar = "Search",
+      PantrySearchScrollbarCurrent = "CurSearch",
       PantrySearchWrap = "IncSearch",
-      PantrySearchListMatch = "Search",
+      PantrySearchListMatch = "CurSearch",
       PantrySearchListLine = "LineNr",
       PantrySearchListFile = "Directory",
       PantrySearchListTitle = "Title",
@@ -37,16 +37,30 @@ t.describe("search setup", function()
     eq("NonText", link("PantrySearchHint"))
   end)
 
-  t.it("complete = false leaves the search command line as Neovim has it", function()
+  t.it("disable() removes the links it set and leaves groups the user set", function()
     n.exec_lua([[require("pantry.search").setup({})]])
-    eq(1, n.fn.exists("#pantry.search.complete#CmdlineChanged"))
-    n.exec_lua([[require("pantry.search").setup({ complete = false })]])
+    n.command("highlight PantrySearchHint guifg=#ff0000 | highlight! link PantrySearchFold Title")
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq({ nil, nil, 0xff0000, "Title" }, {
+      link("PantrySearchPosition"),
+      link("PantrySearchListMatch"),
+      n.api.nvim_get_hl(0, { name = "PantrySearchHint" }).fg,
+      link("PantrySearchFold"),
+    })
+  end)
+
+  t.it("the search command line stays as Neovim has it unless complete is on", function()
+    n.exec_lua([[require("pantry.search").setup({})]])
     eq(0, n.fn.exists("#pantry.search.complete#CmdlineChanged"))
+    n.exec_lua([[require("pantry.search").setup({ complete = true })]])
+    eq(1, n.fn.exists("#pantry.search.complete#CmdlineChanged"))
   end)
 
   local installed = function()
     local count = function(group)
-      return #n.api.nvim_get_autocmds({ group = group })
+      return n.fn.exists("#" .. group) == 1 and #n.api.nvim_get_autocmds({ group = group }) or 0
     end
     local floats = vim.tbl_filter(function(win)
       return n.api.nvim_win_get_config(win).relative ~= ""
@@ -63,7 +77,7 @@ t.describe("search setup", function()
 
   t.it("setup() twice installs one set, and disable() removes it all", function()
     local setup = function()
-      n.exec_lua([[require("pantry.search").setup({ map = { min_width = 0, min_height = 0 } })]])
+      n.exec_lua([[require("pantry.search").setup({ scrollbar = { min_width = 0, min_height = 0 } })]])
       n.command("redraw")
     end
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "x", "foo" })
@@ -83,6 +97,71 @@ t.describe("search setup", function()
     eq({ 0, 0, 0, 0, 0, false }, disabled)
   end)
 
+  t.it("disable() takes the match numbers out of the text", function()
+    n.exec_lua([[require("pantry.search").setup({ numbers = true })]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "foo" })
+    Helpers.type_keys("/foo<CR>")
+    n.command("redraw")
+    local marks = function()
+      local ns = n.api.nvim_get_namespaces()["pantry.search.numbers"]
+      return #n.api.nvim_buf_get_extmarks(0, ns, 0, -1, {})
+    end
+    local numbered = marks()
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq({ 2, 0 }, { numbered, marks() })
+  end)
+
+  t.it("disable() closes the match list and leaves the user's quickfix window open", function()
+    n.exec_lua([[require("pantry.search").setup({})]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "foo" })
+    Helpers.type_keys("/foo<CR>")
+    n.command("copen | wincmd p")
+    n.exec_lua([[require("pantry.search").list()]])
+    local filetypes = function()
+      return vim.tbl_map(function(win)
+        return n.api.nvim_get_option_value("filetype", { buf = n.api.nvim_win_get_buf(win) })
+      end, n.api.nvim_list_wins())
+    end
+    local opened = filetypes()
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq({ "", "qf", "pantry-search" }, opened)
+    eq({ "", "qf" }, filetypes())
+    eq(0, #vim.tbl_filter(function(info)
+      return n.api.nvim_get_option_value("filetype", { buf = info.bufnr }) == "pantry-search"
+    end, n.fn.getbufinfo()))
+  end)
+
+  t.it("disable() leaves no autocommand group behind", function()
+    n.exec_lua([[require("pantry.search").setup({ complete = true })]])
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    local groups = vim.tbl_map(function(group)
+      return n.fn.exists("#" .. group)
+    end, { "pantry.search", "pantry.search.cache", "pantry.search.complete", "pantry.search.highlights" })
+    eq({ 0, 0, 0, 0 }, groups)
+  end)
+
+  t.it("hides Neovim's own search count while the jar shows its count, until disable()", function()
+    local shortmess = function()
+      return n.api.nvim_get_option_value("shortmess", {})
+    end
+    n.api.nvim_set_option_value("shortmess", "ltToOCF", {})
+    local before = shortmess()
+    n.exec_lua([[require("pantry.search").setup({})]])
+    local hidden = shortmess()
+    n.exec_lua([[require("pantry.search").setup({ native_count = true })]])
+    local kept = shortmess()
+
+    n.exec_lua([[require("pantry.search").disable()]])
+
+    eq({ before .. "S", before, before }, { hidden, kept, shortmess() })
+  end)
+
   t.it("rejects false without replacing the live setup", function()
     n.exec_lua([[require("pantry.search").setup({ complete = false }); vim.o.wildmode = "full"]])
 
@@ -98,7 +177,7 @@ t.describe("search setup", function()
   end)
 
   t.it("disable() restores 'wildmode' while search completion is open", function()
-    n.exec_lua([[vim.o.wildmode = "longest:full"; require("pantry.search").setup({})]])
+    n.exec_lua([[vim.o.wildmode = "longest:full"; require("pantry.search").setup({ complete = true })]])
     Helpers.type_keys("/")
     eq("noselect,full", n.api.nvim_get_option_value("wildmode", {}))
 
@@ -107,11 +186,20 @@ t.describe("search setup", function()
     eq("longest:full", n.api.nvim_get_option_value("wildmode", {}))
   end)
 
+  t.it("a search in a buffer over 5000 lines opens no suggestions", function()
+    n.exec_lua([[vim.o.wildmode = "full"; require("pantry.search").setup({ complete = true })]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("x\n"):rep(5000), "\n"))
+
+    Helpers.type_keys("/")
+
+    eq("full", n.api.nvim_get_option_value("wildmode", {}))
+  end)
+
   t.it("does not raise 'maxsearchcount' after a status listener disables search", function()
-    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo foo\n"):rep(600), "\n"))
     n.exec_lua([[
       local search = require("pantry.search")
-      search.setup({ map = false })
+      search.setup({ scrollbar = false })
       vim.api.nvim_create_autocmd("User", { pattern = "PantrySearch", once = true, callback = search.disable })
     ]])
 
@@ -121,11 +209,11 @@ t.describe("search setup", function()
     eq(999, n.api.nvim_get_option_value("maxsearchcount", {}))
   end)
 
-  t.it("does not reopen the map after a count limit listener disables search", function()
-    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
+  t.it("does not reopen the scrollbar after a count limit listener disables search", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo foo\n"):rep(600), "\n"))
     n.exec_lua([[
       local search = require("pantry.search")
-      search.setup({ map = { min_width = 0, min_height = 0 } })
+      search.setup({ scrollbar = { min_width = 0, min_height = 0 } })
       vim.api.nvim_create_autocmd("OptionSet", {
         pattern = "maxsearchcount",
         once = true,
@@ -146,14 +234,14 @@ t.describe("search setup", function()
       vim.treesitter.start(0, "lua")
       vim.notify = function() end
       local search = require("pantry.search")
-      search.setup({ map = false })
+      search.setup({ scrollbar = false })
       search.syntax("comments")
     ]])
     Helpers.type_keys("/foo<CR>")
     n.api.nvim_win_set_cursor(0, { 2, 3 })
-    eq("1/1", n.exec_lua([[return require("pantry.search").status()]]))
+    eq("1/1 comments", n.exec_lua([[return require("pantry.search").status()]]))
 
-    n.exec_lua([[require("pantry.search").setup({ map = false })]])
+    n.exec_lua([[require("pantry.search").setup({ scrollbar = false })]])
 
     eq("2/2", n.exec_lua([[return require("pantry.search").status()]]))
   end)
@@ -164,25 +252,25 @@ t.describe("search setup", function()
       vim.treesitter.start(0, "lua")
       vim.notify = function() end
       local search = require("pantry.search")
-      search.setup({ map = false })
+      search.setup({ scrollbar = false })
       search.syntax("comments")
     ]])
     Helpers.type_keys("/foo<CR>")
     n.api.nvim_win_set_cursor(0, { 2, 3 })
-    eq("1/1", n.exec_lua([[return require("pantry.search").status()]]))
+    eq("1/1 comments", n.exec_lua([[return require("pantry.search").status()]]))
 
     n.exec_lua([[
       local search = require("pantry.search")
       search.disable()
-      search.setup({ map = false })
+      search.setup({ scrollbar = false })
     ]])
 
     eq("2/2", n.exec_lua([[return require("pantry.search").status()]]))
   end)
 
   t.it("disable() puts 'maxsearchcount' back after a search raised it", function()
-    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo\n"):rep(1200), "\n"))
-    n.exec_lua([[require("pantry.search").setup({ map = false })]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("foo foo\n"):rep(600), "\n"))
+    n.exec_lua([[require("pantry.search").setup({ scrollbar = false })]])
     Helpers.type_keys("/foo<CR>")
     n.command("redraw")
     eq(1200, n.api.nvim_get_option_value("maxsearchcount", {}))

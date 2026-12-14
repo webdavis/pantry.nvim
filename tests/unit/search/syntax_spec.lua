@@ -33,4 +33,42 @@ t.describe("search syntax", function()
     eq({ found[3] }, syntax.keep(buf, found, "comments"))
     eq(found, syntax.keep(buf, found, "all"))
   end)
+
+  t.it("keep() looks at matches a hundred at a time and stops once its time budget is spent", function()
+    local buf = buffer(vim.split(("-- foo\n"):rep(150), "\n", { trimempty = true }))
+    vim.treesitter.start(buf, "lua")
+    local found = {}
+    for row = 0, 149 do
+      found[row + 1] = { row = row, col = 3, end_col = 6 }
+    end
+
+    local kept = syntax.keep(buf, found, "comments", function()
+      return true
+    end)
+
+    eq({ 100, 100 }, { #kept, kept.scanned })
+  end)
+
+  t.it("reads captures with get_captures() where Neovim has it, and with get_captures_at_pos() before", function()
+    local asked = {}
+    local newer = {
+      get_captures = function(buf, pos)
+        table.insert(asked, { "get_captures", buf, pos })
+        return { { capture = "comment" } }
+      end,
+      get_captures_at_pos = function() end,
+    }
+    local older = {
+      get_captures_at_pos = function(buf, row, col)
+        table.insert(asked, { "get_captures_at_pos", buf, row, col })
+        return { { capture = "string" } }
+      end,
+    }
+
+    local now = syntax.captures(newer)(3, { row = 1, col = 2 })
+    local before = syntax.captures(older)(3, { row = 1, col = 2 })
+
+    eq({ { "comment" }, { "string" } }, { now, before })
+    eq({ { "get_captures", 3, { 1, 2 } }, { "get_captures_at_pos", 3, 1, 2 } }, asked)
+  end)
 end)

@@ -1,15 +1,21 @@
 local M = {}
 
-local number_width = function(groups)
-  local last = 0
+local where = function(match)
+  return (match.row + 1) .. ":" .. (match.col + 1)
+end
+
+local label_width = function(groups)
+  local widest = 0
   for _, group in ipairs(groups) do
-    last = math.max(last, group.matches[#group.matches].row + 1)
+    for _, match in ipairs(group.matches) do
+      widest = math.max(widest, #where(match))
+    end
   end
-  return #tostring(last)
+  return widest
 end
 
 M.rows = function(groups, headed)
-  local width = number_width(groups)
+  local width = label_width(groups)
   local lines, marks, places = {}, {}, {}
   for _, group in ipairs(groups) do
     if headed then
@@ -22,7 +28,7 @@ M.rows = function(groups, headed)
       trims[match.row] = trims[match.row] or math.min(#line:match("^%s*"), match.col)
       local trim = trims[match.row]
       local shift = width + 2 - trim
-      table.insert(lines, ("%" .. width .. "d  %s"):format(match.row + 1, line:sub(trim + 1)))
+      table.insert(lines, ("%" .. width .. "s  %s"):format(where(match), line:sub(trim + 1)))
       places[#lines] = { buf = group.buf, match = match, shift = shift }
       table.insert(marks, { #lines - 1, 0, width, "PantrySearchListLine" })
       table.insert(marks, { #lines - 1, match.col + shift, match.end_col + shift, "PantrySearchListMatch" })

@@ -4,7 +4,7 @@ local n = Helpers.n
 local eq = t.eq
 
 t.describe("search view", function()
-  Helpers.new_child([[require("pantry.search").setup({ map = false })]])
+  Helpers.new_child([[require("pantry.search").setup({ scrollbar = false })]])
 
   local searched = function(lines, pattern)
     n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
@@ -21,6 +21,17 @@ t.describe("search view", function()
     local float = n.api.nvim_open_win(0, false, { relative = "editor", row = 1, col = 1, width = 10, height = 2 })
     eq("1/2", status(n.api.nvim_get_current_win()))
     eq("", status(float))
+  end)
+
+  t.it("a window whose filetype is in skip is left alone", function()
+    searched({ "foo", "x", "foo" }, "foo")
+    local win = n.api.nvim_get_current_win()
+    n.api.nvim_set_option_value("filetype", "qf", { buf = 0 })
+    local quickfix = status(win)
+
+    n.exec_lua([[require("pantry.search").setup({ scrollbar = false, skip = {} })]])
+
+    eq({ "", "1/2" }, { quickfix, status(win) })
   end)
 
   t.it("the current index agrees with Neovim across the buffer", function()
@@ -65,7 +76,7 @@ t.describe("search view", function()
 
     n.exec_lua([[require("pantry.search").syntax("comments")]])
 
-    eq("1/1", status(n.api.nvim_get_current_win()))
+    eq("1/1 comments", status(n.api.nvim_get_current_win()))
   end)
 
   t.it("starting Tree-sitter refreshes a previously empty comment scope", function()
@@ -73,10 +84,10 @@ t.describe("search view", function()
     n.api.nvim_win_set_cursor(0, { 1, 17 })
     n.exec_lua([[require("pantry.search").syntax("comments")]])
     local win = n.api.nvim_get_current_win()
-    eq("", status(win))
+    eq("0/0 comments", status(win))
 
     n.exec_lua([[vim.treesitter.start(0, "lua")]])
 
-    eq("1/1", status(win))
+    eq("1/1 comments", status(win))
   end)
 end)

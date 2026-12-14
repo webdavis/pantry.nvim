@@ -1,3 +1,4 @@
+local budget = require("pantry.search.budget")
 local cache = require("pantry.search.cache")
 local complete = require("pantry.search.complete")
 local cursor_of = require("pantry.search.cursor")
@@ -5,9 +6,11 @@ local follow = require("pantry.search.follow")
 local highlights = require("pantry.search.highlights")
 local limit = require("pantry.search.limit")
 local list = require("pantry.search.list")
-local map = require("pantry.search.map")
+local scrollbar = require("pantry.search.scrollbar")
 local matches = require("pantry.search.matches")
+local native_count = require("pantry.search.native_count")
 local nav = require("pantry.search.nav")
+local numbers = require("pantry.search.numbers")
 local options = require("pantry.search.options")
 local probe = require("pantry.search.probe")
 local provider = require("pantry.search.provider")
@@ -26,19 +29,23 @@ end)
 
 local new_session = function()
   local registry = cache.new()
-  local scoped = scope.new(registry.buf(), registry.buf())
+  local start = budget.new(vim.uv.hrtime, 20)
+  local scoped = scope.new(registry.buf(), registry.buf(), start)
   local dialect = probe.dialect()
-  local prepare, invalidate_native = matches.new(registry.buf(), probe, scoped.apply, dialect.options)
-  local view_of = view.new(prepare)
+  local prepare, invalidate_native = matches.new(registry.buf(), probe, scoped.apply, dialect.options, start)
+  local view_of = view.new(prepare, scoped.label)
   local wrapping = wrap.new()
   local check = redraw.new(registry.win(), vim.api.nvim__redraw)
   local following = follow.new(view_of, check, wrapping, invalidate_native, dialect)
-  local attach_provider = provider.new(view_of, registry.win(), registry.win(), registry.win())
+  local number = numbers.new(registry.buf)
+  local attach_provider = provider.new(view_of, registry.win(), registry.win(), registry.win(), registry.win(), number)
   local completion = complete.new()
   local search_limit = limit.new(vim.o)
-  local instance = { view_of = view_of, scope = scoped, nav = nav.new(prepare, wrapping), list = list.new(prepare) }
+  local native = native_count.new(vim.o)
+  local instance =
+    { view_of = view_of, scope = scoped, nav = nav.new(prepare, wrapping, scoped), list = list.new(prepare) }
   local running, queued = false, false
-  local update = refresh(view_of, map.new(registry.win), search_limit, publish, function()
+  local update = refresh(view_of, scrollbar.new(registry.win), number, search_limit, publish, function()
     return running
   end)
 
@@ -55,8 +62,13 @@ local new_session = function()
     end)
   end
 
+  instance.show_count = function(config)
+    native.hide(config.position ~= false and not config.native_count)
+  end
+
   instance.attach = function(config)
     instance.config, running = config, true
+    instance.show_count(config)
     highlights.attach()
     registry.attach()
     attach_provider(config, refresh_soon)
@@ -66,6 +78,7 @@ local new_session = function()
 
   instance.detach = function()
     running = false
+    instance.list.close()
     provider.detach()
     following.detach()
     registry.detach()
@@ -75,6 +88,7 @@ local new_session = function()
     scoped.clear()
     registry.clear()
     search_limit.restore()
+    native.hide(false)
   end
 
   return instance
@@ -83,14 +97,15 @@ end
 local config, kept, on = {}, {}, false
 local session = new_session()
 
-local pieces = { position = true, badge = true, hints = true, numbers = true, folds = true, map = true }
+local pieces = { position = true, badge = true, hints = true, numbers = true, folds = true, scrollbar = true }
 
----@param piece "position"|"badge"|"hints"|"numbers"|"folds"|"map"
+---@param piece "position"|"badge"|"hints"|"numbers"|"folds"|"scrollbar"
 M.toggle = function(piece)
   vim.validate("piece", piece, function(value)
     return pieces[value] == true
-  end, "one of position, badge, hints, numbers, folds, map")
+  end, "one of position, badge, hints, numbers, folds, scrollbar")
   options.toggle(config, piece, kept)
+  session.show_count(config)
   vim.api.nvim__redraw({ valid = false })
 end
 

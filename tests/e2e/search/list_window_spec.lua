@@ -1,10 +1,11 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
+local Screen = require("test.functional.ui.screen")
 local n = Helpers.n
 local eq = t.eq
 
 t.describe("search list window", function()
-  Helpers.new_child([[require("pantry.search").setup({ map = false })]])
+  Helpers.new_child([[require("pantry.search").setup({ scrollbar = false })]])
 
   local source
 
@@ -25,27 +26,40 @@ t.describe("search list window", function()
     return n.api.nvim_buf_get_lines(0, 0, -1, false)
   end
 
+  t.it("a second list() lists the window it is called from", function()
+    searched({ "foo in a" }, "foo")
+    n.command("vnew")
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "x", "foo in b" })
+    n.command("wincmd l")
+    list()
+    n.command("wincmd t")
+
+    list()
+
+    eq({ "2:1  foo in b" }, rows())
+  end)
+
   t.it("list() opens a titled bottom split with a row per match, on the current match", function()
     searched({ "local foo = 1", "x", "  foo()", "foo" }, "foo")
     n.api.nvim_win_set_cursor(0, { 3, 2 })
     list()
-    eq({ "1  local foo = 1", "3  foo()", "4  foo" }, rows())
+    eq({ "1:7  local foo = 1", "3:3  foo()", "4:1  foo" }, rows())
     eq(true, n.api.nvim_get_option_value("winbar", { win = 0 }):find('matches for "foo" (3)', 1, true) ~= nil)
     eq(2, n.api.nvim_win_get_cursor(0)[1])
-    eq({ 2, 2, 3 }, { n.fn.winnr(), n.fn.winnr("$"), n.api.nvim_win_get_height(0) })
+    eq({ 2, 2, 4 }, { n.fn.winnr(), n.fn.winnr("$"), n.api.nvim_win_get_height(0) })
     eq(false, n.api.nvim_get_option_value("modifiable", { buf = 0 }))
   end)
 
-  t.it("the list colours the line numbers and the matched parts", function()
+  t.it("the list colours the lines and columns and the matched parts", function()
     searched({ "local foo = 1", "x", "  foo()" }, "foo")
     list()
     local marks = n.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })
     eq(
       {
-        { 0, 0, 1, "PantrySearchListLine" },
-        { 0, 9, 12, "PantrySearchListMatch" },
-        { 1, 0, 1, "PantrySearchListLine" },
-        { 1, 3, 6, "PantrySearchListMatch" },
+        { 0, 0, 3, "PantrySearchListLine" },
+        { 0, 11, 14, "PantrySearchListMatch" },
+        { 1, 0, 3, "PantrySearchListLine" },
+        { 1, 5, 8, "PantrySearchListMatch" },
       },
       vim.tbl_map(function(mark)
         return { mark[2], mark[3], mark[4].end_col, mark[4].hl_group }
@@ -107,7 +121,7 @@ t.describe("search list window", function()
     n.fn.setreg("/", "foo")
     source = n.api.nvim_get_current_win()
     list({ all_buffers = true })
-    eq({ "a.txt", "1  foo a", "b.txt", "2  foo b" }, rows())
+    eq({ "a.txt", "1:1  foo a", "b.txt", "2:1  foo b" }, rows())
     eq(2, n.api.nvim_win_get_cursor(0)[1])
     Helpers.type_keys("G")
     eq("b.txt", n.fn.bufname(n.api.nvim_win_get_buf(source)))
@@ -134,7 +148,7 @@ t.describe("search list window", function()
   end)
 
   t.it("list = false turns list() and quickfix() off", function()
-    n.exec_lua([[require("pantry.search").setup({ map = false, list = false })]])
+    n.exec_lua([[require("pantry.search").setup({ scrollbar = false, list = false })]])
     searched({ "foo", "x", "  foo" }, "foo")
     list()
     n.exec_lua([[require("pantry.search").quickfix()]])
@@ -158,6 +172,23 @@ t.describe("search list window", function()
     eq({ "No search pattern yet", 'No matches for "bar"', 'No matches for "bar"' }, n.exec_lua("return _G.notices"))
   end)
 
+  t.it("a pattern that spans lines says it has no list", function()
+    n.exec_lua([[
+    _G.notices = {}
+    vim.notify = function(message)
+      table.insert(_G.notices, message)
+    end
+  ]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "end", "end" })
+    n.fn.setreg("/", [[end\nend]])
+
+    list()
+    n.exec_lua([[require("pantry.search").quickfix()]])
+
+    eq(1, #n.api.nvim_list_wins())
+    eq({ "the pattern spans lines, no list", "the pattern spans lines, no list" }, n.exec_lua("return _G.notices"))
+  end)
+
   t.it("a row keeps the syntax colours of its source line", function()
     searched({ "x = 1", "  local foo = 'a'" }, "foo")
     n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })
@@ -168,7 +199,7 @@ t.describe("search list window", function()
       return mark[4].hl_group == "@keyword.lua"
     end, marks)
     eq(1, #keyword)
-    eq({ 0, 3, 8 }, { keyword[1][2], keyword[1][3], keyword[1][4].end_col })
+    eq({ 0, 5, 10 }, { keyword[1][2], keyword[1][3], keyword[1][4].end_col })
   end)
 
   t.it("a FileType pantry-search handler runs in the list window and can remap its keys", function()
@@ -185,5 +216,30 @@ t.describe("search list window", function()
     list()
     Helpers.type_keys("q")
     eq({ true, true }, { n.exec_lua("return _G.seen"), n.exec_lua("return _G.mine") })
+  end)
+
+  t.it("the list shows a row per match under its title, each marking only its own match", function()
+    local ui = Screen.new(30, 12, nil, n.get_session())
+    ui:add_extra_attr_ids({
+      search = { background = Screen.colors.Blue1 },
+      count = { foreground = Screen.colors.LightBlue },
+      title = { bold = true, foreground = Screen.colors.Magenta1 },
+    })
+    n.command("highlight Search guibg=Blue | highlight CurSearch guibg=Red | highlight CursorLine guibg=NONE")
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "fee fee" })
+    Helpers.type_keys("/fee<CR>")
+
+    n.exec_lua([[require("pantry.search").list()]])
+
+    ui:expect([[
+      {search:fee} {30:fee} {count: 2/2}                  |
+      {1:~                             }|*5
+      {2:[No Name] [+]                 }|
+      {title:matches for "fee" (2)         }|
+      {8:1:1}  {30:fee} fee                  |
+      {8:^1:5}  fee {30:fee}                  |
+      {3:[Scratch] [-]                 }|
+      /fee                          |
+    ]])
   end)
 end)

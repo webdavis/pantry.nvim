@@ -9,7 +9,7 @@ M.groups = function(bufs, find)
   local groups = {}
   for _, buf in ipairs(bufs) do
     vim.fn.bufload(buf)
-    local found = find(buf)
+    local found = find(buf, true)
     if #found > 0 then
       local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
       table.insert(groups, { buf = buf, name = name_of(buf), lines = lines, matches = found })

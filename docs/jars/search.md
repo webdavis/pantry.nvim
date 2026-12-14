@@ -14,46 +14,60 @@ Add `search` to your setup. It needs Neovim 0.12 or newer, and `'hlsearch'` on, 
 require("pantry").setup({ search = {} })
 ```
 
+The jar shows the count at the end of the line, so it hides Neovim's own `[1/10]` by adding `S` to
+`'shortmess'`. Set `native_count = true` to keep Neovim's count.
+
 ## What it draws
 
 After a search, every window that shows the buffer gets these pieces, each counted from that
 window's own cursor:
 
-- **Position**, on by default. The line of the current match ends with `4/12 · ↑3 ↓8`: the match is
-  the 4th of 12, with 3 above it and 8 below. When the cursor is off a match, the current match is
-  the last one before the cursor, as in Neovim's own count. Before the first match the count shows
-  `0` and no line has the position.
-- **Badge**, on by default. The count, such as `4 / 12`, sits at the top right corner of the window.
-  It lies over the end of the top line and moves no text.
+- **Position**, on by default. The line of the current match ends with `4/12`: the match is the
+  4th of 12. When the cursor is off a match, the current match is the last one before the cursor,
+  as in Neovim's own count. Before the first match the count shows `0` and no line has the
+  position. The position shows only when the line leaves room for all of it.
+- **Badge**, off by default. The count, such as `4/12`, sits at the top right corner of the window.
+  It lies over the end of the top line and moves no text. It stays away when the top line ends
+  with the position.
 - **Hints**, off by default. A line with a match ends with the keys that take you to its first
   match, such as `↓ 3n` or `↑ 2N`. The arrow says where the match is. The key follows the direction
   of the search, so after `?` it is `n` that goes up.
-- **Numbers**, off by default. Each match on screen shows its number right after it, such as `3`,
-  and the current match shows the total too, such as `4/12`. The number lies over the text that
-  follows the match and moves no text. After a match that ends its line it sits one cell further.
+- **Numbers**, off by default. Each match on screen shows its number right after it, such as
+  `fee‹7›()`. The number moves the text after it to the right, so it hides nothing.
   [`go()`](#go-to-a-match-by-its-number) takes you to a number.
 - **Folds**, on by default. A closed fold that hides matches shows the count at its right edge, such
   as `3 matches`.
-- **Map**, on by default. A scrollbar one column wide runs down the right edge of the window. Its
-  faint track is the whole file squeezed to the height of the window. The thumb covers the rows that
-  stand for the lines on screen. A row whose lines hold a match has a tick, and the tick of the
+- **Scrollbar**, off by default. A scrollbar one column wide runs down the right edge of the window.
+  Its faint track is the whole file squeezed to the height of the window. The thumb covers the rows
+  that stand for the lines on screen. A row whose lines hold a match has a tick, and the tick of the
   current match is brighter. A file shorter than the window gets one row for each line.
 
 The jar draws the position, the badge, the hints, the numbers and the fold counts only on the lines
-on screen. It scans again when the pattern, buffer text or case settings change. When the cursor
-moves or the window scrolls, the jar redraws only the rows whose labels change.
+on screen. It scans again when the pattern, buffer text or case settings change. In insert mode it
+keeps the last count, and it counts again when you leave insert mode. When the cursor moves or the
+window scrolls, the jar redraws only the rows whose labels change.
+
+In a large buffer the jar stops counting after about 20 milliseconds, from the top of the buffer
+down. The total then shows as at least that many, such as `3/>2400`. Neovim's own count does the
+same, such as `[>99/>99]`. When the cursor is past the lines it read, the cursor line ends with
+`>2400/>2400`. The count also leaves out a line over 100 000 bytes and shows its total as `>N`.
+The jar labels only the matches it has found. `next()`, `prev()`, `go()`, `list()` and
+`quickfix()` always count every match.
 
 The jar checks one line at a time. If a pattern can span lines, such as `foo\nbar`, the badge and
-`status()` show `spans lines, not counted`. The jar hides the labels and map. It does not open a
-match list or quickfix list for that pattern. Use Neovim's `n` and `N` to jump to the matches.
+`status()` show `spans lines, not counted`. The jar hides the labels and scrollbar. `list()` and
+`quickfix()` say `the pattern spans lines, no list`. Use Neovim's `n` and `N` to jump to the
+matches.
 
-The map is a small floating window, not text in the buffer. The thumb follows the lines on screen,
-so it stays right when lines wrap and when folds are closed. The map covers the last column of the
-window instead of moving your text. A window shows it only when its text is at least `min_width`
-columns wide and `min_height` lines tall, and the jar checks again when the window changes size.
+The scrollbar is a small floating window, not text in the buffer. The thumb follows the lines on
+screen, so it stays right when lines wrap and when folds are closed. The scrollbar covers the last
+column of the window instead of moving your text. A window shows it only when its text is at least
+`min_width` columns wide and `min_height` lines tall, and the jar checks again when the window
+changes size.
 
 Turn a piece on or off while Neovim runs with `toggle()`. It takes the name of the option:
-`"position"`, `"badge"`, `"hints"`, `"numbers"`, `"folds"` or `"map"`. Any other name is an error.
+`"position"`, `"badge"`, `"hints"`, `"numbers"`, `"folds"` or `"scrollbar"`. Any other name is an
+error.
 
 ```lua
 require("pantry.search").toggle("hints")
@@ -64,8 +78,9 @@ require("pantry.search").toggle("hints")
 With `'incsearch'` on, the labels appear for the pattern as you type it, before you press Enter. The
 position shows how many matches Enter would give.
 
-The jar also opens Neovim's word suggestions by themselves while you type a `/` or `?` search. The
-words come from the buffer. Nothing is chosen until you ask:
+With `complete = true`, the jar also opens Neovim's word suggestions by themselves while you type a
+`/` or `?` search. It is off by default. It stays off in a buffer over 5000 lines, where finding
+the words would stall the typing. The words come from the buffer. Nothing is chosen until you ask:
 
 | Key                 | Action                                                   |
 | ------------------- | -------------------------------------------------------- |
@@ -93,8 +108,12 @@ lands on the match. An offset that lands outside a match gives only the warning.
 
 ## Limit the search
 
-Two scopes limit which matches count. The hints, the position, the numbers, the map, the list and
-the quickfix list show only the matches inside the scope.
+Two scopes limit which matches count. The hints, the position, the numbers, the scrollbar, the list
+and the quickfix list show only the matches inside the scope.
+
+While a scope is on, the count names it in the position, the badge and `status()`, such as
+`2/5 comments`, `1/3 in block` or `1/2 code in block`. With no match in the scope, the count shows
+`0/0 comments`.
 
 - `syntax(kind)` keeps the matches in one kind of text: `"code"`, `"comments"`, `"strings"` or
   `"all"`. Without an argument it moves to the next kind in that order. It applies to every buffer.
@@ -105,6 +124,11 @@ the quickfix list show only the matches inside the scope.
 Both read the buffer through Neovim's built-in tree-sitter. `syntax()` needs tree-sitter
 highlighting on in the buffer, and `here()` needs a parser for its language. Each says which scope
 is now on. Setting a scope's option to `false` also lifts the limit it has set.
+
+Sorting the matches by kind takes time in a large buffer. Like the count, `syntax()` stops after
+about 20 milliseconds, and the count shows the total as `>N`. It never waits for tree-sitter to read
+the buffer again after an edit: until it has, the count shows `>0`. `next()` and `prev()` test one
+match at a time from the cursor, so they stay quick in a large buffer.
 
 Neovim's own `n` and `N` do not know the scope and stop on every match. `next()` and `prev()` stop
 only on the matches inside it. They take a count, follow `'wrapscan'`, and go the same way as `n`
@@ -128,13 +152,15 @@ With the numbers on, `12<leader>sg` takes you to the match that shows `12`.
 
 `list()` opens a list of the matches in a split at the bottom, titled `matches for "pattern" (N)`.
 
-- Each row shows the line number and the text of the line without its indent. When a match takes
-  in some of the indent, the row keeps that part. The matched part is highlighted, and the rest
-  keeps the syntax colours of the source line.
+- Each row starts with the line and the column of its match, such as `12:5`. Then it shows the
+  text of the line without its indent. When a match takes in some of the indent, the row keeps
+  that part. Only the match of the row is highlighted, and the rest keeps the syntax colours of
+  the source line. Neovim's search highlight stays out of the list.
 - The list opens on the row of the current match.
 - Moving in the list shows each match in the window you came from. The cursor stays in the list.
 - `<CR>` jumps to the match and closes the list. `<C-o>` then goes back to where you were.
 - `q` closes the list and puts the window back as it was.
+- A new `list()` replaces the open list.
 
 `list({ all_buffers = true })` lists the matches of every listed buffer, grouped under file names.
 
@@ -171,9 +197,9 @@ Map `n` and `N` if you want to stay inside a scope. Keep Neovim's keys for match
 
 ## Show the position in a statusline
 
-`status()` returns the index and the total, such as `4/12`. It returns `spans lines, not counted`
-for a pattern that can span lines, or an empty string when no search is showing. The jar fires the
-`User` event `PantrySearch` only when that text changes.
+`status()` returns the index and the total, such as `4/12`, and the scope, such as `2/5 comments`.
+It returns `spans lines, not counted` for a pattern that can span lines, or an empty string when no
+search is showing. The jar fires the `User` event `PantrySearch` only when that text changes.
 
 ```lua
 vim.o.statusline = "%f %{v:lua.require'pantry.search'.status()}"
@@ -184,56 +210,60 @@ vim.api.nvim_create_autocmd("User", {
 })
 ```
 
-`status()` does not stop counting at `'maxsearchcount'`. The jar raises the option if its total is
-larger but no more than 9999. `disable()` restores your last value unless you changed it again.
+`status()` does not stop counting at `'maxsearchcount'`. The jar raises the option if its full total
+is larger but no more than 9999. `disable()` restores your last value unless you changed it again.
 
 ## Colors
 
 The jar draws with these highlight groups. A colorscheme can set its own colors for them.
+`disable()` removes each link below that is still in place.
 
-| Group                    | Draws                                    | Links to                    |
-| ------------------------ | ---------------------------------------- | --------------------------- |
-| `PantrySearchHint`       | The key hints                            | `NonText`                   |
-| `PantrySearchPosition`   | The position                             | `DiagnosticVirtualTextInfo` |
-| `PantrySearchFold`       | The count on a closed fold               | `DiagnosticVirtualTextInfo` |
-| `PantrySearchBadge`      | The badge                                | `CurSearch`                 |
-| `PantrySearchNumber`     | The numbers                              | `DiagnosticVirtualTextHint` |
-| `PantrySearchMapTrack`   | The track of the map                     | `PmenuSbar`                 |
-| `PantrySearchMapThumb`   | The thumb of the map                     | `PmenuThumb`                |
-| `PantrySearchMap`        | A tick on a map row with matches         | `Search`                    |
-| `PantrySearchMapCurrent` | The tick of the current match            | `CurSearch`                 |
-| `PantrySearchWrap`       | The flash after a wrap                   | `IncSearch`                 |
-| `PantrySearchListMatch`  | The matched part of a list row           | `Search`                    |
-| `PantrySearchListLine`   | The line number of a list row            | `LineNr`                    |
-| `PantrySearchListFile`   | A file name in a list of several buffers | `Directory`                 |
-| `PantrySearchListTitle`  | The title of the list                    | `Title`                     |
+| Group                          | Draws                                    | Links to                    |
+| ------------------------------ | ---------------------------------------- | --------------------------- |
+| `PantrySearchHint`             | The key hints                            | `NonText`                   |
+| `PantrySearchPosition`         | The position                             | `DiagnosticVirtualTextInfo` |
+| `PantrySearchFold`             | The count on a closed fold               | `DiagnosticVirtualTextInfo` |
+| `PantrySearchBadge`            | The badge                                | `CurSearch`                 |
+| `PantrySearchNumber`           | The numbers                              | `LineNr`                    |
+| `PantrySearchScrollbarTrack`   | The track of the scrollbar               | `PmenuSbar`                 |
+| `PantrySearchScrollbarThumb`   | The thumb of the scrollbar               | `PmenuThumb`                |
+| `PantrySearchScrollbar`        | A tick on a scrollbar row with matches   | `Search`                    |
+| `PantrySearchScrollbarCurrent` | The tick of the current match            | `CurSearch`                 |
+| `PantrySearchWrap`             | The flash after a wrap                   | `IncSearch`                 |
+| `PantrySearchListMatch`        | The match of a list row                  | `CurSearch`                 |
+| `PantrySearchListLine`         | The line and column of a list row        | `LineNr`                    |
+| `PantrySearchListFile`         | A file name in a list of several buffers | `Directory`                 |
+| `PantrySearchListTitle`        | The title of the list                    | `Title`                     |
 
 ## Options
 
 Set an option to `false` to turn that piece off, or to `true` to turn it on.
 
-| Option         | Default                               | Meaning                                         |
-| -------------- | ------------------------------------- | ----------------------------------------------- |
-| `position`     | `true`                                | The position on the line of the current match   |
-| `badge`        | `true`                                | The count at the top right corner of the window |
-| `hints`        | `false`                               | The key hints at the end of lines with a match  |
-| `numbers`      | `false`                               | The number after each match on screen           |
-| `map`          | `{ min_width = 80, min_height = 10 }` | The map, and the smallest window that shows it  |
-| `folds`        | `true`                                | The count on a closed fold                      |
-| `preview`      | `true`                                | The labels for a search while you type it       |
-| `complete`     | `true`                                | The word suggestions while you type a search    |
-| `wrap`         | `true`                                | The warning and the flash when a search wraps   |
-| `scope.syntax` | `true`                                | `syntax()`                                      |
-| `scope.here`   | `true`                                | `here()`                                        |
-| `list`         | `true`                                | `list()` and `quickfix()`                       |
-| `enabled`      | `true`                                | Set to `false` to leave the jar out             |
+| Option         | Default    | Meaning                                         |
+| -------------- | ---------- | ----------------------------------------------- |
+| `position`     | `true`     | The position on the line of the current match   |
+| `badge`        | `false`    | The count at the top right corner of the window |
+| `hints`        | `false`    | The key hints at the end of lines with a match  |
+| `numbers`      | `false`    | The number after each match on screen           |
+| `scrollbar`    | `false`    | The scrollbar, and the smallest window for it   |
+| `folds`        | `true`     | The count on a closed fold                      |
+| `preview`      | `true`     | The labels for a search while you type it       |
+| `complete`     | `false`    | The word suggestions while you type a search    |
+| `wrap_notice`  | `true`     | The warning and the flash when a search wraps   |
+| `scope.syntax` | `true`     | `syntax()`                                      |
+| `scope.here`   | `true`     | `here()`                                        |
+| `list`         | `true`     | `list()` and `quickfix()`                       |
+| `skip`         | `{ "qf" }` | Filetypes the jar draws nothing in              |
+| `native_count` | `false`    | Neovim's own count, such as `[1/10]`            |
+| `enabled`      | `true`     | Set to `false` to leave the jar out             |
 
-`min_width` counts the columns of text in the window, without the number and sign columns.
-`scope = false` turns both scopes off.
+`scrollbar = true` is the same as `scrollbar = { min_width = 80, min_height = 10 }`. `min_width`
+counts the columns of text in the window, without the number and sign columns.
+`scope = false` turns both scopes off. A list given to `skip` replaces the default list.
 
 Each call to `setup()` starts again from these defaults and replaces what the last call set up. A
-wrong option, such as `map = { min_width = "80" }`, is an error that names it:
-`pantry.search.map.min_width`.
+wrong option, such as `scrollbar = { min_width = "80" }`, is an error that names it:
+`pantry.search.scrollbar.min_width`.
 
 This lazy.nvim spec shows every option at its default, with a key for each function you can map.
 `lazy = false` loads the jar at startup, so the counts and suggestions work before you press one of
@@ -246,16 +276,18 @@ the keys. Paste it and change what you want:
   opts = {
     search = {
       position = true,
-      badge = true,
+      badge = false,
       hints = false,
       numbers = false,
-      map = { min_width = 80, min_height = 10 },
+      scrollbar = false,
       folds = true,
       preview = true,
-      complete = true,
-      wrap = true,
+      complete = false,
+      wrap_notice = true,
       scope = { syntax = true, here = true },
       list = true,
+      skip = { "qf" },
+      native_count = false,
     },
   },
   keys = {
@@ -284,9 +316,9 @@ Call these from a mapping or from the command line.
 | `go(n)`          | Goes to match `n` inside the scope, or to the first or last when `n` is past them. |
 | `list(opts)`     | Opens the list of matches. `opts.all_buffers` lists every buffer.                  |
 | `quickfix(opts)` | Fills the quickfix list with the matches and opens it.                             |
-| `status()`       | Returns the search count or notice for a statusline.                              |
-| `toggle(piece)`  | Turns a piece on or off: its option, such as `"numbers"` or `"map"`.               |
-| `disable()`      | Removes everything `setup()` installed. Call `setup()` again to bring it back.     |
+| `status()`       | Returns the search count or notice for a statusline.                               |
+| `toggle(piece)`  | Turns a piece on or off: its option, such as `"numbers"` or `"scrollbar"`.         |
+| `disable()`      | Removes what `setup()` installed and closes the list. `setup()` brings it back.    |
 | `is_enabled()`   | Returns `true` while the jar is set up and not disabled.                           |
 
 Each function lives on the search module. For example, open the list:

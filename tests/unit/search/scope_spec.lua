@@ -4,13 +4,18 @@ local buffer = require("tests.helpers.search").buffer
 local eq = t.eq
 
 t.describe("search scope", function()
-  local make_sut = function()
-    return make_scope({}, {})
+  local make_sut = function(spent)
+    return make_scope({}, {}, function()
+      return spent or function()
+        return false
+      end
+    end)
   end
 
   local lua_buffer = function(lines)
     local buf = buffer(lines)
     vim.treesitter.start(buf, "lua")
+    vim.treesitter.get_parser(buf):parse()
     return buf
   end
 
@@ -58,5 +63,58 @@ t.describe("search scope", function()
     local kept = scope.apply(buf, { found[1] })
 
     eq({}, kept)
+  end)
+
+  t.it("apply() keeps how many rows a stopped count read", function()
+    local scope = make_sut()
+    local buf = lua_buffer({ "local foo = 'foo' -- foo" })
+    local found = { at(0, 6), at(0, 13), at(0, 21), scanned = 1 }
+    scope.syntax("comments")
+
+    local kept = scope.apply(buf, found)
+
+    eq(1, kept.scanned)
+  end)
+
+  t.it("a whole count looks at every match the time budget left out", function()
+    local scope = make_sut(function()
+      return true
+    end)
+    local buf = lua_buffer(vim.split(("-- foo\n"):rep(150), "\n", { trimempty = true }))
+    local found = {}
+    for row = 0, 149 do
+      found[row + 1] = at(row, 3)
+    end
+    scope.syntax("comments")
+
+    local partial = scope.apply(buf, found)
+    local whole = scope.apply(buf, found, true)
+
+    eq({ 100, 100, 150 }, { #partial, partial.scanned, #whole })
+  end)
+
+  t.it("label() names the scopes that limit a buffer", function()
+    local scope = make_sut()
+    local buf = lua_buffer({ "local function f()", "  return foo", "end" })
+    local whole = scope.label(buf)
+
+    scope.syntax("comments")
+    local syntax = scope.label(buf)
+    scope.here(buf, { row = 1, col = 2 })
+    local both = scope.label(buf)
+    scope.syntax("all")
+    local block = scope.label(buf)
+
+    eq({ nil, "comments", "comments in block", "in block" }, { whole, syntax, both, block })
+  end)
+
+  t.it("allows() tells whether one match is inside the scope", function()
+    local scope = make_sut()
+    local buf = lua_buffer({ "local foo = 'foo' -- foo" })
+    scope.syntax("comments")
+
+    local allowed = { scope.allows(buf, at(0, 6)), scope.allows(buf, at(0, 21)) }
+
+    eq({ false, true }, allowed)
   end)
 end)
