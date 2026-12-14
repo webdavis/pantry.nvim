@@ -122,6 +122,26 @@ t.describe("keytools popup adapter", function()
     end
   )
 
+  t.it("titles in the text colour, bold and italic, and the faint titles mixed to 55% toward the background", function()
+    local popup = make_sut()
+    local float = vim.api.nvim_get_hl(0, { name = "NormalFloat" })
+    vim.api.nvim_set_hl(0, "KeytoolsNormal", { bg = 0x000000 })
+    vim.api.nvim_set_hl(0, "NormalFloat", { fg = 0xffffff })
+    vim.api.nvim_set_hl(0, "KeytoolsTitle", {})
+    local hl = function(name)
+      local found = vim.api.nvim_get_hl(0, { name = name })
+      return { fg = found.fg, bold = found.bold, italic = found.italic }
+    end
+
+    popup.show(layout)
+    local titles = { hl("KeytoolsTitle"), hl("KeytoolsTitle55") }
+    vim.api.nvim_set_hl(0, "NormalFloat", float)
+    vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
+    vim.api.nvim_set_hl(0, "KeytoolsTitle", {})
+
+    t.eq({ { fg = 0xffffff, bold = true, italic = true }, { fg = 0x8c8c8c, bold = true, italic = true } }, titles)
+  end)
+
   t.it("fades the text an object would take toward the background", function()
     local popup = make_sut()
     vim.api.nvim_set_hl(0, "KeytoolsNormal", { bg = 0x000000 })

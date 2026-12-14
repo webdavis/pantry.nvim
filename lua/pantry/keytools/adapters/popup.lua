@@ -31,10 +31,16 @@ local colours = function()
   set("KeytoolsBorder", { fg = border, bg = BACKGROUND })
   set("KeytoolsText", { fg = text })
   set("KeytoolsHeader", { fg = fg("KeytoolsGroup"), bold = true })
-  set("KeytoolsTitle", { fg = fg("Comment"), bold = true })
+  set("KeytoolsTitle", { fg = text, bold = true, italic = true })
   set("KeytoolsRule", { fg = border and mix(border, BACKGROUND, 40) })
   set("KeytoolsLegendKey", { fg = border })
   local background = vim.api.nvim_get_hl(0, { name = "KeytoolsNormal", link = false }).bg or BACKGROUND
+  local title = vim.api.nvim_get_hl(0, { name = "KeytoolsTitle", link = false })
+  vim.api.nvim_set_hl(0, "KeytoolsTitle55", {
+    fg = title.fg and mix(title.fg, background, 55),
+    bold = title.bold,
+    italic = title.italic,
+  })
   for _, base in ipairs({ "KeytoolsKey", "KeytoolsText", "KeytoolsGroup", "KeytoolsTaken" }) do
     local colour = fg(base)
     for _, strength in ipairs({ 78, 42 }) do
