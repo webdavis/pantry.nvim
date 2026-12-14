@@ -1,9 +1,12 @@
 local M = {}
 
-local needed_now = { command = true, asked = true }
+local needed_now = { command = true, asked = true, files = true }
 
 M.folders = function(entry, starting, why)
   if starting and not needed_now[why] then
+    return {}
+  end
+  if why == "files" and not starting then
     return {}
   end
   return { "plugin", "after/plugin" }

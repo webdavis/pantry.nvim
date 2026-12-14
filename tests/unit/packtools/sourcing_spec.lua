@@ -13,4 +13,11 @@ t.describe("packtools sourcing", function()
       { sourcing.folders({}, true, "command"), sourcing.folders({}, true, "asked"), sourcing.folders({}, true, "used") }
     )
   end)
+
+  t.it("reads a loaded plugin's files again only during init, before Neovim reads them", function()
+    t.eq(
+      { { "plugin", "after/plugin" }, {} },
+      { sourcing.folders({}, true, "files"), sourcing.folders({}, false, "files") }
+    )
+  end)
 end)
