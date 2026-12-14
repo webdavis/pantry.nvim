@@ -4,9 +4,35 @@ local make_sut = function()
   return require("pantry.keytools")
 end
 
+local health_lines = function(keytools)
+  local real = vim.health
+  local lines = {}
+  local record = function(level)
+    return function(message)
+      lines[#lines + 1] = level .. " " .. message
+    end
+  end
+  vim.health = { ok = record("ok"), warn = record("warn"), info = record("info") }
+  local ok, problem = pcall(keytools.health)
+  vim.health = real
+  assert(ok, problem)
+  return lines
+end
+
+local mapped = {}
+
+local map = function(lhs, rhs, desc)
+  vim.keymap.set("t", lhs, rhs, { desc = desc })
+  mapped[lhs] = true
+end
+
 t.describe("keytools jar", function()
   t.after_each(function()
     make_sut().disable()
+    for lhs in pairs(mapped) do
+      vim.keymap.del("t", lhs)
+    end
+    mapped = {}
   end)
 
   t.it("is on after setup and off after disable", function()
@@ -25,5 +51,18 @@ t.describe("keytools jar", function()
     local ok = pcall(keytools.setup, { modes = { "q" } })
 
     t.eq({ false, false }, { ok, keytools.is_enabled() })
+  end)
+
+  t.it("reports the number of findings of each check in its modes", function()
+    local keytools = make_sut()
+    map("<C-q>w", "w", "Word")
+    map("<C-q>ww", "ww", "Words")
+    map("<C-q>u", "u")
+    map("<C-q>v", "v")
+    keytools.setup({ modes = { "t" } })
+
+    local lines = health_lines(keytools)
+
+    t.eq({ "ok keytools is on", "warn undescribed: 2 findings", "warn wait: 1 finding" }, lines)
   end)
 end)
