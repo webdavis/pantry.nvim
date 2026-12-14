@@ -26,7 +26,8 @@ M.new = function(ports, options)
   end
 
   local laid_out = function(rows, typed, name, view, mode)
-    local laid = ports.layout.of(ports.values.rows(mode, typed, rows), typed, name, view)
+    local laid =
+      ports.layout.of(ports.values.rows(mode, typed, rows), typed, name or ports.values.name(mode, typed), view)
     view.page = laid.page
     return laid
   end

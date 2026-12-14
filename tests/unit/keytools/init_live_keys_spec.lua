@@ -87,7 +87,7 @@ t.describe("keytools jar with the keys of live values", function()
 
   t.it("replays a macro of registers and marks as Neovim does", function()
     local with, without = with_and_without_the_jar(function()
-      vim.fn.setreg("q", "\"ap'a\"ap")
+      vim.fn.setreg("q", '"ap\'a"ap')
       typed("@q")
     end)
 
@@ -96,7 +96,7 @@ t.describe("keytools jar with the keys of live values", function()
 
   t.it("runs registers and marks inside :normal as Neovim does", function()
     local with, without = with_and_without_the_jar(function()
-      vim.cmd("normal \"ap'a`a\"ap")
+      vim.cmd('normal "ap\'a`a"ap')
     end)
 
     t.eq({ without, {} }, { with, worked_out })
