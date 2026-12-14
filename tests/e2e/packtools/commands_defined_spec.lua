@@ -41,4 +41,12 @@ t.describe("packtools listed commands a plugin defines without a bang", function
 
     t.eq("let g:ran = 'Pb'", n.exec_lua("return vim.api.nvim_get_commands({}).Pb.definition"))
   end)
+
+  t.it("runs a listed command of a plugin that loaded during setup with no screen", function()
+    plain(home, "late", { "Pa" })
+
+    n.command("Pa")
+
+    t.eq("Pa", n.exec_lua("return vim.g.ran"))
+  end)
 end)

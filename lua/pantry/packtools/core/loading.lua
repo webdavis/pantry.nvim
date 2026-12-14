@@ -90,7 +90,7 @@ M.new = function(ports)
     unmap_keys = key_maps.arm(entries, loads, ports)
     armed = schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm })
     armed.arm(split)
-    standing = commands.arm(entries, split.startup, {
+    standing = commands.arm(entries, {
       early = early,
       notice = ports.notice.problem,
       loader = loads,
