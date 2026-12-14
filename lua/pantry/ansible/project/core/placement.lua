@@ -14,4 +14,8 @@ M.place = function(columns, lines, count)
   }
 end
 
+M.side = function(width)
+  return width >= 80 and "right" or "below"
+end
+
 return M

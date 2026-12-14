@@ -40,6 +40,7 @@ return require("pantry.ansible.project.part").new({
   sweep = leftovers.sweep,
   float = require("pantry.ansible.project.float").new(),
   list = require("pantry.ansible.project.listview").new(),
+  beside = require("pantry.ansible.project.beside").new(),
   terminal = function(lines)
     vim.cmd.tabnew()
     local buf = vim.api.nvim_get_current_buf()
