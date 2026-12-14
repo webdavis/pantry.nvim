@@ -893,7 +893,8 @@ skip
     Default: `{ "checkhealth" }`.
 
 progress
-    Set to `false` to show no install progress. Default: `true`.
+    Set to `false` to hide the jar's own install progress. nvim-treesitter
+    may still print its own install messages. Default: `true`.
 
 highlight
     Set to `false` so the jar starts no highlighting. Neovim still turns it

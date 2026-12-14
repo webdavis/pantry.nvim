@@ -83,7 +83,8 @@ Add it to a statusline:
 vim.o.statusline = "%f %{%v:lua.vim.ui.progress_status()%}"
 ```
 
-To show no progress, set `progress = false`.
+To hide the jar's own progress, set `progress = false`. nvim-treesitter may still print its own
+install messages.
 
 ## Options
 
@@ -91,7 +92,7 @@ To show no progress, set `progress = false`.
 | ------------------ | ------------------------ | ------------------------------------------------------- |
 | `ensure_installed` | none                     | A list of languages to install when the jar is set up   |
 | `skip`             | `{ "checkhealth" }`      | A list of filetypes to leave alone                      |
-| `progress`         | `true`                   | Set to `false` to show no install progress              |
+| `progress`         | `true`                   | Set to `false` to hide the jar's own install progress   |
 | `highlight`        | `true`                   | Set to `false` so the jar starts no highlighting        |
 | `indent`           | `true`                   | Set to `false` to keep your own indent                  |
 | `folds`            | `false`                  | Set to `true` to fold by tree-sitter                    |
