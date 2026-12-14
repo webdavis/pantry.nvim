@@ -1,10 +1,16 @@
 local M = {}
 
 local defaults = { modes = { "n", "x", "o" } }
+local readable = { n = true, x = true, o = true, i = true, t = true }
 
 M.resolve = function(opts)
   opts = opts or {}
   vim.validate("pantry.keytools.modes", opts.modes, vim.islist, true, "a list of modes")
+  for index, mode in ipairs(opts.modes or {}) do
+    vim.validate(("pantry.keytools.modes[%d]"):format(index), mode, function(letter)
+      return readable[letter] == true
+    end, 'one of "n", "x", "o", "i", "t"')
+  end
   return vim.tbl_deep_extend("force", defaults, opts)
 end
 
