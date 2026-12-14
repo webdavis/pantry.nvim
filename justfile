@@ -22,9 +22,10 @@ test *jars: _harness
 e2e *jars: _plugins _harness
     @scripts/test e2e "{{ harness_dir }}" {{ jars }}
 
-# Run every test and the format check, as CI does
+# Run every test, the format check and the pure-core check, as CI does
 check: test e2e
     stylua --check lua tests scripts
+    nvim --clean -l scripts/pure_core.lua
     just yamlect-types | diff -u lua/pantry/yamlect/types.lua -
 
 yamlect-types:
