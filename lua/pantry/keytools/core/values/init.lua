@@ -10,6 +10,19 @@ local MENUS = {
   { source = "marks", rows = marks.rows, keys = { n = "'", x = "'", o = "'" } },
   { source = "marks", rows = marks.rows, keys = { n = "`", x = "`", o = "`" } },
 }
+local SPELLING = { n = true, x = true }
+
+local menu_of = function(mode, keys)
+  for _, menu in ipairs(MENUS) do
+    if #keys == 1 and menu.keys[mode] == keys[1] then
+      return menu
+    end
+  end
+end
+
+local spelling_at = function(mode, keys)
+  return SPELLING[mode] and table.concat(keys) == "z="
+end
 
 M.new = function(ports)
   local values, toggled = { prefixes = {} }, toggles.new(ports.toggles, ports.typed)
@@ -20,10 +33,9 @@ M.new = function(ports)
   end
 
   values.rows = function(mode, keys, rows)
-    for _, menu in ipairs(MENUS) do
-      if #keys == 1 and menu.keys[mode] == keys[1] then
-        return menu.rows(ports[menu.source]())
-      end
+    local menu = menu_of(mode, keys)
+    if menu then
+      return menu.rows(ports[menu.source]())
     end
     return vim.tbl_map(function(row)
       local value = row.object and ports.taken(row.object) or toggled(keys, row)
@@ -32,9 +44,14 @@ M.new = function(ports)
   end
 
   values.choices = function(mode, keys)
-    if (mode == "n" or mode == "x") and table.concat(keys) == "z=" then
+    if spelling_at(mode, keys) then
       return spelling.choices(ports.suggestions(mode))
     end
+  end
+
+  values.name = function(mode, keys)
+    local menu = menu_of(mode, keys)
+    return menu and menu.source or spelling_at(mode, keys) and "spelling" or nil
   end
 
   return values

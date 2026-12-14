@@ -39,4 +39,18 @@ t.describe("keytools live value choices", function()
 
     t.eq({ "x", { { key = "1", kind = "mapping", desc = "quick", feed = { "1", "z", "=" } } } }, { asked, choices })
   end)
+
+  t.it("names the menus of registers, marks and spelling, and no other", function()
+    local values = make_sut(nil)
+
+    local names = {
+      values.name("n", { '"' }),
+      values.name("i", { "<C-R>" }),
+      values.name("o", { "`" }),
+      values.name("x", { "z", "=" }),
+      values.name("n", { "g" }),
+    }
+
+    t.eq({ "registers", "registers", "marks", "spelling" }, names)
+  end)
 end)
