@@ -36,6 +36,7 @@ M.new = function(deps)
       vim.api.nvim_del_augroup_by_id(group)
       group = nil
     end
+    files.stop()
   end
 
   part.health = function() end

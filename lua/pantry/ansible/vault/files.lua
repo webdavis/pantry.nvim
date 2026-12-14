@@ -5,7 +5,7 @@ local M = {}
 
 M.new = function(deps)
   local files = {}
-  local open = {}
+  local open, excluded = {}, {}
   local group
 
   local name_of = function(path)
@@ -47,8 +47,18 @@ M.new = function(deps)
     end
   end
 
+  local forget_in_shada = function(path)
+    local entry = "r" .. path:match("^[^,]*")
+    if vim.o.shada ~= "" and not excluded[entry] then
+      excluded[entry] = true
+      vim.opt.shada:append(entry)
+    end
+  end
+
   local guard = function(buf)
     vim.api.nvim_clear_autocmds({ group = group, buffer = buf })
+    vim.bo[buf].swapfile = false
+    forget_in_shada(vim.api.nvim_buf_get_name(buf))
     vim.b[buf].pantry_ansible_vault = true
     vim.api.nvim_create_autocmd({ "BufWriteCmd", "FileWriteCmd" }, { group = group, buffer = buf, callback = write })
   end
@@ -88,6 +98,13 @@ M.new = function(deps)
         decrypt(event.buf)
       end,
     })
+  end
+
+  files.stop = function()
+    for entry in pairs(excluded) do
+      vim.opt.shada:remove(entry)
+    end
+    excluded = {}
   end
 
   return files
