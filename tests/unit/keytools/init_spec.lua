@@ -264,4 +264,19 @@ t.describe("keytools jar", function()
 
     t.eq(0, count)
   end)
+
+  t.it("reads the keys after a prefix and runs the mapping they name when the menu is on", function()
+    local keytools = make_sut()
+    local ran = false
+    vim.keymap.set("n", "<C-q>a", function()
+      ran = true
+    end)
+    keytools.setup({ menu = true, pause = 0 })
+    vim.api.nvim_exec_autocmds("SafeState", {})
+
+    vim.api.nvim_feedkeys(vim.keycode("<C-q>a"), "mx", false)
+    vim.keymap.del("n", "<C-q>a")
+
+    t.eq({ true, "keytools prefix" }, { ran, vim.fn.maparg("<C-q>", "n", false, true).desc })
+  end)
 end)
