@@ -21,22 +21,45 @@ M.turned_off = function(opts, name)
   return off
 end
 
-local unmap_mode = function(key, mode)
-  local maps = key.buffer and vim.api.nvim_buf_get_keymap(key.buffer, mode) or vim.api.nvim_get_keymap(mode)
+local SINGLE_MODES = { v = { "x", "s" }, [""] = { "n", "x", "s", "o" }, ["!"] = { "i", "c" } }
+
+local find = function(buffer, mode, lhs)
+  local maps = buffer and vim.api.nvim_buf_get_keymap(buffer, mode) or vim.api.nvim_get_keymap(mode)
   for _, found in ipairs(maps) do
-    if found.callback == key.rhs and vim.keycode(found.lhs) == key.lhs then
-      local modes = #found.mode > 1 and vim.split(found.mode, "") or vim.trim(found.mode)
-      vim.keymap.del(modes, found.lhs, { buffer = key.buffer })
+    if vim.keycode(found.lhs) == lhs then
+      return found
     end
   end
 end
 
+local live = {}
+
+local forget = function(key)
+  local others = live[key.id]
+  others[key] = nil
+  for other in pairs(others) do
+    if other.previous and other.previous.callback == key.rhs then
+      other.previous = key.previous
+    end
+  end
+  if not next(others) then
+    live[key.id] = nil
+  end
+end
+
 local unmap = function(key)
+  forget(key)
   if key.buffer and not vim.api.nvim_buf_is_valid(key.buffer) then
     return
   end
-  for _, mode in ipairs(key.modes) do
-    unmap_mode(key, mode)
+  local found = find(key.buffer, key.mode, key.lhs)
+  if found and found.callback == key.rhs then
+    vim.keymap.del(key.mode, found.lhs, { buffer = key.buffer })
+    if key.previous then
+      vim.api.nvim_buf_call(key.buffer or 0, function()
+        vim.fn.mapset(key.mode, false, key.previous)
+      end)
+    end
   end
 end
 
@@ -45,10 +68,25 @@ M.new = function()
   local owned = {}
 
   keymaps.map = function(modes, lhs, rhs, opts)
+    local code = vim.keycode(lhs)
+    for _, mode in ipairs(type(modes) == "table" and modes or { modes }) do
+      for _, single in ipairs(SINGLE_MODES[mode] or { mode }) do
+        local id = ("%s %s %s"):format(opts.buffer or "", single, code)
+        local earlier = owned[id]
+        local previous = find(opts.buffer, single, code)
+        if earlier then
+          if previous and previous.callback == earlier.rhs then
+            previous = earlier.previous
+          end
+          forget(earlier)
+        end
+        local key = { id = id, mode = single, lhs = code, rhs = rhs, buffer = opts.buffer, previous = previous }
+        owned[id] = key
+        live[id] = live[id] or {}
+        live[id][key] = true
+      end
+    end
     vim.keymap.set(modes, lhs, rhs, opts)
-    modes = type(modes) == "table" and modes or { modes }
-    local key = { modes = modes, lhs = vim.keycode(lhs), rhs = rhs, buffer = opts.buffer }
-    owned[("%s %s %s"):format(key.buffer or "", table.concat(modes), key.lhs)] = key
   end
 
   keymaps.unmap = function()

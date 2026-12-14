@@ -38,9 +38,16 @@ pantry.setup({config})
     with its `disable()`. A jar without `disable()` only stops counting
     as on.
 
-    Setup stops with an error when {config} or an option has the wrong
-    type. The error names it, such as `pantry.autosave.mode`. Nothing turns
-    on.
+    Setup stops with an error when {config}, the value of a jar or its
+    `enabled` has the wrong type. Nothing turns on then.
+
+    When the setup of one jar fails, pantry still sets up the other jars.
+    Then it stops with one error. The error names each jar that failed and
+    gives its message, such as a wrong option `pantry.autosave.mode`. pantry
+    turns a jar that failed off with its `disable()`, so nothing that the
+    failed setup added stays. A jar that failed does not count as on. When
+    a `disable()` fails, the error names that jar too, and the jar does not
+    count as on.
 >lua
     require("pantry").setup({
       rsi = {},
@@ -49,8 +56,11 @@ pantry.setup({config})
 <
 Each jar also has its own setup function, for example
 `require("pantry.rsi").setup({})`. Every jar has `disable()`, which removes
-what its setup added. Every jar has `is_enabled()`, which says whether it
-is on.
+what its setup added. A key that the jar mapped gets back the mapping it had
+before. This does not happen when you changed the key while the jar was on.
+When two jars map the same key, your mapping comes back after both turn off,
+in either order.
+Every jar has `is_enabled()`, which says whether it is on.
 
 Run `:checkhealth pantry` to see whether each jar that |pantry.setup()| set
 up is on or off.

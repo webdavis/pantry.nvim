@@ -78,7 +78,10 @@ resolves. Every jar keeps this contract:
   everything the previous setup added. Then it adds the new set. Two calls with the same options
   leave one copy of each autocmd, mapping, user command, timer, file watcher, provider and queue.
 - `disable()` removes everything setup added. It removes only what the jar added. It never removes a
-  mapping that the user made.
+  mapping that the user made. Map keys with `pantry.keys`. Its `unmap()` gives each key back the
+  mapping it had before `map()`, in each mode and buffer. A key that the user changed while the jar
+  was on stays as the user left it. All jars share one record of the mappings they replaced. So
+  when two jars map the same key, the user's mapping comes back after both turn off, in either order.
 - `is_enabled()` returns whether the jar is on right now. `:checkhealth pantry` reports it. For a
   jar without it, `:checkhealth pantry` says "state unknown".
 
@@ -86,8 +89,14 @@ Before it loads any jar, `pantry.setup` checks that its argument and each jar's 
 It also checks that `enabled` is a boolean. It calls `setup(opts)` for each jar it names, unless the
 jar's table has `enabled = false`. When `enabled = false` is for a jar that an earlier call set up,
 it calls that jar's `disable()` and drops the jar from `pantry.enabled`. A jar without `disable()`
-is only dropped from `pantry.enabled`. 
-A jar that the call does not name stays as it is.
+is only dropped from `pantry.enabled`. A jar that the call does not name stays as it is.
+
+`pantry.setup` sets up each jar on its own. When the setup of one jar fails, it still sets up the
+other jars. Then it raises one error. The error names each jar that failed and gives its message.
+`pantry.setup` turns each jar that failed off with its `disable()`, so nothing that the failed setup
+added stays. A jar that failed is not in `pantry.enabled`. When a jar's `disable()` fails,
+`pantry.setup` drops the jar from `pantry.enabled`, still sets up the other jars, and names the jar in
+the error.
 
 [ADR 1](adr/0001-each-jar-owns-its-lifecycle.md) says why each jar runs this contract on its own.
 

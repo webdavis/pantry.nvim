@@ -196,4 +196,15 @@ t.describe("clipboard setup", function()
 
     eq("aaa\ntwo bbb", c.text())
   end)
+
+  t.it("turning the jar off gives Y back Neovim's copy to the line end", function()
+    n.command("nnoremap Y y$")
+    c.setup('{ keys = { Y = "line_end" } }')
+    n.exec_lua([[require("pantry").setup({ clipboard = { enabled = false } })]])
+    c.open({ "one two" }, { 1, 4 })
+
+    c.press("Y")
+
+    eq("two", n.fn.getreg('"'))
+  end)
 end)
