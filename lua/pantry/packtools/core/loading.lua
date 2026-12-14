@@ -13,7 +13,7 @@ local M = {}
 
 M.new = function(ports)
   local loading = {}
-  local entries, problems, early, mapped = {}, {}, {}, {}
+  local entries, problems, early, mapped, standing = {}, {}, {}, {}, {}
   loading.records = records.new()
   local caught = catchup.new(ports.autocmds)
   local loads = loader.new({
@@ -54,7 +54,10 @@ M.new = function(ports)
     for _, mapping in ipairs(mapped) do
       ports.unmap(mapping)
     end
-    entries, mapped = {}, {}
+    for _, stand_in in ipairs(standing) do
+      ports.commands.remove(stand_in)
+    end
+    entries, mapped, standing = {}, {}, {}
   end
 
   loading.start = function(plugins)
@@ -99,7 +102,7 @@ M.new = function(ports)
       end
     end
     schedule.new({ loader = loads, events = ports.events, moment = ports.moment.arm }).arm(split)
-    commands.arm(entries, split.startup, {
+    standing = commands.arm(entries, split.startup, {
       early = early,
       notice = ports.notice.problem,
       loader = loads,

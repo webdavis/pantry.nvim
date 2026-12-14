@@ -32,6 +32,20 @@ t.describe("packtools loading on a command", function()
     )
   end)
 
+  t.it("removes its stand-in commands when it stops", function()
+    local loading, seen = make_sut()
+    loading.start({ fugitive })
+
+    loading.stop()
+
+    t.eq(
+      { { "commands.remove", "Git" }, { "commands.remove", "G" } },
+      vim.tbl_filter(function(step)
+        return step[1] == "commands.remove"
+      end, seen.steps)
+    )
+  end)
+
   t.it("reads the files of a plugin loaded at startup when one of its commands is used", function()
     local loading, seen = make_sut()
     loading.start({ { src = "tpope/vim-fugitive", when = "startup", cmds = { "Git" } } })
