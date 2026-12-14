@@ -43,6 +43,12 @@ return {
   end,
   exists = is_file,
   wait = vim.wait,
+  mode = function()
+    return vim.api.nvim_get_mode().mode
+  end,
+  notify = function(message)
+    vim.notify(message, vim.log.levels.INFO)
+  end,
   realpath = function(path)
     return vim.uv.fs_realpath(path) or path
   end,

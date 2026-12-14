@@ -29,6 +29,13 @@ later does not count.
 The screen stays away after `:restart`, because your session comes back. It shows after `:restart!`,
 which brings nothing back.
 
+The screen shows only when it has something to choose: a file, a task, a pin or an action. At start,
+a screen with nothing to choose stays away, and Neovim keeps its empty buffer. `:Foyer` then says
+`No project items` and keeps the buffer you are in. When only a slow task program can still bring
+something, the screen opens when the program answers with tasks, as long as you are still in the
+same buffer, in normal mode, and have not changed it. Turning foyer off or setting it up again stops
+a screen that waits.
+
 To show it again at any other time, run `:Foyer`. The jar maps no key for it. This
 [lazy.nvim](https://github.com/folke/lazy.nvim) spec suggests one. `lazy = false` keeps the setup at
 startup, so the start screen still shows:
@@ -392,11 +399,11 @@ files that git ignores. The report warns about this.
 
 Call this from a mapping or from the command line.
 
-| Function       | What it does                                                        |
-| -------------- | ------------------------------------------------------------------- |
-| `open()`       | Shows the screen in the current window, unless it already shows it. |
-| `close()`      | Closes the screen and goes back to the buffer you were in.          |
-| `disable()`    | Undoes everything setup put in place, and closes the screen.        |
-| `is_enabled()` | Says whether the jar is set up and not disabled.                    |
+| Function       | What it does                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| `open()`       | Shows the screen in the current window, unless it already shows it or there is nothing to choose. |
+| `close()`      | Closes the screen and goes back to the buffer you were in.                                        |
+| `disable()`    | Undoes everything setup put in place, and closes the screen.                                      |
+| `is_enabled()` | Says whether the jar is set up and not disabled.                                                  |
 
 `:Foyer` calls `open()`.

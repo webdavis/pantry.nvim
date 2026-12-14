@@ -83,7 +83,7 @@ M.new = function(screen, tools, highlights, report_health)
           reason = vim.v.startreason,
         }
         if start.is_bare(state) then
-          jar.open()
+          screen.show(config, tools, true)
         end
       end,
     })

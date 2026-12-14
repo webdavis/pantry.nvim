@@ -1167,6 +1167,14 @@ the argument list later. The screen stays away after |:restart|, because
 your session comes back. It shows after `:restart!`, which brings nothing
 back.
 
+The screen shows only when it has something to choose: a file, a task, a pin
+or an action. At start, a screen with nothing to choose stays away, and Neovim
+keeps its empty buffer. `:Foyer` then says `No project items` and keeps the
+buffer you are in. When only a slow task program can still bring something,
+the screen opens when the program answers with tasks, as long as you are still
+in the same buffer, in normal mode, and have not changed it. Turning foyer off
+or setting it up again stops a screen that waits.
+
 The screen waits for git, at most 150 ms, and then draws once. A task file is
 read, and a `source` function is called, before that, so keep a `source`
 function quick. A task program runs in the background, and its tasks fill the
@@ -1257,6 +1265,7 @@ default pin `J` opens `justfile`.
                                                        *pantry.foyer.open()*
 pantry.foyer.open()
     Show the screen in the current window, unless it already shows it.
+    With nothing to choose, say `No project items` instead.
 
                                                       *pantry.foyer.close()*
 pantry.foyer.close()

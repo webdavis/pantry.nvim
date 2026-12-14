@@ -19,6 +19,10 @@ M.make_tools = function(overrides)
     wait = function(_, is_ready)
       return is_ready()
     end,
+    notify = function() end,
+    mode = function()
+      return "n"
+    end,
   }
   fake.asked = {}
   fake.git = function(_, question, done)

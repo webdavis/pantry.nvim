@@ -87,6 +87,17 @@ local project = function(config, facts)
   return { title = "Project files", rows = rows }
 end
 
+M.has_choice = function(built)
+  for _, section in ipairs(built.sections) do
+    for _, row in ipairs(section.rows) do
+      if row.target then
+        return true
+      end
+    end
+  end
+  return false
+end
+
 M.build = function(config, facts)
   local first = changed(config, facts)
   local all = {

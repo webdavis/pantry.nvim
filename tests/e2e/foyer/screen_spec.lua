@@ -23,6 +23,8 @@ t.describe("foyer screen", function()
     vim.cmd("set cursorcolumn& colorcolumn& spell& wrap& statuscolumn& winbar& fillchars&")
   end)
 
+  local PIN = { pins = { r = "README.md" } }
+
   local show = function(overrides, fake)
     local config = {
       limit = 9,
@@ -69,9 +71,9 @@ t.describe("foyer screen", function()
     })
   end
 
-  t.it("the screen is drawn at once in a scratch buffer, before git answers", function()
-    show()
-    eq({ "pantry" }, lines())
+  t.it("the screen is drawn in a scratch buffer", function()
+    show(PIN)
+    eq({ "pantry", "", "Project files", "r  README.md" }, lines())
     eq("nofile", vim.bo.buftype)
   end)
 
@@ -101,7 +103,7 @@ t.describe("foyer screen", function()
       vim.api.nvim_del_autocmd(autocmd)
     end)
 
-    show()
+    show(PIN)
 
     eq({ "pantry://foyer", "pantry-foyer" }, { vim.fn.bufname(), vim.bo.filetype })
     eq(vim.api.nvim_buf_get_lines(0, 0, -1, false), seen)
@@ -115,11 +117,25 @@ t.describe("foyer screen", function()
     eq("pantry://foyer", vim.fn.bufname())
   end)
 
+  t.it("a screen that cannot be named leaves no buffer behind, and later answers try no more", function()
+    local fake = tools()
+    show(PIN, fake)
+    local taken = vim.api.nvim_get_current_buf()
+    vim.cmd.tabnew()
+    vim.api.nvim_buf_del_var(taken, "pantry_foyer")
+    local buffers = #vim.api.nvim_list_bufs()
+
+    local ok = pcall(show, PIN, fake)
+    fake.answer(porcelain("main"))
+
+    eq({ false, buffers }, { ok, #vim.api.nvim_list_bufs() })
+  end)
+
   t.it("showing the screen while another tab shows it moves it to this window", function()
-    show()
+    show(PIN)
     vim.cmd.tabnew()
 
-    show()
+    show(PIN)
 
     eq(1, #vim.tbl_filter(function(buf)
       return vim.bo[buf].filetype == "pantry-foyer"
@@ -150,7 +166,7 @@ t.describe("foyer screen", function()
   end)
 
   t.it("every digit is mapped from the first paint, and a digit with no row does nothing", function()
-    local fake = show()
+    local fake = show(PIN)
 
     local mapped = vim.tbl_map(function(digit)
       return vim.fn.maparg(digit, "n", false, true).buffer
@@ -251,7 +267,7 @@ t.describe("foyer screen", function()
         end
       end,
     })
-    show({ tasks = { source = { "chores" }, title = "Tasks", limit = 3 } }, fake)
+    show({ pins = PIN.pins, tasks = { source = { "chores" }, title = "Tasks", limit = 3 } }, fake)
 
     press("q")
 
@@ -287,6 +303,7 @@ t.describe("foyer screen", function()
     local resized = #vim.api.nvim_get_autocmds({ event = "WinResized" })
     local mapped = false
     show({
+      pins = PIN.pins,
       tasks = {
         limit = 3,
         title = "Tasks",
@@ -319,7 +336,6 @@ t.describe("foyer screen", function()
         end,
       },
     }, fake)
-    eq({ "pantry" }, lines())
     fake.finish()
     eq("Tasks  chores", lines()[3])
     press("<CR>")
@@ -328,10 +344,10 @@ t.describe("foyer screen", function()
 
   t.it("a failing source command shows what failed on one dim line, and the screen still draws", function()
     local fake = with_command({ code = 2, stdout = "", stderr = "no such project\n" })
-    show({ tasks = { limit = 3, title = "Tasks", source = { "chores", "list" } } }, fake)
+    show({ pins = PIN.pins, tasks = { limit = 3, title = "Tasks", source = { "chores", "list" } } }, fake)
     fake.finish()
     fake.answer(porcelain("main"))
-    eq({ "pantry   main", "", "Tasks  chores", "   chores failed with exit code 2: no s…" }, lines())
+    eq({ "Tasks  chores", "   chores failed with exit code 2: no s…" }, vim.list_slice(lines(), 3, 4))
   end)
 
   t.it(
@@ -349,7 +365,6 @@ t.describe("foyer screen", function()
       end
       show({ ignored = false }, fake)
       eq({ "/work/pantry", { "/work/pantry/build.log", "/work/pantry/one.lua" } }, fake.asked_ignored)
-      eq({ "pantry   main" }, lines())
       fake.say_ignored({ ["/work/pantry/build.log"] = true })
       eq({ "Recent", "1  one.lua" }, vim.list_slice(lines(), 3))
       fake.say_ignored(nil)
@@ -377,16 +392,83 @@ t.describe("foyer screen", function()
     eq("0  M  10.lua", lines()[12])
   end)
 
+  t.it("with nothing to choose, :Foyer says so and keeps the buffer", function()
+    local before = vim.api.nvim_get_current_buf()
+    local fake = tools({ status = porcelain("main") })
+    fake.notify = function(message)
+      fake.said = message
+    end
+
+    show({}, fake)
+
+    eq({ before, "No project items" }, { vim.api.nvim_get_current_buf(), fake.said })
+  end)
+
+  t.it("with nothing to choose at start, the screen stays away without a word", function()
+    local before = vim.api.nvim_get_current_buf()
+    local fake = tools({ status = porcelain("main") })
+    fake.notify = function(message)
+      fake.said = message
+    end
+
+    require("pantry.foyer.screen").show(
+      { limit = 9, width = 40, hint = true, untracked = true, tasks = false, pins = {}, actions = {} },
+      fake,
+      true
+    )
+
+    eq({ before, nil }, { vim.api.nvim_get_current_buf(), fake.said })
+  end)
+
+  t.it("with nothing to choose until a slow task program answers, the screen opens when it brings tasks", function()
+    local before = vim.api.nvim_get_current_buf()
+    local fake = with_command({ code = 0, stdout = '[{"text": "Fix the exit", "path": "TASKS.md"}]', stderr = "" })
+    fake.status = porcelain("main")
+    show({ tasks = { limit = 3, title = "Tasks", source = { "chores" } } }, fake)
+    local waiting = vim.api.nvim_get_current_buf()
+
+    fake.finish()
+
+    eq(before, waiting)
+    eq({ "pantry   main", "", "Tasks  chores", "1  Fix the exit" }, lines())
+  end)
+
+  t.it("a screen that has to wait for tasks does not open once the user has left normal mode", function()
+    local before = vim.api.nvim_get_current_buf()
+    local fake = with_command({ code = 0, stdout = '[{"text": "Fix the exit", "path": "TASKS.md"}]', stderr = "" })
+    fake.status = porcelain("main")
+    show({ tasks = { limit = 3, title = "Tasks", source = { "chores" } } }, fake)
+
+    fake.mode = function()
+      return "i"
+    end
+    fake.finish()
+
+    eq(before, vim.api.nvim_get_current_buf())
+  end)
+
+  t.it("disable stops a screen that waits for tasks from opening", function()
+    local before = vim.api.nvim_get_current_buf()
+    local fake = with_command({ code = 0, stdout = '[{"text": "Fix the exit", "path": "TASKS.md"}]', stderr = "" })
+    fake.status = porcelain("main")
+    local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), fake, Highlights.new())
+    t.finally(jar.disable)
+    jar.setup({ autoopen = false, ignored = true, pins = false, tasks = { source = { "chores" } } })
+    jar.open()
+
+    jar.disable()
+    fake.finish()
+
+    eq(before, vim.api.nvim_get_current_buf())
+  end)
+
   t.it("while tasks are on their way, the screen keeps room for them, so their late arrival scrolls nothing", function()
     resize(46, 12)
     local stdout =
       '[{"text": "One", "path": "T.md"}, {"text": "Two", "path": "T.md"}, {"text": "Three", "path": "T.md"}]'
     local fake = with_command({ code = 0, stdout = stdout, stderr = "" })
     fake.status = porcelain("main", ".M one.lua", ".M two.lua")
-    show(
-      { hint = true, pins = { r = "README.md" }, tasks = { limit = 3, title = "Tasks", source = { "chores" } } },
-      fake
-    )
+    show({ hint = true, pins = PIN.pins, tasks = { limit = 3, title = "Tasks", source = { "chores" } } }, fake)
     move("G")
 
     fake.finish()
@@ -492,8 +574,8 @@ t.describe("foyer screen", function()
   end)
 
   t.it("tasks = false reads no task file", function()
-    show({ tasks = false }, with_tasks())
-    eq({ "pantry" }, lines())
+    show({ tasks = false, pins = PIN.pins }, with_tasks())
+    eq({ "pantry", "", "Project files", "r  README.md" }, lines())
   end)
 
   t.it("a pin letter opens its file", function()
@@ -554,7 +636,7 @@ t.describe("foyer screen", function()
 
   t.it("q closes the screen and goes back to the buffer before it", function()
     local before = vim.api.nvim_get_current_buf()
-    show()
+    show(PIN)
     local screen = vim.api.nvim_get_current_buf()
     press("q")
     eq(before, vim.api.nvim_get_current_buf())
@@ -619,7 +701,7 @@ t.describe("foyer screen", function()
 
   t.it("q opens an empty buffer when the buffer before it is gone", function()
     local before = vim.api.nvim_get_current_buf()
-    show()
+    show(PIN)
     local screen = vim.api.nvim_get_current_buf()
     vim.api.nvim_buf_delete(before, { force = true })
     press("q")
@@ -628,27 +710,30 @@ t.describe("foyer screen", function()
   end)
 
   t.it("the screen cannot be edited, and is still redrawn", function()
-    local fake = show()
+    local fake = show(PIN)
     eq(false, vim.bo.modifiable)
     fake.answer(porcelain("main"))
-    eq({ "pantry   main" }, lines())
+    eq({ "pantry   main", "", "Project files", "r  README.md" }, lines())
     eq(false, vim.bo.modifiable)
   end)
 
   local marks = function()
     return vim.tbl_map(function(mark)
       return { mark[2], mark[3], mark[4].end_col, mark[4].hl_group }
-    end, vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true }))
+    end, vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_get_namespaces()["pantry.foyer"], 0, -1, { details = true }))
   end
 
   t.it("the highlights of the layout reach the buffer, and a redraw replaces them", function()
-    local fake = show()
+    local fake = show(PIN)
     local first = marks()
 
     fake.answer(porcelain("main"))
 
-    eq({ { 1, 3, 9, "PantryFoyerTitle" } }, first)
-    eq({ { 1, 3, 9, "PantryFoyerTitle" }, { 1, 12, 16, "PantryFoyerContext" } }, marks())
+    eq({ { 1, 3, 9, "PantryFoyerTitle" }, { 3, 3, 16, "PantryFoyerTitle" } }, first)
+    eq(
+      { { 1, 3, 9, "PantryFoyerTitle" }, { 1, 12, 16, "PantryFoyerContext" }, { 3, 3, 16, "PantryFoyerTitle" } },
+      marks()
+    )
   end)
 
   local gutter = function()
@@ -663,7 +748,7 @@ t.describe("foyer screen", function()
 
   t.it("the window shows no gutter while the screen is in it, and gets its own back after", function()
     with_gutter()
-    show()
+    show(PIN)
     eq({ false, false, "no", "0", false, false }, gutter())
     press("q")
     eq({ true, true, "yes", "1", true, true }, gutter())
@@ -692,7 +777,7 @@ t.describe("foyer screen", function()
     vim.wo.statuscolumn, vim.wo.winbar, vim.wo.fillchars = "%l", "bar", "eob:~"
     local own = settings()
 
-    show()
+    show(PIN)
     local bare = settings()
     press("q")
 
@@ -703,14 +788,14 @@ t.describe("foyer screen", function()
   t.it("the screen starts near the top, in the middle of a wide window", function()
     resize(70, 30)
 
-    show()
+    show(PIN)
 
     eq({ "", string.rep(" ", 15) .. "pantry" }, vim.api.nvim_buf_get_lines(0, 0, 2, false))
   end)
 
   t.it("the screen moves to the middle again when its window changes size", function()
     resize(70, 30)
-    show()
+    show(PIN)
 
     resize(60, 30)
     vim.cmd("doautocmd WinResized")
@@ -719,14 +804,14 @@ t.describe("foyer screen", function()
   end)
 
   t.it("a git answer and a resize while the screen is in another tab raise no error and are drawn", function()
-    local fake = show()
+    local fake = show(PIN)
     local screen = vim.api.nvim_get_current_buf()
     vim.cmd.tabnew()
     fake.answer(porcelain("main"))
     vim.cmd("doautocmd WinResized")
     vim.cmd.tabprevious()
     eq(screen, vim.api.nvim_get_current_buf())
-    eq({ "pantry   main" }, lines())
+    eq({ "pantry   main", "", "Project files", "r  README.md" }, lines())
   end)
 
   t.it("the cursor starts on the first row, and stays on that row's target through a redraw", function()

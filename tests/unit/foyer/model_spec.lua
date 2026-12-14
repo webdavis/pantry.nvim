@@ -62,6 +62,16 @@ t.describe("foyer model", function()
     eq({ folder = "pantry" }, build({}, {}).header)
   end)
 
+  t.it("a screen has a choice only when some row does something", function()
+    local deleted = build({}, { status = porcelain("main", ".D gone.lua") })
+    local changed = build({}, { status = porcelain("main", ".M one.lua") })
+
+    eq(
+      { false, false, true },
+      { model.has_choice(build({}, {})), model.has_choice(deleted), model.has_choice(changed) }
+    )
+  end)
+
   t.it("the sections come in order: Changed, Recent, Tasks, Project files, and empty ones are left out", function()
     local built = build({ pins = { r = "README.md" } }, {
       status = porcelain("main", ".M one.lua"),

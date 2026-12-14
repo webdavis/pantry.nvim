@@ -29,7 +29,7 @@ local BARE = {
 }
 
 local FIRST_PAINT_WAIT = 150
-
+local NOTHING = "No project items"
 local NAME = "pantry://foyer"
 
 local QUESTIONS = { status = git.status, unstaged = git.unstaged, staged = git.staged }
@@ -40,7 +40,11 @@ end
 
 local open_buffer = function(before)
   local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_name(buf, NAME)
+  local named, problem = pcall(vim.api.nvim_buf_set_name, buf, NAME)
+  if not named then
+    vim.api.nvim_buf_delete(buf, { force = true })
+    error(problem, 0)
+  end
   vim.bo[buf].bufhidden = "wipe"
   vim.b[buf].pantry_foyer = before
   vim.api.nvim_set_current_buf(buf)
@@ -98,7 +102,12 @@ local leave = function(buf)
   end
 end
 
+local waiting = {}
+
 M.close = function()
+  for stop in pairs(waiting) do
+    stop()
+  end
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.b[buf].pantry_foyer then
       leave(buf)
@@ -106,7 +115,7 @@ M.close = function()
   end
 end
 
-M.show = function(config, tools)
+M.show = function(config, tools, at_start)
   if vim.b.pantry_foyer then
     return
   end
@@ -133,6 +142,7 @@ M.show = function(config, tools)
   end
   local mappings = keys.new()
   local buf
+  local waited = false
 
   local answered = {}
 
@@ -172,7 +182,7 @@ M.show = function(config, tools)
     return planned
   end
 
-  draw = function(fresh)
+  local build = function()
     facts.recent = project.recent(oldfiles)
     facts.pins = project.pins(config.pins)
     local built = model.build(config, facts)
@@ -181,6 +191,11 @@ M.show = function(config, tools)
         facts.recent_drawn = #section.rows
       end
     end
+    return built
+  end
+
+  draw = function(fresh)
+    local built = build()
     local win = vim.fn.win_findbuf(buf)[1]
     local window = { width = vim.api.nvim_win_get_width(win), height = vim.api.nvim_win_get_height(win) }
     local drawn = layout.draw(built, config, window, plan(built, window.height, fresh), state.keys)
@@ -201,11 +216,13 @@ M.show = function(config, tools)
   local jobs = {}
   local closed = false
   local resized
-  local close = function()
+  local close
+  close = function()
     if closed then
       return
     end
     closed = true
+    waiting[close] = nil
     if resized then
       vim.api.nvim_del_autocmd(resized)
     end
@@ -239,6 +256,58 @@ M.show = function(config, tools)
     end
   end
 
+  local is_pending = function()
+    return not answered.status
+      or (config.ignored == false and not answered.ignored)
+      or (config.tasks and not answered.tasks)
+      or false
+  end
+
+  local before = vim.api.nvim_get_current_buf()
+  local before_tick = vim.api.nvim_buf_get_changedtick(before)
+  local open_screen = function()
+    waiting[close] = nil
+    M.close()
+    local opened, result = pcall(open_buffer, before)
+    if not opened then
+      close()
+      error(result, 0)
+    end
+    buf = result
+    current.follow(buf, state)
+    map(buf, "q", function()
+      leave(buf)
+    end)
+    map(buf, "<CR>", function()
+      local selected = current.find(state.rows, state.target)
+      if selected then
+        open(selected.row)
+      end
+    end)
+    resized = vim.api.nvim_create_autocmd("WinResized", {
+      callback = while_open(function()
+        draw(true)
+      end),
+    })
+    vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
+    draw(true)
+    vim.bo[buf].filetype = "pantry-foyer"
+  end
+
+  local try_open = function(is_late)
+    local is_unmoved = vim.api.nvim_get_current_buf() == before
+      and vim.api.nvim_buf_get_changedtick(before) == before_tick
+      and (not is_late or tools.mode() == "n")
+    if model.has_choice(build()) and is_unmoved then
+      open_screen()
+    elseif not is_unmoved or not is_pending() then
+      if is_unmoved and not at_start then
+        tools.notify(NOTHING)
+      end
+      close()
+    end
+  end
+
   local learn = function(field)
     return while_open(function(answer)
       facts[field], answered[field] = answer, true
@@ -248,6 +317,8 @@ M.show = function(config, tools)
       end
       if buf then
         draw(false)
+      elseif waited then
+        try_open(true)
       end
     end)
   end
@@ -273,28 +344,11 @@ M.show = function(config, tools)
   tools.wait(FIRST_PAINT_WAIT, function()
     return answered.status and (config.ignored or answered.ignored) or false
   end)
-
-  local before = vim.api.nvim_get_current_buf()
-  M.close()
-  buf = open_buffer(before)
-  current.follow(buf, state)
-  map(buf, "q", function()
-    leave(buf)
-  end)
-  map(buf, "<CR>", function()
-    local selected = current.find(state.rows, state.target)
-    if selected then
-      open(selected.row)
-    end
-  end)
-  resized = vim.api.nvim_create_autocmd("WinResized", {
-    callback = while_open(function()
-      draw(true)
-    end),
-  })
-  vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
-  draw(true)
-  vim.bo[buf].filetype = "pantry-foyer"
+  waited = true
+  try_open(false)
+  if not buf and not closed then
+    waiting[close] = true
+  end
 end
 
 return M

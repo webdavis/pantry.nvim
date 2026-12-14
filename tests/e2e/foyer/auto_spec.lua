@@ -8,8 +8,9 @@ t.describe("foyer autoopen", function()
 
   local make_sut = function()
     local screen = { shown = 0, close = function() end }
-    screen.show = function()
+    screen.show = function(_, _, at_start)
       screen.shown = screen.shown + 1
+      screen.at_start = at_start
     end
     sut = Jar.new(screen, {}, Highlights.new())
     return sut, screen
@@ -37,11 +38,20 @@ t.describe("foyer autoopen", function()
     eq(1, screen.shown)
   end)
 
-  t.it(":Foyer shows the screen", function()
+  t.it(":Foyer shows the screen as asked for, so it says when there is nothing to show", function()
     local foyer, screen = make_sut()
     foyer.setup({ autoopen = false })
     vim.cmd("Foyer")
-    eq(1, screen.shown)
+    eq({ 1, nil }, { screen.shown, screen.at_start })
+  end)
+
+  t.it("the start shows the screen as a start, so it stays away when there is nothing to show", function()
+    local foyer, screen = make_sut()
+    foyer.setup({})
+
+    vim.api.nvim_exec_autocmds("VimEnter", { modeline = false })
+
+    eq({ 1, true }, { screen.shown, screen.at_start })
   end)
 
   t.it("setup links the highlight groups of the screen", function()
