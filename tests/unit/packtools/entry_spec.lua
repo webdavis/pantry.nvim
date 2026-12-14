@@ -124,4 +124,12 @@ t.describe("packtools entry", function()
       { nil, { { plugin = 4, field = "dir", message = "must be text" } } },
     }, checked)
   end)
+
+  t.it("gives no entry for an entry with both a src and a dir", function()
+    local entry = make_sut()
+
+    local checked = { entry.check({ src = "folke/flash.nvim", dir = "~/code/flash.nvim" }, 3) }
+
+    t.eq({ nil, { { plugin = 3, field = "dir", message = "cannot be set beside src" } } }, checked)
+  end)
 end)

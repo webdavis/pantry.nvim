@@ -22,6 +22,10 @@ local origin_of = function(written, found)
   if #found > before then
     return nil
   end
+  if dir and src then
+    found[#found + 1] = { field = "dir", message = "cannot be set beside src" }
+    return nil
+  end
   if dir then
     return { dir = dir, name = dir:match("([^/]+)/*$") }
   end
