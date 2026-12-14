@@ -1119,7 +1119,7 @@ badge
 preview
 complete
 folds
-wrap
+wrap_notice
 list
     Set to `false` to turn that piece off: the position, the badge, the
     labels while you type, the word suggestions, the fold counts, the wrap

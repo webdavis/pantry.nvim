@@ -224,7 +224,7 @@ Set an option to `false` to turn that piece off, or to `true` to turn it on.
 | `folds`        | `true`                                | The count on a closed fold                      |
 | `preview`      | `true`                                | The labels for a search while you type it       |
 | `complete`     | `true`                                | The word suggestions while you type a search    |
-| `wrap`         | `true`                                | The warning and the flash when a search wraps   |
+| `wrap_notice`  | `true`                                | The warning and the flash when a search wraps   |
 | `scope.syntax` | `true`                                | `syntax()`                                      |
 | `scope.here`   | `true`                                | `here()`                                        |
 | `list`         | `true`                                | `list()` and `quickfix()`                       |
@@ -255,7 +255,7 @@ the keys. Paste it and change what you want:
       folds = true,
       preview = true,
       complete = true,
-      wrap = true,
+      wrap_notice = true,
       scope = { syntax = true, here = true },
       list = true,
     },

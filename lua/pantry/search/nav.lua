@@ -58,7 +58,7 @@ M.new = function(prepare, wrap)
     end
     local buf = vim.api.nvim_win_get_buf(win)
     local landed, wrapped = M.go(win, find(buf), steps * (vim.v.searchforward == 1 and 1 or -1))
-    if wrapped and opts.wrap ~= false then
+    if wrapped and opts.wrap_notice ~= false then
       wrap.announce(buf, landed, wrapped)
     end
   end

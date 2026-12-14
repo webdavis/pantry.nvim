@@ -34,7 +34,7 @@ M.new = function(view_of, redraw, wrap, invalidate_native, dialect)
         end
       end,
     })
-    if opts.wrap ~= false then
+    if opts.wrap_notice ~= false then
       vim.api.nvim_create_autocmd("SearchWrapped", {
         group = group,
         callback = function()

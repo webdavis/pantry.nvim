@@ -41,7 +41,7 @@ t.describe("search provider", function()
     eq(("·"):rep(5), screen.line(2):sub(-10))
   end)
 
-  t.it("wrap = false stays quiet when a search wraps", function()
+  t.it("wrap_notice = false stays quiet when a search wraps", function()
     n.exec_lua([[
     _G.notices = {}
     vim.notify = function(message)
@@ -51,7 +51,7 @@ t.describe("search provider", function()
     searched({ "foo", "x", "foo" }, "foo")
     Helpers.type_keys("n", "n")
     eq({ "Search hit the bottom and continued at the top" }, n.exec_lua("return _G.notices"))
-    setup({ wrap = false, scrollbar = false })
+    setup({ wrap_notice = false, scrollbar = false })
     Helpers.type_keys("n", "n")
     eq(1, n.exec_lua("return #_G.notices"))
   end)

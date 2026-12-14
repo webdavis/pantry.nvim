@@ -13,7 +13,7 @@ t.describe("search options", function()
       folds = true,
       preview = true,
       complete = true,
-      wrap = true,
+      wrap_notice = true,
       list = true,
       scope = { syntax = true, here = true },
     }, options.resolve({}))
