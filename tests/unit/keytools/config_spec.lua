@@ -33,6 +33,14 @@ t.describe("keytools config", function()
     t.eq(80, options.settle)
   end)
 
+  t.it("counts uses over 30 days with fewer than 5 as rare, and orders rows by group, then by key", function()
+    local config = make_sut()
+
+    local options = config.resolve(nil)
+
+    t.eq({ { days = 30, rarely = 5 }, { groups = true, sort = "alpha" } }, { options.usage, options.order })
+  end)
+
   t.it("checks only the modes given", function()
     local config = make_sut()
 
