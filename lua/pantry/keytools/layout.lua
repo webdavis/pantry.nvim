@@ -30,14 +30,14 @@ M.new = function(look)
     rows = fold.rows(owners_removed(rows))
     name = name and without_owner(name)
     local body = sections.of(rows, look)
-    vim.list_extend(body, { {}, legend.of(look.label) })
-    local width = math.max(MIN, header.need(keys, name, look))
+    local width = math.max(MIN, header.need(keys, name, look), legend.need(look))
     for _, row in ipairs(body) do
       width = math.max(width, row_fit.width(row, look.cells) + 1)
     end
     width = math.min(width, MAX)
     local shown = { header.of(keys, name, look, width), header.rule(width) }
     vim.list_extend(shown, body)
+    vim.list_extend(shown, { header.rule(width), legend.of(look, width) })
     return {
       rows = vim.tbl_map(function(row)
         return row_fit.cut(row, width - 1, look.cells)

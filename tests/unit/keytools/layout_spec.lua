@@ -132,23 +132,24 @@ t.describe("keytools popup layout", function()
     t.eq({
       { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
       { { " " }, { "g", "KeytoolsKey" }, { "  \u{f07b} Git", "KeytoolsGroup" } },
-      {},
+      { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
     }, { unpack(shown.rows, 3, 5) })
   end)
 
-  t.it("ends with a blank row and the keys that close the popup and go back", function()
+  t.it("ends with a thin line and the keys that close the popup and go back, centred", function()
     local layout = make_sut()
 
     local shown = layout.of({ { key = "a", desc = "Add", kind = "mapping" } }, { "<Space>" })
 
     t.eq({
-      {},
+      { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
       {
-        { " " },
-        { "esc", "KeytoolsRare" },
-        { " close   ", "KeytoolsFaint" },
-        { "backspace", "KeytoolsRare" },
-        { " back", "KeytoolsFaint" },
+        { "  " },
+        { "esc", "KeytoolsLegendKey" },
+        { " close", "KeytoolsLegendText" },
+        { "   " },
+        { "backspace", "KeytoolsLegendKey" },
+        { " back", "KeytoolsLegendText" },
       },
     }, { unpack(shown.rows, 4) })
   end)
@@ -204,11 +205,12 @@ t.describe("keytools popup layout", function()
       { { " " }, { "␣", "KeytoolsKey" }, { " › ", "KeytoolsFaint" }, { "g", "KeytoolsKey" } },
       { { " " }, { "↵", "KeytoolsKey" }, { "  Run", "KeytoolsText" } },
       {
-        { " " },
-        { "⎋", "KeytoolsRare" },
-        { " close   ", "KeytoolsFaint" },
-        { "⌫", "KeytoolsRare" },
-        { " back", "KeytoolsFaint" },
+        { (" "):rep(7) },
+        { "⎋", "KeytoolsLegendKey" },
+        { " close", "KeytoolsLegendText" },
+        { "   " },
+        { "⌫", "KeytoolsLegendKey" },
+        { " back", "KeytoolsLegendText" },
       },
     }, { shown.rows[1], shown.rows[3], shown.rows[#shown.rows] })
   end)
@@ -226,7 +228,7 @@ t.describe("keytools popup layout", function()
     t.eq({
       { { " " }, { "1…", "KeytoolsKey" }, { "  jump to file 1 to 3", "KeytoolsText" } },
       { { "  " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
-      {},
+      { { " " }, { ("─"):rep(28), "KeytoolsRule" } },
     }, { unpack(shown.rows, 3, 5) })
   end)
 end)
