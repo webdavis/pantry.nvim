@@ -99,4 +99,16 @@ t.describe("owned keymaps", function()
 
     eq({}, vim.api.nvim_buf_get_keymap(buf, "n"))
   end)
+
+  t.it("unmapping gives back the user's mapping in each mode the key was mapped in", function()
+    vim.keymap.set("n", "gy", "a", { buffer = buf })
+    vim.keymap.set("x", "gy", "b", { buffer = buf })
+    local maps = keys.new()
+    maps.map({ "n", "x" }, "gy", function() end, { buffer = buf })
+
+    maps.unmap()
+
+    eq("a", vim.api.nvim_buf_get_keymap(buf, "n")[1].rhs)
+    eq("b", vim.api.nvim_buf_get_keymap(buf, "x")[1].rhs)
+  end)
 end)
