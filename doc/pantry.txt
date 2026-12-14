@@ -2158,10 +2158,11 @@ cmds      Command names that load the plugin when used. See
 
 The list keeps its order, and a plugin listed twice keeps its first entry. A
 mistake in the list, or a plugin vim.pack could not install, does not stop
-setup: that field or entry is left out and the rest loads. One notice fits on
-the message line, so no |hit-enter| prompt stops Neovim; with several
-problems it says how many and where. With a screen it waits until startup is
-over. `health` gives every problem in full. A wrong packtools option stops
+setup: that field or entry is left out and the rest loads. It shows one
+notice; with several problems it says how many and where. With a screen the
+notice is cut to fit on the message line, so no |hit-enter| prompt stops
+Neovim, and it waits until startup is over. With no screen it is printed
+whole. `health` gives every problem in full. A wrong packtools option stops
 setup with an error that names it.
 
                                                        *pantry-packtools-when*
@@ -2215,6 +2216,10 @@ pantry.packtools.actions()
                     has a problem it deletes nothing and says so in a row.
     builds()        One row per build step: `plugin`, `state`, `output`.
     build(name)     Runs one plugin's build step again.
+    bootstrap()     What `json('restore')` gives: `restore()`, then every
+                    due build step, waiting for every step.
+    build_due()     What `json('build')` gives: runs every due build step
+                    and waits for them.
 
 A build step is due until it succeeds at the installed revision; packtools
 records that revision under |stdpath()| `state`. A Neovim with no screen
@@ -2234,8 +2239,8 @@ pantry.packtools.json({name})
                                                        *pantry-packtools-keys*
 Each item of `keys` is `{ lhs, rhs }` with optional `desc`, `mode` (text or
 a list, default `"n"`), `silent`, `nowait` and `expr`. At setup each becomes
-one real mapping with its `desc`, never removed. Pressing it loads the
-plugin if needed, then runs `rhs`. A function is called after the load;
+one real mapping with its `desc`. Pressing it loads the plugin if needed,
+then runs `rhs`. A function is called after the load;
 with `expr = true` its result runs as keys, and the plugin loads while the
 expression is evaluated, under |textlock|. Text such as `<Plug>(...)` or
 `<cmd>...<cr>` runs exactly as a mapping to that text: counts, registers,
@@ -2243,7 +2248,10 @@ visual selections, operators waiting for a motion and |.| all work. On the
 first press the |:map-<expr>| mapping returns a |<Cmd>| that loads the
 plugin, then the register, count, visual selection or operator, then the
 text, so `setup` may open windows or change text. Later presses return the
-text alone. No typed key is typed again.
+text alone. No typed key is typed again. `expr` needs a function: a key with
+text and `expr = true` is refused. A key two entries claim in one mode stays
+with the first, and the second gets a problem that names both plugins. A new
+setup or `disable()` removes each mapping, except one mapped again since.
 >lua
     { src = "gbprod/yanky.nvim", when = "used",
       keys = {
@@ -2259,15 +2267,24 @@ the names before the load.
 >lua
     { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 <
+
+A `cmds` command or |pantry.packtools.load()| used in the init file after
+setup loads the plugin with its `plugin` and `after/plugin` files at once, so
+its commands exist on the next line, and Neovim does not read those files
+again. A `"startup"` plugin has loaded during setup, so `load()` does nothing
+for it and Neovim reads its `plugin` files after the init file; a command of
+it listed in `cmds` still reads them at once when the init file uses it.
+
                                                      *pantry.packtools.load()*
 pantry.packtools.load({name})
     Loads the listed plugin {name} now if it has not loaded. A name that is
-    not listed is a problem notice.
+    not listed, or any name after |pantry.packtools.disable()|, is a problem
+    notice.
 
                                                   *pantry.packtools.disable()*
 pantry.packtools.disable()
-    Removes the wake-up step, the event and command triggers, the late load
-    and the build watch. Keys and loaded plugins stay.
+    Removes the wake-up step, the event and command triggers, the keys, the
+    late load and the build watch. Loaded plugins stay.
 
                                                *pantry.packtools.is_enabled()*
 pantry.packtools.is_enabled()
