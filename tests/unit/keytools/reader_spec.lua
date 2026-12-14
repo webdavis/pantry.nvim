@@ -130,4 +130,15 @@ t.describe("keytools reader", function()
 
     t.eq({ { hide = true }, { run = "gc", count = 3, register = "a", after = { "j" } } }, actions(log))
   end)
+
+  t.it("goes up one key on <BS>", function()
+    local reader, log = make_sut(
+      { mapping("n", { "<Space>", "g", "b" }), mapping("n", { "<Space>", "a" }) },
+      { "g", "<BS>", "a" }
+    )
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { hide = true }, { run = "<Space>a" } }, actions(log))
+  end)
 end)
