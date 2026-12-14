@@ -10,6 +10,9 @@ local make_sut = function(entries, installed)
         return installed or {}
       end,
     },
+    heads = function()
+      return {}
+    end,
     entries = function()
       return entries
     end,

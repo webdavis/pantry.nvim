@@ -45,6 +45,7 @@ end
 M.actions = function()
   return require("pantry.packtools.core.actions").new({
     pack = vim.pack,
+    heads = require("pantry.packtools.adapters.heads"),
     records = jar.records,
     entries = jar.entries,
     problems = jar.problems,

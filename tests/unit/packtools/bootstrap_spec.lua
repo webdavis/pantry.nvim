@@ -17,6 +17,9 @@ local make_sut = function(given)
       end,
       update = function() end,
     },
+    heads = function()
+      return {}
+    end,
     entries = function()
       return given.entries or {}
     end,

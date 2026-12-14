@@ -4,8 +4,13 @@ M.new = function(ports)
   local plugins = {}
 
   plugins.installed = function()
+    local found = ports.pack.get(nil, { info = false })
+    local heads = ports.heads(vim.tbl_map(function(plugin)
+      return plugin.path
+    end, found))
     local by_name, order = {}, {}
-    for _, plugin in ipairs(ports.pack.get(nil, { info = true, offline = true })) do
+    for _, plugin in ipairs(found) do
+      plugin.rev = heads[plugin.path]
       by_name[plugin.spec.name] = plugin
       order[#order + 1] = plugin.spec.name
     end

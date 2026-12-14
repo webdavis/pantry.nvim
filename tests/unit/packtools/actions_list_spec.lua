@@ -72,12 +72,10 @@ t.describe("packtools actions that read", function()
     t.eq("BufRead,BufNewFile *.md", actions.list()[1].when)
   end)
 
-  t.it("reads the revisions on disk from vim.pack without asking the network", function()
-    local actions, pack = make_sut()
+  t.it("reads the revision on disk from each plugin's folder, not the lock file's from vim.pack", function()
+    local actions = make_sut({ entries = { oil }, installed = { oil = { rev = "ddd", lock = "aaa" } } })
 
-    actions.list()
-
-    t.eq({ "get", nil, { info = true, offline = true } }, pack.calls[1])
+    t.eq("ddd", actions.list()[1].version)
   end)
 
   t.it("gives the load times slowest first in milliseconds", function()

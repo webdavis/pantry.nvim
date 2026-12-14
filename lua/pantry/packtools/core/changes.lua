@@ -36,10 +36,30 @@ M.new = function(ports, plugins)
     end)
   end
 
+  local off_lock = function()
+    local disk, names = plugins.revisions(), {}
+    for name, rev in vim.spairs(plugins.locked()) do
+      if disk[name] ~= nil and disk[name] ~= rev then
+        names[#names + 1] = name
+      end
+    end
+    return names
+  end
+
   changes.restore = function()
-    return changed(function()
+    local rows = changed(function()
       ports.pack.update(nil, { force = true, offline = true, target = "lockfile" })
     end)
+    local unfetched = off_lock()
+    if #unfetched == 0 then
+      return rows
+    end
+    return vim.list_extend(
+      rows,
+      changed(function()
+        ports.pack.update(unfetched, { force = true, target = "lockfile" })
+      end)
+    )
   end
 
   changes.delete = function()

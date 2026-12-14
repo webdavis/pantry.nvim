@@ -39,6 +39,23 @@ t.describe("packtools update and restore actions", function()
     t.eq({ { plugin = "oil", from = "ccc", to = "aaa" } }, changed)
   end)
 
+  t.it("fetches only the plugins the offline restore left off their lock revision, then restores them", function()
+    local actions, pack = make_sut({
+      installed = { oil = { rev = "aaa", lock = "aaa" }, flash = { rev = "bbb", lock = "ddd" } },
+    })
+    local calls = {}
+    pack.update = function(names, opts)
+      calls[#calls + 1] = { names, opts }
+    end
+
+    actions.restore()
+
+    t.eq({
+      { nil, { force = true, offline = true, target = "lockfile" } },
+      { { "flash" }, { force = true, target = "lockfile" } },
+    }, calls)
+  end)
+
   t.it("gives a restore failure that names no plugin as a row for all plugins with its message", function()
     local actions, pack = make_sut({ installed = { oil = { rev = "ccc" } } })
     pack.fail = "No `git` executable"

@@ -9,7 +9,7 @@ local fake_pack = function(installed)
       found[#found + 1] = {
         active = plugin.active or false,
         path = "/pack/" .. name,
-        rev = opts.info == false and plugin.lock or plugin.rev,
+        rev = plugin.lock,
         spec = { name = name, src = plugin.src },
       }
     end
@@ -42,9 +42,18 @@ local make_sut = function(given)
   for _, record in ipairs(given.records or {}) do
     records.add(record)
   end
-  local pack = fake_pack(given.installed or {})
+  local installed = given.installed or {}
+  local pack = fake_pack(installed)
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
+    heads = function(paths)
+      local heads = {}
+      for _, path in ipairs(paths) do
+        local plugin = installed[path:match("[^/]+$")]
+        heads[path] = plugin and plugin.rev
+      end
+      return heads
+    end,
     records = records,
     entries = function()
       return given.entries or {}
