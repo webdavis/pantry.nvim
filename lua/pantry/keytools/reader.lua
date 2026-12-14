@@ -29,12 +29,22 @@ M.new = function(ports)
   end
 
   local offer = offer_of.new(ports)
-  local groups = ports.groups or {}
+  local groups, icons = ports.groups or {}, ports.icons or {}
+
+  local icon_of = function(keys)
+    for last = #keys, 1, -1 do
+      local icon = icons[table.concat(keys, "", 1, last)]
+      if icon then
+        return icon
+      end
+    end
+  end
 
   local named = function(keys, rows)
     for _, row in ipairs(rows) do
       local name = row.kind ~= "mapping" and groups[table.concat(keys) .. row.key]
       row.desc = name or row.desc
+      row.icon = icon_of(with(keys, row.key))
     end
     return rows
   end

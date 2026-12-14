@@ -425,6 +425,29 @@ t.describe("keytools reader", function()
     t.eq({ { "git", "leader" }, { nil, "git" } }, shown)
   end)
 
+  t.it("gives a row the icon of its keys, or else of the nearest prefix the icons option names", function()
+    local icons = {}
+    local reader = make_sut(
+      { mapping("n", { "<Space>", "g", "b" }), mapping("n", { "<Space>", "g", "c" }), mapping("n", { "<Space>", "a" }) },
+      { "g", "<Esc>" },
+      {
+        icons = { ["<Space>g"] = { "G", "KeytoolsIconGit" }, ["<Space>gc"] = { "C" } },
+        show = function(rows)
+          icons[#icons + 1] = vim.tbl_map(function(row)
+            return { row.key, row.icon }
+          end, rows)
+        end,
+      }
+    )
+
+    reader.follow("n", "<Space>")
+
+    t.eq({
+      { { "a" }, { "g", { "G", "KeytoolsIconGit" } } },
+      { { "b", { "G", "KeytoolsIconGit" } }, { "c", { "C" } } },
+    }, icons)
+  end)
+
   t.it("scrolls the rows a page down with <C-D> and up with <C-U>, and passes neither on", function()
     local pages = {}
     local reader, log = make_sut({ mapping("n", { "<Space>", "a" }) }, { "<C-D>", "<C-D>", "<C-U>", "<Esc>" }, {
