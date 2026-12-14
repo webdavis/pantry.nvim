@@ -16,4 +16,19 @@ M.snap = function(lines, from, to)
   return after or before
 end
 
+M.nearest = function(lines, line)
+  local best
+  for _, candidate in ipairs(lines) do
+    local distance = best and math.abs(best - line)
+    if
+      not best
+      or math.abs(candidate - line) < distance
+      or (math.abs(candidate - line) == distance and candidate > best)
+    then
+      best = candidate
+    end
+  end
+  return best
+end
+
 return M

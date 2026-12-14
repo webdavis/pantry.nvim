@@ -182,8 +182,9 @@ t.describe("foyer screen", function()
 
   t.it("the cursor moves only between rows", function()
     resize(40, 28)
-    local fake = show({}, with_tasks())
-    fake.answer(porcelain("main", ".M one.lua", ".M two.lua"))
+    local fake = with_tasks()
+    fake.status = porcelain("main", ".M one.lua", ".M two.lua")
+    show({}, fake)
     local row_of = function()
       local line = vim.api.nvim_get_current_line()
       return { line:match("^%s*(%d)  "), vim.api.nvim_win_get_cursor(0)[2] }
@@ -337,6 +338,7 @@ t.describe("foyer screen", function()
     "with ignored = false, recent files appear once git says which it ignores, and a failed answer keeps them all",
     function()
       local fake = tools({
+        status = porcelain("main"),
         recent = function()
           return { "/work/pantry/build.log", "/work/pantry/one.lua", "/elsewhere/two.lua" }
         end,
@@ -347,13 +349,83 @@ t.describe("foyer screen", function()
       end
       show({ ignored = false }, fake)
       eq({ "/work/pantry", { "/work/pantry/build.log", "/work/pantry/one.lua" } }, fake.asked_ignored)
-      eq({ "pantry" }, lines())
+      eq({ "pantry   main" }, lines())
       fake.say_ignored({ ["/work/pantry/build.log"] = true })
       eq({ "Recent", "1  one.lua" }, vim.list_slice(lines(), 3))
       fake.say_ignored(nil)
-      eq({ "Recent", "1  build.log", "2  one.lua" }, vim.list_slice(lines(), 3))
+      eq({ "Recent", "2  build.log", "1  one.lua" }, vim.list_slice(lines(), 3))
     end
   )
+
+  t.it("the first paint waits at most 150 ms for git status, so it already shows the changed files", function()
+    local fake = tools()
+    fake.wait = function(timeout, is_ready)
+      fake.waited = timeout
+      fake.answer(porcelain("main", ".M one.lua"))
+      return is_ready()
+    end
+    local painted
+    local autocmd = vim.api.nvim_create_autocmd("FileType", {
+      pattern = "pantry-foyer",
+      callback = function()
+        painted = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+      end,
+    })
+    t.finally(function()
+      vim.api.nvim_del_autocmd(autocmd)
+    end)
+
+    show({}, fake)
+
+    eq(150, fake.waited)
+    eq(painted, vim.api.nvim_buf_get_lines(0, 0, -1, false))
+    eq({ "pantry   main", "", "Changed (1)", "1  M  one.lua" }, lines())
+  end)
+
+  t.it("tasks that arrive late take digits not yet shown, and the selection stays on its row", function()
+    local fake = with_command({ code = 0, stdout = '[{"text": "Fix the exit", "path": "TASKS.md"}]', stderr = "" })
+    fake.status = porcelain("main")
+    fake.recent = function()
+      return { "/work/pantry/one.lua", "/work/pantry/two.lua" }
+    end
+    show(
+      { ignored = true, pins = { r = "README.md" }, tasks = { limit = 3, title = "Tasks", source = { "chores" } } },
+      fake
+    )
+    move("j")
+    move("j")
+    local before = lines()
+
+    fake.finish()
+
+    eq({ "1  one.lua", "2  two.lua", "", "Project files", "r  README.md" }, vim.list_slice(before, 4))
+    eq(
+      { "1  one.lua", "2  two.lua", "", "Tasks  chores", "3  Fix the exit", "", "Project files", "r  README.md" },
+      vim.list_slice(lines(), 4)
+    )
+    eq("r  README.md", vim.trim(vim.api.nvim_get_current_line()))
+  end)
+
+  t.it("when the selected row goes away, the selection moves to the nearest row", function()
+    local paths = { "/work/pantry/1.lua", "/work/pantry/2.lua", "/work/pantry/3.lua" }
+    local gone = false
+    local fake = tools({
+      status = porcelain("main"),
+      recent = function()
+        return paths
+      end,
+      exists = function(path)
+        return path ~= paths[2] or not gone
+      end,
+    })
+    show({ tasks = false, ignored = true }, fake)
+    move("j")
+
+    gone = true
+    fake.answer(porcelain("main"))
+
+    eq("3  3.lua", vim.trim(vim.api.nvim_get_current_line()))
+  end)
 
   t.it("a recent file removed before Git answers does not keep its digit", function()
     local gone = "/work/pantry/gone.lua"
@@ -361,6 +433,7 @@ t.describe("foyer screen", function()
     local deleted = false
     local reply
     local fake = tools({
+      status = porcelain("main"),
       recent = function()
         return { gone, kept }
       end,
@@ -618,14 +691,16 @@ t.describe("foyer screen", function()
     eq({ "pantry   main" }, lines())
   end)
 
-  t.it("the cursor sits on the first row when the screen opens and after a redraw", function()
+  t.it("the cursor starts on the first row, and stays on that row's target through a redraw", function()
     local fake = show({}, with_tasks())
-    eq({ 5, 3 }, vim.api.nvim_win_get_cursor(0))
+    local first = vim.api.nvim_win_get_cursor(0)
+
     fake.answer(porcelain("main", ".M one.lua"))
-    eq(true, vim.api.nvim_buf_get_lines(0, 4, 5, false)[1]:match("one%.lua") ~= nil)
-    eq({ 5, 3 }, vim.api.nvim_win_get_cursor(0))
+    local after_git = vim.trim(vim.api.nvim_get_current_line())
     vim.api.nvim_win_set_cursor(0, { 1, 0 })
     vim.cmd("doautocmd WinResized")
-    eq({ 5, 3 }, vim.api.nvim_win_get_cursor(0))
+
+    eq({ 5, 3 }, first)
+    eq({ "1  Write the docs", "1  Write the docs" }, { after_git, vim.trim(vim.api.nvim_get_current_line()) })
   end)
 end)

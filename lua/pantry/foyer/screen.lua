@@ -27,6 +27,8 @@ local BARE = {
   fillchars = "eob: ",
 }
 
+local FIRST_PAINT_WAIT = 150
+
 local NAME = "pantry://foyer"
 
 local QUESTIONS = { status = git.status, unstaged = git.unstaged, staged = git.staged }
@@ -107,12 +109,9 @@ M.show = function(config, tools)
   if vim.b.pantry_foyer then
     return
   end
-  local before = vim.api.nvim_get_current_buf()
-  M.close()
-  local buf = open_buffer(before)
   local project = project_files.new(tools.root(), tools)
   local oldfiles = tools.recent()
-  local facts = { root = project.root, files = {} }
+  local facts = { root = project.root, recent = project.recent(oldfiles) }
   local open_task = config.tasks and config.tasks.open or function(item, root)
     source.open(item, root, tools)
   end
@@ -125,13 +124,19 @@ M.show = function(config, tools)
       tools.open(row.path)
     end
   end
-  local state = { rows = {}, index = 1 }
+  local state = { rows = {}, keys = {} }
   local mappings = keys.new()
+  local buf
 
   local draw = function()
     facts.recent = project.recent(oldfiles)
     facts.pins = project.pins(config.pins)
     local built = model.build(config, facts)
+    for _, section in ipairs(built.sections) do
+      if section.title == "Recent" then
+        facts.recent_drawn = #section.rows
+      end
+    end
     local win = vim.fn.win_findbuf(buf)[1]
     local window = { width = vim.api.nvim_win_get_width(win), height = vim.api.nvim_win_get_height(win) }
     local plan = {
@@ -140,14 +145,19 @@ M.show = function(config, tools)
         return math.min(#section.rows, section.cap or #section.rows)
       end, built.sections),
     }
-    local drawn = layout.draw(built, config, window, plan, {})
+    local drawn = layout.draw(built, config, window, plan, state.keys)
     paint(buf, drawn)
+    local was = current.find(state.rows, state.target)
+    state.keys = drawn.keys
     state.rows = vim.tbl_filter(function(placed)
       return placed.row.more == nil
     end, drawn.rows)
-    if #state.rows > 0 then
-      state.index = math.min(state.index, #state.rows)
-      current.place(buf, win, state.rows[state.index])
+    local selected = current.find(state.rows, state.target)
+      or (was and current.nearest(state.rows, was.line))
+      or state.rows[1]
+    if selected then
+      state.target = selected.row.target
+      current.place(buf, win, selected)
     end
     map_rows(buf, mappings, drawn.rows, open)
   end
@@ -160,7 +170,9 @@ M.show = function(config, tools)
       return
     end
     closed = true
-    vim.api.nvim_del_autocmd(resized)
+    if resized then
+      vim.api.nvim_del_autocmd(resized)
+    end
     for _, cancel in ipairs(jobs) do
       cancel()
     end
@@ -172,7 +184,7 @@ M.show = function(config, tools)
       if closed then
         return
       end
-      if not vim.api.nvim_buf_is_valid(buf) then
+      if buf and not vim.api.nvim_buf_is_valid(buf) then
         close()
         return
       end
@@ -191,35 +203,30 @@ M.show = function(config, tools)
     end
   end
 
+  local answered = {}
   local learn = function(field)
     return while_open(function(answer)
-      facts[field] = answer
+      facts[field], answered[field] = answer, true
       if field == "status" then
         facts.files = changed.files(answer, facts.root)
         facts.branch = changed.branch(answer)
       end
-      draw()
+      if buf then
+        draw()
+      end
     end)
   end
 
-  current.follow(buf, state)
-  map(buf, "q", function()
-    leave(buf)
-  end)
-  map(buf, "<CR>", function()
-    local line = vim.api.nvim_win_get_cursor(0)[1]
-    for _, placed in ipairs(state.rows) do
-      if placed.line == line then
-        open(placed.row)
-      end
-    end
-  end)
-  resized = vim.api.nvim_create_autocmd("WinResized", { callback = while_open(draw) })
-  vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
-
-  draw()
-  vim.bo[buf].filetype = "pantry-foyer"
-  if config.tasks and not closed then
+  for field, question in pairs(QUESTIONS) do
+    track(tools.git(facts.root, question, learn(field)))
+  end
+  if config.ignored == false then
+    local learn_ignored = learn("ignored")
+    track(tools.ignored(facts.root, facts.recent, function(ignored)
+      learn_ignored(ignored or {})
+    end))
+  end
+  if config.tasks then
     local task_tools = {
       read = tools.read,
       run = function(argv, cwd, done)
@@ -228,18 +235,27 @@ M.show = function(config, tools)
     }
     track(source.load(config.tasks, facts.root, task_tools, learn("tasks")))
   end
-  if config.ignored == false and not closed then
-    local learn_ignored = learn("ignored")
-    track(tools.ignored(facts.root, facts.recent, function(ignored)
-      learn_ignored(ignored or {})
-    end))
-  end
-  for field, question in pairs(QUESTIONS) do
-    if closed then
-      break
+  tools.wait(FIRST_PAINT_WAIT, function()
+    return answered.status and (config.ignored or answered.ignored) or false
+  end)
+
+  local before = vim.api.nvim_get_current_buf()
+  M.close()
+  buf = open_buffer(before)
+  current.follow(buf, state)
+  map(buf, "q", function()
+    leave(buf)
+  end)
+  map(buf, "<CR>", function()
+    local selected = current.find(state.rows, state.target)
+    if selected then
+      open(selected.row)
     end
-    track(tools.git(facts.root, question, learn(field)))
-  end
+  end)
+  resized = vim.api.nvim_create_autocmd("WinResized", { callback = while_open(draw) })
+  vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
+  draw()
+  vim.bo[buf].filetype = "pantry-foyer"
 end
 
 return M

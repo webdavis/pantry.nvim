@@ -49,9 +49,13 @@ startup, so the start screen still shows:
 }
 ```
 
-The screen is drawn at once. Git and a task program run in the background, and their parts appear
-when they answer. A task file is read, and a `source` function is called, while the screen opens,
-so keep a `source` function quick.
+The screen waits for git, at most 150 ms, and then draws once. A task file is read, and a `source`
+function is called, before that, so keep a `source` function quick. A task program runs in the
+background, and its tasks fill the `Tasks` section when it answers. The line counts fill in when git
+has measured them. A row that is drawn keeps its key. A row that comes late takes a digit that the
+screen has not shown yet, and the cursor stays on the row it was on. When that row goes away, the
+cursor moves to the nearest row. `Recent` waits for git status, so a changed file never shows first
+as a recent file.
 
 The screen sits near the top of its window, in the middle of its width. It moves back to the
 middle when the window changes size. It is as wide as `width`. In a narrower window it leaves a

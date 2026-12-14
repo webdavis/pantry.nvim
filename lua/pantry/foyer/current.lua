@@ -21,19 +21,36 @@ M.place = function(buf, win, placed)
   end
 end
 
+M.find = function(rows, target)
+  for _, placed in ipairs(rows) do
+    if placed.row.target == target then
+      return placed
+    end
+  end
+end
+
+M.nearest = function(rows, line)
+  local lines = vim.tbl_map(function(placed)
+    return placed.line
+  end, rows)
+  return rows[vim.fn.index(lines, cursor.nearest(lines, line)) + 1]
+end
+
 M.follow = function(buf, state)
   vim.api.nvim_create_autocmd("CursorMoved", {
     buffer = buf,
     callback = function()
-      if #state.rows == 0 then
+      local selected = M.find(state.rows, state.target)
+      if not selected then
         return
       end
-      local lines = vim.tbl_map(function(row)
-        return row.line
+      local lines = vim.tbl_map(function(placed)
+        return placed.line
       end, state.rows)
-      local target = cursor.snap(lines, state.rows[state.index].line, vim.api.nvim_win_get_cursor(0)[1])
-      state.index = vim.fn.index(lines, target) + 1
-      M.place(buf, 0, state.rows[state.index])
+      local line = cursor.snap(lines, selected.line, vim.api.nvim_win_get_cursor(0)[1])
+      selected = state.rows[vim.fn.index(lines, line) + 1]
+      state.target = selected.row.target
+      M.place(buf, 0, selected)
     end,
   })
 end

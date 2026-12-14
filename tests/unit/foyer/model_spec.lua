@@ -27,13 +27,14 @@ t.describe("foyer model", function()
     return model.build(config, {
       root = project.root,
       branch = changed.branch(facts.status),
-      files = changed.files(facts.status, project.root),
+      files = not facts.unanswered and changed.files(facts.status, project.root) or nil,
       unstaged = facts.unstaged,
       staged = facts.staged,
       recent = project.recent(facts.recent),
       ignored = facts.ignored,
       tasks = facts.tasks,
       pins = project.pins(config.pins),
+      recent_drawn = facts.recent_drawn,
     })
   end
 
@@ -162,6 +163,20 @@ t.describe("foyer model", function()
       targets(section(build({ ignored = false }, { recent = recent, ignored = ignored }), "Recent"))
     )
     eq(2, #section(build({ ignored = true }, { recent = recent, ignored = ignored }), "Recent").rows)
+  end)
+
+  t.it("recent files wait for git status, so a changed file is never first shown as merely recent", function()
+    local built = build({}, { unanswered = true, recent = { "/work/pantry/one.lua" } })
+
+    eq(nil, section(built, "Recent"))
+  end)
+
+  t.it("recent rows already drawn stay when git reports changes later", function()
+    local recent = { "/work/pantry/1.lua", "/work/pantry/2.lua", "/work/pantry/3.lua" }
+
+    local built = build({ limit = 3 }, { status = porcelain("main", ".M one.lua"), recent = recent, recent_drawn = 3 })
+
+    eq(recent, targets(section(built, "Recent")))
   end)
 
   t.it("limit counts the changed and the recent rows together", function()

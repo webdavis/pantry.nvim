@@ -12,7 +12,7 @@ local changed = function(config, facts)
   local is_measured = facts.unstaged ~= nil and facts.staged ~= nil
   local counts = is_measured and numstat.counts({ facts.unstaged, facts.staged }, facts.root) or {}
   local rows = {}
-  for _, file in ipairs(facts.files) do
+  for _, file in ipairs(facts.files or {}) do
     if config.untracked or file.status ~= "?" then
       local row, count = file_row(file.path, facts.root), counts[file.path] or {}
       row.status, row.added, row.removed = file.status, count.added, count.removed
@@ -26,6 +26,9 @@ local changed = function(config, facts)
 end
 
 local recent = function(config, facts, room)
+  if not facts.files then
+    return { title = "Recent", rows = {} }
+  end
   local taken, folders = {}, {}
   for _, file in ipairs(facts.files) do
     taken[file.path] = true
@@ -88,7 +91,7 @@ M.build = function(config, facts)
   local first = changed(config, facts)
   local all = {
     first,
-    recent(config, facts, math.max(0, config.limit - #first.rows)),
+    recent(config, facts, math.max(config.limit - #first.rows, facts.recent_drawn or 0)),
     config.tasks and facts.tasks and tasks(config.tasks, facts.tasks),
     project(config, facts),
   }

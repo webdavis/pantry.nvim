@@ -16,10 +16,16 @@ M.make_tools = function(overrides)
     realpath = function(path)
       return path
     end,
+    wait = function(_, is_ready)
+      return is_ready()
+    end,
   }
   fake.asked = {}
   fake.git = function(_, question, done)
     fake.asked[question[1] .. (question[2] == "--cached" and " --cached" or "")] = done
+    if question[1] == "status" and fake.status then
+      done(fake.status)
+    end
   end
   fake.answer = function(status)
     fake.asked.status(status)

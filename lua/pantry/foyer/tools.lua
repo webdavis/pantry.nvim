@@ -42,6 +42,7 @@ return {
     return is_file(path) and vim.fn.readfile(path) or nil
   end,
   exists = is_file,
+  wait = vim.wait,
   realpath = function(path)
     return vim.uv.fs_realpath(path) or path
   end,
