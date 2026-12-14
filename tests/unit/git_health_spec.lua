@@ -35,6 +35,14 @@ t.describe("git health", function()
     eq({ "start: demo", "ok: demo is on", "warn: git is not installed. Demo loses its git facts." }, lines)
   end)
 
+  t.it("reports a jar on without checking git when nothing it does needs git", function()
+    local report, lines = make_sut(false)
+
+    report("demo", true, nil)
+
+    eq({ "start: demo", "ok: demo is on" }, lines)
+  end)
+
   t.it("reports a jar that is off without checking git", function()
     local report, lines = make_sut(false)
 

@@ -9,6 +9,9 @@ M.new = function(deps)
       return
     end
     health.ok(name .. " is on")
+    if not loss then
+      return
+    end
     if deps.executable("git") == 1 then
       health.ok("git is installed")
     else

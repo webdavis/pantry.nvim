@@ -325,7 +325,9 @@ file. In an unnamed buffer they use the current directory.
   .DS_Store, lazy-lock.json, package-lock.json and pnpm-lock.yaml are
   skipped.
 - Files that git ignores are skipped. Outside a git repository, or when git
-  cannot start, no file is skipped for this.
+  cannot start, no file is skipped for this. While ]f or [f is mapped,
+  `:checkhealth pantry` says whether git is installed, and warns when it
+  is not.
 - Folders are skipped. Links to files are kept.
 - A buffer whose file is not in the list sits between the names that sort
   around it.
