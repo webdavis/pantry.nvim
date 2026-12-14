@@ -16,14 +16,20 @@ local typed = function(written, field, kind, found)
 end
 
 local origin_of = function(written, found)
-  if written.dir then
-    return { dir = written.dir, name = written.dir:match("([^/]+)/*$") }
+  local before = #found
+  local dir = typed(written, "dir", "string", found)
+  local src = typed(written, "src", "string", found)
+  if #found > before then
+    return nil
   end
-  if written.src == nil then
+  if dir then
+    return { dir = dir, name = dir:match("([^/]+)/*$") }
+  end
+  if src == nil then
     found[#found + 1] = { field = "src", message = "is missing, and so is dir" }
     return nil
   end
-  local origin, wrong = source.read(written.src)
+  local origin, wrong = source.read(src)
   if wrong then
     found[#found + 1] = { field = "src", message = wrong }
   end

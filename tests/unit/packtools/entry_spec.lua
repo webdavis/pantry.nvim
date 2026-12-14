@@ -113,4 +113,15 @@ t.describe("packtools entry", function()
 
     t.eq({ nil, { { plugin = "flash", field = "src", message = "is missing, and so is dir" } } }, checked)
   end)
+
+  t.it("gives no entry for a src or dir that is not text", function()
+    local entry = make_sut()
+
+    local checked = { { entry.check({ src = 42 }, 3) }, { entry.check({ dir = true }, 4) } }
+
+    t.eq({
+      { nil, { { plugin = 3, field = "src", message = "must be text" } } },
+      { nil, { { plugin = 4, field = "dir", message = "must be text" } } },
+    }, checked)
+  end)
 end)
