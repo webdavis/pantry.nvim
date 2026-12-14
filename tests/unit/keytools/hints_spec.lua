@@ -29,4 +29,16 @@ t.describe("keytools hints", function()
 
     t.eq("gm", hint.keys)
   end)
+
+  t.it("prefers a file-local mapping, then the one with the fewest keys", function()
+    local hints = make_sut()
+    local long = mapping({ "<Space>", "g", "m" }, "<Cmd>Git merge<CR>")
+    local short = mapping({ "g", "m" }, "<Cmd>Git merge<CR>")
+    local here = mapping({ "<Space>", "m", "m" }, "<Cmd>Git merge<CR>", { buffer = 3 })
+
+    local without = hints.find("Git merge", { long, short })
+    local with = hints.find("Git merge", { long, short, here })
+
+    t.eq({ "gm", "<Space>mm" }, { without.keys, with.keys })
+  end)
 end)
