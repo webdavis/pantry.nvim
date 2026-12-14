@@ -25,7 +25,12 @@ M.setup = function(config)
     return ok, result
   end
   local names = vim.tbl_keys(config)
-  table.sort(names)
+  table.sort(names, function(a, b)
+    if (a == "messages") ~= (b == "messages") then
+      return a == "messages"
+    end
+    return a < b
+  end)
   for _, name in ipairs(names) do
     local opts = config[name]
     if opts.enabled ~= false then

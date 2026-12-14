@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 local pantry = require("pantry")
 
-local NAMES = { "stand_in", "broken", "also_broken", "alpha", "bravo", "charlie", "kilo", "xray" }
+local NAMES = { "stand_in", "broken", "also_broken", "alpha", "bravo", "charlie", "kilo", "xray", "messages" }
 
 local stand_in = function(name, jar)
   package.loaded["pantry." .. name] = jar
@@ -42,6 +42,14 @@ t.describe("pantry.setup", function()
     pantry.setup({ xray = {}, charlie = {}, alpha = {}, kilo = {}, bravo = {} })
 
     t.eq({ "alpha", "bravo", "charlie", "kilo", "xray" }, started)
+  end)
+
+  t.it("sets up messages before every other jar", function()
+    local started = recording({ "xray", "messages", "alpha" })
+
+    pantry.setup({ xray = {}, messages = {}, alpha = {} })
+
+    t.eq({ "messages", "alpha", "xray" }, started)
   end)
 
   t.it("turns off a jar that has no disable without an error", function()

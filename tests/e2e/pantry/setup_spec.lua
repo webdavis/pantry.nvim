@@ -42,6 +42,20 @@ t.describe("pantry", function()
     eq(42, n.exec_lua("return _G.fake_opts.answer"))
   end)
 
+  t.it("setup() lets the messages jar record what a later jar prints while it starts", function()
+    local m = Helpers.messaging()
+    m.with_ui()
+    n.exec_lua([[
+      package.preload["pantry.fake"] = function()
+        return { setup = function() vim.cmd.echomsg("'fake started'") end }
+      end
+    ]])
+
+    n.exec_lua([[require("pantry").setup({ fake = {}, messages = { keys = { ["<leader>nh"] = "history" } } })]])
+
+    t.matches("^%d%d:%d%d:%d%d info echomsg fake started$", m.history()[1])
+  end)
+
   t.it("checkhealth pantry lists the modules that are on", function()
     n.exec_lua([[require("pantry").setup({ rsi = {}, linelimit = { enabled = false } })]])
     n.command("checkhealth pantry")
