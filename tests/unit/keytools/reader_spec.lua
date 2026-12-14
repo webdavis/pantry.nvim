@@ -314,14 +314,19 @@ t.describe("keytools reader", function()
     t.eq({ "n gc", "n gx" }, used)
   end)
 
+  local summed = function(counts)
+    return function(records)
+      local sum = 0
+      for _, record in ipairs(records) do
+        sum = sum + (counts[record.mode .. " " .. table.concat(record.keys)] or 0)
+      end
+      return { group = sum >= 5 and "most" or sum > 0 and "rarely" or "never", uses = sum }
+    end
+  end
+
   t.it("gives each row the group and the uses of the keys that reach it", function()
-    local uses = { ["n <Space>a"] = { group = "most", uses = 9 }, ["n <Space>b"] = { group = "never", uses = 0 } }
     local records = { mapping("n", { "<Space>", "a" }), mapping("n", { "<Space>", "b", "c" }) }
-    local reader, log = make_sut(records, { "<Esc>" }, {
-      usage = function(record)
-        return uses[record.mode .. " " .. table.concat(record.keys)]
-      end,
-    })
+    local reader, log = make_sut(records, { "<Esc>" }, { usage = summed({ ["n <Space>a"] = 9 }) })
 
     reader.follow("n", "<Space>")
 
@@ -332,12 +337,9 @@ t.describe("keytools reader", function()
   end)
 
   t.it("shows the rows in the order the options ask for", function()
-    local uses = { ["n <Space>a"] = { group = "never", uses = 0 }, ["n <Space>b"] = { group = "most", uses = 7 } }
     local records = { mapping("n", { "<Space>", "a" }), mapping("n", { "<Space>", "b" }) }
     local reader, log = make_sut(records, { "<Esc>" }, {
-      usage = function(record)
-        return uses[record.mode .. " " .. table.concat(record.keys)]
-      end,
+      usage = summed({ ["n <Space>b"] = 7 }),
       order = { groups = true, sort = "alpha" },
     })
 
@@ -346,6 +348,24 @@ t.describe("keytools reader", function()
     t.eq({ "b", "a" }, {
       log[1].show[1].key,
       log[1].show[2].key,
+    })
+  end)
+
+  t.it("gives a row that leads to longer keys the uses of every mapping below it", function()
+    local records = {
+      mapping("n", { "<Space>", "g" }),
+      mapping("n", { "<Space>", "g", "s" }),
+      mapping("n", { "<Space>", "g", "h", "p" }),
+      mapping("n", { "<Space>", "x" }),
+    }
+    local counts = { ["n <Space>g"] = 1, ["n <Space>gs"] = 2, ["n <Space>ghp"] = 3, ["n <Space>x"] = 4 }
+    local reader, log = make_sut(records, { "<Esc>" }, { usage = summed(counts) })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { "g", "most", 6 }, { "x", "rarely", 4 } }, {
+      { log[1].show[1].key, log[1].show[1].group, log[1].show[1].uses },
+      { log[1].show[2].key, log[1].show[2].group, log[1].show[2].uses },
     })
   end)
 end)

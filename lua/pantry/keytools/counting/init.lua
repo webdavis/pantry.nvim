@@ -32,8 +32,8 @@ M.add = function(record)
   uses.add(record)
 end
 
-M.of = function(record)
-  return uses.of(record, options)
+M.of = function(records)
+  return uses.of(records, options)
 end
 
 M.listed = function(records)

@@ -50,11 +50,20 @@ M.new = function(ports)
       return entries_of.merged(entries, pending_table.follow({ unpack(keys, after_operator + 1) }))
     end
 
+    local function reached(keys, entry, found)
+      found[#found + 1] = entry.mapping
+      local longer = with(keys, entry.key)
+      for _, below in ipairs(entry.longer and follow(longer) or {}) do
+        reached(longer, below, found)
+      end
+      return found
+    end
+
     local row = function(keys, entry)
       local record = entry.mapping or {}
       local kind = not entry.mapping and "group" or entry.longer and "both" or "mapping"
       local count_under = entry.longer and #follow(with(keys, entry.key)) or nil
-      local used = ports.usage(entry.mapping or { mode = mode, keys = with(keys, entry.key) })
+      local used = ports.usage(reached(keys, entry, {}))
       return {
         key = entry.key,
         desc = record.desc,

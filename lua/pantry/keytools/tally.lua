@@ -14,15 +14,23 @@ M.new = function(ports)
     usage.add(fresh, M.key(record), ports.today())
   end
 
-  tally.of = function(record, options)
+  tally.of = function(records, options)
     saved = saved or ports.read()
-    local key = M.key(record)
-    return usage.of(usage.merged({ [key] = saved[key] }, { [key] = fresh[key] })[key], ports.today(), options)
+    local days = {}
+    for _, record in ipairs(records) do
+      local key = M.key(record)
+      for _, counts in ipairs({ saved, fresh }) do
+        for day, count in pairs(counts[key] or {}) do
+          days[day] = (days[day] or 0) + count
+        end
+      end
+    end
+    return usage.of(days, ports.today(), options)
   end
 
   tally.listed = function(records, options)
     local listed = vim.tbl_map(function(record)
-      local used = tally.of(record, options)
+      local used = tally.of({ record }, options)
       local written = table.concat(record.keys)
       return { mode = record.mode, keys = written, desc = record.desc, group = used.group, uses = used.uses }
     end, records)
