@@ -88,4 +88,15 @@ t.describe("owned keymaps", function()
 
     eq("p", vim.api.nvim_buf_get_keymap(buf, "n")[1].rhs)
   end)
+
+  t.it("unmapping leaves the key unmapped when the user removed it meanwhile", function()
+    vim.keymap.set("n", "gy", function() end, { buffer = buf })
+    local maps = keys.new()
+    maps.map("n", "gy", function() end, { buffer = buf })
+    vim.keymap.del("n", "gy", { buffer = buf })
+
+    maps.unmap()
+
+    eq({}, vim.api.nvim_buf_get_keymap(buf, "n"))
+  end)
 end)
