@@ -84,6 +84,14 @@ M.new = function(ports)
     return problems
   end
 
+  loading.load = function(name)
+    for _, entry in ipairs(entries) do
+      if entry.name == name then
+        return loads.load(entry, "asked")
+      end
+    end
+  end
+
   return loading
 end
 
