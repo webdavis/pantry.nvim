@@ -3,6 +3,7 @@ local config = require("pantry.keytools.config")
 local health = require("pantry.keytools.health")
 local key_table = require("pantry.keytools.key_table")
 local keymaps = require("pantry.keytools.adapters.keymaps")
+local recorder = require("pantry.keytools.adapters.recorder")
 local replaced = require("pantry.keytools.checks.replaced")
 
 local M = {}
@@ -28,10 +29,14 @@ end
 M.setup = function(opts)
   options = config.resolve(opts)
   snapshot = key_table.new(keymaps.read(options.modes))
+  if options.record then
+    recorder.start({})
+  end
   enabled = true
 end
 
 M.disable = function()
+  recorder.stop()
   snapshot = nil
   enabled = false
 end

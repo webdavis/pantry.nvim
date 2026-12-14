@@ -21,6 +21,12 @@ end
 
 local mapped = {}
 
+local recorded_keys = function()
+  return vim.tbl_map(function(set)
+    return set.mode .. " " .. set.keys
+  end, require("pantry.keytools.adapters.recorder").sets())
+end
+
 local map = function(lhs, rhs, desc)
   vim.keymap.set("t", lhs, rhs, { desc = desc })
   mapped[lhs] = true
@@ -106,5 +112,14 @@ t.describe("keytools jar", function()
       { "ok keytools is on", "ok replaced: no findings", "ok undescribed: no findings", "ok wait: no findings" },
       lines
     )
+  end)
+
+  t.it("records the mapping sets made after setup when record is on", function()
+    local keytools = make_sut()
+    keytools.setup({ modes = { "t" }, record = true })
+
+    map("<C-q>s", "s", "Set")
+
+    t.eq({ "t <C-Q>s" }, recorded_keys())
   end)
 end)
