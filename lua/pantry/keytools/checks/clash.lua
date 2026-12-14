@@ -12,12 +12,13 @@ local same = function(a, b)
   return not (a_file and b_file) and (a_file or a) == (b_file or b)
 end
 
-M.findings = function(sets)
+M.findings = function(sets, allowed)
+  allowed = allowed or {}
   local seen, findings = {}, {}
   for _, set in ipairs(sets) do
     local key = table.concat({ set.mode, set.buffer or "", set.keys }, "\0")
     local earlier = seen[key]
-    if earlier and not same(earlier.source, set.source) then
+    if earlier and not same(earlier.source, set.source) and not allowed[set.keys] then
       findings[#findings + 1] = {
         check = "clash",
         mode = set.mode,

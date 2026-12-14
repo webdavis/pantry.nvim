@@ -36,6 +36,24 @@ t.describe("keytools clash check", function()
     t.eq({}, findings)
   end)
 
+  t.it("finds no clash on a key the allow list names", function()
+    local clash = make_sut()
+
+    local findings = clash.findings({
+      { mode = "n", keys = "<Space>x", source = "/p/a.lua:3" },
+      { mode = "n", keys = "<Space>x", source = "/p/b.lua:7" },
+      { mode = "n", keys = "<Space>y", source = "/p/a.lua:4" },
+      { mode = "n", keys = "<Space>y", source = "/p/b.lua:8" },
+    }, { ["<Space>x"] = true })
+
+    t.eq(
+      { "<Space>y" },
+      vim.tbl_map(function(finding)
+        return finding.keys
+      end, findings)
+    )
+  end)
+
   t.it("keeps a file-local key apart from the same key in another buffer and the global key", function()
     local clash = make_sut()
 
