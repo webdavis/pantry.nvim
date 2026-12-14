@@ -12,10 +12,27 @@ end
 M.new = function(records)
   local key_table = {}
 
-  key_table.follow = function(mode, prefix)
-    local entries, by_key = {}, {}
+  local in_effect = function(mode, buffer)
+    local found, at = {}, {}
     for _, record in ipairs(records) do
-      if record.mode == mode and #record.keys > #prefix and starts_with(record.keys, prefix) then
+      if record.mode == mode and (record.buffer == nil or record.buffer == buffer) then
+        local written = table.concat(record.keys, "\0")
+        local index = at[written]
+        if not index then
+          found[#found + 1] = record
+          at[written] = #found
+        elseif record.buffer then
+          found[index] = record
+        end
+      end
+    end
+    return found
+  end
+
+  key_table.follow = function(mode, prefix, buffer)
+    local entries, by_key = {}, {}
+    for _, record in ipairs(in_effect(mode, buffer)) do
+      if #record.keys > #prefix and starts_with(record.keys, prefix) then
         local key = record.keys[#prefix + 1]
         local entry = by_key[key]
         if not entry then

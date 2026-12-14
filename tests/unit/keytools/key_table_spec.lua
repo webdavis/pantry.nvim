@@ -35,4 +35,16 @@ t.describe("keytools key table", function()
 
     t.eq({ { key = "p", mapping = paste, longer = true } }, next_keys)
   end)
+
+  t.it("lets a file-local mapping hide a global one with the same keys in its buffer only", function()
+    local global = record("n", { "g", "d" }, { id = "global" })
+    local here = record("n", { "g", "d" }, { id = "here", buffer = 3 })
+    local key_table = make_sut({ global, here, record("n", { "g", "r" }, { buffer = 4 }) })
+
+    local in_buffer = key_table.follow("n", { "g" }, 3)
+    local elsewhere = key_table.follow("n", { "g" }, 5)
+
+    t.eq({ { key = "d", mapping = here, longer = false } }, in_buffer)
+    t.eq({ { key = "d", mapping = global, longer = false } }, elsewhere)
+  end)
 end)
