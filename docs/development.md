@@ -88,8 +88,12 @@ Before it loads any jar, `pantry.setup` checks that its argument and each jar's 
 It also checks that `enabled` is a boolean. It calls `setup(opts)` for each jar it names, unless the
 jar's table has `enabled = false`. When `enabled = false` is for a jar that an earlier call set up,
 it calls that jar's `disable()` and drops the jar from `pantry.enabled`. A jar without `disable()`
-is only dropped from `pantry.enabled`. 
-A jar that the call does not name stays as it is.
+is only dropped from `pantry.enabled`. A jar that the call does not name stays as it is.
+
+`pantry.setup` sets up each jar on its own. When the setup of one jar fails, it still sets up the
+other jars. Then it raises one error. The error names each jar that failed and gives its message.
+`pantry.setup` turns each jar that failed off with its `disable()`, so nothing that the failed setup
+added stays. A jar that failed is not in `pantry.enabled`.
 
 [ADR 1](adr/0001-each-jar-owns-its-lifecycle.md) says why each jar runs this contract on its own.
 
