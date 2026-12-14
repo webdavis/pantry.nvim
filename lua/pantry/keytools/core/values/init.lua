@@ -32,8 +32,8 @@ M.new = function(ports)
   end
 
   values.choices = function(mode, keys)
-    if mode == "n" and table.concat(keys) == "z=" then
-      return spelling.choices(ports.suggestions())
+    if (mode == "n" or mode == "x") and table.concat(keys) == "z=" then
+      return spelling.choices(ports.suggestions(mode))
     end
   end
 

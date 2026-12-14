@@ -25,4 +25,18 @@ t.describe("keytools live value choices", function()
 
     t.eq({ nil, nil }, { values.choices("n", { "z", "=" }), make_sut({ "quick" }).choices("n", { "z", "z" }) })
   end)
+
+  t.it("offers the suggestions for the selected text after z= in visual mode", function()
+    local asked
+    local values = require("pantry.keytools.core.values").new({
+      suggestions = function(mode)
+        asked = mode
+        return { "quick" }
+      end,
+    })
+
+    local choices = values.choices("x", { "z", "=" })
+
+    t.eq({ "x", { { key = "1", kind = "mapping", desc = "quick", feed = { "1", "z", "=" } } } }, { asked, choices })
+  end)
 end)
