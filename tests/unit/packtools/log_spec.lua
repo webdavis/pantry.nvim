@@ -12,4 +12,10 @@ t.describe("packtools log", function()
 
     t.eq({ "# Update 2026-12-14", "oil: aaa -> ccc" }, log.lines(path))
   end)
+
+  t.it("gives no lines when nothing has been updated yet", function()
+    local log = make_sut()
+
+    t.eq({}, log.lines(vim.fn.tempname()))
+  end)
 end)

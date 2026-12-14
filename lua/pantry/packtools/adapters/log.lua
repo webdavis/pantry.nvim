@@ -5,7 +5,7 @@ M.path = function()
 end
 
 M.lines = function(path)
-  return vim.fn.readfile(path)
+  return vim.fn.filereadable(path) == 1 and vim.fn.readfile(path) or {}
 end
 
 return M
