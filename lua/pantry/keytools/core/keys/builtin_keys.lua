@@ -19,9 +19,9 @@ local written = function(chars)
   )
 end
 
-local record = function(mode, chars, desc)
+local record = function(mode, chars, desc, tag)
   local keys, arg = chars:match("^([^{]*){([^}]*)}")
-  return { mode = mode, keys = sequence.split(written(keys or chars)), desc = desc, arg = arg }
+  return { mode = mode, keys = sequence.split(written(keys or chars)), desc = desc, arg = arg, tag = tag }
 end
 
 local text = function(column)
@@ -36,13 +36,13 @@ M.read = function(lines)
   local records, modes, last = {}, nil, {}
   for _, line in ipairs(lines) do
     local heading = line:match("^(%d+%.%d*) ")
-    local chars, rest = line:match("^|[^|]+|\t+([^\t]+)\t+(.*)$")
+    local tag, chars, rest = line:match("^|([^|]+)|\t+([^\t]+)\t+(.*)$")
     if heading then
       modes, last = tables[heading], {}
     elseif chars and modes then
       last = {}
       for _, mode in ipairs(modes) do
-        last[#last + 1] = record(mode, chars, text(rest))
+        last[#last + 1] = record(mode, chars, text(rest), tag)
         records[#records + 1] = last[#last]
       end
     elseif line:match("^\t") then
