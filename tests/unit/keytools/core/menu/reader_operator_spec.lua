@@ -126,4 +126,17 @@ t.describe("keytools reader after an operator", function()
     local after_g = { { key = "g", kind = "mapping" }, { key = "u", kind = "both", count = 1 } }
     t.eq({ show_after = 300, rows = after_g }, log[4])
   end)
+
+  t.it("types a labelled key through the mapping before it, after the operator", function()
+    local reader, log = make_sut({
+      own("n", { "d" }, { arg = "motion" }),
+      own("n", { "d", "d" }),
+      mapping("o", { "i" }),
+      own("o", { "i", "b" }, { label = true }),
+    }, { "i", "b" })
+
+    reader.follow("n", "d", 2)
+
+    t.eq({ { hide = true }, { run = "i", count = 2, before = { "d" }, after = { "b" } } }, actions(log))
+  end)
 end)
