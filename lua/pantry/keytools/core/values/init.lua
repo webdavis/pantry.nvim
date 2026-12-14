@@ -1,5 +1,6 @@
 local marks = require("pantry.keytools.core.values.marks")
 local registers = require("pantry.keytools.core.values.registers")
+local spelling = require("pantry.keytools.core.values.spelling")
 
 local M = {}
 
@@ -26,6 +27,12 @@ M.new = function(ports)
     return vim.tbl_map(function(row)
       return row.object and vim.tbl_extend("force", row, { value = ports.taken(row.object) }) or row
     end, rows)
+  end
+
+  values.choices = function(mode, keys)
+    if mode == "n" and table.concat(keys) == "z=" then
+      return spelling.choices(ports.suggestions())
+    end
   end
 
   return values
