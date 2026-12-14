@@ -30,6 +30,7 @@ t.describe("yamlect project rules source", function()
   t.it("reuses a trusted rule closure until the trusted text changes", function()
     local project = { path = "/repo/.yamlect.lua" }
     local text = [[
+      ---@type pantry.yamlect.Types
       local is = ...
       local calls = 0
       return {{ type = function()
