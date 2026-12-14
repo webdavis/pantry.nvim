@@ -64,4 +64,13 @@ t.describe("keytools owner", function()
 
     t.eq(nil, name)
   end)
+
+  t.it("names Neovim as the owner of a default mapping that has no file", function()
+    local owner = make_sut()
+
+    local named =
+      owner.named({ { keys = { "Y" }, desc = ":help Y-default" }, { keys = { "Q" }, desc = "Quit" } }, roots)
+
+    t.eq({ "neovim" }, { named[1].owner, named[2].owner })
+  end)
 end)
