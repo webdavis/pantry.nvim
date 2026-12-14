@@ -279,4 +279,27 @@ t.describe("keytools jar", function()
 
     t.eq({ true, "keytools prefix" }, { ran, vim.fn.maparg("<C-q>", "n", false, true).desc })
   end)
+
+  t.it("leaves Neovim's mappings exactly as they were before setup on disable", function()
+    local keytools = make_sut()
+    local all = function()
+      local found = {}
+      for _, mode in ipairs({ "n", "x", "o" }) do
+        vim.list_extend(found, vim.api.nvim_get_keymap(mode))
+        vim.list_extend(found, vim.api.nvim_buf_get_keymap(0, mode))
+      end
+      return vim.tbl_map(function(mapping)
+        return table.concat({ mapping.mode, mapping.lhs, mapping.buffer, mapping.desc or "" }, " ")
+      end, found)
+    end
+    local before = all()
+    keytools.setup({ menu = true })
+    vim.api.nvim_exec_autocmds("SafeState", {})
+    local during = #all()
+
+    keytools.disable()
+
+    t.eq(before, all())
+    t.eq(true, during > #before)
+  end)
 end)
