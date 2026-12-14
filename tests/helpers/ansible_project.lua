@@ -71,4 +71,15 @@ M.where = function(list)
   end, list)
 end
 
+M.tools = function(root)
+  local found = require("tests.helpers.ansible").needs_ansible()
+  for _, tool in ipairs({ "ansible", "ansible-doc", "ansible-inventory", "ansible-playbook" }) do
+    local path = root .. "/.venv/bin/" .. tool
+    local command = found[1] == "uvx" and ("uvx --offline --from ansible-core " .. tool) or tool
+    vim.fn.mkdir(vim.fs.dirname(path), "p")
+    vim.fn.writefile({ "#!/bin/sh", "exec " .. command .. ' "$@"' }, path)
+    vim.fn.setfperm(path, "rwxr-xr-x")
+  end
+end
+
 return M

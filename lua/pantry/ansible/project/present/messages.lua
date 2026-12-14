@@ -36,4 +36,6 @@ M.target_text = function(target)
   return ""
 end
 
+M.NO_ENVIRONMENT = "The project's environment does not exist yet. Run uv sync in the project, then ask again."
+
 return M
