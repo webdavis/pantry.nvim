@@ -35,4 +35,33 @@ t.describe("keytools reader for every key", function()
     }, trail)
     t.eq({ hide = true }, log[#log])
   end)
+
+  t.it("puts a first key only this file has in its part, then the user's keys, then Neovim's own", function()
+    local shown
+    local records = {
+      Reader.own("n", { "x" }),
+      mapping("n", { "<Space>", "a" }),
+      mapping("n", { "g", "d" }, { buffer = 1 }),
+      Reader.own("n", { "g", "g" }),
+      mapping("n", { "<C-k>" }, { buffer = 1 }),
+    }
+    local reader = make_sut(records, { "<Esc>" }, {
+      key_table = function(mode)
+        return {
+          follow = function(prefix)
+            return require("pantry.keytools.core.keys").table(records).follow(mode, prefix, 1)
+          end,
+        }
+      end,
+      show = function(rows)
+        shown = vim.tbl_map(function(row)
+          return row.key .. " " .. row.part
+        end, rows)
+      end,
+    })
+
+    reader.follow("n", nil)
+
+    t.eq({ "<C-k> file", "<Space> yours", "g neovim", "x neovim" }, shown)
+  end)
 end)

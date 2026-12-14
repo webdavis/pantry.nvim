@@ -18,10 +18,21 @@ M.of = function(keys, entries, follow, usage, row_order)
     return found
   end
 
+  local part_of = function(records)
+    local only_here = vim.iter(records):all(function(record)
+      return record.buffer ~= nil
+    end)
+    local yours = vim.iter(records):any(function(record)
+      return record.id ~= nil and record.buffer == nil
+    end)
+    return only_here and "file" or yours and "yours" or "neovim"
+  end
+
   local row = function(entry)
     local record = entry.mapping or {}
     local kind = not entry.mapping and "group" or entry.longer and "both" or "mapping"
-    local used = usage(reached(keys, entry, {}))
+    local below = reached(keys, entry, {})
+    local used = usage(below)
     return {
       key = entry.key,
       desc = record.desc,
@@ -30,6 +41,7 @@ M.of = function(keys, entries, follow, usage, row_order)
       owner = record.owner,
       group = used.group,
       uses = used.uses,
+      part = #keys == 0 and part_of(below) or nil,
     }
   end
 
