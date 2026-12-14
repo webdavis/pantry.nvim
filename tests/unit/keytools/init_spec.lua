@@ -27,6 +27,12 @@ local recorded_keys = function()
   end, require("pantry.keytools.adapters.recorder").sets())
 end
 
+local press_prefix = function(key, after)
+  vim.api.nvim_feedkeys(vim.keycode(after), "n", false)
+  vim.fn.maparg(key, "n", false, true).callback()
+  vim.api.nvim_feedkeys("", "x", false)
+end
+
 local map = function(lhs, rhs, desc)
   vim.keymap.set("t", lhs, rhs, { desc = desc })
   mapped[lhs] = true
@@ -274,7 +280,7 @@ t.describe("keytools jar", function()
     keytools.setup({ menu = true, pause = 0 })
     vim.api.nvim_exec_autocmds("SafeState", {})
 
-    vim.api.nvim_feedkeys(vim.keycode("<C-q>a"), "mx", false)
+    press_prefix("<C-q>", "a")
     vim.keymap.del("n", "<C-q>a")
 
     t.eq({ true, "keytools prefix" }, { ran, vim.fn.maparg("<C-q>", "n", false, true).desc })
@@ -365,7 +371,7 @@ t.describe("keytools jar", function()
     end)
     keytools.setup({ menu = true, pause = 0 })
     vim.api.nvim_exec_autocmds("SafeState", {})
-    vim.api.nvim_feedkeys(vim.keycode("<C-q>a"), "mx", false)
+    press_prefix("<C-q>", "a")
 
     vim.keymap.set("n", "<C-q>b", function()
       ran[#ran + 1] = "b"
@@ -374,7 +380,7 @@ t.describe("keytools jar", function()
     vim.wait(20, function()
       return false
     end)
-    vim.api.nvim_feedkeys(vim.keycode("<C-q>b"), "mx", false)
+    press_prefix("<C-q>", "b")
     vim.keymap.del("n", "<C-q>a")
     vim.keymap.del("n", "<C-q>b")
 
