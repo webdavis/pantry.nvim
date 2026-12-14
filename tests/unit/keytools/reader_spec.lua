@@ -141,4 +141,12 @@ t.describe("keytools reader", function()
 
     t.eq({ { hide = true }, { run = "<Space>a" } }, actions(log))
   end)
+
+  t.it("cancels on <BS> at the first key", function()
+    local reader, log = make_sut({ mapping("n", { "<Space>", "a" }) }, { "<BS>" })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({ { hide = true } }, actions(log))
+  end)
 end)

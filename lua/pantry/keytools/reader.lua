@@ -51,7 +51,7 @@ M.new = function(ports)
       if cancel then
         cancel()
       end
-      if key == "<Esc>" then
+      if key == "<Esc>" or key == "<BS>" and #keys == 1 then
         return ports.hide()
       end
       local entry = find(entries, key)
