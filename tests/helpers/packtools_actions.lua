@@ -47,6 +47,7 @@ local make_sut = function(given)
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
     heads = function(paths)
+      pack.heads = (pack.heads or 0) + 1
       local heads = {}
       for _, path in ipairs(paths) do
         local plugin = installed[path:match("[^/]+$")]

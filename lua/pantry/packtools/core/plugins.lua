@@ -33,8 +33,7 @@ M.new = function(ports)
     return revs
   end
 
-  plugins.unlisted = function()
-    local by_name, order = plugins.installed()
+  plugins.unlisted = function(by_name, order)
     local listed = {}
     for _, entry in ipairs(ports.entries()) do
       listed[entry.name] = true

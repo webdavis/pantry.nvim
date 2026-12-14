@@ -97,4 +97,12 @@ t.describe("packtools actions that read", function()
 
     t.eq({ "# Update 2026-12-14", "oil: aaa -> ccc" }, actions.log())
   end)
+
+  t.it("asks git for the revisions on disk once per list", function()
+    local actions, pack = make_sut({ entries = { oil }, installed = { oil = { rev = "aaa" }, old = { rev = "bbb" } } })
+
+    actions.list()
+
+    t.eq(1, pack.heads)
+  end)
 end)

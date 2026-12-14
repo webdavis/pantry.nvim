@@ -22,8 +22,10 @@ M.new = function(ports, plugins)
     return seen
   end
 
-  report.list = function()
-    local by_name = plugins.installed()
+  report.list = function(by_name, order)
+    if not by_name then
+      by_name, order = plugins.installed()
+    end
     local done = loaded()
     local rows = {}
     for _, entry in ipairs(ports.entries()) do
@@ -38,7 +40,7 @@ M.new = function(ports, plugins)
       end
       rows[#rows + 1] = row
     end
-    for _, plugin in ipairs(plugins.unlisted()) do
+    for _, plugin in ipairs(plugins.unlisted(by_name, order)) do
       rows[#rows + 1] = {
         name = plugin.spec.name,
         state = plugin.active and "outside" or "unlisted",

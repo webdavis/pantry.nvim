@@ -71,7 +71,7 @@ M.new = function(ports, plugins)
     end
     local inactive = vim.tbl_filter(function(plugin)
       return not plugin.active
-    end, plugins.unlisted())
+    end, plugins.unlisted(plugins.installed()))
     local gone = vim.tbl_map(function(plugin)
       return plugin.spec.name
     end, inactive)
