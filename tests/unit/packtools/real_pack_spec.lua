@@ -10,7 +10,9 @@ local git = function(cwd, ...)
 end
 
 local isolated_pack = function()
-  local home = vim.fn.tempname()
+  local made = vim.fn.tempname()
+  vim.fn.mkdir(made, "p")
+  local home = vim.uv.fs_realpath(made)
   local env = {
     XDG_DATA_HOME = home .. "/data",
     XDG_CONFIG_HOME = home .. "/config",
@@ -52,6 +54,13 @@ t.describe("packtools through the real vim.pack", function()
 
   t.after_each(function()
     make_sut().disable()
+    for _, buffer in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.startswith(vim.api.nvim_buf_get_name(buffer), home) then
+        vim.api.nvim_buf_delete(buffer, { force = true })
+      end
+    end
+    vim.api.nvim_exec_autocmds("SafeState", { modeline = false })
+    vim.api.nvim_clear_autocmds({ group = "filetypedetect", pattern = "*.realft" })
     pcall(vim.pack.del, names, { force = true })
     for name, value in pairs(saved.env) do
       vim.env[name] = value ~= vim.NIL and value or nil
@@ -74,5 +83,21 @@ t.describe("packtools through the real vim.pack", function()
     vim.api.nvim_exec_autocmds("User", { pattern = "RealPackGo" })
 
     t.eq({ { nil, false }, { "plugin" } }, { before, vim.g.real_pack })
+  end)
+
+  t.it("detects the file type of a plugin that waits for that file type", function()
+    names = { "realft" }
+    local repo = repository(home, "realft", {
+      ["ftdetect/realft.vim"] = {
+        "let g:real_pack = get(g:, 'real_pack', []) + ['ftdetect']",
+        "autocmd BufRead,BufNewFile *.realft setfiletype realft",
+      },
+      ["plugin/realft.lua"] = sourced("plugin"),
+    })
+
+    make_sut().setup({ plugins = { { src = repo, when = { event = "FileType", pattern = "realft" } } } })
+    vim.cmd.split(vim.fn.fnameescape(home .. "/note.realft"))
+
+    t.eq({ "ftdetect", "plugin" }, vim.g.real_pack)
   end)
 end)

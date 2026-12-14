@@ -14,7 +14,7 @@ M.load = function(entry)
   if entry.dir then
     vim.opt.runtimepath:append(entry.dir)
   else
-    vim.cmd.packadd({ entry.name, bang = starting })
+    vim.cmd.packadd({ entry.name, bang = true })
   end
   local root = files.root(entry)
   if not root then
@@ -22,6 +22,19 @@ M.load = function(entry)
   end
   for _, folder in ipairs(sourcing.folders(entry, starting)) do
     source_all(root, folder)
+  end
+end
+
+M.detect = function(entry)
+  local root = sourcing.detects(entry, vim.v.vim_did_init == 0) and files.root(entry)
+  if not root then
+    return
+  end
+  vim.cmd("augroup filetypedetect")
+  local ok, wrong = pcall(source_all, root, "ftdetect")
+  vim.cmd("augroup END")
+  if not ok then
+    error(wrong, 0)
   end
 end
 

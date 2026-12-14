@@ -16,6 +16,7 @@ local jar = loading.new({
   notice = notice,
   pack = pack.new(vim.pack, notice.problem),
   packadd = packadd.load,
+  detect = packadd.detect,
   autocmds = replay,
   clock = vim.uv.hrtime,
   searcher = searcher.new(),

@@ -19,6 +19,7 @@ local make_sut = function()
     packadd = function(entry)
       step("packadd")(entry.name)
     end,
+    detect = function() end,
     autocmds = {
       groups = function()
         return {}

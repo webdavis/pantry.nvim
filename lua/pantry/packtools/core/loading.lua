@@ -42,6 +42,12 @@ M.new = function(ports)
     entries, problems = list.check(plugins)
     ports.notice.problems(problems)
     ports.pack.add(entries)
+    for _, entry in ipairs(entries) do
+      local ok, wrong = pcall(ports.detect, entry)
+      if not ok then
+        ports.notice.problem({ plugin = entry.name, field = "ftdetect", message = tostring(wrong) })
+      end
+    end
     local split = plan.split(entries)
     for _, entry in ipairs(split.startup) do
       loads.load(entry, "startup")
