@@ -11,8 +11,8 @@ M.new = function(deps)
   end
 
   -- Ansible strips the spaces around a password. A line break would end the password early.
-  local ask = function(label, new)
-    local password = vim.trim(deps.ask(words.ask(label)))
+  local ask = function(prompt, new)
+    local password = vim.trim(deps.ask(prompt))
     if password == "" then
       return nil, { none = true }
     elseif password:find("[\r\n]") then
@@ -29,7 +29,7 @@ M.new = function(deps)
     end
     local password, problem = known[key(root, label)], nil
     if not password then
-      password, problem = ask(label, new)
+      password, problem = ask(words.ask(label), new)
     end
     if not password then
       return nil, problem
@@ -48,6 +48,14 @@ M.new = function(deps)
       return nil, words.unknown_id(picked, labels)
     end
     return picked ~= "" and picked or nil
+  end
+
+  secrets.new_password = function(label)
+    return ask(words.ask_new(label), true)
+  end
+
+  secrets.remember = function(root, label, password)
+    known[key(root, label)] = password
   end
 
   secrets.forget = function(root, label)
