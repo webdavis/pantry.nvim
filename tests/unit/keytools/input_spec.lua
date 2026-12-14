@@ -13,4 +13,15 @@ t.describe("keytools input adapter", function()
 
     t.eq({ "<C-W>", "<Space>" }, keys)
   end)
+
+  t.it("says whether a typed key is waiting, without reading it", function()
+    local input = make_sut()
+    local before = input.waiting()
+    vim.api.nvim_feedkeys("x", "n", false)
+
+    local during = { input.waiting(), input.waiting() }
+    local key = input.read_key()
+
+    t.eq({ false, true, true, "x", false }, { before, during[1], during[2], key, input.waiting() })
+  end)
 end)
