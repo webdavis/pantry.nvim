@@ -5,7 +5,7 @@ local M = {}
 local owned = {}
 
 local switch_buffer = function(buf)
-  vim.cmd.buffer({ args = { tostring(buf) }, mods = { keepalt = true, hide = true } })
+  vim.cmd.buffer({ args = { tostring(buf) }, mods = { keepalt = true, hide = true, noautocmd = true } })
 end
 
 M.buffer = function(lines, cursor)
