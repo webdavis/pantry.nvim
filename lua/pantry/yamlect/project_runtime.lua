@@ -67,7 +67,6 @@ M.new = function(nvim, cfg, read_file, decide)
         store = store,
         rules_name = project_path.name,
         inspect = project.inspect,
-        is_yaml = hook.is_yaml,
         applied = applied,
         decide_again = decide_again,
         notify = nvim.notify,
