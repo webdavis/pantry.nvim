@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 local pantry = require("pantry")
 
-local NAMES = { "stand_in", "broken", "also_broken", "alpha", "bravo", "charlie", "kilo", "xray", "messages" }
+local NAMES = { "stand_in", "broken", "also_broken", "alpha", "bravo", "charlie", "kilo", "xray", "messages", "delta" }
 
 local stand_in = function(name, jar)
   package.loaded["pantry." .. name] = jar
@@ -50,6 +50,27 @@ t.describe("pantry.setup", function()
     pantry.setup({ xray = {}, messages = {}, alpha = {} })
 
     t.eq({ "messages", "alpha", "xray" }, started)
+  end)
+
+  t.it("sets up the same jars in the same order on each setup, however their table was built", function()
+    local names = { "xray", "messages", "charlie", "alpha", "kilo", "bravo", "delta" }
+    local started = recording(names)
+    local small, grown = {}, {}
+    for i = 1, 64 do
+      grown["unused" .. i] = true
+    end
+    for _, name in ipairs(names) do
+      small[name] = {}
+      grown[name] = {}
+    end
+    for i = 1, 64 do
+      grown["unused" .. i] = nil
+    end
+
+    pantry.setup(small)
+    pantry.setup(grown)
+
+    t.eq(vim.list_slice(started, 1, #names), vim.list_slice(started, #names + 1))
   end)
 
   t.it("turns off a jar that has no disable without an error", function()
