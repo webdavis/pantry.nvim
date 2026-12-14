@@ -1,10 +1,19 @@
 local t = require("test.testutil")
 local pantry = require("pantry")
 
-local NAMES = { "stand_in" }
+local NAMES = { "stand_in", "broken", "also_broken" }
 
 local stand_in = function(name, jar)
   package.loaded["pantry." .. name] = jar
+end
+
+local failing = function(message, tried)
+  return {
+    setup = function()
+      table.insert(tried, message)
+      error(message, 0)
+    end,
+  }
 end
 
 t.describe("pantry.setup", function()
@@ -22,5 +31,16 @@ t.describe("pantry.setup", function()
     pantry.setup({ stand_in = { enabled = false } })
 
     t.eq(nil, pantry.enabled.stand_in)
+  end)
+
+  t.it("sets up every jar when one jar fails", function()
+    local tried = {}
+    stand_in("broken", failing("no parser", tried))
+    stand_in("also_broken", failing("no plugin", tried))
+
+    pcall(pantry.setup, { broken = {}, also_broken = {} })
+
+    table.sort(tried)
+    t.eq({ "no parser", "no plugin" }, tried)
   end)
 end)
