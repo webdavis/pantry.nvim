@@ -31,4 +31,15 @@ t.describe("keytools usage", function()
       }, groups)
     end
   )
+
+  t.it("adds one use for a key on a day", function()
+    local usage = make_sut()
+    local counts = { ["n gx"] = { ["2026-12-14"] = 1 } }
+
+    usage.add(counts, "n gx", "2026-12-14")
+    usage.add(counts, "n gx", "2026-12-15")
+    usage.add(counts, "x gc", "2026-12-15")
+
+    t.eq({ ["n gx"] = { ["2026-12-14"] = 2, ["2026-12-15"] = 1 }, ["x gc"] = { ["2026-12-15"] = 1 } }, counts)
+  end)
 end)

@@ -21,4 +21,9 @@ M.of = function(days_counted, today, options)
   return { group = group, uses = uses }
 end
 
+M.add = function(counts, key, day)
+  counts[key] = counts[key] or {}
+  counts[key][day] = (counts[key][day] or 0) + 1
+end
+
 return M
