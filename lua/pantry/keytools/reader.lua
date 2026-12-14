@@ -14,6 +14,27 @@ local neovims_own = function(record)
   return record.id == nil
 end
 
+local operator = function(entry)
+  return entry ~= nil and entry.mapping ~= nil and neovims_own(entry.mapping) and entry.mapping.arg == "motion"
+end
+
+local merged = function(entries, more)
+  local all, by_key = {}, {}
+  for _, entry in ipairs(vim.list_extend({ unpack(entries) }, more)) do
+    local seen = by_key[entry.key]
+    if seen then
+      seen.mapping, seen.longer = seen.mapping or entry.mapping, seen.longer or entry.longer
+    else
+      by_key[entry.key] = { key = entry.key, mapping = entry.mapping, longer = entry.longer }
+      all[#all + 1] = by_key[entry.key]
+    end
+  end
+  table.sort(all, function(a, b)
+    return a.key < b.key
+  end)
+  return all
+end
+
 local with = function(keys, key)
   local longer = { unpack(keys) }
   longer[#longer + 1] = key
@@ -32,18 +53,29 @@ M.new = function(ports)
   end
 
   reader.follow = function(mode, first, count, register)
-    local key_table = ports.key_table(mode)
+    local key_table, pending_table = ports.key_table(mode), nil
+    local after_operator
+
+    local follow = function(keys)
+      local entries = key_table.follow(keys)
+      if not after_operator then
+        return entries
+      end
+      pending_table = pending_table or ports.key_table("o")
+      return merged(entries, pending_table.follow({ unpack(keys, after_operator + 1) }))
+    end
 
     local row = function(keys, entry)
       local record = entry.mapping or {}
       local kind = not entry.mapping and "group" or entry.longer and "both" or "mapping"
-      local count_under = entry.longer and #key_table.follow(with(keys, entry.key)) or nil
+      local count_under = entry.longer and #follow(with(keys, entry.key)) or nil
       return { key = entry.key, desc = record.desc, kind = kind, count = count_under, owner = record.owner }
     end
 
     local keys, pending = { first }, nil
+    after_operator = operator(find(key_table.follow({}), first)) and 1 or nil
     while true do
-      local entries = key_table.follow(keys)
+      local entries = follow(keys)
       local cancel = offer(
         mode,
         keys,
@@ -82,6 +114,9 @@ M.new = function(ports)
         return ports.run(entry.mapping, count, register)
       else
         keys = with(keys, key)
+        if operator(entry) then
+          after_operator = #keys
+        end
         if entry.mapping and not neovims_own(entry.mapping) then
           pending = entry.mapping
         end

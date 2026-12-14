@@ -178,4 +178,23 @@ t.describe("keytools reader", function()
       t.eq({ { hide = true }, { pass = "grx" } }, actions(log))
     end
   )
+
+  t.it("follows an operator with the keys of operator-pending mode, and lists them at once after two keys", function()
+    local reader, log = make_sut({
+      own("n", { "y" }, { arg = "motion" }),
+      own("n", { "y", "y" }),
+      own("o", { "i", "w" }),
+      own("o", { "i", "p" }),
+    }, { "i", "w" })
+
+    reader.follow("n", "y", 2, "a")
+
+    t.eq({
+      { show_after = 300, rows = { { key = "i", kind = "group", count = 2 }, { key = "y", kind = "mapping" } } },
+      { cancel = true },
+      { show = { { key = "p", kind = "mapping" }, { key = "w", kind = "mapping" } } },
+      { hide = true },
+      { pass = "yiw", count = 2, register = "a" },
+    }, log)
+  end)
 end)
