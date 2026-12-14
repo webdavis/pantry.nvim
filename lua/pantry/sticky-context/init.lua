@@ -1,4 +1,5 @@
 local blocks = require("pantry.blocks")
+local treesitter = require("pantry.treesitter")
 local header = require("pantry.sticky-context.present.header")
 local facts = require("pantry.sticky-context.core.facts")
 local focus = require("pantry.focus")
@@ -94,7 +95,7 @@ local git = Idle.new({
       return vim.text.diff(committed, current, { result_type = "indices" })
     end,
     find_function = function(text, request, ...)
-      return blocks.find_function(text, blocks.parser(request.buf):lang(), ...)
+      return blocks.find_function(text, treesitter.parser(request.buf):lang(), ...)
     end,
   }),
   defer = defer,

@@ -1,5 +1,15 @@
 local M = {}
 
+local LANGUAGES = { ps1 = "powershell", tex = "latex", plaintex = "latex" }
+
+M.language = function(filetype)
+  return LANGUAGES[filetype] or vim.treesitter.language.get_lang(filetype)
+end
+
+M.parser = function(buf)
+  return vim.treesitter.get_parser(buf, M.language(vim.bo[buf].filetype), { error = false })
+end
+
 M.root = function(buf)
   local ok, parser = pcall(vim.treesitter.get_parser, buf)
   if ok and parser then

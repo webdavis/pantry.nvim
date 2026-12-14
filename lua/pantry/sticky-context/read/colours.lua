@@ -1,9 +1,9 @@
-local blocks = require("pantry.blocks")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
 
 M.of_line = function(buf, line)
-  local parser = blocks.parser(buf)
+  local parser = treesitter.parser(buf)
   local spans = {}
   if not parser then
     return spans

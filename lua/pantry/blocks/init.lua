@@ -1,9 +1,8 @@
 local Kinds = require("pantry.blocks.kinds")
 local scopes = require("pantry.blocks.scopes")
+local treesitter = require("pantry.treesitter")
 
 local M = {}
-
-local LANGUAGES = { ps1 = "powershell", tex = "latex", plaintex = "latex" }
 
 local kinds = Kinds.new({
   text_of = vim.treesitter.get_node_text,
@@ -16,16 +15,8 @@ local kinds = Kinds.new({
   end,
 })
 
-M.language = function(filetype)
-  return LANGUAGES[filetype] or vim.treesitter.language.get_lang(filetype)
-end
-
-M.parser = function(buf)
-  return vim.treesitter.get_parser(buf, M.language(vim.bo[buf].filetype), { error = false })
-end
-
 M.tree = function(buf)
-  local parser = M.parser(buf)
+  local parser = treesitter.parser(buf)
   if not parser then
     return nil
   end
@@ -53,7 +44,7 @@ M.ranges = function(buf)
 end
 
 M.chain = function(buf, cursor, with_path)
-  local parser = M.parser(buf)
+  local parser = treesitter.parser(buf)
   if not parser then
     return {}
   end
