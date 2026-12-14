@@ -62,6 +62,26 @@ M.changed_on_disk = function(name)
   return ("ansible: %s changed on disk since it was read, so it is not saved. :w! saves over it."):format(name)
 end
 
+M.not_committed = function(name)
+  return ("ansible: %s has no committed version to compare with."):format(name)
+end
+
+M.external_diff = function()
+  return "ansible: a vault diff needs Neovim's internal diff: add internal to 'diffopt', leave 'diffexpr' empty."
+end
+
+M.no_vault_here = function()
+  return "ansible: this is not a decrypted vault."
+end
+
+M.diff_not_written = function()
+  return "ansible: a vault diff is not written to a file."
+end
+
+M.nothing_in_diff = function()
+  return "ansible: gf and K do nothing in a vault diff."
+end
+
 M.dropped = function(names)
   local several = #names > 1
   return ("ansible: closed the decrypted %s; %s unsaved changes are lost."):format(

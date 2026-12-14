@@ -86,6 +86,15 @@ M.project = function(files, opts)
   return root
 end
 
+M.commit = function(root)
+  local identity = { "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false" }
+  for _, args in ipairs({ { "init", "--quiet" }, { "add", "." }, { "commit", "--quiet", "-m", "scratch" } }) do
+    local command = vim.list_extend(vim.list_extend({ "git", "-C", root }, identity), args)
+    local result = vim.system(command):wait()
+    assert(result.code == 0, table.concat(command, " ") .. " failed: " .. tostring(result.stderr))
+  end
+end
+
 M.decrypt = function(path)
   local password = vim.fs.root(path, "ansible.cfg") .. "/pw.txt"
   local argv = vim.list_extend(M.program(), { "decrypt", "--output", "-", "--vault-password-file", password, path })

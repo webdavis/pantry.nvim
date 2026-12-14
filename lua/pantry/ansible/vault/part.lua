@@ -55,6 +55,13 @@ M.new = function(deps)
     vault_files = deps.vault_files,
     read = deps.read,
   })
+  local diff = require("pantry.ansible.vault.diff").new({
+    lock = lock,
+    notify = notify,
+    root = root,
+    vault = files.vault,
+    system = deps.system,
+  })
 
   local only_vault_answers = function(buf, key)
     if not vim.b[buf].pantry_ansible_vault then
@@ -83,6 +90,11 @@ M.new = function(deps)
     run = values.encrypt,
   }
 
+  part.actions["vault diff"] = {
+    desc = "Show what changed in this vault since the last commit, decrypted",
+    run = diff.show,
+  }
+
   part.validate = function() end
 
   part.setup = function()
@@ -96,6 +108,7 @@ M.new = function(deps)
       group = nil
     end
     float.close_all()
+    diff.close_all()
     local dropped = files.stop(carry)
     if not carry then
       secrets.clear()

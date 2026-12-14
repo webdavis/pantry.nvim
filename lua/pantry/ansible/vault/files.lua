@@ -189,6 +189,10 @@ M.new = function(deps)
     vim.bo[buf].undofile = vim.go.undofile
   end
 
+  files.vault = function(buf)
+    return open[buf]
+  end
+
   files.lines = function(path)
     for buf in pairs(open) do
       if vim.api.nvim_buf_is_loaded(buf) and vim.fn.resolve(vim.api.nvim_buf_get_name(buf)) == vim.fn.resolve(path) then
