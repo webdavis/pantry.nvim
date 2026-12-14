@@ -24,4 +24,20 @@ t.describe("keytools input adapter", function()
 
     t.eq({ false, true, true, "x", false }, { before, during[1], during[2], key, input.waiting() })
   end)
+
+  t.it("does the work before waiting for a key, where mappings still apply, and then reads the key", function()
+    local input = make_sut()
+    local mapped = false
+    vim.keymap.set("n", "<Plug>(keytools-probe)", function()
+      mapped = true
+    end)
+
+    local key = input.read_key_after(5, function()
+      vim.cmd("normal " .. vim.keycode("<Plug>(keytools-probe)"))
+      vim.api.nvim_feedkeys("x", "n", false)
+    end)
+    vim.keymap.del("n", "<Plug>(keytools-probe)")
+
+    t.eq({ true, "x" }, { mapped, key })
+  end)
 end)
