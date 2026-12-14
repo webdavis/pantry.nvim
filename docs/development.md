@@ -35,6 +35,15 @@ An end-to-end test gets a fresh child Neovim. Each end-to-end file runs in its o
 once. Shared helpers for them are in `tests/helpers.lua`; require it as `tests.helpers`. Each run
 keeps its output, Neovim log and data directory in `deps/runs/e2e/<jar>/<file>/`.
 
+The test files run in a random order, so a test cannot depend on the tests before it. Each run
+prints its seed. Set `TEST_SEED` to that seed to run the isolated tests in the same order again. The
+end-to-end files run at the same time, so for them the seed repeats only the order in which they
+start:
+
+```bash
+TEST_SEED=1234 just t
+```
+
 The first run sets up `deps/`:
 
 - It downloads the harness files from Neovim at the commit pinned in the `justfile`. Move that pin

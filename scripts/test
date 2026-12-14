@@ -54,6 +54,12 @@ if [ "${#paths[@]}" -eq 0 ]; then
   paths=("tests/$kind")
 fi
 
+seed="${TEST_SEED:-$RANDOM}"
+if ! [[ "$seed" =~ ^[0-9]+$ ]]; then
+  echo "TEST_SEED must be a whole number, not '$seed'." >&2
+  exit 1
+fi
+echo "Test files start in random order. Set TEST_SEED=$seed to start them in this order again."
 if [ "$kind" = unit ]; then
   for path in "${paths[@]}"; do
     case "$path" in
@@ -64,8 +70,8 @@ if [ "$kind" = unit ]; then
     esac
   done
   exec nvim --clean --cmd 'lua vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/deps/parsers")' \
-    -l "$harness/test/runner.lua" -X"$PWD/deps/runs/unit/xdg" "${paths[@]}"
+    -l scripts/shuffle.lua "$seed" "$harness/test/runner.lua" -X"$PWD/deps/runs/unit/xdg" "${paths[@]}"
 fi
 
-find "${paths[@]}" -name '*_spec.lua' | sort |
+find "${paths[@]}" -name '*_spec.lua' | sort | perl -MList::Util=shuffle -e 'srand(shift); print shuffle <STDIN>' "$seed" |
   xargs -r -P "$(getconf _NPROCESSORS_ONLN)" -n 1 "$0" file "$harness"
