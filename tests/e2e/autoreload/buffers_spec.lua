@@ -32,6 +32,7 @@ end
 
 t.describe("autoreload buffers", function()
   Helpers.new_child()
+  t.before_each(r.without_neovim_watching)
 
   t.it("a buffer that is already open is watched", function()
     r.open(r.file(r.folder(), "note.txt"))

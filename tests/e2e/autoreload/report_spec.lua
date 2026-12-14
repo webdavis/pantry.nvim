@@ -19,6 +19,7 @@ end
 
 t.describe("autoreload report", function()
   Helpers.new_child()
+  t.before_each(r.without_neovim_watching)
 
   t.it("a reload is reported with the lines before and after", function()
     local path = r.file(r.folder(), "note.txt")
