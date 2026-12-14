@@ -1,7 +1,7 @@
 local keys = require("pantry.keys")
 local Buffer = require("pantry.messages.buffer")
-local Recorder = require("pantry.messages.recorder")
-local validate_ui2 = require("pantry.messages.ui2_options")
+local Recorder = require("pantry.messages.core.recorder")
+local validate_ui2 = require("pantry.messages.core.ui2_options")
 
 local M = {}
 

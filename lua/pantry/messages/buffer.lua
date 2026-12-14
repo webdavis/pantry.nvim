@@ -1,4 +1,4 @@
-local Presentation = require("pantry.messages.presentation")
+local Presentation = require("pantry.messages.core.presentation")
 
 local M = {}
 

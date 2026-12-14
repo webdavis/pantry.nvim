@@ -1,5 +1,5 @@
 local t = require("test.testutil")
-local scope = require("pantry.focus.scope")
+local scope = require("pantry.focus.core.scope")
 
 local make_sut = function(row, line, last)
   return function(ancestors)

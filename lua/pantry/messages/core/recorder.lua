@@ -1,4 +1,4 @@
-local History = require("pantry.messages.history")
+local History = require("pantry.messages.core.history")
 
 local M = {}
 

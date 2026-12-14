@@ -1,4 +1,4 @@
-local scope = require("pantry.focus.scope")
+local scope = require("pantry.focus.core.scope")
 local treesitter = require("pantry.treesitter")
 
 local M = {}

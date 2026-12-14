@@ -1,4 +1,4 @@
-local ranges = require("pantry.focus.ranges")
+local ranges = require("pantry.focus.core.ranges")
 
 local M = {}
 

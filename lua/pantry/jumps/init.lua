@@ -12,7 +12,7 @@ local levels = require("pantry.jumps.levels")
 local diagnostics = require("pantry.jumps.diagnostics")
 local textobjects = require("pantry.jumps.textobjects")
 local textobject_plugin = require("pantry.jumps.textobject_plugin")
-local registry = require("pantry.jumps.registry")
+local registry = require("pantry.jumps.core.registry")
 
 local M = {}
 

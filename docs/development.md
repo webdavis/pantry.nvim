@@ -89,7 +89,19 @@ it calls that jar's `disable()` and drops the jar from `pantry.enabled`. A jar w
 is only dropped from `pantry.enabled`. 
 A jar that the call does not name stays as it is.
 
+### Keep the decisions pure
+
+Put the decisions of a jar in its `core/` folder: rules, ordering, wording and layout. A file in
+`core/` uses only the values that it gets. It does not read the editor, the disk, git or the clock,
+and it changes nothing. The other files of the jar are its shell. The shell reads the editor and
+the system, gives the values to `core/`, and applies the result. A jar can also keep pure wording
+and layout in a `present/` folder.
+
+`just check` runs `scripts/pure_core.lua`. The script reads every file in a `core/` or `present/`
+folder of every jar. It fails when one of them calls the editor or the system, such as `vim.api`,
+`vim.fn`, `vim.uv`, `vim.cmd`, `vim.opt`, `vim.treesitter`, `vim.lsp`, `vim.schedule`, `io` or
+`os`. The script has the full list. Run it alone with `nvim --clean -l scripts/pure_core.lua`.
+
 ## Pull requests
 
-Every pull request runs the tests and the format check on GitHub. Both must pass before it can
-merge.
+Every pull request runs `just check` on GitHub. It must pass before the pull request can merge.

@@ -1,8 +1,8 @@
 local cursor = require("pantry.cursor")
 local keys = require("pantry.keys")
-local registry = require("pantry.markdown.registry")
+local registry = require("pantry.markdown.core.registry")
 local toggle = require("pantry.markdown.toggle")
-local tree = require("pantry.markdown.tree")
+local tree = require("pantry.markdown.core.tree")
 local rows = require("pantry.rows")
 local treesitter = require("pantry.treesitter")
 
