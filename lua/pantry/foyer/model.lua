@@ -33,7 +33,7 @@ end
 local actions = function(config)
   local listed = {}
   for key, action in vim.spairs(config.actions) do
-    table.insert(listed, { key = key, label = action.label, run = action.run })
+    table.insert(listed, { key = key, desc = action.desc, action = action.action })
   end
   return listed
 end

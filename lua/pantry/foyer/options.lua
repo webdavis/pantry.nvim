@@ -72,9 +72,9 @@ local check_keys = function(pins, actions)
     check(path, action, function(value)
       return is_letter(key) and type(value) == "table" and not (pins and pins[key])
     end, "a table on one letter that is not q and that no pin uses")
-    check_fields("pantry.foyer." .. path, action, { label = true, run = true })
-    check(path .. ".label", action.label, "string")
-    check(path .. ".run", action.run, "function")
+    check_fields("pantry.foyer." .. path, action, { desc = true, action = true })
+    check(path .. ".desc", action.desc, "string")
+    check(path .. ".action", action.action, "function")
   end
 end
 

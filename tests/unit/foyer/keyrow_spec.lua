@@ -27,8 +27,8 @@ t.describe("foyer keyrow", function()
     eq({ " r ", "PantryFoyerKey", mark = "key" }, lines[2][2])
   end)
 
-  t.it("the actions are letter keycaps with their labels", function()
-    local actions = { { key = "f", label = "find" }, { key = "g", label = "grep" } }
+  t.it("the actions are letter keycaps with their descriptions", function()
+    local actions = { { key = "f", desc = "find" }, { key = "g", desc = "grep" } }
     eq({ "   f  find    g  grep" }, texts(require("pantry.foyer.keyrow").actions(actions, 40)))
     eq({}, require("pantry.foyer.keyrow").actions({}, 40))
   end)

@@ -1378,7 +1378,7 @@ pins
     J = "justfile" }`.
 
 actions
-    A table from a letter to `{ label = string, run = function }`. The
+    A table from a letter to `{ desc = string, action = function }`. The
     actions are drawn as one row of keys. An action letter is one letter
     other than `q` that no pin uses. Default: `{}`.
 

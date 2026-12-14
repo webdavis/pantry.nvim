@@ -271,14 +271,14 @@ that says what failed:
 
 ## Add keys of your own
 
-An action is a letter, a label and a function. The actions are drawn as one row of keys:
+An action is a letter, a description and a function. The actions are drawn as one row of keys:
 
 ```lua
 require("pantry").setup({
   foyer = {
     actions = {
-      n = { label = "new file", run = vim.cmd.enew },
-      x = { label = "quit", run = vim.cmd.quit },
+      n = { desc = "new file", action = vim.cmd.enew },
+      x = { desc = "quit", action = vim.cmd.quit },
     },
   },
 })
@@ -351,7 +351,7 @@ set its own color for it. The jar never changes a color that you or a colorschem
 | `ignored`   | `false`                                                                | Set to `true` to keep the files git ignores in `Recent in this project` |
 | `tasks`     | `{ source = "TASKS.md", title = "Tasks", limit = 3 }`                  | The task source, below. `false` leaves the card out                     |
 | `pins`      | `{ r = "README.md", a = "AGENTS.md", t = "TASKS.md", J = "justfile" }` | A letter for each pinned file. `false` leaves the row out               |
-| `actions`   | `{}`                                                                   | A letter for each action: `{ label = string, run = function }`          |
+| `actions`   | `{}`                                                                   | A letter for each action: `{ desc = string, action = function }`        |
 | `auto`      | `true`                                                                 | Set to `false` to show the screen only from `:Foyer` or `open()`        |
 | `enabled`   | `true`                                                                 | Set to `false` to leave the jar out                                     |
 

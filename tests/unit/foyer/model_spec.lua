@@ -244,8 +244,11 @@ t.describe("foyer model", function()
 
   t.it("actions are listed in letter order", function()
     local find, grep = function() end, function() end
-    local model = build({ actions = { g = { label = "grep", run = grep }, f = { label = "find", run = find } } }, {})
-    eq({ { key = "f", label = "find", run = find }, { key = "g", label = "grep", run = grep } }, model.actions)
+    local model = build(
+      { actions = { g = { desc = "grep", action = grep }, f = { desc = "find", action = find } } },
+      {}
+    )
+    eq({ { key = "f", desc = "find", action = find }, { key = "g", desc = "grep", action = grep } }, model.actions)
   end)
 
   t.it("tasks past the last key are not listed", function()

@@ -35,7 +35,14 @@ M.pins = function(pins, path, width)
 end
 
 M.actions = function(actions, width)
-  return #actions > 0 and wrapped(actions, width) or {}
+  return #actions > 0
+      and wrapped(
+        vim.tbl_map(function(action)
+          return { key = action.key, label = action.desc }
+        end, actions),
+        width
+      )
+    or {}
 end
 
 return M

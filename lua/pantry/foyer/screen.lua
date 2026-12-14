@@ -61,7 +61,7 @@ local map_rows = function(buf, mappings, drawn, open)
     end)
   end
   for _, action in ipairs(drawn.actions) do
-    bind(action.key, action.run)
+    bind(action.key, action.action)
   end
   for _, placed in ipairs(drawn.rows) do
     bind_file(placed.row)

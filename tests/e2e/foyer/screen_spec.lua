@@ -384,8 +384,8 @@ t.describe("foyer screen", function()
   t.it("an action letter runs its function", function()
     local ran = 0
     show({ actions = { f = {
-      label = "find",
-      run = function()
+      desc = "find",
+      action = function()
         ran = ran + 1
       end,
     } } })
