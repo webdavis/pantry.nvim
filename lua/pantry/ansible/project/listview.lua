@@ -30,8 +30,8 @@ M.new = function()
     end
   end
 
-  list.is_open = function()
-    return shown ~= nil
+  list.showing = function(token)
+    return shown ~= nil and shown.token == token
   end
 
   list.open = function(spec)
@@ -66,7 +66,8 @@ M.new = function()
       focusable = false,
     })
     vim.wo[legend].winhighlight = "Normal:Comment"
-    shown = { win = win, legend = legend, back = back, group = vim.api.nvim_create_augroup("pantry.ansible.list", {}) }
+    shown = { win = win, legend = legend, back = back, token = spec.token }
+    shown.group = vim.api.nvim_create_augroup("pantry.ansible.list", {})
     vim.api.nvim_create_autocmd({ "WinLeave", "VimResized" }, {
       group = shown.group,
       callback = function()
