@@ -20,4 +20,13 @@ t.describe("keytools config", function()
 
     t.eq({ modes = { "t" } }, options)
   end)
+
+  t.it("rejects modes that are not a list, naming the option", function()
+    local config = make_sut()
+
+    local ok, problem = pcall(config.resolve, { modes = "n" })
+
+    t.eq(false, ok)
+    t.matches("pantry%.keytools%.modes: expected a list of modes", problem)
+  end)
 end)
