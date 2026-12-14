@@ -13,7 +13,7 @@ M.argv = function(root, question)
   for _, name in ipairs(HOOK_ENVIRONMENT) do
     vim.list_extend(argv, { "-u", name })
   end
-  return vim.list_extend(vim.list_extend(argv, { "git", "-C", root }), question)
+  return vim.list_extend(vim.list_extend(argv, { "git", "--no-optional-locks", "-C", root }), question)
 end
 
 M.commit = function(output)
