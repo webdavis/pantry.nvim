@@ -39,8 +39,8 @@ t.describe("packtools cli adapter", function()
     t.eq({
       { false, false },
       {
-        '{"error":"update is not one of health, list, log, times"}',
-        '{"error":"nope is not one of health, list, log, times"}',
+        '{"error":"update is not one of clean, health, list, log, restore, times"}',
+        '{"error":"nope is not one of clean, health, list, log, restore, times"}',
       },
     }, { results, lines })
   end)
