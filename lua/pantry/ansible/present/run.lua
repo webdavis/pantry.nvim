@@ -23,7 +23,7 @@ M.title = function(run)
 end
 
 M.outcome = function(run)
-  if run.result == "stopped" or run.result == "lost" then
+  if run.result == "stopped" or run.result == "lost" or run.exit == nil then
     return run.result
   end
   return ("%s · exit %d"):format(run.result, run.exit)

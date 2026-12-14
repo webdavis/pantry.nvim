@@ -4,6 +4,9 @@ return require("pantry.ansible.run.part").new({
   view = require("pantry.ansible.run.view"),
   terminal = require("pantry.ansible.run.terminal"),
   feed = require("pantry.ansible.run.feed"),
+  store = require("pantry.ansible.run.store").new(
+    vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "ansible-runs.json")
+  ),
   callbacks = vim.fs.normalize(vim.fs.joinpath(here, "..", "callback")),
   tempname = vim.fn.tempname,
   later = function(work)

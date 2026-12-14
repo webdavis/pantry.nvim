@@ -67,4 +67,61 @@ M.past = function(runs, keep, shown)
   return past
 end
 
+local RECORDED = { "id", "root", "kind", "path", "name", "hosts", "mode", "started", "duration", "result", "exit" }
+
+M.record = function(run)
+  local record = {}
+  for _, field in ipairs(RECORDED) do
+    record[field] = run[field]
+  end
+  return record
+end
+
+local KINDS = { playbook = true, role = true }
+local MODES = { run = true, check = true }
+
+local is_record = function(record)
+  return type(record) == "table"
+    and type(record.id) == "number"
+    and KINDS[record.kind]
+    and MODES[record.mode]
+    and type(record.root) == "string"
+    and type(record.path) == "string"
+    and type(record.name) == "string"
+end
+
+M.restore = function(records)
+  return vim.tbl_map(function(record)
+    return vim.tbl_extend("keep", record, { result = "lost" })
+  end, vim.tbl_filter(is_record, records))
+end
+
+local key = function(run)
+  return ("%s %s %s"):format(run.root, run.started, run.id)
+end
+
+M.merge = function(disk, ours, keep)
+  local merged, seen = {}, {}
+  for _, run in ipairs(ours) do
+    seen[key(run)] = true
+    merged[#merged + 1] = run
+  end
+  for _, run in ipairs(disk) do
+    if not seen[key(run)] then
+      merged[#merged + 1] = run
+    end
+  end
+  table.sort(merged, function(a, b)
+    return a.started > b.started
+  end)
+  local kept, finished = {}, 0
+  for _, run in ipairs(merged) do
+    finished = finished + (active(run) and 0 or 1)
+    if active(run) or finished <= keep then
+      kept[#kept + 1] = run
+    end
+  end
+  return kept
+end
+
 return M

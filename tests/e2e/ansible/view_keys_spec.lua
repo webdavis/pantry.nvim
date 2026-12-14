@@ -68,6 +68,34 @@ t.describe("ansible run view keys", function()
     eq("output of a.yml", output())
   end)
 
+  t.it("picking a run without output after one with output says that no output is kept", function()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    local opts = { command = { "sh", "-c", "echo live; sleep 30" } }
+    ansible.setup(opts)
+    n.exec_lua(
+      "vim.fn.writefile({ vim.json.encode({ ... }) }, vim.fs.joinpath(vim.fn.stdpath('state'), 'pantry', 'ansible-runs.json'))",
+      {
+        id = 9,
+        root = root,
+        kind = "playbook",
+        path = root .. "/old.yml",
+        name = "old.yml",
+        mode = "run",
+        started = 1,
+        result = "done",
+      }
+    )
+    n.exec_lua("require('pantry.ansible').disable(); require('pantry.ansible').setup(...)", opts)
+    n.command("edit " .. root .. "/site.yml")
+    n.command("Ansible run")
+    wait_output("live")
+    n.command("Ansible runs")
+
+    Helpers.type_keys("j", "k", "j")
+
+    eq("  No output is kept for this run.", output())
+  end)
+
   t.it("a run that ends while you type in it keeps its output", function()
     start({ "sh", "-c", "read answer; echo got $answer" })
     n.command("Ansible view")

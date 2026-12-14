@@ -58,6 +58,7 @@ end
 M.setup = function(opts)
   n.exec_lua(
     [[
+    os.remove(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "ansible-runs.json"))
     _G.notices = {}
     vim.notify = function(message, level)
       table.insert(_G.notices, { message, level })

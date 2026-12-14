@@ -85,7 +85,7 @@ M.last_line = function(term)
 end
 
 M.close = function(term)
-  if vim.api.nvim_buf_is_valid(term.buf) then
+  if term and vim.api.nvim_buf_is_valid(term.buf) then
     vim.api.nvim_buf_delete(term.buf, { force = true })
   end
 end

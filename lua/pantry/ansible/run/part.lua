@@ -32,6 +32,16 @@ M.new = function(deps)
     deps.notify(notices.fit(message, deps.width()), level)
   end
 
+  local saved = function()
+    return vim.tbl_filter(function(record)
+      return type(record) == "table" and type(record.started) == "number" and record.root ~= nil
+    end, deps.store.read())
+  end
+
+  local remember = function(list)
+    deps.store.write(ledger.merge(saved(), vim.tbl_map(ledger.record, list), KEEP_FINISHED))
+  end
+
   local forget_playbook = function(run)
     if run.kind == "role" then
       deps.remove(run.playbook)
@@ -63,6 +73,7 @@ M.new = function(deps)
     runs = vim.tbl_filter(function(each)
       return not vim.tbl_contains(past, each)
     end, runs)
+    remember(runs)
     view.refresh()
   end
 
@@ -110,7 +121,7 @@ M.new = function(deps)
       notify(notices.unsaved(unsaved), vim.log.levels.WARN)
       return
     end
-    local id = ledger.next_id(runs)
+    local id = ledger.next_id(vim.list_extend(saved(), runs))
     local run = vim.tbl_extend("force", spec, { id = id, started = deps.now(), state = events.new() })
     run.typed = deps.typing.count()
     run.playbook = spec.path
@@ -144,6 +155,7 @@ M.new = function(deps)
     end
     run.term = term
     runs[#runs + 1] = run
+    remember(runs)
     view.refresh()
     return run
   end
@@ -291,7 +303,7 @@ M.new = function(deps)
         view.hide()
         return
       end
-      local run = ledger.current(runs, selected) or ledger.find(runs, selected) or runs[#runs]
+      local run = ledger.current(runs, selected) or ledger.find(runs, selected) or ledger.order(runs)[1]
       if not run then
         notify("ansible: no run yet", vim.log.levels.WARN)
         return
@@ -323,16 +335,23 @@ M.new = function(deps)
     runs = {}
     for _, run in ipairs(stopped) do
       if not run.result then
+        run.result, run.duration = "stopped", deps.now() - run.started
         forget_playbook(run)
         run.close_feed()
         deps.terminal.stop(run.term)
       end
+    end
+    if #stopped > 0 then
+      remember(stopped)
     end
     return stopped
   end
 
   part.setup = function(next_config)
     config = next_config
+    if #runs == 0 then
+      runs = ledger.restore(deps.store.read())
+    end
     deps.typing.start()
     group = vim.api.nvim_create_augroup("pantry.ansible.run", {})
     vim.api.nvim_create_autocmd("VimLeavePre", {
