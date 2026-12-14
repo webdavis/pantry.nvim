@@ -33,7 +33,9 @@ t.describe("packtools schedule", function()
     local schedule, seen = make_sut()
     schedule.arm({ late = { { name = "a" }, { name = "b" } }, events = {} })
 
-    seen.run()
+    seen.run(function(next)
+      next()
+    end)
 
     t.eq({ { "a", "late" }, { "b", "late" } }, seen.loads)
   end)

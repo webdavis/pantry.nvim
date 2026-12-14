@@ -72,7 +72,11 @@ return function(on_path)
     },
     moment = {
       arm = function(run)
-        seen.moment = run
+        seen.moment = function()
+          run(function(next)
+            next()
+          end)
+        end
         step("moment.arm")()
       end,
       stop = step("moment.stop"),

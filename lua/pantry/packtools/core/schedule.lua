@@ -9,10 +9,18 @@ M.new = function(ports)
         ports.loader.load(entry, "event", trigger)
       end)
     end
-    ports.moment(function()
-      for _, entry in ipairs(split.late) do
+    local from
+    from = function(at, turn)
+      local entry = split.late[at]
+      if entry then
         ports.loader.load(entry, "late")
+        turn(function()
+          from(at + 1, turn)
+        end)
       end
+    end
+    ports.moment(function(turn)
+      from(1, turn)
     end)
   end
 
