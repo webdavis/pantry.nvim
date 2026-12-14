@@ -14,4 +14,17 @@ t.describe("keytools builtin keys", function()
 
     t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number at/after cursor" } }, records)
   end)
+
+  t.it("joins a row's continuation lines into its description", function()
+    local builtin_keys = make_sut()
+
+    local records = builtin_keys.read({
+      normal,
+      "|!|\t\t!{motion}{filter}\t ",
+      "\t\t\t\t2  filter Nmove text through the {filter}",
+      "\t\t\t\t   command",
+    })
+
+    t.eq("filter Nmove text through the {filter} command", records[1].desc)
+  end)
 end)

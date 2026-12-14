@@ -8,16 +8,23 @@ local written = function(chars)
   end))
 end
 
+local text = function(column)
+  return column:match("^%s*%d?%s*(.-)%s*$")
+end
+
+local joined = function(desc, more)
+  return desc == "" and more or desc .. " " .. more
+end
+
 M.read = function(lines)
-  local records = {}
+  local records, last = {}, nil
   for _, line in ipairs(lines) do
     local chars, rest = line:match("^|[^|]+|\t+([^\t]+)\t+(.*)$")
     if chars then
-      records[#records + 1] = {
-        mode = "n",
-        keys = sequence.split(written(chars)),
-        desc = rest:match("^%s*%d?%s*(.-)%s*$"),
-      }
+      last = { mode = "n", keys = sequence.split(written(chars)), desc = text(rest) }
+      records[#records + 1] = last
+    elseif last and line:match("^\t") then
+      last.desc = joined(last.desc, text(line))
     end
   end
   return records
