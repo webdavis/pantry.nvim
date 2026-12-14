@@ -43,4 +43,14 @@ t.describe("keytools recorder", function()
 
     t.eq({ { mode = "t", keys = "<C-Q>r", buffer = buffer, source = here .. ":" .. line } }, recorder.sets())
   end)
+
+  t.it("lists the seed before the sets it records", function()
+    local recorder = make_sut()
+    local seed = { mode = "n", keys = "gx", source = "/p/a.lua" }
+    recorder.start({ seed })
+
+    vim.api.nvim_set_keymap("t", "<C-q>r", "r", {})
+
+    t.eq({ seed, "<C-Q>r" }, { recorder.sets()[1], recorder.sets()[2].keys })
+  end)
 end)
