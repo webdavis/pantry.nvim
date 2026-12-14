@@ -18,6 +18,7 @@ are two kinds.
 | Isolated   | `tests/unit/<jar>/` | `just test`  | While you write code. It takes a moment. |
 | End-to-end | `tests/e2e/<jar>/`  | `just e2e`   | While you write an end-to-end test.      |
 | Both       |                     | `just check` | Before you open a pull request.          |
+| Trial      |                     | `just try`   | To use a jar by hand.                    |
 
 `just t` is short for `just test`.
 
@@ -54,6 +55,15 @@ The first run sets up `deps/`:
 
 The tests use their own Neovim data directories under `deps/`, so they never touch your own
 parsers and plugins.
+
+## Try a jar
+
+`just try foyer search` opens Neovim without your config, with those jars set up from their
+defaults. Name no jar to set up every jar. Put files after `--`: `just try search -- file.lua`.
+Neovim opens in the folder you ran `just` from. Its data, state, config and cache go to
+`deps/xdg`, so your own Neovim folders stay as they are. The leader key is a space. To try your
+own options, such as clipboard's keys, set `TRY_OPTS` to a Lua file that returns the table for
+`pantry.setup`: `TRY_OPTS=opts.lua just try clipboard`.
 
 ## Measure the coverage
 

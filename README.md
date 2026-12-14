@@ -35,6 +35,9 @@ Each jar's page lists its keys and options.
 
 ### Install
 
+To try a jar before you install it, clone pantry and run `just try <jar>`. See
+[Try a jar](docs/development.md#try-a-jar).
+
 Install pantry with every jar. To leave a jar out, remove its line.
 
 With [lazy.nvim](https://github.com/folke/lazy.nvim):
