@@ -46,4 +46,14 @@ t.describe("packtools wakeup", function()
     t.eq(false, woke)
     t.eq({}, seen.loads)
   end)
+
+  t.it("lists the plugins' modules only at the first miss", function()
+    local wakeup, seen = make_sut({ { name = "oil" } })
+    t.eq(0, seen.listings)
+
+    wakeup.find("oil")
+    wakeup.find("telescope")
+
+    t.eq(1, seen.listings)
+  end)
 end)

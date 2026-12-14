@@ -9,8 +9,11 @@ M.new = function(ports, entries)
     named[entry.name] = entry
   end
 
+  local index
+
   wakeup.find = function(name)
-    local entry = named[modules.owner(modules.index(ports.listing()), name)]
+    index = index or modules.index(ports.listing())
+    local entry = named[modules.owner(index, name)]
     if not entry or entry.wake == false then
       return false
     end
