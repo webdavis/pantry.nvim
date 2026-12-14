@@ -2,14 +2,14 @@ local M = {}
 
 local FOLDER = "\u{f07b}"
 
-local text_of = function(row, faded)
+local text_of = function(row, strength)
   local desc = row.desc or ""
   if row.kind == "mapping" then
-    return { "  " .. desc, faded or "KeytoolsText" }
+    return { "  " .. desc, "KeytoolsText" .. strength }
   end
   return {
     "  " .. FOLDER .. " " .. (row.desc and desc or row.count .. (row.count == 1 and " key" or " keys")),
-    faded or "KeytoolsGroup",
+    "KeytoolsGroup" .. strength,
   }
 end
 
@@ -19,8 +19,8 @@ end
 
 local sections = {
   { group = "most" },
-  { group = "rarely", title = "RARELY USED", faded = "KeytoolsRare" },
-  { group = "never", title = "NOT USED YET", faded = "KeytoolsFaint" },
+  { group = "rarely", title = "RARELY USED", strength = "78" },
+  { group = "never", title = "NOT USED YET", strength = "50" },
 }
 
 local section_rows = function(rows, section, key_width, look)
@@ -31,8 +31,8 @@ local section_rows = function(rows, section, key_width, look)
         local key = M.key_of(row, look.label)
         shown[#shown + 1] = {
           { " " .. (" "):rep(key_width - look.cells(key)) },
-          { key, section.faded or "KeytoolsKey" },
-          text_of(row, section.faded),
+          { key, "KeytoolsKey" .. (section.strength or "") },
+          text_of(row, section.strength or ""),
         }
       end
     end
