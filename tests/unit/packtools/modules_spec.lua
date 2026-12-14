@@ -39,4 +39,13 @@ t.describe("packtools modules", function()
 
     t.eq("first.nvim", owner)
   end)
+
+  t.it("names no plugin for a module that only starts with a listed name", function()
+    local modules = make_sut()
+    local index = modules.index(listing)
+
+    local owner = modules.owner(index, "flashy")
+
+    t.eq(nil, owner)
+  end)
 end)
