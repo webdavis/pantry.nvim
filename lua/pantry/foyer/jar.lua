@@ -60,7 +60,7 @@ M.new = function(screen, tools, highlights, report_health)
       vim.api.nvim_create_user_command("Foyer", command, { desc = "Show the foyer screen" })
     end
     highlights.install()
-    if not config.auto then
+    if not config.autoopen then
       return
     end
     local stdin = false

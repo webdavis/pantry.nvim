@@ -13,7 +13,7 @@ local defaults = function()
     ignored = false,
     pins = { r = "README.md", a = "AGENTS.md", t = "TASKS.md", J = "justfile" },
     actions = {},
-    auto = true,
+    autoopen = true,
   }
 end
 
@@ -83,7 +83,7 @@ M.resolve = function(opts)
   local base = defaults()
   check_fields("pantry.foyer", opts, base, { enabled = true, icon = true })
   local config = vim.tbl_deep_extend("force", base, opts)
-  for _, name in ipairs({ "auto", "hint", "untracked", "ignored" }) do
+  for _, name in ipairs({ "autoopen", "hint", "untracked", "ignored" }) do
     check(name, config[name], "boolean")
   end
   check("enabled", config.enabled, function(value)

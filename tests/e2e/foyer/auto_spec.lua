@@ -3,7 +3,7 @@ local Jar = require("pantry.foyer.jar")
 local Highlights = require("pantry.foyer.highlights")
 local eq = t.eq
 
-t.describe("foyer auto", function()
+t.describe("foyer autoopen", function()
   local sut
 
   local make_sut = function()
@@ -20,9 +20,9 @@ t.describe("foyer auto", function()
     vim.cmd("silent! %argdelete")
   end)
 
-  t.it("auto = false leaves the start alone", function()
+  t.it("autoopen = false leaves the start alone", function()
     local foyer, screen = make_sut()
-    foyer.setup({ auto = false })
+    foyer.setup({ autoopen = false })
 
     vim.api.nvim_exec_autocmds("VimEnter", { modeline = false })
 
@@ -39,14 +39,14 @@ t.describe("foyer auto", function()
 
   t.it(":Foyer shows the screen", function()
     local foyer, screen = make_sut()
-    foyer.setup({ auto = false })
+    foyer.setup({ autoopen = false })
     vim.cmd("Foyer")
     eq(1, screen.shown)
   end)
 
   t.it("setup links the highlight groups of the screen", function()
     vim.cmd("highlight clear")
-    make_sut().setup({ auto = false })
+    make_sut().setup({ autoopen = false })
     eq("Pmenu", vim.api.nvim_get_hl(0, { name = "PantryFoyerKey" }).link)
   end)
 end)

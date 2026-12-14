@@ -229,7 +229,7 @@ t.describe("foyer screen", function()
     t.finally(jar.disable)
     local mapped = 0
     jar.setup({
-      auto = false,
+      autoopen = false,
       ignored = true,
       tasks = {
         source = { "chores" },
@@ -413,7 +413,7 @@ t.describe("foyer screen", function()
 
   t.it("disable closes the screen", function()
     local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), tools(), Highlights.new())
-    jar.setup({ auto = false, ignored = true })
+    jar.setup({ autoopen = false, ignored = true })
     jar.open()
     local screen = vim.api.nvim_get_current_buf()
 
@@ -426,7 +426,7 @@ t.describe("foyer screen", function()
     local fake = tools()
     local jar = require("pantry.foyer.jar").new(require("pantry.foyer.screen"), fake, Highlights.new())
     t.finally(jar.disable)
-    jar.setup({ auto = false, ignored = true })
+    jar.setup({ autoopen = false, ignored = true })
 
     jar.open()
     press("J")

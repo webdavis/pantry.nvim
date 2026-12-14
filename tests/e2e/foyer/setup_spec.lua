@@ -88,7 +88,7 @@ t.describe("foyer setup", function()
   end)
 
   t.it("checkhealth pantry warns that foyer loses its git facts without git", function()
-    start("lua require('pantry').setup({ foyer = { auto = false } })", "lua vim.env.PATH = ''")
+    start("lua require('pantry').setup({ foyer = { autoopen = false } })", "lua vim.env.PATH = ''")
 
     n.command("checkhealth pantry")
 

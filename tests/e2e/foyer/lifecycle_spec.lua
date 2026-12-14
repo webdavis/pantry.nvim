@@ -74,7 +74,7 @@ t.describe("foyer lifecycle", function()
       called = true
     end, {})
 
-    sut.setup({ auto = false })
+    sut.setup({ autoopen = false })
     vim.cmd.Foyer()
     sut.disable()
 
@@ -160,7 +160,7 @@ t.describe("foyer lifecycle", function()
       })
     end
 
-    sut.setup({ auto = false })
+    sut.setup({ autoopen = false })
     sut.disable()
     vim.api.nvim_exec_autocmds("User", { pattern = "PantryFixture" })
 

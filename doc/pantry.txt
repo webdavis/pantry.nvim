@@ -1382,7 +1382,7 @@ actions
     actions are drawn as one row of keys. An action letter is one letter
     other than `q` that no pin uses. Default: `{}`.
 
-auto
+autoopen
     Set to `false` to show the screen only from |:Foyer| or
     |pantry.foyer.open()|. Default: `true`.
 
