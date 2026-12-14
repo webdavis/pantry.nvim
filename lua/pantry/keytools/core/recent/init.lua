@@ -57,4 +57,14 @@ M.lookup = function(records)
   return lookup
 end
 
+local LOOKED_UP = { "n", "x", "o", "i" }
+
+M.entries = function(typed, records, buffer)
+  local lookup = {}
+  for _, mode in ipairs(LOOKED_UP) do
+    lookup[mode] = M.lookup(keys.table(records(mode)).records(mode, buffer))
+  end
+  return M.of(typed, lookup)
+end
+
 return M
