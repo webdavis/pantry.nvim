@@ -104,29 +104,6 @@ M.show = function(layout)
   vim.cmd.redraw()
 end
 
-M.show_after = function(ms, layout)
-  local timer, cancelled = vim.uv.new_timer(), false
-  local stop = function()
-    if not timer:is_closing() then
-      timer:close()
-    end
-  end
-  timer:start(
-    ms,
-    0,
-    vim.schedule_wrap(function()
-      stop()
-      if not cancelled then
-        M.show(layout)
-      end
-    end)
-  )
-  return function()
-    cancelled = true
-    stop()
-  end
-end
-
 M.hide = function()
   if window and vim.api.nvim_win_is_valid(window) then
     vim.api.nvim_win_close(window, true)

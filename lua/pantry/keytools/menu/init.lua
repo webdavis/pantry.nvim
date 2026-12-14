@@ -9,6 +9,7 @@ local prefix = require("pantry.keytools.adapters.prefix")
 local prefixes = require("pantry.keytools.prefixes")
 local reader = require("pantry.keytools.reader")
 local runner = require("pantry.keytools.adapters.runner")
+local taken = require("pantry.keytools.adapters.taken")
 
 local M = {}
 
@@ -29,10 +30,11 @@ local reader_for = function(options, counts)
     end,
   })
   local laid_out = function(rows, keys, name, view)
-    local laid = popup_layout.of(rows, keys, name, view)
+    local laid = popup_layout.of(taken.rows(rows), keys, name, view)
     view.page = laid.page
     return laid
   end
+  local due
   return reader.new({
     key_table = function(mode)
       local buffer = vim.api.nvim_get_current_buf()
@@ -43,13 +45,26 @@ local reader_for = function(options, counts)
         end,
       }
     end,
-    read_key = input.read_key,
+    -- A delayed menu is laid out outside getchar, where a plugin's text object still finds its mapping.
+    read_key = function()
+      local shown = due
+      due = nil
+      if not shown then
+        return input.read_key()
+      end
+      return input.read_key_after(shown.ms, function()
+        popup.show(laid_out(shown.rows, shown.keys, shown.name, shown.view))
+      end)
+    end,
     waiting = input.waiting,
     show = function(...)
       popup.show(laid_out(...))
     end,
-    show_after = function(ms, ...)
-      return popup.show_after(ms, laid_out(...))
+    show_after = function(ms, rows, keys, name, view)
+      due = { ms = ms, rows = rows, keys = keys, name = name, view = view }
+      return function()
+        due = nil
+      end
     end,
     hide = popup.hide,
     run = runner.run,
