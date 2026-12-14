@@ -86,4 +86,21 @@ t.describe("keytools reader", function()
 
     t.eq({ { hide = true }, { run = "gx", count = 3, register = "a" } }, actions(log))
   end)
+
+  t.it("follows a key that starts longer mappings, listing it as a group with the number of keys under it", function()
+    local reader, log = make_sut({
+      mapping("n", { "<Space>", "g", "b" }),
+      mapping("n", { "<Space>", "g", "s" }),
+      mapping("n", { "<Space>", "a" }),
+    }, { "g", "b" })
+
+    reader.follow("n", "<Space>")
+
+    t.eq({
+      { show = { { key = "a", kind = "mapping" }, { key = "g", kind = "group", count = 2 } } },
+      { show = { { key = "b", kind = "mapping" }, { key = "s", kind = "mapping" } } },
+      { hide = true },
+      { run = "<Space>gb" },
+    }, log)
+  end)
 end)
