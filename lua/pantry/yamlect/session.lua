@@ -77,6 +77,21 @@ M.new = function(deps)
     observe_ownership(buf, ownership.clear)
   end
 
+  local function redetect(buf)
+    if not api.nvim_buf_is_loaded(buf) or not get(buf) then
+      return
+    end
+    local path = loaded_path(buf)
+    local result = path and safe_decide(path, buf)
+    if not result then
+      forget(buf)
+      return
+    end
+    if live and api.nvim_buf_is_loaded(buf) and ownership.owns(buf) then
+      apply(buf, result)
+    end
+  end
+
   return {
     names = catalog.names,
     can_set = function(buf)
@@ -129,20 +144,7 @@ M.new = function(deps)
         forget(buf)
       end
     end,
-    redetect = function(buf)
-      if not api.nvim_buf_is_loaded(buf) or not get(buf) then
-        return
-      end
-      local path = loaded_path(buf)
-      local result = path and safe_decide(path, buf)
-      if not result then
-        forget(buf)
-        return
-      end
-      if live and api.nvim_buf_is_loaded(buf) and ownership.owns(buf) then
-        apply(buf, result)
-      end
-    end,
+    redetect = redetect,
     disable = function(keep_buffers)
       live = false
       if keep_buffers then
