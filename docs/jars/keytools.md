@@ -96,11 +96,20 @@ Neovim.
 
 `g?` opens a menu of every key you can press now in normal mode, one row per first key or group,
 in three parts: `this file` for keys only the current file has, such as a language server's,
-`yours` for your own keys and your plugins', and `neovim` for Neovim's own keys and its default
-mappings. A group goes one level down, as in any menu, and `<BS>` comes back up. At the top, `/`
-filters every key at every level by its keys and description and shows each hit with its whole
-sequence, and `<C-D>` and `<C-U>` scroll. `all = false` leaves `g?` to Neovim, which uses it for
-rot13.
+`yours` for your own keys and your plugins', and `neovim` for Neovim's own keys, its default
+mappings and the plugins that come with it, such as matchit. A group is in `yours` when one key
+under it is yours or a plugin's, and opening it splits its keys into the same parts. Inside a part
+the rows fade by use, as in other menus. A group goes one level down, as in any menu, and `<BS>`
+comes back up. At the top, `/` filters every key at every level by its keys and description and
+shows each hit with its whole sequence, and `<C-D>` and `<C-U>` scroll. `all = false` leaves `g?`
+to Neovim, which uses it for rot13.
+
+`<C-N>` and `<C-P>` move a selection through any menu, drawn across the row in `KeytoolsSelected`,
+which links to `PmenuSel`. `<CR>` runs the selected row. In the menu of every key, `<C-]>` opens
+the file and line that set the selected key, or the help of one of Neovim's own keys. For a
+mapping whose line Neovim does not know, keytools takes the line from the recorded sets when
+`record = true`, else the first line of the file that writes the key, the leader written as
+`<leader>`, else the first line.
 
 ### Buffers and windows as rows
 
