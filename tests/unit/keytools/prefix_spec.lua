@@ -40,4 +40,16 @@ t.describe("keytools prefix adapter", function()
     t.eq({ keys = "<C-Q>", nowait = 1, desc = prefix.desc }, first_for(buffer, "n", "<C-Q>"))
     t.eq({ "n <C-Q>" }, pressed)
   end)
+
+  t.it("keeps its mapping the newest file-local mapping for its key when Neovim is idle", function()
+    local prefix = make_sut()
+    prefix.enable({ { mode = "n", key = "<C-Q>" } }, function() end)
+    buffer = entered()
+    vim.keymap.set("n", "<C-q>d", "x", { buffer = buffer })
+
+    vim.api.nvim_exec_autocmds("SafeState", {})
+
+    t.eq({ keys = "<C-Q>", nowait = 1, desc = prefix.desc }, first_for(buffer, "n", "<C-Q>"))
+    t.eq("x", vim.fn.maparg("<C-q>d", "n"))
+  end)
 end)

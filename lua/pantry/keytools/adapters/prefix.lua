@@ -4,14 +4,36 @@ M.desc = "keytools prefix"
 
 local group, specs, owned = nil, {}, {}
 
+local starts = function(mapping, raw)
+  return vim.startswith(mapping.lhsraw, raw) or vim.startswith(mapping.lhsrawalt or "", raw)
+end
+
+local first_for = function(mappings, raw)
+  for _, mapping in ipairs(mappings) do
+    if starts(mapping, raw) then
+      return mapping
+    end
+  end
+end
+
+local mine = function(mapping, raw)
+  return mapping ~= nil and mapping.desc == M.desc and (mapping.lhsraw == raw or mapping.lhsrawalt == raw)
+end
+
+-- Neovim lists file-local mappings newest first, and a nowait mapping wins only before every longer one.
 local own = function(buffer)
   owned[buffer] = true
+  local mappings = {}
   for _, spec in ipairs(specs) do
-    vim.api.nvim_buf_set_keymap(buffer, spec.mode, spec.key, "", {
-      nowait = true,
-      desc = M.desc,
-      callback = spec.callback,
-    })
+    mappings[spec.mode] = mappings[spec.mode] or vim.api.nvim_buf_get_keymap(buffer, spec.mode)
+    if not mine(first_for(mappings[spec.mode], spec.raw), spec.raw) then
+      pcall(vim.api.nvim_buf_del_keymap, buffer, spec.mode, spec.key)
+      vim.api.nvim_buf_set_keymap(buffer, spec.mode, spec.key, "", {
+        nowait = true,
+        desc = M.desc,
+        callback = spec.callback,
+      })
+    end
   end
 end
 
@@ -20,6 +42,7 @@ M.enable = function(keys, on_prefix)
     return {
       mode = spec.mode,
       key = spec.key,
+      raw = vim.keycode(spec.key),
       callback = function()
         on_prefix(spec.mode, spec.key)
       end,
@@ -30,6 +53,12 @@ M.enable = function(keys, on_prefix)
     group = group,
     callback = function(event)
       own(event.buf)
+    end,
+  })
+  vim.api.nvim_create_autocmd("SafeState", {
+    group = group,
+    callback = function()
+      own(vim.api.nvim_get_current_buf())
     end,
   })
 end
