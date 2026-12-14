@@ -14,4 +14,17 @@ t.describe("packtools entry", function()
 
     t.eq({ { name = "flash.nvim", src = flash, when = "late", wake = true }, {} }, checked)
   end)
+
+  t.it("keeps the version, when, setup and wake of a written entry", function()
+    local entry = make_sut()
+    local setup = function() end
+
+    local checked = {
+      entry.check({ src = "folke/flash.nvim", version = "v2.1.0", when = "startup", setup = setup, wake = false }, 1),
+    }
+
+    local normal =
+      { name = "flash.nvim", src = flash, version = "v2.1.0", when = "startup", setup = setup, wake = false }
+    t.eq({ normal, {} }, checked)
+  end)
 end)
