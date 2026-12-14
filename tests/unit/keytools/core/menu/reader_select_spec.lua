@@ -39,4 +39,15 @@ t.describe("keytools reader selection", function()
 
     t.eq({ { hide = true }, { run = "<Space>ga" } }, actions(log))
   end)
+
+  t.it("opens where the selected key is set with ctrl-] and closes the menu", function()
+    local reader, log, jumped = selecting(
+      { mapping("n", { "<Space>", "g", "a" }), own("n", { "x" }, { tag = "x" }) },
+      { "<C-N>", "<C-N>", "<C-]>" }
+    )
+
+    reader.follow("n", nil)
+
+    t.eq({ { "x" }, { hide = true } }, { jumped, actions(log)[1] })
+  end)
 end)

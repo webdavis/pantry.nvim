@@ -35,9 +35,10 @@ M.new = function(look)
     name = name and without_owner(name)
     name = view.sticky and (name and "↻ " .. name or "↻") or name
     local body, sources = sections.of(rows, look)
-    local room = look.room and look.room() - 4 or #body
+    local room = look.room and look.room() - (view.everything and 5 or 4) or #body
     local scrolling = #body > room
-    local width = math.max(MIN, header.need(keys, name, look, view.filter), legend.need(look, scrolling))
+    local legend_need = legend.need(look, scrolling, view.everything)
+    local width = math.max(MIN, header.need(keys, name, look, view.filter), legend_need)
     for _, row in ipairs(body) do
       width = math.max(width, row_fit.width(row, look.cells) + 1)
     end
@@ -47,7 +48,8 @@ M.new = function(look)
     local seen, page, top = scroll.of(body, room, page_wanted)
     local shown = { header.of(keys, name, look, width, view.filter), header.rule(width) }
     vim.list_extend(shown, seen)
-    vim.list_extend(shown, { header.rule(width), legend.of(look, width, scrolling) })
+    vim.list_extend(shown, { header.rule(width) })
+    vim.list_extend(shown, legend.of(look, width, scrolling, view.everything))
     return {
       rows = vim.tbl_map(function(row)
         return row_fit.cut(row, width - 1, look.cells)

@@ -77,11 +77,17 @@ M.new = function(ports)
           after_operator = after_operator,
           everything = top == 0,
         })
-      view.sticky = ports.sticky[table.concat(keys)]
+      view.sticky, view.everything = ports.sticky[table.concat(keys)], top == 0
       local cancel = offer(mode, keys, rows, names[#keys], view)
       local key = ports.read_key()
       if cancel then
         cancel()
+      end
+      local defined = top == 0 and key == "<C-]>" and view.chosen
+      defined = defined and (defined.mapping or (entries_of.find(entries, defined.key) or {}).mapping)
+      if defined then
+        ports.hide()
+        return ports.jump(defined)
       end
       local chosen = key == "<CR>" and view.chosen
       if chosen and chosen.folded and chosen.mapping then

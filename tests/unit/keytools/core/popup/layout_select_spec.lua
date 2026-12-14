@@ -47,4 +47,15 @@ t.describe("keytools popup layout selection", function()
 
     t.eq("25", shown.rows[shown.line][2][1])
   end)
+
+  t.it("names the keys that select, run and go to a row in a second legend row of the menu of every key", function()
+    local layout = make_sut()
+
+    local shown = layout.of(ROWS, {}, "all keys", { page = 0, everything = true })
+
+    local last = vim.tbl_map(function(chunk)
+      return chunk[1]
+    end, shown.rows[#shown.rows])
+    t.eq("<C-n>/<C-p> select   <CR> run   <C-]> go to", vim.trim(table.concat(last)))
+  end)
 end)
