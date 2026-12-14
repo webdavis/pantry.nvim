@@ -63,6 +63,7 @@ and field, leaves that field out or skips that entry, and loads the rest. The sa
 | ----------------------------------------- | ------------------------------------------------------------------------------- |
 | `"startup"`                               | during setup                                                                    |
 | `"late"`                                  | once the first screen is drawn and Neovim waits for you; at once with no screen |
+| `"used"`                                  | only when used: a key, a command, a `require` of its module, or `load(name)`    |
 | `{ event = "FileType", pattern = "lua" }` | the first time one of the events fires for a matching pattern                   |
 
 `event` is an event name or a list of them. `pattern` is optional, text or a list of text. The event
@@ -88,7 +89,7 @@ list, `"n"` when left out), and `silent`, `nowait` and `expr` (true or false).
 ```lua
 {
   src = "gbprod/yanky.nvim",
-  when = { event = "User", pattern = "Never" },
+  when = "used",
   keys = {
     { "p", "<Plug>(YankyPutAfter)", mode = { "n", "x" }, desc = "Put after" },
     { "P", "<Plug>(YankyPutBefore)", mode = { "n", "x" }, desc = "Put before" },
@@ -101,14 +102,15 @@ list, `"n"` when left out), and `silent`, `nowait` and `expr` (true or false).
 At setup each key becomes one real mapping, with its `desc`, that packtools never removes. Pressing
 it loads the plugin if it has not loaded, then runs `rhs`:
 
-- A function is called. With `expr = true`, what it returns runs as keys.
+- A function is called after the load. With `expr = true`, what it returns runs as keys; such a key
+  loads its plugin while Neovim evaluates the expression, so that plugin's `setup` cannot change text
+  or windows.
 - Text, such as `<cmd>Git<cr>` or `<Plug>(…)`, runs as keys, other mappings included, exactly as a
-  mapping to that text would. The mapping is an `expr` mapping that loads the plugin and returns the
-  text, so a count, a register, a visual selection, an operator waiting for its motion, and `.` all
-  work. Nothing you typed is typed again.
-
-Because the plugin loads while Neovim works out an `expr` mapping, its files and `setup` cannot change
-text or windows at that moment. A plugin whose `setup` does that should load on another trigger.
+  mapping to that text would: a count, a register, a visual selection, an operator waiting for its
+  motion, and `.` all work. On the first press the mapping returns a `<Cmd>` that loads the plugin,
+  then the register, the count, the visual selection or the operator, then the text. The plugin's
+  `setup` therefore runs as an ordinary command and may open windows or change text. After the first
+  press the mapping returns the text alone. Nothing you typed is typed again.
 
 A bad key is a problem that names the plugin and the key's place. The other keys still map.
 
@@ -119,13 +121,13 @@ A bad key is a problem that names the plugin and the key's place. The other keys
 bang, arguments and modifiers.
 
 ```lua
-{ src = "tpope/vim-fugitive", when = { event = "User", pattern = "Never" }, cmds = { "Git", "G" } },
+{ src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 ```
 
 Command-line completion cannot offer these names before the plugin loads, because Neovim only
 completes commands that exist.
 
-A plugin with neither a Lua module nor an event can also be loaded with `load(name)`.
+A plugin with neither a Lua module, a key nor a command can also be loaded with `load(name)`.
 
 ## Build steps
 
