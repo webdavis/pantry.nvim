@@ -7,10 +7,17 @@ return require("pantry.ansible.run.part").new({
   confirm = function(question)
     return vim.fn.confirm(question, "&Yes\n&No", 2) == 1
   end,
+  ask = function(prompt, done)
+    vim.ui.input({ prompt = prompt }, done)
+  end,
+  write_file = function(path, lines)
+    vim.fn.writefile(lines, path)
+  end,
   runnable = function(path)
     local ran, process = pcall(vim.system, { path, "--version" })
     return ran and process:wait(30000).code == 0
   end,
+  remove = os.remove,
   executable = function(program)
     return vim.fn.executable(program) == 1
   end,

@@ -19,6 +19,12 @@ M.new = function(deps)
     return project.playbook(type(command) == "string" and { command } or command, deps.facts(root))
   end
 
+  local forget_playbook = function(run)
+    if run.kind == "role" then
+      deps.remove(run.playbook)
+    end
+  end
+
   local finish = function(run, code)
     if not vim.tbl_contains(runs, run) then
       return
@@ -26,12 +32,19 @@ M.new = function(deps)
     run.exit = code
     run.duration = deps.now() - run.started
     run.result = run.stopping and "stopped" or (code == 0 and "done" or "failed")
+    forget_playbook(run)
     deps.notify(notices.ended(run))
   end
 
   local start = function(spec)
-    local run = vim.tbl_extend("force", spec, { id = ledger.next_id(runs), started = deps.now() })
-    local argv = launch.argv(program(spec.root), spec.path, spec.mode)
+    local id = ledger.next_id(runs)
+    local run = vim.tbl_extend("force", spec, { id = id, started = deps.now() })
+    run.playbook = spec.path
+    if spec.kind == "role" then
+      run.playbook = launch.role_playbook_path(spec, id)
+      deps.write_file(run.playbook, launch.role_playbook(spec, spec.hosts))
+    end
+    local argv = launch.argv(program(spec.root), run.playbook, spec.mode)
     local term, problem = deps.terminal.start(argv, {
       cwd = spec.root,
       on_exit = function(code)
@@ -39,6 +52,7 @@ M.new = function(deps)
       end,
     })
     if not term then
+      forget_playbook(run)
       deps.notify("ansible: " .. problem, vim.log.levels.ERROR)
       return
     end
@@ -53,13 +67,17 @@ M.new = function(deps)
       deps.notify(notices.cannot_run(found.problem, vim.fs.basename(path)), vim.log.levels.WARN)
       return
     end
-    start({
-      root = deps.root(path),
-      kind = found.kind,
-      path = found.path,
-      name = found.name,
-      mode = mode,
-    })
+    local spec = { root = deps.root(path), kind = found.kind, path = found.path, name = found.name, mode = mode }
+    if found.kind == "playbook" then
+      start(spec)
+      return
+    end
+    deps.ask(("Hosts for role %s: "):format(found.name), function(hosts)
+      if hosts and vim.trim(hosts) ~= "" then
+        spec.hosts = vim.trim(hosts)
+        start(spec)
+      end
+    end)
   end
 
   part.actions.run = {
@@ -120,6 +138,7 @@ M.new = function(deps)
     runs = {}
     for _, run in ipairs(stopped) do
       if not run.result then
+        forget_playbook(run)
         deps.terminal.stop(run.term)
       end
     end
