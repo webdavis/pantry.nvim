@@ -133,12 +133,12 @@ M.new = function(deps)
       if not api.nvim_buf_is_loaded(buf) or not get(buf) then
         return
       end
-      local path = yaml_path(buf)
-      if not path then
+      local path = loaded_path(buf)
+      local result = path and safe_decide(path, buf)
+      if not result then
         forget(buf)
         return
       end
-      local result = safe_decide(path, buf)
       if live and api.nvim_buf_is_loaded(buf) and ownership.owns(buf) then
         apply(buf, result)
       end

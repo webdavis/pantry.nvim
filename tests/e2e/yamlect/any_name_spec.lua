@@ -12,7 +12,7 @@ t.describe("yamlect files with any name", function()
     })
   ]])
 
-  local function open(relative, lines)
+  local function open(relative, lines, command)
     return n.exec_lua(function()
       local root = vim.fn.tempname()
       local path = root .. "/" .. relative
@@ -20,6 +20,7 @@ t.describe("yamlect files with any name", function()
       vim.fn.mkdir(root .. "/.git", "p")
       vim.fn.writefile(lines, path)
       vim.cmd.edit(vim.fn.fnameescape(path))
+      vim.cmd(command or "")
       local decision = require("pantry.yamlect").explain()
       return { vim.bo.filetype, vim.b.yamlect_type, decision and decision.source, decision and decision.rule }
     end)
@@ -35,5 +36,11 @@ t.describe("yamlect files with any name", function()
     local result = open("init.lua", { "# yamlect: kubernetes" })
 
     t.eq({ "lua" }, result)
+  end)
+
+  t.it("keeps the type of a named file when it is saved", function()
+    local result = open("inventory/production", { "[web]" }, "write")
+
+    t.eq({ "yaml.ansible", "ansible.inventory", "user", 1 }, result)
   end)
 end)
