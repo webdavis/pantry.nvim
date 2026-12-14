@@ -1,11 +1,21 @@
+local keys = require("pantry.packtools.core.keys")
 local validate = require("pantry.validate")
 local source = require("pantry.packtools.core.source")
 local when = require("pantry.packtools.core.when")
 
 local M = {}
 
-local fields =
-  { src = true, dir = true, name = true, version = true, when = true, setup = true, wake = true, build = true }
+local fields = {
+  src = true,
+  dir = true,
+  name = true,
+  version = true,
+  when = true,
+  setup = true,
+  wake = true,
+  build = true,
+  keys = true,
+}
 
 local kinds = { string = "text", ["function"] = "a function", boolean = "true or false" }
 
@@ -66,6 +76,14 @@ local build_of = function(written, found)
   found[#found + 1] = { field = "build", message = "must be a shell command, a list of arguments or a function" }
 end
 
+local keys_of = function(written, found)
+  local read, wrong = keys.read(written.keys)
+  for _, message in ipairs(wrong) do
+    found[#found + 1] = { field = "keys", message = message }
+  end
+  return read
+end
+
 local normal_of = function(written, origin, name, found)
   local loads, wrong = when.read(written.when)
   if wrong then
@@ -80,6 +98,7 @@ local normal_of = function(written, origin, name, found)
     setup = typed(written, "setup", "function", found),
     wake = typed(written, "wake", "boolean", found) ~= false,
     build = build_of(written, found),
+    keys = keys_of(written, found),
   }
 end
 
