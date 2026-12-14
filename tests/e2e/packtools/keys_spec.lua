@@ -106,4 +106,12 @@ t.describe("packtools keys through the real vim.pack", function()
 
     t.eq(vim.NIL, n.exec_lua("return vim.g.keyed"))
   end)
+
+  t.it("loads nothing on a key once the jar is disabled", function()
+    n.exec_lua("require('pantry.packtools').disable()")
+
+    typed("3,c")
+
+    t.eq(vim.NIL, n.exec_lua("return vim.g.keyed"))
+  end)
 end)
