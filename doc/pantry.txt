@@ -675,7 +675,8 @@ after editing started.
 
 After a reload, the lines that are new or changed are highlighted for a
 moment with `PantryAutoreloadChange`, which links to |hl-DiffChange|. A
-notice names each file and how many of its lines changed, for example
+new reload of the same buffer replaces its earlier highlight. A notice
+names each file and how many of its lines changed, for example
 `reloaded a.txt (6 lines), b.txt (2 lines)`. Files that reload within 50
 milliseconds of the first one share one notice. The notice stays on one
 line. When the names do not fit, it ends with a count, such as `and 3

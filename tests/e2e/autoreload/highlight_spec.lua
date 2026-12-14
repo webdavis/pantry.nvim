@@ -3,8 +3,17 @@ local Helpers = require("tests.helpers")
 local n = Helpers.n
 local eq = t.eq
 
-local show = function(ranges, timeout)
-  n.exec_lua([[require("pantry.autoreload.highlight").new(vim.hl.range).show(0, ...)]], ranges, timeout)
+local show = function(ranges, timeout, buf)
+  n.exec_lua(
+    [[
+      local ranges, timeout, buf = ...
+      _G.highlights = _G.highlights or require("pantry.autoreload.highlight").new(vim.hl.range)
+      _G.highlights.show(buf or vim.api.nvim_get_current_buf(), ranges, timeout)
+    ]],
+    ranges,
+    timeout,
+    buf
+  )
 end
 
 local highlighted = function()
@@ -52,6 +61,35 @@ t.describe("autoreload highlight", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d", "e" })
     show({ { 2, 2 }, { 4, 5 } }, 1500)
     eq({ 2, 4, 5 }, highlighted())
+  end)
+
+  t.it("a new reload replaces the buffer's earlier highlight", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d" })
+    show({ { 2, 2 } }, 1500)
+
+    show({ { 4, 4 } }, 1500)
+
+    eq({ 4 }, highlighted())
+  end)
+
+  t.it("a reload that only removed lines clears the earlier highlight", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c" })
+    show({ { 2, 2 } }, 1500)
+
+    show({}, 1500)
+
+    eq({}, highlighted())
+  end)
+
+  t.it("a reload leaves the highlight of another buffer", function()
+    local other = n.api.nvim_create_buf(true, false)
+    n.api.nvim_buf_set_lines(other, 0, -1, false, { "x" })
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b" })
+    show({ { 2, 2 } }, 1500)
+
+    show({ { 1, 1 } }, 1500, other)
+
+    eq({ 2 }, highlighted())
   end)
 
   t.it("the highlight goes away after the timeout", function()

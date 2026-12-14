@@ -31,7 +31,8 @@ editing started. The jar keeps your text.
 
 ## What it shows after a reload
 
-The lines that are new or changed are highlighted for a moment. A notice names each file and how
+The lines that are new or changed are highlighted for a moment. A new reload of the same buffer
+replaces its earlier highlight. A notice names each file and how
 many of its lines changed:
 
 ```text
