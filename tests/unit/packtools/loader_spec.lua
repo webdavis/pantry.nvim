@@ -35,4 +35,14 @@ t.describe("packtools loader", function()
     t.eq(1, ran)
     t.eq({ { plugin = "oil", at = 10, took = 2, why = "late" } }, records.slowest())
   end)
+
+  t.it("loads a plugin only once", function()
+    local loader, seen = make_sut()
+    local entry = { name = "oil" }
+
+    loader.load(entry, "late")
+    loader.load(entry, "wake")
+
+    t.eq({ "oil" }, seen.added)
+  end)
 end)
