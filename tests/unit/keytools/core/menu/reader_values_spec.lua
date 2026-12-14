@@ -23,4 +23,21 @@ t.describe("keytools reader with live values", function()
     t.eq({ show = SUGGESTIONS }, log[3])
     t.eq({ { hide = true }, { pass = "2z=" } }, actions(log))
   end)
+
+  t.it("passes z= on as typed, asking for no choices, when the next key is already waiting", function()
+    local asked = 0
+    local reader, log = make_sut({ own("n", { "z", "=" }), own("n", { "z", "z" }) }, { "=" }, {
+      choices = function(...)
+        asked = asked + 1
+        return suggesting(...)
+      end,
+      waiting = function()
+        return true
+      end,
+    })
+
+    reader.follow("n", "z")
+
+    t.eq({ { { hide = true }, { pass = "z=" } }, 0 }, { actions(log), asked })
+  end)
 end)

@@ -59,7 +59,8 @@ M.new = function(ports)
     end
 
     local choices_after = function(entry, key)
-      if not entry.longer and entries_of.neovims_own(entry.mapping) then
+      local quiet = ports.replaying() or ports.waiting()
+      if not quiet and not entry.longer and entries_of.neovims_own(entry.mapping) then
         listed = ports.choices(mode, with(keys, key))
       end
       return listed
