@@ -116,16 +116,18 @@ not loaded, then runs `rhs`:
   or windows. `expr` needs a function: a key with text and `expr = true` is refused.
 - Text, such as `<cmd>Git<cr>` or `<Plug>(…)`, runs as keys, other mappings included, exactly as a
   mapping to that text would: a count, a register, a visual selection, an operator waiting for its
-  motion, and `.` all work. On the first press the mapping returns a `<Cmd>` that loads the plugin,
-  then the register, the count, the visual selection or the operator, then the text. The plugin's
-  `setup` therefore runs as an ordinary command and may open windows or change text. After the first
-  press the mapping returns the text alone. Nothing you typed is typed again.
+  motion, and `.` all work. On the first press the mapping returns a `<Plug>(packtools-load-N)`
+  mapping that loads the plugin, then the register, the count, the visual selection or the operator,
+  then the text. The plugin's `setup` therefore runs as an ordinary command and may open windows or
+  change text. After the first press the mapping returns the text alone. Nothing you typed is typed
+  again. These `<Plug>` mappings show in `:map`.
 
 A bad key is a problem that names the plugin and the key's place. The other keys still map. A key that
 two entries claim in the same mode stays with the first; the second gets a problem that names both
 plugins.
 
-A new setup or `disable()` removes each of these mappings, except one you have mapped again since.
+A new setup or `disable()` removes each of these mappings, except one you have mapped again since, and
+each `<Plug>` mapping packtools made.
 
 ## Commands
 

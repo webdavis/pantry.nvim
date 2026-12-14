@@ -2250,13 +2250,14 @@ with `expr = true` its result runs as keys, and the plugin loads while the
 expression is evaluated, under |textlock|. Text such as `<Plug>(...)` or
 `<cmd>...<cr>` runs exactly as a mapping to that text: counts, registers,
 visual selections, operators waiting for a motion and |.| all work. On the
-first press the |:map-<expr>| mapping returns a |<Cmd>| that loads the
-plugin, then the register, count, visual selection or operator, then the
-text, so `setup` may open windows or change text. Later presses return the
-text alone. No typed key is typed again. `expr` needs a function: a key with
-text and `expr = true` is refused. A key two entries claim in one mode stays
-with the first, and the second gets a problem that names both plugins. A new
-setup or `disable()` removes each mapping, except one mapped again since.
+first press the |:map-<expr>| mapping returns a `<Plug>(packtools-load-N)`
+mapping that loads the plugin, then the register, count, visual selection or
+operator, then the text, so `setup` may open windows or change text. Later
+presses return the text alone. No typed key is typed again. `expr` needs a
+function: a key with text and `expr = true` is refused. A key two entries
+claim in one mode stays with the first, and the second gets a problem that
+names both plugins. A new setup or `disable()` removes each mapping, except
+one mapped again since, and each `<Plug>` mapping packtools made.
 >lua
     { src = "gbprod/yanky.nvim", when = "used",
       keys = {
