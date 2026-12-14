@@ -1237,9 +1237,15 @@ alike. `j`, `k`, the arrow keys and `<CR>` work the same on each. Each pin and
 each action has its own letter. `q` closes the screen. Opening a file closes
 it too.
 
-`limit` caps the file rows of Changed and Recent together. When Changed
-has more files than `limit`, its title says how many show, such as
-`Changed (9 of 13)`, and a last row says how many more there are.
+The screen fits the height of its window. While a task program has not
+answered yet, the screen keeps room for a Tasks title and its first rows. When
+it is too tall, the blank lines above the header, below it and above the
+footer go first. Then the longest sections lose rows, but each keeps at least
+one. The title of a cut section says how many rows show, such as `Changed (7
+of 13)`. Its last row says how many more there are, such as `6 more`. Choose
+that row to show the whole section. The footer stays on screen until you show
+a whole section. `limit` caps the file rows of Changed and Recent together,
+and a Changed section cut by `limit` reads the same way.
 
 A letter that a pin or an action uses does only that in the screen. The
 default pin `J` opens `justfile`.

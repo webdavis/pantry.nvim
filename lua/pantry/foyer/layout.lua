@@ -115,7 +115,7 @@ local block = function(model, options, plan, keys, width)
       add(vim.list_extend({ { key }, { "  " } }, content(row, options, width - 3)), row.target and row)
     end
     if shown < #section.rows then
-      local more = { target = "more " .. section.title, more = index }
+      local more = { target = "more " .. section.title, more = section.title, next = section.rows[shown + 1].target }
       add({ { "   " }, { (#section.rows - shown) .. " more", CONTEXT } }, more)
     end
   end

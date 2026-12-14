@@ -357,6 +357,44 @@ t.describe("foyer screen", function()
     end
   )
 
+  t.it("a section too long for the window is cut, and its last row shows the rest", function()
+    resize(46, 10)
+    local files = {}
+    for index = 1, 13 do
+      table.insert(files, ".M " .. index .. ".lua")
+    end
+    local fake = tools()
+    fake.status = porcelain("main", unpack(files))
+    show({ limit = 20, hint = true }, fake)
+    local cut = lines()
+
+    move("G")
+    press("<CR>")
+
+    eq({ "pantry   main", "Changed (6 of 13)", "1  M  1.lua" }, vim.list_slice(cut, 1, 3))
+    eq({ "   7 more", "q close   Enter open   j/k select" }, vim.list_slice(cut, 9))
+    eq({ "Changed (13)", "7  M  7.lua" }, { lines()[2], vim.trim(vim.api.nvim_get_current_line()) })
+    eq("0  M  10.lua", lines()[12])
+  end)
+
+  t.it("while tasks are on their way, the screen keeps room for them, so their late arrival scrolls nothing", function()
+    resize(46, 12)
+    local stdout =
+      '[{"text": "One", "path": "T.md"}, {"text": "Two", "path": "T.md"}, {"text": "Three", "path": "T.md"}]'
+    local fake = with_command({ code = 0, stdout = stdout, stderr = "" })
+    fake.status = porcelain("main", ".M one.lua", ".M two.lua")
+    show(
+      { hint = true, pins = { r = "README.md" }, tasks = { limit = 3, title = "Tasks", source = { "chores" } } },
+      fake
+    )
+    move("G")
+
+    fake.finish()
+
+    eq({ 1, "r  README.md" }, { vim.fn.line("w0"), vim.trim(vim.api.nvim_get_current_line()) })
+    eq({ "Tasks (1 of 3)  chores", "3  One", "   2 more" }, vim.list_slice(lines(), 6, 8))
+  end)
+
   t.it("the first paint waits at most 150 ms for git status, so it already shows the changed files", function()
     local fake = tools()
     fake.wait = function(timeout, is_ready)

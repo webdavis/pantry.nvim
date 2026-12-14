@@ -1,5 +1,6 @@
 local changed = require("pantry.foyer.changed")
 local current = require("pantry.foyer.current")
+local cut = require("pantry.foyer.cut")
 local git = require("pantry.foyer.git")
 local keys = require("pantry.keys")
 local layout = require("pantry.foyer.layout")
@@ -115,8 +116,14 @@ M.show = function(config, tools)
   local open_task = config.tasks and config.tasks.open or function(item, root)
     source.open(item, root, tools)
   end
+  local state = { rows = {}, keys = {}, expanded = {} }
+  local draw
   local open = function(row)
-    if row.item then
+    if row.more then
+      state.expanded[row.more] = true
+      state.target = row.next
+      draw(false)
+    elseif row.item then
       open_task(row.item, facts.root)
     elseif row.action then
       row.action()
@@ -124,11 +131,48 @@ M.show = function(config, tools)
       tools.open(row.path)
     end
   end
-  local state = { rows = {}, keys = {} }
   local mappings = keys.new()
   local buf
 
-  local draw = function()
+  local answered = {}
+
+  local plan = function(built, height, fresh)
+    local sizes = vim.tbl_map(function(section)
+      local is_whole = state.expanded[section.title]
+      local kept = not fresh and state.shown[section.title] or nil
+      return {
+        count = #section.rows,
+        cap = not is_whole and section.cap or nil,
+        keep = is_whole and #section.rows or kept,
+      }
+    end, built.sections)
+    local reserved
+    if config.tasks and not answered.tasks and config.tasks.limit > 0 then
+      reserved = #sizes + 1
+      for index, section in ipairs(built.sections) do
+        if section.title == "Project files" then
+          reserved = math.min(reserved, index)
+        end
+      end
+      local rows = math.min(config.tasks.limit, 2)
+      table.insert(sizes, reserved, { count = rows, keep = rows })
+    end
+    local gaps
+    if not fresh then
+      gaps = state.gaps
+    end
+    local planned = cut.plan(sizes, height, config.hint, gaps)
+    if reserved then
+      table.remove(planned.shown, reserved)
+    end
+    state.gaps, state.shown = planned.gaps, {}
+    for index, section in ipairs(built.sections) do
+      state.shown[section.title] = planned.shown[index]
+    end
+    return planned
+  end
+
+  draw = function(fresh)
     facts.recent = project.recent(oldfiles)
     facts.pins = project.pins(config.pins)
     local built = model.build(config, facts)
@@ -139,19 +183,11 @@ M.show = function(config, tools)
     end
     local win = vim.fn.win_findbuf(buf)[1]
     local window = { width = vim.api.nvim_win_get_width(win), height = vim.api.nvim_win_get_height(win) }
-    local plan = {
-      gaps = true,
-      shown = vim.tbl_map(function(section)
-        return math.min(#section.rows, section.cap or #section.rows)
-      end, built.sections),
-    }
-    local drawn = layout.draw(built, config, window, plan, state.keys)
+    local drawn = layout.draw(built, config, window, plan(built, window.height, fresh), state.keys)
     paint(buf, drawn)
     local was = current.find(state.rows, state.target)
     state.keys = drawn.keys
-    state.rows = vim.tbl_filter(function(placed)
-      return placed.row.more == nil
-    end, drawn.rows)
+    state.rows = drawn.rows
     local selected = current.find(state.rows, state.target)
       or (was and current.nearest(state.rows, was.line))
       or state.rows[1]
@@ -203,7 +239,6 @@ M.show = function(config, tools)
     end
   end
 
-  local answered = {}
   local learn = function(field)
     return while_open(function(answer)
       facts[field], answered[field] = answer, true
@@ -212,7 +247,7 @@ M.show = function(config, tools)
         facts.branch = changed.branch(answer)
       end
       if buf then
-        draw()
+        draw(false)
       end
     end)
   end
@@ -252,9 +287,13 @@ M.show = function(config, tools)
       open(selected.row)
     end
   end)
-  resized = vim.api.nvim_create_autocmd("WinResized", { callback = while_open(draw) })
+  resized = vim.api.nvim_create_autocmd("WinResized", {
+    callback = while_open(function()
+      draw(true)
+    end),
+  })
   vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
-  draw()
+  draw(true)
   vim.bo[buf].filetype = "pantry-foyer"
 end
 
