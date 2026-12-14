@@ -27,4 +27,16 @@ t.describe("packtools modules", function()
 
     t.eq({ "flash.nvim", "telescope.nvim" }, owners)
   end)
+
+  t.it("names the first listed plugin when two plugins hold the same module", function()
+    local modules = make_sut()
+    local index = modules.index({
+      { plugin = "first.nvim", modules = { "shared" } },
+      { plugin = "second.nvim", modules = { "shared" } },
+    })
+
+    local owner = modules.owner(index, "shared")
+
+    t.eq("first.nvim", owner)
+  end)
 end)
