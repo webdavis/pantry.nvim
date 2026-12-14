@@ -4,6 +4,8 @@ local index = require("pantry.ansible.project.core.index")
 local inventory = require("pantry.ansible.project.core.inventory")
 local lookup = require("pantry.ansible.project.core.lookup")
 local messages = require("pantry.ansible.project.present.messages")
+local outline = require("pantry.ansible.project.core.outline")
+local outline_view = require("pantry.ansible.project.present.outline")
 local text = require("pantry.ansible.present.text")
 
 local M = {}
@@ -171,6 +173,28 @@ M.new = function(deps)
     end),
   }
 
+  part.actions.outline = {
+    desc = "Show the tasks the playbook runs, across its static imports",
+    run = reading(function(idx, path)
+      local rows = outline.rows(idx, path)
+      deps.list.open({
+        view = function(width)
+          return outline_view.view(vim.fs.basename(path), rows, width)
+        end,
+        keys = {
+          ["<CR>"] = function(row)
+            if row and row.kind == "automatic" then
+              notify(outline_view.NO_SOURCE)
+            elseif row and row.path and row.row then
+              deps.list.close()
+              open({ path = row.path, row = row.row, col = 0 })
+            end
+          end,
+        },
+      })
+    end),
+  }
+
   part.validate = function() end
 
   local group
@@ -193,6 +217,7 @@ M.new = function(deps)
       group = nil
     end
     deps.ask.stop()
+    deps.list.close()
     deps.files.forget()
   end
 
