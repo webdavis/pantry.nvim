@@ -68,6 +68,26 @@ t.describe("packtools notice", function()
     t.eq({ vim.v.echospace, "…" }, { vim.fn.strdisplaywidth(line), vim.fn.strcharpart(line, vim.v.echospace - 1) })
   end)
 
+  t.it("shows nothing on a screen while Neovim starts, so no Press ENTER prompt stops the start", function()
+    local notice = require("pantry.packtools.adapters.notice").new({
+      started = function()
+        return false
+      end,
+      screen = function()
+        return true
+      end,
+    })
+    t.finally(function()
+      vim.api.nvim_clear_autocmds({ event = "VimEnter" })
+    end)
+
+    local seen = shown(function()
+      notice.problem({ plugin = "oil", field = "version", message = "must be text" })
+    end)
+
+    t.eq({}, seen)
+  end)
+
   t.it("shows a problem it has already shown no more", function()
     local notice = make_sut()
     local problem = { plugin = "neogit", field = "when", message = "must be startup or late" }
