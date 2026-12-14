@@ -1,0 +1,43 @@
+local t = require("test.testutil")
+
+local make_sut = function()
+  return require("pantry.keytools.adapters.prefix")
+end
+
+local entered = function()
+  local buffer = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_set_current_buf(buffer)
+  return buffer
+end
+
+local first_for = function(buffer, mode, key)
+  for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buffer, mode)) do
+    if vim.startswith(mapping.lhs, key) then
+      return { keys = mapping.lhs, nowait = mapping.nowait, desc = mapping.desc }
+    end
+  end
+end
+
+t.describe("keytools prefix adapter", function()
+  local buffer
+
+  t.after_each(function()
+    make_sut().disable()
+    vim.api.nvim_buf_delete(buffer, { force = true })
+    vim.api.nvim_exec_autocmds("SafeState", { group = "matchparen" })
+  end)
+
+  t.it("sets a file-local nowait mapping for each prefix key on entering a file, which hands the key over", function()
+    local prefix = make_sut()
+    local pressed = {}
+    prefix.enable({ { mode = "n", key = "<C-Q>" } }, function(mode, key)
+      pressed[#pressed + 1] = mode .. " " .. key
+    end)
+    buffer = entered()
+
+    vim.api.nvim_feedkeys(vim.keycode("<C-q>"), "mx", false)
+
+    t.eq({ keys = "<C-Q>", nowait = 1, desc = prefix.desc }, first_for(buffer, "n", "<C-Q>"))
+    t.eq({ "n <C-Q>" }, pressed)
+  end)
+end)
