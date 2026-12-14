@@ -31,4 +31,16 @@ t.describe("keytools recorder", function()
 
     t.eq({ { mode = "t", keys = "<C-Q>r", source = here .. ":" .. line } }, recorder.sets())
   end)
+
+  t.it("records a file-local mapping set with its buffer number", function()
+    local recorder = make_sut()
+    local buffer = vim.api.nvim_create_buf(false, true)
+    recorder.start({})
+
+    local line = debug.getinfo(1, "l").currentline + 1
+    vim.keymap.set("t", "<C-q>r", "r", { buffer = buffer })
+    vim.api.nvim_buf_delete(buffer, { force = true })
+
+    t.eq({ { mode = "t", keys = "<C-Q>r", buffer = buffer, source = here .. ":" .. line } }, recorder.sets())
+  end)
 end)
