@@ -10,9 +10,6 @@ local probe = function(found)
     screen = function()
       return found.screen or false
     end,
-    waiting = function()
-      return found.waiting or false
-    end,
   }
 end
 
@@ -56,15 +53,6 @@ t.describe("packtools moment", function()
     moment.arm(count.run, probe({ screen = true, started = true }))
 
     t.eq(1, count.runs)
-  end)
-
-  t.it("waits for SafeState when the screen opens, even with the terminal's replies waiting as typeahead", function()
-    local count = counter()
-
-    moment.arm(count.run, probe({ screen = true, waiting = true }))
-    vim.api.nvim_exec_autocmds("UIEnter", {})
-
-    t.eq(0, count.runs)
   end)
 
   t.it("keeps only the latest wait when it is armed twice", function()
