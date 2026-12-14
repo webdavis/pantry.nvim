@@ -1,12 +1,8 @@
 local changes = require("pantry.keytools.adapters.changes")
 local core_popup = require("pantry.keytools.core.popup")
-local index = require("pantry.keytools.adapters.index")
 local input = require("pantry.keytools.adapters.input")
-local keymaps = require("pantry.keytools.adapters.keymaps")
-local keys = require("pantry.keytools.core.keys")
 local menu = require("pantry.keytools.core.menu")
 local notation = require("pantry.keytools.adapters.notation")
-local plugins = require("pantry.keytools.adapters.plugins")
 local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
 local runner = require("pantry.keytools.adapters.runner")
@@ -14,15 +10,9 @@ local taken = require("pantry.keytools.adapters.taken")
 
 local M = {}
 
-local menu_for = function(options, counts)
+local menu_for = function(options, counts, records)
   return menu.new({
-    records = keys.menu_records({
-      read = keymaps.read,
-      roots = plugins.roots,
-      index_lines = index.lines,
-      typed = notation.typed,
-      prefix_desc = prefix.desc,
-    }),
+    records = records,
     typed = notation.typed,
     buffer = vim.api.nvim_get_current_buf,
     layout = core_popup.layout({
@@ -51,8 +41,8 @@ local menu_for = function(options, counts)
   }, options)
 end
 
-M.start = function(options, counts)
-  local prefix_menu = menu_for(options, counts)
+M.start = function(options, counts, records)
+  local prefix_menu = menu_for(options, counts, records)
   prefix.enable(prefix_menu.prefixes(), function(mode, key)
     prefix_menu.follow(mode, key, vim.v.count, vim.v.register)
   end)

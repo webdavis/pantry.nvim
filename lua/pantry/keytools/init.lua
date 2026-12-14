@@ -9,6 +9,7 @@ local keymaps = require("pantry.keytools.adapters.keymaps")
 local menu = require("pantry.keytools.menu")
 local notation = require("pantry.keytools.adapters.notation")
 local plugins = require("pantry.keytools.adapters.plugins")
+local prefix = require("pantry.keytools.adapters.prefix")
 local recent = require("pantry.keytools.recent")
 local recorder = require("pantry.keytools.adapters.recorder")
 
@@ -26,6 +27,14 @@ local checker = keys.checker({
   typed = notation.typed,
 })
 
+local menu_records = keys.menu_records({
+  read = keymaps.read,
+  roots = plugins.roots,
+  index_lines = index.lines,
+  typed = notation.typed,
+  prefix_desc = prefix.desc,
+})
+
 local findings = function(buffer)
   return checker.findings(options, buffer)
 end
@@ -41,7 +50,7 @@ M.setup = function(opts)
   recent.start()
   if options.menu then
     counting.watch()
-    menu.start(options, counting)
+    menu.start(options, counting, menu_records)
   end
   if options.hints then
     hint_line.watch(M.hint, vim.schedule)
@@ -64,7 +73,7 @@ M.refresh = function()
 end
 
 M.history = function()
-  return recent.entries(vim.api.nvim_get_current_buf())
+  return recent.entries(vim.api.nvim_get_current_buf(), menu_records)
 end
 
 M.hint = function(command)
