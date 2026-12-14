@@ -2274,9 +2274,14 @@ plugin's own command: range or count, bang, arguments, modifiers and a `|`
 behave as if the plugin had been loaded all along; nothing is typed again.
 When the plugin did not define the command, a notice names the plugin.
 Completing a stand-in's arguments loads the plugin and offers its command's
-completions. A new setup or `disable()` removes each stand-in still there. A
-plugin that loads during setup or was on the path before setup gets no
-stand-in; its commands load it through |CmdUndefined|.
+completions. When the plugin loads in any way, its stand-ins are removed
+before its files are read, so a plugin that defines a command without `!`
+still defines it. A new setup or `disable()` removes each stand-in still
+there. A plugin already loaded when setup reaches its commands, such as a
+`"startup"` plugin or a `"late"` plugin with no screen, or one on the path
+before setup gets no stand-in; its commands load it through |CmdUndefined|.
+A listed name that is already a command gets no stand-in and is a problem
+that names the plugin and the command.
 >lua
     { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 <

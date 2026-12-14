@@ -142,12 +142,18 @@ command, a notice names the plugin.
 { src = "tpope/vim-fugitive", when = "used", cmds = { "Git", "G" } },
 ```
 
-Completing a stand-in's arguments loads the plugin and offers the plugin command's completions. A new
-setup or `disable()` removes each stand-in that is still there.
+Completing a stand-in's arguments loads the plugin and offers the plugin command's completions. When
+the plugin loads in any way, by a command, a key, an event, `load(name)` or a `require`, packtools
+removes all of its stand-ins before Neovim reads its files, so a plugin that defines a command without
+`!`, or only when it does not exist, still defines it. A new setup or `disable()` removes each
+stand-in that is still there.
 
-A plugin that loads during setup or that was on the path before setup gets no stand-in: Neovim reads
-its files after the init file and they may refuse to define a command that exists. Its commands load
-it through Neovim's `CmdUndefined` event instead.
+A plugin already loaded when setup reaches its commands, such as a `"startup"` plugin or a `"late"`
+plugin with no screen, or one that was on the path before setup gets no stand-in: Neovim reads its
+files after the init file and they may refuse to define a command that exists. Its commands load it
+through Neovim's `CmdUndefined` event instead. A listed name that is already a command, such as one
+you defined before setup, gets no stand-in either and is a problem that names the plugin and the
+command.
 
 A plugin with neither a Lua module, a key nor a command can also be loaded with `load(name)`.
 
