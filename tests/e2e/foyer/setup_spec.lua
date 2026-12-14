@@ -86,4 +86,15 @@ t.describe("foyer setup", function()
     n.clear({ args = { "-u", "scripts/minimal_init.lua", "-c", "lua require('pantry').setup({ foyer = {} })", path } })
     eq({ "the file" }, lines())
   end)
+
+  t.it("checkhealth pantry warns that foyer loses its git facts without git", function()
+    start("lua require('pantry').setup({ foyer = { auto = false } })", "lua vim.env.PATH = ''")
+
+    n.command("checkhealth pantry")
+
+    local report = table.concat(n.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    local warning = "git is not installed. The foyer screen shows no branch, no commits and no Work in progress card. "
+      .. "Recent in this project lists files that git ignores."
+    eq(true, report:find(warning, 1, true) ~= nil)
+  end)
 end)

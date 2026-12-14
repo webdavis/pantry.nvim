@@ -1210,6 +1210,11 @@ first. A bad value stops it with an error that names the option, such as
 with `enabled = false`, through either setup function, undoes an earlier
 one.
 
+`:checkhealth pantry` says whether foyer is on. When foyer is on, it also
+says whether git is installed. Without git, the screen shows no branch, no
+commits and no Work in progress card. Recent in this project then lists
+files that git ignores. The report warns about this.
+
                                                         *pantry-foyer-tasks*
 `tasks.source` says where the tasks come from:
 

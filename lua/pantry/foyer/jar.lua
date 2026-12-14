@@ -3,7 +3,7 @@ local start = require("pantry.foyer.start")
 
 local M = {}
 
-M.new = function(screen, tools, highlights)
+M.new = function(screen, tools, highlights, report_health)
   local jar = {}
   local config = options.resolve({})
   local enabled = false
@@ -20,6 +20,15 @@ M.new = function(screen, tools, highlights)
 
   jar.is_enabled = function()
     return enabled
+  end
+
+  jar.health = function()
+    report_health(
+      "foyer",
+      enabled,
+      "The foyer screen shows no branch, no commits and no Work in progress card. "
+        .. "Recent in this project lists files that git ignores."
+    )
   end
 
   jar.disable = function()

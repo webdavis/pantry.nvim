@@ -395,6 +395,10 @@ setup before it stays as it was. `width` must be a whole number of at least 1. `
 `:checkhealth pantry` does not list it. A later setup with `enabled = false` undoes an earlier one,
 whether it comes through `require("pantry").setup` or `require("pantry.foyer").setup`.
 
+`:checkhealth pantry` says whether foyer is on. When foyer is on, it also says whether git is
+installed. Without git, the screen shows no branch, no commits and no `Work in progress` card.
+`Recent in this project` then lists files that git ignores. The report warns about this.
+
 ## Functions
 
 Call this from a mapping or from the command line.
