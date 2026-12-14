@@ -17,4 +17,17 @@ t.describe("keytools config of live values", function()
     t.eq(true, problem({ ["<leader>uw"] = true }):find("pantry.keytools.toggles.<leader>uw", 1, true) ~= nil)
     t.eq(true, (pcall(config.resolve, { toggles = { ["<leader>uw"] = function() end } })))
   end)
+
+  t.it("marks no prefix as sticky by default, and rejects a sticky option that is not a list of keys", function()
+    local config = make_sut()
+
+    local problem = function(sticky)
+      return select(2, pcall(config.resolve, { sticky = sticky }))
+    end
+
+    t.eq({}, config.resolve({}).sticky)
+    t.eq(true, problem("<c-w>"):find("pantry.keytools.sticky: expected a list of keys", 1, true) ~= nil)
+    t.eq(true, problem({ "<c-w>", 1 }):find("pantry.keytools.sticky[2]", 1, true) ~= nil)
+    t.eq(true, (pcall(config.resolve, { sticky = { "<c-w>" } })))
+  end)
 end)
