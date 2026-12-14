@@ -39,4 +39,14 @@ t.describe("packtools with a plugin vim.pack added before setup", function()
       vim.fn.isdirectory(home .. "/data/nvim/site/pack/core/opt/pantry"),
     })
   end)
+
+  t.it("sources a listed plugin added before setup only once", function()
+    n.exec_lua(
+      [[require("pantry.packtools").setup({ plugins = { { src = ..., when = "startup" }, (select(2, ...)) } })]],
+      pantry,
+      other
+    )
+
+    t.eq({ "pantry", "other" }, n.exec_lua("return vim.g.sourced"))
+  end)
 end)
