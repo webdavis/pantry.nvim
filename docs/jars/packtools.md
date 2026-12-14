@@ -225,7 +225,7 @@ include it. When you also list it, setup neither adds it again nor sources its f
 | `builds()`      | One row per build step run: `plugin`, `state` (`running`, `done` or `failed`) and `output`.                                                                                                                       |
 | `build(name)`   | Runs one plugin's build step again.                                                                                                                                                                               |
 | `bootstrap()`   | What `json('restore')` gives: `restore()`, then every due build step, waiting for every step; rows for the restore, each plugin not installed and each build step.                                                |
-| `build_due()`   | What `json('build')` gives: runs every due build step, waits for them and gives their rows.                                                                                                                       |
+| `build_due()`   | What `json('build')` gives: runs every due build step that has not run in this Neovim, waits for them and gives a row per build step run.                                                                         |
 
 `state` in `list()` is `installed`, `missing`, `local`, `unlisted` (installed but no longer listed) or
 `outside`. A row with a `message` field is a failure.
@@ -243,7 +243,7 @@ nvim --headless "+lua require('pantry.packtools').json('restore')" +qa
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `list`, `health`, `log`, `times` | that action's rows.                                                                                                                               |
 | `restore`                        | the restore rows, a row per plugin not installed, and a row per build step, after running every due build step and waiting for every step to end. |
-| `build`                          | a row per due build step, after running them and waiting for them to end.                                                                         |
+| `build`                          | a row per build step run, after running each due step that has not run in this Neovim and waiting for them to end.                                |
 | `clean`                          | a row per plugin deleted, and a row per failure.                                                                                                  |
 
 Neovim exits with 1 when the name is not one of these, or when a `restore`, `build` or `clean` row

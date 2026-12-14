@@ -2222,7 +2222,8 @@ pantry.packtools.actions()
     bootstrap()     What `json('restore')` gives: `restore()`, then every
                     due build step, waiting for every step.
     build_due()     What `json('build')` gives: runs every due build step
-                    and waits for them.
+                    that has not run in this Neovim, waits for them and
+                    gives a row per build step run.
 
 A build step is due until it succeeds at the installed revision; packtools
 records that revision under |stdpath()| `state`. A Neovim with no screen
@@ -2233,7 +2234,8 @@ pantry.packtools.json({name})
     Prints the rows of `list`, `health`, `log`, `times`, `restore`, `build`
     or `clean` as one line of JSON. `restore` runs every due build step,
     waits for every build step and adds a row per plugin not installed and
-    per build step. `build` runs only the due build steps and waits for them.
+    per build step. `build` runs the due build steps that have not run in
+    this Neovim, waits for them and gives a row per build step run.
     Neovim exits with 1 for another name or when a `restore`, `build` or
     `clean` row failed.
 >sh
