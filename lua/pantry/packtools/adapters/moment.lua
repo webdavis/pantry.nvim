@@ -9,6 +9,9 @@ local real = {
   screen = function()
     return #vim.api.nvim_list_uis() > 0
   end,
+  waiting = function()
+    return vim.fn.getchar(1) ~= 0 or vim.fn.execute("messages") ~= ""
+  end,
 }
 
 M.stop = function()
@@ -21,15 +24,20 @@ M.arm = function(run, probe)
   if probe.started() or not probe.screen() then
     return run()
   end
-  vim.api.nvim_create_autocmd("SafeState", {
+  local once = function()
+    M.stop()
+    run()
+  end
+  vim.api.nvim_create_autocmd("UIEnter", {
     group = group,
-    once = true,
     nested = true,
     callback = function()
-      M.stop()
-      run()
+      if probe.waiting() then
+        once()
+      end
     end,
   })
+  vim.api.nvim_create_autocmd("SafeState", { group = group, nested = true, callback = once })
 end
 
 return M
