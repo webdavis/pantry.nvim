@@ -55,11 +55,21 @@ M.new = function(deps)
     read = deps.read,
   })
 
+  local only_vault_answers = function(buf, key)
+    if not vim.b[buf].pantry_ansible_vault then
+      return false
+    end
+    notify(words.vault_only(key))
+    return true
+  end
+
   part.lookups = {
     K = function(buf)
-      return values.show(buf) or variables.show(buf)
+      return values.show(buf) or variables.show(buf) or only_vault_answers(buf, "K")
     end,
-    gf = variables.go,
+    gf = function(buf)
+      return variables.go(buf) or only_vault_answers(buf, "gf")
+    end,
   }
 
   part.actions["vault edit"] = {

@@ -226,12 +226,20 @@ M.wait_float = function()
   ]])
 end
 
-M.leaks = function()
+M.leaks = function(text)
   return n.exec_lua(
     [[
     local found = {}
     if vim.api.nvim_exec2("messages", { output = true }).output:find(..., 1, true) then
       found[#found + 1] = "messages"
+    end
+    for _, name in ipairs({ "errmsg", "warningmsg", "statusmsg" }) do
+      if vim.v[name]:find(..., 1, true) then
+        found[#found + 1] = "v:" .. name
+      end
+    end
+    if vim.inspect(vim.fn.getjumplist()):find(..., 1, true) then
+      found[#found + 1] = "jumps"
     end
     for name in ('"0123456789-abcdefghijklmnopqrstuvwxyz:/.'):gmatch(".") do
       if vim.fn.getreg(name):find(..., 1, true) then
@@ -245,7 +253,7 @@ M.leaks = function()
     end
     return found
   ]],
-    M.MARKER
+    text or M.MARKER
   )
 end
 
