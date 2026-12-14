@@ -21,4 +21,14 @@ t.describe("keytools recorder", function()
 
     t.eq({ { mode = "t", keys = "<C-Q>r", source = here .. ":" .. line } }, recorder.sets())
   end)
+
+  t.it("names the line that called vim.keymap.set, not Neovim's own file", function()
+    local recorder = make_sut()
+    recorder.start({})
+
+    local line = debug.getinfo(1, "l").currentline + 1
+    vim.keymap.set("t", "<C-q>r", "r")
+
+    t.eq({ { mode = "t", keys = "<C-Q>r", source = here .. ":" .. line } }, recorder.sets())
+  end)
 end)

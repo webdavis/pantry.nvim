@@ -3,10 +3,15 @@ local M = {}
 local here = debug.getinfo(1, "S").source
 local originals, sets = nil, {}
 
+local skipped = function(info)
+  local file = info.source:gsub("^@", "")
+  return info.source == here or info.what == "C" or file == "vim/keymap" or file:match("/vim/keymap%.lua$")
+end
+
 local caller = function()
   local level = 2
   local info = debug.getinfo(level, "Sl")
-  while info and (info.source == here or info.what == "C") do
+  while info and skipped(info) do
     level = level + 1
     info = debug.getinfo(level, "Sl")
   end
