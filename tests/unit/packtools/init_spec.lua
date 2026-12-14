@@ -89,7 +89,8 @@ t.describe("packtools jar", function()
       seen[#seen + 1] = message
     end
 
-    local ok, wrong = pcall(packtools.setup, { { dir = dir, when = "startup" }, { dir = dir .. "-other", wake = "no" } })
+    local ok, wrong =
+      pcall(packtools.setup, { { dir = dir, when = "startup" }, { dir = dir .. "-other", wake = "no" } })
     vim.notify = real
 
     assert(ok, wrong)
@@ -99,5 +100,21 @@ t.describe("packtools jar", function()
       end, seen),
       vim.g[name],
     })
+  end)
+
+  t.it("leaves one wake-up step and one trigger when setup runs twice", function()
+    local packtools = make_sut()
+    local dir = plugin()
+    local listed = { { dir = dir, when = { event = "User", pattern = "PacktoolsTwice" } } }
+    packtools.setup({})
+    local loaders = #package.loaders
+
+    packtools.setup(listed)
+    packtools.setup(listed)
+
+    t.eq(
+      { loaders, 1 },
+      { #package.loaders, #vim.api.nvim_get_autocmds({ event = "User", pattern = "PacktoolsTwice" }) }
+    )
   end)
 end)

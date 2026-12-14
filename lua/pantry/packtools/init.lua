@@ -38,6 +38,7 @@ M.setup = function(written, opts)
   notice.problems(problems)
   pack.new(vim.pack, notice.problem).add(entries)
   local split = plan.split(entries)
+  events.clear()
   for _, entry in ipairs(split.startup) do
     loads.load(entry, "startup")
   end
