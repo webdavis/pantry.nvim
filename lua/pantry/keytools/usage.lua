@@ -15,4 +15,10 @@ M.uses = function(days_counted, today, days)
   return uses
 end
 
+M.of = function(days_counted, today, options)
+  local uses = M.uses(days_counted, today, options.days)
+  local group = uses == 0 and "never" or uses < options.rarely and "rarely" or "most"
+  return { group = group, uses = uses }
+end
+
 return M

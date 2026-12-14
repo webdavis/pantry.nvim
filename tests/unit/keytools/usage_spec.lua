@@ -13,4 +13,22 @@ t.describe("keytools usage", function()
 
     t.eq(5, uses)
   end)
+
+  t.it(
+    "puts a key never used in the last days in never, one used fewer than rarely times in rarely, else most",
+    function()
+      local usage = make_sut()
+      local options = { days = 30, rarely = 5 }
+
+      local groups = vim.tbl_map(function(days)
+        return usage.of(days, "2026-12-14", options)
+      end, { { ["2026-01-01"] = 9 }, { ["2026-12-14"] = 4 }, { ["2026-12-13"] = 5 } })
+
+      t.eq({
+        { group = "never", uses = 0 },
+        { group = "rarely", uses = 4 },
+        { group = "most", uses = 5 },
+      }, groups)
+    end
+  )
 end)
