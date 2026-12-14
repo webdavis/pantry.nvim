@@ -72,6 +72,7 @@ M.new = function(deps)
     -- Language servers that start for a file type skip a buffer whose 'buftype' is set.
     vim.bo[buf].buftype = "acwrite"
     vim.bo[buf].swapfile = false
+    vim.bo[buf].undofile = false
     for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
       vim.lsp.buf_detach_client(buf, client.id)
     end
@@ -139,6 +140,7 @@ M.new = function(deps)
     vim.b[buf].pantry_ansible_vault = nil
     vim.bo[buf].buftype = ""
     vim.bo[buf].swapfile = vim.go.swapfile
+    vim.bo[buf].undofile = vim.go.undofile
   end
 
   files.lines = function(path)
