@@ -55,4 +55,22 @@ t.describe("keytools builtin keys", function()
 
     t.eq({ { mode = "n", keys = { "<C-a>" }, desc = "add N to number" } }, records)
   end)
+
+  t.it("writes the index's key notation as a key sequence is written", function()
+    local builtin_keys = make_sut()
+
+    local records = builtin_keys.read({
+      normal,
+      "|CTRL-W_s|\tCTRL-W s\t   split current window in two parts",
+      "|CTRL-<Tab>|\tCTRL-<Tab>\t   same as `g<Tab>`",
+      "|<Tab>|\t\t<Tab>\t\t1  go to N newer entry in jump list",
+    })
+
+    t.eq(
+      { { "<C-w>", "s" }, { "<C-Tab>" }, { "<Tab>" } },
+      vim.tbl_map(function(record)
+        return record.keys
+      end, records)
+    )
+  end)
 end)

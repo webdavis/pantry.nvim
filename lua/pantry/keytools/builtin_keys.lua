@@ -5,9 +5,11 @@ local M = {}
 local tables = { ["2."] = { "n" } }
 
 local written = function(chars)
-  return (chars:gsub("CTRL%-(.)", function(key)
-    return "<C-" .. key:lower() .. ">"
-  end))
+  return (
+    chars:gsub(" ", ""):gsub("CTRL%-<([^>]+)>", "<C-%1>"):gsub("CTRL%-([^<])", function(key)
+      return "<C-" .. key:lower() .. ">"
+    end)
+  )
 end
 
 local text = function(column)
