@@ -1,5 +1,7 @@
 local M = {}
 
+M.candidates = vim.split("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "")
+
 M.keys = function(key_table, mode, prefix, candidates, buffer)
   local taken = {}
   for _, entry in ipairs(key_table.follow(mode, prefix, buffer)) do

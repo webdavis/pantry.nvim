@@ -23,7 +23,6 @@ local M = {}
 local options = config.resolve({})
 local enabled = false
 local snapshot, builtins
-local candidates = vim.split("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "")
 
 local current = function(buffer)
   return key_table.new(keymaps.read(options.modes, buffer))
@@ -75,7 +74,7 @@ M.findings = findings
 M.free = function(mode, prefix)
   local buffer = vim.api.nvim_get_current_buf()
   local keys = key_table.new(keymaps.read({ mode }, buffer))
-  return free.keys(keys, mode, sequence.split(prefix), candidates, buffer)
+  return free.keys(keys, mode, sequence.split(prefix), free.candidates, buffer)
 end
 
 M.lint = function()
