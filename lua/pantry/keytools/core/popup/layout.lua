@@ -5,6 +5,7 @@ local legend = require("pantry.keytools.core.popup.popup_legend")
 local row_fit = require("pantry.keytools.core.popup.row_fit")
 local scroll = require("pantry.keytools.core.popup.popup_scroll")
 local sections = require("pantry.keytools.core.popup.popup_sections")
+local select = require("pantry.keytools.core.popup.popup_select")
 
 local M = {}
 
@@ -33,7 +34,7 @@ M.new = function(look)
     rows = fold.rows(filter.of(owners_removed(rows), view.filter))
     name = name and without_owner(name)
     name = view.sticky and (name and "↻ " .. name or "↻") or name
-    local body = sections.of(rows, look)
+    local body, sources = sections.of(rows, look)
     local room = look.room and look.room() - 4 or #body
     local scrolling = #body > room
     local width = math.max(MIN, header.need(keys, name, look, view.filter), legend.need(look, scrolling))
@@ -41,7 +42,9 @@ M.new = function(look)
       width = math.max(width, row_fit.width(row, look.cells) + 1)
     end
     width = math.min(width, MAX)
-    local seen, page = scroll.of(body, room, view.page or 0)
+    local chosen = select.of(sources, view.selected)
+    local page_wanted = chosen and select.page_showing(chosen.at, view.page or 0, room, #body) or view.page or 0
+    local seen, page, top = scroll.of(body, room, page_wanted)
     local shown = { header.of(keys, name, look, width, view.filter), header.rule(width) }
     vim.list_extend(shown, seen)
     vim.list_extend(shown, { header.rule(width), legend.of(look, width, scrolling) })
@@ -51,6 +54,9 @@ M.new = function(look)
       end, shown),
       width = width,
       page = page,
+      selected = chosen and chosen.selected,
+      chosen = chosen and chosen.row,
+      line = chosen and 2 + chosen.at - top,
     }
   end
 

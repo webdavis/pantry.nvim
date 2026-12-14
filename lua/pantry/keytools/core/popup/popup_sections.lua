@@ -62,7 +62,7 @@ local value_of = function(row, desc_width, strength, look)
 end
 
 local section_rows = function(rows, section, widths, look, fades)
-  local shown = {}
+  local shown, sources = {}, {}
   for _, groups in ipairs({ false, true }) do
     for _, row in ipairs(rows) do
       if group_of(row) == section.group and (row.kind ~= "mapping") == groups then
@@ -77,6 +77,7 @@ local section_rows = function(rows, section, widths, look, fades)
         vim.list_extend(shown_row, text_of(row, strength, gap, widths.icons))
         shown_row[#shown_row + 1] = row.value and value_of(row, widths.desc, strength, look) or nil
         shown[#shown + 1] = shown_row
+        sources[#sources + 1] = row
       end
     end
   end
@@ -89,8 +90,10 @@ local section_rows = function(rows, section, widths, look, fades)
     }
     table.insert(shown, 1, title)
     table.insert(shown, 1, {})
+    table.insert(sources, 1, false)
+    table.insert(sources, 1, false)
   end
-  return shown
+  return shown, sources
 end
 
 local only_section = function(rows)
@@ -117,14 +120,17 @@ M.of = function(rows, look)
   local fades = vim.iter(rows):any(function(row)
     return (row.group or "most") ~= (rows[1].group or "most")
   end)
-  local shown = {}
+  local shown, sources = {}, {}
   for _, section in ipairs(only_section(rows) or rows[1] and rows[1].part and parts or sections) do
-    vim.list_extend(shown, section_rows(rows, section, widths, look, fades))
+    local lines, rows_of_lines = section_rows(rows, section, widths, look, fades)
+    vim.list_extend(shown, lines)
+    vim.list_extend(sources, rows_of_lines)
   end
   if shown[1] and #shown[1] == 0 then
     table.remove(shown, 1)
+    table.remove(sources, 1)
   end
-  return shown
+  return shown, sources
 end
 
 return M
