@@ -2353,6 +2353,14 @@ options    open the options screen: hosts, tags, extra vars, verbosity and
 task       run only the task under the cursor, or the selected tasks, on
            hosts you mark
 failures   open the quickfix list of the failed tasks of the current run
+uses       list the uses of the role, handler, variable or template under
+           the cursor in the quickfix list
+outline    show the tasks the playbook runs across its static imports;
+           <CR> goes to a task
+hosts      pick a host of the inventory; <CR> opens an ssh terminal to it
+evaluate   ask for a host and show the value of the Jinja expression under
+           the cursor, or of the selected text
+preview    ask for a host and render the template, as saved, beside it
 
 Before a run, the jar saves the changed files of the project. When one
 cannot be saved, the run does not start.
@@ -2375,8 +2383,8 @@ such as `failed 1 · changed 1 · ok 1  72s`, or `!1 +1 =1 72s` in a narrow
 window. A line with no room shows nothing. A new run or a change to the file
 clears them. `K` on such a line opens a card of each host: `Enter` shows the
 whole message, `d` opens the host's change as a diff in a new tab and `q`
-closes. On other lines `K` does what it did before. Failed tasks go to a new
-quickfix list; your current list stays current.
+closes. On other lines `K` describes what the line names, as below. Failed
+tasks go to a new quickfix list; your current list stays current.
 
 The options of each playbook are kept in `ansible-options.json` under
 `stdpath("state")/pantry`, without the values of extra vars, which each run
@@ -2386,6 +2394,45 @@ remembered dry run applies only to `R` on the options screen. `task` writes
 its `roles` folder that gathers no facts, and removes them when the run ends.
 It refuses a task inside a block, tasks of two plays, handlers and roles with
 dependencies, so it never runs more than you chose.
+
+`gf` on a line that names a file, role, handler or variable goes there, in
+the order Ansible searches. Several targets go to a new quickfix list. `K`
+shows the path and the first lines of such a target, the `ansible-doc` docs
+of a module or keyword, every definition of a variable with the last value
+`evaluate` gave, or the hosts of a static inventory a `hosts:` pattern
+matches. Elsewhere `gf` and `K`
+do what they did before: the earlier mapping, the language server's hover,
+or Neovim's own key.
+
+`gf`, `K`, the warnings and completion never run code of the project.
+`evaluate`, `preview` and `hosts` run Ansible, which runs the project's
+inventory scripts, plugins and lookups, and the play's roles when a role
+defines a name in the expression. So they ask before the first such run in
+a project, and again before the first that loads roles.
+
+Queries never decrypt a vault: Ansible gets a dummy vault password and skips
+encrypted `group_vars` and `host_vars`. A value comes from a small playbook,
+`.pantry-eval-<pid>-<n>.yml`, in the project, in check mode. The jar removes
+it, and a setup removes one that a killed Neovim left.
+
+The jar shows warnings as diagnostics, read from the files without Ansible:
+a notify with no handler, a role, file or template found nowhere, a variable
+defined nowhere, and a handler that no task notifies. A name built from a
+variable gets no warning. A variable with a default, an `is defined` check
+or `mandatory` anywhere may come from extra vars, so it gets none either.
+
+The jar sets 'omnifunc' in its buffers. It completes handler names after
+`notify:`, roles, tags, hosts and groups after `hosts:`, and variables inside
+`{{ }}` and after `when:`. These need the yaml tree-sitter parser;
+`:checkhealth pantry` says when it is missing.
+
+                                                *pantry.ansible.completions()*
+require("pantry.ansible").completions()
+		Return `{ col = 14, items = { { word = "restart web",
+		menu = "handler" } } }` for the cursor, where {col} is the
+		0-based byte where the word starts, or nil. A completion plugin
+		can call it. `require("pantry.ansible").omnifunc` is the
+		'omnifunc'.
 
                                                     *pantry.ansible.status()*
 require("pantry.ansible").status({width})
