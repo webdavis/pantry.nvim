@@ -101,4 +101,12 @@ t.describe("keytools jar with the keys of live values", function()
 
     t.eq({ without, {} }, { with, worked_out })
   end)
+
+  t.it("repeats a paste from a register with the dot as Neovim does", function()
+    local with, without = with_and_without_the_jar(function()
+      typed('"apj.')
+    end)
+
+    t.eq(without, with)
+  end)
 end)
