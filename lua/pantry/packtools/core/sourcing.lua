@@ -1,7 +1,9 @@
 local M = {}
 
-M.folders = function(entry, starting)
-  if starting then
+local needed_now = { command = true, asked = true }
+
+M.folders = function(entry, starting, why)
+  if starting and not needed_now[why] then
     return {}
   end
   return { "plugin", "after/plugin" }
