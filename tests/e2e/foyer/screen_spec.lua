@@ -122,6 +122,18 @@ t.describe("foyer screen", function()
     eq({}, fake.opened)
   end)
 
+  t.it("every digit is mapped from the first paint, and a digit with no row does nothing", function()
+    local fake = show()
+
+    local mapped = vim.tbl_map(function(digit)
+      return vim.fn.maparg(digit, "n", false, true).buffer
+    end, { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" })
+    press("5")
+
+    eq({ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, mapped)
+    eq({}, fake.opened)
+  end)
+
   t.it("Enter opens the initially selected row", function()
     local fake = show()
     fake.answer("## main\0 M one.lua\0 M two.lua\0")

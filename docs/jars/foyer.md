@@ -146,7 +146,8 @@ The rows of `Work in progress`, `Tasks` and `Recent in this project` are numbere
 to bottom. The cursor starts on the first row and moves only from row to row. The row under the
 cursor shows a bar at its left and a lit key. Opening a file closes the screen.
 
-There are nine rows. When the open tasks and the file rows need more, the file rows give way.
+There are nine rows. When the open tasks and the file rows need more, the file rows give way. A
+digit with no row does nothing.
 
 A letter that a pin or an action uses does only that in the screen. The default pin `J` opens
 `justfile`.

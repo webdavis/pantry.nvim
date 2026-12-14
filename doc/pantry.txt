@@ -1215,7 +1215,8 @@ to show is left out. A file that is both changed and recent takes one
 row, under Work in progress.
 
 The rows of Work in progress, Tasks and Recent in this project are
-numbered `1` to `9`, from top to bottom. A digit opens its row. The
+numbered `1` to `9`, from top to bottom. A digit opens its row, and a
+digit with no row does nothing. The
 cursor starts on the first row and moves only from row to row, and `<CR>`
 opens the row under it. Each pin and each action has its own letter. `q`
 closes the screen. Opening a file closes it too.

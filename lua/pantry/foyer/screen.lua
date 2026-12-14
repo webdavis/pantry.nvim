@@ -52,6 +52,7 @@ local map_rows = function(buf, mappings, drawn, open)
   end
   local bind = function(key, run)
     if not occupied[vim.keycode(key)] then
+      occupied[vim.keycode(key)] = true
       mappings.map("n", key, run, { buffer = buf, nowait = true })
     end
   end
@@ -68,6 +69,9 @@ local map_rows = function(buf, mappings, drawn, open)
   end
   for _, pin in ipairs(drawn.pins) do
     bind_file(pin)
+  end
+  for digit = 0, 9 do
+    bind(tostring(digit), function() end)
   end
 end
 
