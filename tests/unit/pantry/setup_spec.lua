@@ -43,4 +43,21 @@ t.describe("pantry.setup", function()
     table.sort(tried)
     t.eq({ "no parser", "no plugin" }, tried)
   end)
+
+  t.it("raises one error that names each failed jar with its message", function()
+    stand_in("broken", failing("no parser", {}))
+    stand_in("also_broken", failing("no plugin", {}))
+
+    local _, err = pcall(pantry.setup, { broken = {}, also_broken = {} })
+
+    t.eq("pantry.setup failed:\nalso_broken: no plugin\nbroken: no parser", err)
+  end)
+
+  t.it("shows an error that is not a string as its contents", function()
+    stand_in("broken", failing({ code = 1 }, {}))
+
+    local _, err = pcall(pantry.setup, { broken = {} })
+
+    t.eq("pantry.setup failed: broken: { code = 1 }", (err:gsub("%s+", " ")))
+  end)
 end)

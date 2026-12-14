@@ -19,7 +19,7 @@ M.setup = function(config)
     if opts.enabled ~= false then
       local ok, err = pcall(set_up, name, opts)
       if not ok then
-        table.insert(failures, err)
+        table.insert(failures, ("%s: %s"):format(name, type(err) == "string" and err or vim.inspect(err)))
       end
     elseif M.enabled[name] then
       local jar = require("pantry." .. name)
@@ -30,7 +30,8 @@ M.setup = function(config)
     end
   end
   if #failures > 0 then
-    error(failures[1], 0)
+    table.sort(failures)
+    error("pantry.setup failed:\n" .. table.concat(failures, "\n"), 0)
   end
 end
 
