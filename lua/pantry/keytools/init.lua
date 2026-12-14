@@ -5,6 +5,8 @@ local key_table = require("pantry.keytools.key_table")
 local keymaps = require("pantry.keytools.adapters.keymaps")
 local recorder = require("pantry.keytools.adapters.recorder")
 local replaced = require("pantry.keytools.checks.replaced")
+local undescribed = require("pantry.keytools.checks.undescribed")
+local wait = require("pantry.keytools.checks.wait")
 
 local M = {}
 
@@ -15,7 +17,7 @@ local snapshot
 local current = function()
   return key_table.new(keymaps.read(options.modes, vim.api.nvim_get_current_buf()))
 end
-local report = Report.new(current)
+local report = Report.new(current, { undescribed, wait })
 
 local as_set = function(record)
   return { mode = record.mode, keys = table.concat(record.keys), buffer = record.buffer, source = record.source }

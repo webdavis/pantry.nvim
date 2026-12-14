@@ -1,9 +1,4 @@
-local undescribed = require("pantry.keytools.checks.undescribed")
-local wait = require("pantry.keytools.checks.wait")
-
 local M = {}
-
-local checks = { undescribed, wait }
 
 local in_order = function(a, b)
   if a.check ~= b.check then
@@ -15,7 +10,7 @@ local in_order = function(a, b)
   return a.keys < b.keys
 end
 
-M.new = function(read_key_table)
+M.new = function(read_key_table, checks)
   return function(modes, buffer)
     local key_table = read_key_table()
     local findings = {}

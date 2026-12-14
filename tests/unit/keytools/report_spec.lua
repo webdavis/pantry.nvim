@@ -1,14 +1,16 @@
 local t = require("test.testutil")
 local key_table = require("pantry.keytools.key_table")
+local undescribed = require("pantry.keytools.checks.undescribed")
+local wait = require("pantry.keytools.checks.wait")
 
 local make_sut = function(records)
   return require("pantry.keytools.report").new(function()
     return key_table.new(records)
-  end)
+  end, { undescribed, wait })
 end
 
 t.describe("keytools report", function()
-  t.it("returns the wait and undescribed findings of each mode sorted by check, mode and keys", function()
+  t.it("returns the findings of the checks it is given in each mode sorted by check, mode and keys", function()
     local report = make_sut({
       { mode = "x", keys = { "z" } },
       { mode = "n", keys = { "b" } },
