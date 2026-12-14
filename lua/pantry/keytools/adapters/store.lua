@@ -1,3 +1,5 @@
+local usage = require("pantry.keytools.usage")
+
 local M = {}
 
 M.read = function(path)
@@ -15,7 +17,7 @@ M.write = function(path, fresh)
   vim.fn.mkdir(vim.fs.dirname(path), "p")
   local temporary = ("%s.%d.tmp"):format(path, vim.uv.os_getpid())
   local file = assert(io.open(temporary, "w"))
-  file:write(vim.json.encode(fresh))
+  file:write(vim.json.encode(usage.merged(M.read(path), fresh)))
   file:close()
   assert(vim.uv.fs_rename(temporary, path))
 end
