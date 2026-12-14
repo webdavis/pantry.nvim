@@ -38,4 +38,22 @@ t.describe("keytools live values", function()
 
     t.eq({ { key = '"', kind = "mapping", value = "one↵two↵" }, { key = "b", kind = "mapping", value = "word" } }, rows)
   end)
+
+  t.it("lists the registers after ctrl-r in insert and command-line mode, and nowhere else", function()
+    local values = make_sut({
+      registers = function()
+        return { { name = "a", text = "word" } }
+      end,
+    })
+
+    local shown = {
+      values.rows("i", { "<C-R>" }, {}),
+      values.rows("c", { "<C-R>" }, {}),
+      values.rows("x", { '"' }, {}),
+      values.rows("o", { '"' }, {}),
+    }
+
+    local register = { { key = "a", kind = "mapping", value = "word" } }
+    t.eq({ register, register, register, {} }, shown)
+  end)
 end)

@@ -2,7 +2,7 @@ local registers = require("pantry.keytools.core.values.registers")
 
 local M = {}
 
-local REGISTERS = { n = '"', x = '"' }
+local REGISTERS = { n = '"', x = '"', i = "<C-R>", c = "<C-R>" }
 
 M.new = function(ports)
   local values = {}
