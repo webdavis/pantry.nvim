@@ -11,15 +11,34 @@ local copy = function(value)
   return copied
 end
 
+local are_names = function(value)
+  if type(value) == "string" then
+    return true
+  end
+  if type(value) ~= "table" or #value == 0 then
+    return false
+  end
+  for _, item in ipairs(value) do
+    if type(item) ~= "string" then
+      return false
+    end
+  end
+  return true
+end
+
+local event_of = function(value)
+  if not are_names(value.event) then
+    return "late", "needs an event name or a list of event names"
+  end
+  return { event = copy(value.event), pattern = copy(value.pattern) }
+end
+
 M.read = function(value)
-  if value == "startup" then
-    return "startup"
+  if value == nil or value == "late" or value == "startup" then
+    return value or "late"
   end
   if type(value) == "table" then
-    return { event = copy(value.event), pattern = copy(value.pattern) }
-  end
-  if value == nil or value == "late" then
-    return "late"
+    return event_of(value)
   end
   return "late", "must be startup, late or an event description"
 end

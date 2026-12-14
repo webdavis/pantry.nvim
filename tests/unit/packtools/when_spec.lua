@@ -37,4 +37,15 @@ t.describe("packtools when", function()
 
     t.eq({ "late", "must be startup, late or an event description" }, read)
   end)
+
+  t.it("loads late and gives a problem for an event description with no event names", function()
+    local when = make_sut()
+
+    local read = vim.tbl_map(function(written)
+      return { when.read(written) }
+    end, { { pattern = "*.swift" }, { event = 42 }, { event = { "FileType", 7 } }, { event = {} } })
+
+    local problem = { "late", "needs an event name or a list of event names" }
+    t.eq({ problem, problem, problem, problem }, read)
+  end)
 end)
