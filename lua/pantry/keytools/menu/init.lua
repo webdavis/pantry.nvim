@@ -89,6 +89,7 @@ local reader_for = function(options, counts)
     usage = counts.of,
     order = options.order,
     groups = by_typed_keys(options.groups),
+    icons = by_typed_keys(options.icons),
   })
 end
 
