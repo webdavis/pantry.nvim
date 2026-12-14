@@ -12,12 +12,11 @@ local plugin = {
   "vim.api.nvim_create_user_command('PtBar', function() vim.g.bar = true end, {})",
 }
 
-local init = function(home, repo, use)
+local init = function(home, repo, use, when)
+  local entry = ("{ src = %q, when = %q, cmds = { 'PtBar' } }"):format(repo, when or "used")
   vim.fn.writefile({
     ("vim.opt.runtimepath:prepend(%q)"):format(vim.fn.getcwd()),
-    ("require('pantry.packtools').setup({ plugins = { { src = %q, when = 'used', cmds = { 'PtBar' } } } })"):format(
-      repo
-    ),
+    ("require('pantry.packtools').setup({ plugins = { %s } })"):format(entry),
     use,
   }, home .. "/init.lua")
 end
@@ -51,5 +50,13 @@ t.describe("packtools plugin used in the init file", function()
     local started = nvim(home, "+lua io.stdout:write(vim.g.read)", "+qa")
 
     t.eq({ 0, "1" }, { started.code, started.stdout })
+  end)
+
+  t.it("runs a command of a plugin loaded at startup, and reads its files once", function()
+    init(home, repos.repository(home, "ptbar", { ["plugin/ptbar.lua"] = plugin }), "vim.cmd('PtBar')", "startup")
+
+    local started = nvim(home, "+lua io.stdout:write(tostring(vim.g.bar) .. ' ' .. vim.g.read)", "+qa")
+
+    t.eq({ 0, "true 1" }, { started.code, started.stdout })
   end)
 end)
