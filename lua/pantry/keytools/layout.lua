@@ -6,7 +6,18 @@ local M = {}
 local FOLDER, MIN, MAX = "\u{f07b}", 30, 44
 
 local without_owner = function(text)
-  return (text:gsub("^[^:]+: ", ""))
+  local name, rest = text:match("^(.-): (.*)$")
+  local words = name and name:gsub(" %b()$", "", 1)
+  if words and words:match("^%w[%w%-_ ]*$") and not words:find("  ") and name:sub(-1) ~= " " then
+    return rest
+  end
+  return text
+end
+
+local owners_removed = function(rows)
+  return vim.tbl_map(function(row)
+    return row.desc and vim.tbl_extend("force", row, { desc = without_owner(row.desc) }) or row
+  end, rows)
 end
 
 local trail = function(keys, name, label)
@@ -25,7 +36,7 @@ local trail = function(keys, name, label)
 end
 
 local text_of = function(row, faded)
-  local desc = without_owner(row.desc or "")
+  local desc = row.desc or ""
   if row.kind == "mapping" then
     return { "  " .. desc, faded or "KeytoolsText" }
   end
@@ -90,7 +101,7 @@ M.new = function(look)
   local layout = {}
 
   layout.of = function(rows, keys, name)
-    rows = fold.rows(rows)
+    rows = fold.rows(owners_removed(rows))
     local key_width = 0
     for _, row in ipairs(rows) do
       key_width = math.max(key_width, look.cells(key_of(row, look.label)))

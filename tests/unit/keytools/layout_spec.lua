@@ -48,6 +48,24 @@ t.describe("keytools popup layout", function()
     t.eq({ "  branches", "KeytoolsText" }, shown.rows[3][3])
   end)
 
+  t.it("removes only a leading name and colon, from each description before folding", function()
+    local layout = make_sut()
+
+    local shown = layout.of({
+      { key = ",", desc = "Toggle , at end-of-line", kind = "mapping" },
+      { key = ".", desc = "Toggle . at end-of-line", kind = "mapping" },
+      { key = ":", desc = "Toggle : at end-of-line", kind = "mapping" },
+      { key = ";", desc = "Toggle ; at end-of-line", kind = "mapping" },
+      { key = "j", desc = "Harpoon: jump to file 1", kind = "mapping" },
+      { key = "x", desc = "Toggle : at line start", kind = "mapping" },
+    }, { "<Space>" })
+
+    local texts = vim.tbl_map(function(row)
+      return row[3] and row[3][1]
+    end, { shown.rows[3], shown.rows[4], shown.rows[5] })
+    t.eq({ "  Toggle , . : ; at end-of-line", "  jump to file 1", "  Toggle : at line start" }, texts)
+  end)
+
   t.it("lists the keys that open another menu after the keys that run something, with a folder and the name", function()
     local layout = make_sut()
 
