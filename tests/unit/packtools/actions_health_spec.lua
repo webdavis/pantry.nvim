@@ -1,0 +1,44 @@
+local t = require("test.testutil")
+local fakes = require("tests.helpers.packtools_actions")
+local make_sut, oil = fakes.make_sut, fakes.oil
+
+t.describe("packtools health action", function()
+  t.it("gives the list's problems, the plugins not installed and those no longer listed as health", function()
+    local problem = { plugin = "bad", field = "wake", message = "wake must be true or false" }
+    local actions = make_sut({
+      entries = { oil },
+      problems = { problem },
+      installed = { old = { rev = "bbb" } },
+    })
+
+    t.eq({
+      problem,
+      { plugin = "oil", field = "install", message = "is not installed" },
+      { plugin = "old", field = "list", message = "is installed but no longer in the list" },
+    }, actions.health())
+  end)
+
+  t.it("flags a local entry whose folder does not exist as health", function()
+    local actions = make_sut({
+      entries = { { name = "mine", dir = "/code/mine" }, { name = "gone", dir = "/code/gone" } },
+      folders = { "/code/mine" },
+    })
+
+    t.eq({ { plugin = "gone", field = "dir", message = "/code/gone does not exist" } }, actions.health())
+  end)
+
+  t.it("flags a plugin whose revision on disk differs from the lock file as health", function()
+    local actions = make_sut({ entries = { oil }, installed = { oil = { rev = "ddd", lock = "aaa" } } })
+
+    t.eq({ { plugin = "oil", field = "lock", message = "is at ddd, but the lock file says aaa" } }, actions.health())
+  end)
+
+  t.it("says in health when vim.pack cannot tell a plugin's revision on disk", function()
+    local actions = make_sut({ entries = { oil }, installed = { oil = { lock = "aaa" } } })
+
+    t.eq(
+      { { plugin = "oil", field = "lock", message = "cannot be checked, as no revision on disk is known" } },
+      actions.health()
+    )
+  end)
+end)

@@ -1,0 +1,84 @@
+local t = require("test.testutil")
+local fakes = require("tests.helpers.packtools_actions")
+local make_sut, oil = fakes.make_sut, fakes.oil
+
+t.describe("packtools actions that read", function()
+  t.it("lists an installed plugin with its state, revision, source, when it loads and whether it loaded", function()
+    local actions = make_sut({
+      entries = { oil },
+      installed = { oil = { rev = "abc1234", src = oil.src, active = true } },
+      records = { { plugin = "oil", at = 1, took = 2, why = "startup" } },
+    })
+
+    t.eq({
+      { name = "oil", state = "installed", version = "abc1234", source = oil.src, when = "startup", loaded = true },
+    }, actions.list())
+  end)
+
+  t.it("lists a local folder, a plugin not installed yet and one installed but no longer listed", function()
+    local actions = make_sut({
+      entries = {
+        { name = "mine", dir = "/code/mine", when = "late" },
+        { name = "flash", src = "https://github.com/folke/flash.nvim", version = "v2", when = "late" },
+      },
+      installed = { old = { rev = "def5678", src = "https://github.com/x/old.nvim" } },
+    })
+
+    t.eq({
+      { name = "mine", state = "local", source = "/code/mine", when = "late", loaded = false },
+      {
+        name = "flash",
+        state = "missing",
+        version = "v2",
+        source = "https://github.com/folke/flash.nvim",
+        when = "late",
+        loaded = false,
+      },
+      {
+        name = "old",
+        state = "unlisted",
+        version = "def5678",
+        source = "https://github.com/x/old.nvim",
+        loaded = false,
+      },
+    }, actions.list())
+  end)
+
+  t.it("writes an event plugin's when as its events and patterns", function()
+    local actions = make_sut({
+      entries = {
+        { name = "mine", dir = "/code/mine", when = { event = { "BufRead", "BufNewFile" }, pattern = "*.md" } },
+      },
+    })
+
+    t.eq("BufRead,BufNewFile *.md", actions.list()[1].when)
+  end)
+
+  t.it("reads the revisions on disk from vim.pack without asking the network", function()
+    local actions, pack = make_sut()
+
+    actions.list()
+
+    t.eq({ "get", nil, { info = true, offline = true } }, pack.calls[1])
+  end)
+
+  t.it("gives the load times slowest first in milliseconds", function()
+    local actions = make_sut({
+      records = {
+        { plugin = "quick", at = 1, took = 500000, why = "startup" },
+        { plugin = "slow", at = 2, took = 12000000, why = "late" },
+      },
+    })
+
+    t.eq(
+      { { plugin = "slow", ms = 12, why = "late" }, { plugin = "quick", ms = 0.5, why = "startup" } },
+      actions.times()
+    )
+  end)
+
+  t.it("gives the update log's lines", function()
+    local actions = make_sut({ log = { "# Update 2026-12-14", "oil: aaa -> ccc" } })
+
+    t.eq({ "# Update 2026-12-14", "oil: aaa -> ccc" }, actions.log())
+  end)
+end)
