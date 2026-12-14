@@ -18,4 +18,12 @@ t.describe("packtools jar", function()
 
     t.eq({ true, false }, { after_setup, packtools.is_enabled() })
   end)
+
+  t.it("changes nothing when an option is bad", function()
+    local packtools = make_sut()
+
+    local ok = pcall(packtools.setup, {}, { lazy = true })
+
+    t.eq({ false, false }, { ok, packtools.is_enabled() })
+  end)
 end)

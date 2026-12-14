@@ -1,8 +1,11 @@
+local config = require("pantry.packtools.config")
+
 local M = {}
 
 local enabled = false
 
-M.setup = function()
+M.setup = function(_, opts)
+  config.resolve(opts)
   enabled = true
 end
 
