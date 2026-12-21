@@ -22,4 +22,8 @@ t.describe("packtools try actions", function()
       { ["oil.nvim"] = { src = "https://github.com/stevearc/oil.nvim", kept = true } },
     }, { actions.keep("oil.nvim"), state.tried })
   end)
+
+  t.it("gives a problem row when asked to keep a plugin it did not try", function()
+    t.eq({ { plugin = "oil.nvim", message = "was not tried" } }, make_sut({}).keep("oil.nvim"))
+  end)
 end)

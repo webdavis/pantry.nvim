@@ -43,6 +43,9 @@ end
 M.keep = function(ports)
   return function(name)
     local tried = ports.tried.read()
+    if not tried[name] then
+      return { { plugin = name, message = "was not tried" } }
+    end
     tried[name].kept = true
     ports.tried.write(tried)
     return { { plugin = name, entry = M.entry(name, tried[name].src) } }
