@@ -53,6 +53,9 @@ M.new = function(ports, plugins)
   end
 
   changes.undo = function(name)
+    if waiting() then
+      return waiting()
+    end
     local updates = ports.updates.read()
     local last = updates[name]
     if not last then
