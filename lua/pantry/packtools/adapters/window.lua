@@ -1,5 +1,5 @@
 local draw = require("pantry.packtools.adapters.window_draw")
-local view = require("pantry.packtools.core.plugins_view")
+local legend = require("pantry.packtools.core.legend")
 local window_views = require("pantry.packtools.adapters.window_views")
 
 local M = {}
@@ -31,7 +31,7 @@ end
 
 local centred = function(items, width)
   local out = {}
-  for _, text in ipairs(view.legend_lines(items, width - 2)) do
+  for _, text in ipairs(legend.lines(items, width - 2)) do
     local left = math.max(0, math.floor((width - #text) / 2))
     local marks, from = {}, 1
     for _, item in ipairs(items) do
