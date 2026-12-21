@@ -192,3 +192,23 @@ t.describe("owned keymaps", function()
     end)
   end)
 end)
+
+local jar_over = function(mode, lhs)
+  local maps = keys.new()
+  maps.map(mode, lhs, function() end, {})
+  maps.unmap()
+end
+
+local given_back = function(mode, user_lhs, jar_lhs)
+  vim.keymap.set(mode, user_lhs, "p")
+  jar_over(mode, jar_lhs)
+  local back = vim.fn.maparg(user_lhs, mode)
+  pcall(vim.keymap.del, mode, user_lhs)
+  return back
+end
+
+t.describe("a jar's key over the user's global key", function()
+  t.it("gives back the user's key when the jar spells it in another case", function()
+    eq("p", given_back("n", "<C-A>", "<c-a>"))
+  end)
+end)
