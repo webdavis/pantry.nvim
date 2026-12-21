@@ -50,7 +50,9 @@ t.describe("packtools late plugins on a screen", function()
 
     vim.fn.chansend(job, ",k")
 
-    vim.wait(60000, exists(home .. "/handled"), 10)
+    vim.wait(60000, function()
+      return exists(home .. "/handled")() and vim.fn.readfile(home .. "/handled")[1] ~= nil
+    end, 10)
     t.eq(true, tonumber(vim.fn.readfile(home .. "/handled")[1]) < 10)
   end)
 end)

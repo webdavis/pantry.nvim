@@ -7,6 +7,9 @@ end
 local mapped = {}
 
 local press_prefix = function(key, after)
+  vim.wait(1000, function()
+    return vim.fn.maparg(key, "n", false, true).desc == "keytools prefix"
+  end)
   vim.api.nvim_feedkeys(vim.keycode(after), "n", false)
   vim.fn.maparg(key, "n", false, true).callback()
   vim.api.nvim_feedkeys("", "x", false)

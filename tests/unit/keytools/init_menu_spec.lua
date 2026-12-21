@@ -5,6 +5,9 @@ local make_sut = function()
 end
 
 local press_prefix = function(key, after)
+  vim.wait(1000, function()
+    return vim.fn.maparg(key, "n", false, true).desc == "keytools prefix"
+  end)
   vim.api.nvim_feedkeys(vim.keycode(after), "n", false)
   vim.fn.maparg(key, "n", false, true).callback()
   vim.api.nvim_feedkeys("", "x", false)
@@ -64,6 +67,22 @@ t.describe("keytools jar menu", function()
     vim.keymap.del("n", "<C-q>b")
 
     t.eq({ "a", "b" }, ran)
+  end)
+
+  t.it("opens the menu of a prefix a late plugin creates on its first press", function()
+    local keytools = make_sut()
+    local ran = false
+    keytools.setup({ menu = true, pause = 0, usage = { file = usage_file } })
+    next_tick()
+
+    vim.keymap.set("n", "Qa", function()
+      ran = true
+    end)
+    vim.api.nvim_exec_autocmds("User", { pattern = "LatePlugin" })
+    press_prefix("Q", "a")
+    vim.keymap.del("n", "Qa")
+
+    t.eq(true, ran)
   end)
 
   t.it("opens the menu of every key with g? while the menu is on, and drops that key when switched off", function()

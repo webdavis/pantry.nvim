@@ -1,7 +1,26 @@
 local M = {}
 
+local pack_roots = {}
+
+local pack_folders = function()
+  local found = {}
+  for _, folder in ipairs(vim.fn.globpath(vim.o.packpath, "pack/*/opt/*", false, true)) do
+    local name = folder:match("[^/]+$")
+    found[name] = found[name] or folder
+  end
+  return found
+end
+
 M.root = function(entry)
-  return entry.dir or vim.fn.globpath(vim.o.packpath, "pack/*/opt/" .. entry.name, false, true)[1]
+  if entry.dir then
+    return entry.dir
+  end
+  local known = pack_roots[vim.o.packpath]
+  if not (known and known[entry.name]) then
+    known = pack_folders()
+    pack_roots[vim.o.packpath] = known
+  end
+  return known[entry.name]
 end
 
 M.exists = function(path)

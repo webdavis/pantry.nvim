@@ -30,4 +30,29 @@ t.describe("keytools changes adapter", function()
 
     t.eq(1, calls)
   end)
+
+  t.it("calls the settled callback once after a burst of changes spread over many ticks", function()
+    local changes = make_sut()
+    local settled = 0
+    changes.watch(function() end, function()
+      settled = settled + 1
+    end)
+
+    for _ = 1, 41 do
+      vim.api.nvim_exec_autocmds("User", { pattern = "LatePlugin" })
+      local ticked = false
+      vim.schedule(function()
+        ticked = true
+      end)
+      vim.wait(1000, function()
+        return ticked
+      end)
+    end
+    vim.wait(1000, function()
+      return settled > 0
+    end)
+    tick()
+
+    t.eq(1, settled)
+  end)
 end)

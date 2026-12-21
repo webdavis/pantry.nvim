@@ -1,24 +1,24 @@
 local all_key = require("pantry.keytools.adapters.all_key")
 local changes = require("pantry.keytools.adapters.changes")
-local core_popup = require("pantry.keytools.core.popup")
-local input = require("pantry.keytools.adapters.input")
-local jump = require("pantry.keytools.adapters.jump")
-local marks = require("pantry.keytools.adapters.marks")
-local menu = require("pantry.keytools.core.menu")
-local notation = require("pantry.keytools.adapters.notation")
-local open_things = require("pantry.keytools.adapters.open_things")
-local popup = require("pantry.keytools.adapters.popup")
 local prefix = require("pantry.keytools.adapters.prefix")
-local recorder = require("pantry.keytools.adapters.recorder")
-local registers = require("pantry.keytools.adapters.registers")
-local runner = require("pantry.keytools.adapters.runner")
-local spelling = require("pantry.keytools.adapters.spelling")
-local taken = require("pantry.keytools.adapters.taken")
-local values = require("pantry.keytools.core.values")
 
 local M = {}
 
 local menu_for = function(options, counts, records)
+  local core_popup = require("pantry.keytools.core.popup")
+  local input = require("pantry.keytools.adapters.input")
+  local jump = require("pantry.keytools.adapters.jump")
+  local marks = require("pantry.keytools.adapters.marks")
+  local menu = require("pantry.keytools.core.menu")
+  local notation = require("pantry.keytools.adapters.notation")
+  local open_things = require("pantry.keytools.adapters.open_things")
+  local popup = require("pantry.keytools.adapters.popup")
+  local recorder = require("pantry.keytools.adapters.recorder")
+  local registers = require("pantry.keytools.adapters.registers")
+  local runner = require("pantry.keytools.adapters.runner")
+  local spelling = require("pantry.keytools.adapters.spelling")
+  local taken = require("pantry.keytools.adapters.taken")
+  local values = require("pantry.keytools.core.values")
   return menu.new({
     records = records,
     typed = notation.typed,
@@ -64,18 +64,33 @@ local menu_for = function(options, counts, records)
 end
 
 M.start = function(options, counts, records)
-  local prefix_menu = menu_for(options, counts, records)
-  prefix.enable(prefix_menu.prefixes(), function(mode, key)
-    prefix_menu.follow(mode, key, vim.v.count, vim.v.register)
-  end)
-  M.refresh = function()
-    prefix_menu.forget()
-    prefix.update(prefix_menu.prefixes())
+  local prefix_menu
+  local built = function()
+    prefix_menu = prefix_menu or menu_for(options, counts, records)
+    return prefix_menu
   end
-  changes.watch(M.refresh)
+  prefix.enable({}, function(mode, key)
+    built().follow(mode, key, vim.v.count, vim.v.register)
+  end)
+  local refresh = function()
+    built().forget()
+    prefix.update(built().prefixes())
+  end
+  M.refresh = refresh
+  changes.watch(function()
+    if prefix_menu then
+      prefix_menu.forget()
+    end
+  end, refresh)
+  -- The prefix keys are installed before any key typed after setup is handled, because typed keys queue behind this.
+  vim.schedule(function()
+    if M.refresh == refresh then
+      refresh()
+    end
+  end)
   if options.all then
     all_key.set(options.all, function()
-      prefix_menu.follow("n", nil)
+      built().follow("n", nil)
     end)
   end
 end
@@ -88,8 +103,14 @@ M.stop = function()
   all_key.del()
   M.refresh = idle
   prefix.disable()
-  runner.disable()
-  popup.hide()
+  local runner = package.loaded["pantry.keytools.adapters.runner"]
+  local popup = package.loaded["pantry.keytools.adapters.popup"]
+  if runner then
+    runner.disable()
+  end
+  if popup then
+    popup.hide()
+  end
 end
 
 return M

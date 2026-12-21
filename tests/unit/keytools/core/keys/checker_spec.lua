@@ -3,11 +3,20 @@ local t = require("test.testutil")
 local OPTIONS = { modes = { "n" }, allow = {} }
 
 local make_sut = function(mappings, recorded)
-  local reads = { mappings }
+  local reads, converted = { mappings }, { count = 0 }
+  local capture = function()
+    return #reads > 1 and table.remove(reads, 1) or reads[1]
+  end
+  local records = function(captured)
+    converted.count = converted.count + 1
+    return captured
+  end
   return require("pantry.keytools.core.keys.checker").new({
     read = function()
-      return #reads > 1 and table.remove(reads, 1) or reads[1]
+      return records(capture())
     end,
+    capture = capture,
+    records = records,
     index_lines = function()
       return {}
     end,
@@ -22,7 +31,8 @@ local make_sut = function(mappings, recorded)
       return (written:gsub("<leader>", "<Space>"))
     end,
   }),
-    reads
+    reads,
+    converted
 end
 
 t.describe("keytools checker", function()
@@ -58,6 +68,17 @@ t.describe("keytools checker", function()
         return finding.check
       end, findings)
     )
+  end)
+
+  t.it("keeps the mappings it starts with as they are until findings are asked for", function()
+    local checker, reads, converted = make_sut({ { mode = "n", keys = { "x" }, desc = "X", id = "1" } })
+    checker.start(OPTIONS)
+    local at_start = converted.count
+    reads[1] = { { mode = "n", keys = { "x" }, desc = "X", id = "2" } }
+
+    local findings = checker.findings(OPTIONS)
+
+    t.eq({ 0, "replaced" }, { at_start, findings[1].check })
   end)
 
   t.it("leaves out a clash on a key the allow list writes with the leader", function()
