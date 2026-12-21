@@ -59,7 +59,15 @@ end
 M.readable = function(list)
   local kept = {}
   for index = 1, table.maxn(list) do
-    kept[#kept + 1] = list[index]
+    if list[index] then
+      local entry = {}
+      for field, value in pairs(list[index]) do
+        if type(value) ~= "function" then
+          entry[field] = field == "version" and type(value) == "table" and tostring(value) or value
+        end
+      end
+      kept[#kept + 1] = entry
+    end
   end
   return kept
 end

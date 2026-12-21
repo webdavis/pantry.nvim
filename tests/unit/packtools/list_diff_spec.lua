@@ -68,4 +68,11 @@ t.describe("packtools list diff", function()
 
     t.eq({ oil, { src = "https://github.com/folke/flash.nvim" } }, list_diff.readable(list))
   end)
+
+  t.it("drops functions and writes a version range as text, so the list crosses as JSON", function()
+    local range = vim.version.range("1.x")
+    local list = { { src = oil.src, version = range, setup = function() end } }
+
+    t.eq({ { src = oil.src, version = tostring(range) } }, list_diff.readable(list))
+  end)
 end)
