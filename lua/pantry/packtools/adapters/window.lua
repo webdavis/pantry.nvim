@@ -1,10 +1,11 @@
 local view = require("pantry.packtools.core.plugins_view")
+local window_views = require("pantry.packtools.adapters.window_views")
 
 local M = {}
 
 local groups = { text = "NormalFloat", faint = "NonText", grey = "Comment", ok = "DiagnosticOk" }
 groups.err, groups.info, groups.rule = "DiagnosticError", "DiagnosticInfo", "FloatBorder"
-local VIEWS = { "plugins", "update", "health" }
+groups.warn = "DiagnosticWarn"
 local ns = vim.api.nvim_create_namespace("packtools-window")
 
 local paint = function(buf, lines)
@@ -68,21 +69,30 @@ M.open = function(actions, keys)
   local W, H = math.floor(vim.o.columns * 0.8), math.floor((vim.o.lines - vim.o.cmdheight) * 0.8)
   local inner, top, left = W - 2, math.floor((vim.o.lines - H - 2) / 2), math.floor((vim.o.columns - W - 2) / 2)
   local frame_buf, body_buf = vim.api.nvim_create_buf(false, true), vim.api.nvim_create_buf(false, true)
+  vim.bo[frame_buf].bufhidden, vim.bo[body_buf].bufhidden = "wipe", "wipe"
   local frame =
     float(frame_buf, { row = top, col = left, width = W, height = H, border = "rounded", focusable = false })
   local body = float(body_buf, { row = top + 3, col = left + 2, width = inner, height = H - 4, zindex = 51 }, true)
   vim.wo[body].cursorline, vim.wo[body].wrap, vim.wo[frame].wrap = true, false, false
-  local state = { view = 1, rows = {} }
+  local views = window_views(actions)
+  local state = { view = 1, rows = {}, body = body, skipped = {} }
   local rule = function()
     local text = " " .. ("─"):rep(inner)
     return { text = text, marks = { { 1, #text, "FloatBorder" } } }
   end
 
+  state.name = function()
+    return views[state.view].name
+  end
   state.render = function()
-    local name, list = VIEWS[state.view], state.view == 1 and actions.list() or {}
-    local header = state.view == 1 and view.header(list) or ""
-    vim.api.nvim_win_set_config(frame, { title = { { " " .. name:upper() .. " ", "Title" } }, title_pos = "right" })
-    local legend = state.view == 1 and view.legend or { { "]v", "views" }, { "q", "close" } }
+    if not vim.api.nvim_win_is_valid(body) then
+      return
+    end
+    local rows, header, legend = views[state.view].show(state)
+    vim.api.nvim_win_set_config(
+      frame,
+      { title = { { " " .. state.name():upper() .. " ", "Title" } }, title_pos = "right" }
+    )
     local keys = centred(legend, W)
     local lines = { { text = " " .. header, marks = {} }, rule() }
     vim.api.nvim_win_set_config(body, { height = H - 3 - #keys })
@@ -92,7 +102,7 @@ M.open = function(actions, keys)
     lines[#lines + 1] = rule()
     vim.list_extend(lines, keys)
     paint(frame_buf, lines)
-    state.rows = state.view == 1 and view.rows(list) or { { section = "coming in a later slice", alpha = 0.35 } }
+    state.rows = rows
     paint(
       body_buf,
       vim.tbl_map(function(row)
@@ -109,7 +119,10 @@ M.open = function(actions, keys)
     pcall(vim.api.nvim_win_close, frame, true)
   end
   state.cycle = function(by)
-    state.view = (state.view - 1 + by) % #VIEWS + 1
+    state.view = (state.view - 1 + by) % #views + 1
+    if views[state.view].enter then
+      views[state.view].enter(state)
+    end
     state.render()
   end
   vim.api.nvim_create_autocmd("WinClosed", { pattern = tostring(body), once = true, callback = state.close })

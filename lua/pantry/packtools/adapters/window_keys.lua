@@ -1,6 +1,6 @@
 local M = {}
 
-local PLUGIN_KEYS = { "u", "K", "r", "x", "gx", "gf" }
+local SCOPED = { "u", "K", "r", "x", "gx", "gf" }
 
 local said = function(rows, done)
   local text = vim.tbl_map(function(row)
@@ -13,15 +13,31 @@ local confirmed = function(question)
   return vim.fn.confirm(question, "&Yes\n&No", 2) == 1
 end
 
-local plugin_maps = function(state, buf, actions, source_of)
-  local map = function(lhs, run)
+M.row_map = function(state, buf)
+  return function(lhs, run)
     vim.keymap.set("n", lhs, function()
       local row = state.plugin()
       if row and row.name then
-        run(row.name)
+        run(row.name, row)
       end
     end, { buffer = buf, nowait = #lhs == 1 })
   end
+end
+
+local go_to = function(state)
+  return function(name)
+    local found = vim.fn.systemlist({ "rg", "-l", "-F", name, vim.fn.stdpath("config") })
+    if vim.v.shell_error == 0 and found[1] then
+      state.close()
+      vim.cmd.edit(vim.fn.fnameescape(found[1]))
+    else
+      vim.notify("packtools: no setup file names " .. name)
+    end
+  end
+end
+
+local plugin_maps = function(state, buf, actions, source_of)
+  local map = M.row_map(state, buf)
   map("u", function(name)
     said(actions.update({ name }), "updated")
     state.render()
@@ -52,37 +68,39 @@ local plugin_maps = function(state, buf, actions, source_of)
       vim.notify("packtools: " .. name .. " has no web page")
     end
   end)
-  map("gf", function(name)
-    local found = vim.fn.systemlist({ "rg", "-l", "-F", name, vim.fn.stdpath("config") })
-    if vim.v.shell_error == 0 and found[1] then
-      state.close()
-      vim.cmd.edit(vim.fn.fnameescape(found[1]))
-    else
-      vim.notify("packtools: no setup file names " .. name)
-    end
-  end)
+  map("gf", go_to(state))
 end
+
+local health_maps = function(state, buf)
+  M.row_map(state, buf)("gf", go_to(state))
+  vim.keymap.set("n", "r", state.render, { buffer = buf, nowait = true })
+end
+
+local VIEW_MAPS = { plugins = plugin_maps, health = health_maps }
 
 M.new = function(actions, source_of)
   return function(state, buf)
     local map = function(lhs, run)
       vim.keymap.set("n", lhs, run, { buffer = buf, nowait = #lhs == 1 })
     end
+    local scoped = function()
+      for _, lhs in ipairs(SCOPED) do
+        pcall(vim.keymap.del, "n", lhs, { buffer = buf })
+      end
+      if VIEW_MAPS[state.name()] then
+        VIEW_MAPS[state.name()](state, buf, actions, source_of)
+      end
+    end
     local switch = function(by)
       return function()
         state.cycle(by)
-        for _, lhs in ipairs(PLUGIN_KEYS) do
-          pcall(vim.keymap.del, "n", lhs, { buffer = buf })
-        end
-        if state.view == 1 then
-          plugin_maps(state, buf, actions, source_of)
-        end
+        scoped()
       end
     end
     map("q", state.close)
     map("]v", switch(1))
     map("[v", switch(-1))
-    plugin_maps(state, buf, actions, source_of)
+    scoped()
   end
 end
 
