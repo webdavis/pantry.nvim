@@ -10,7 +10,7 @@ local command_of = function(rest, desc, number)
     if key == "nargs" then
       command.nargs = value
     elseif key == "range" then
-      command.range = value == "" or value
+      command.range = value == "" and "." or value
     elseif key == "bang" or key == "buffer" then
       command[key] = true
     end

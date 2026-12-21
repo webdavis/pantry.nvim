@@ -60,7 +60,7 @@ t.describe("helptools commands", function()
         desc = "Open the git status window",
         nargs = "1",
         bang = true,
-        range = true,
+        range = ".",
         buffer = false,
         path = "plugin/fugitive.vim",
         line = 2,
@@ -113,5 +113,23 @@ t.describe("helptools commands", function()
     local found = commands({ { path = "lua/a.lua", text = text } })
 
     t.eq({ { "New", "0", 2 } }, names_of(found))
+  end)
+
+  t.it("writes a command's range as Neovim reports it", function()
+    local text = table.concat({
+      'vim.api.nvim_create_user_command("A", f, { range = true })',
+      'vim.api.nvim_create_user_command("B", f, { range = "%" })',
+      'vim.api.nvim_create_user_command("C", f, { range = 2 })',
+      'vim.api.nvim_create_user_command("D", f, { range = false })',
+    }, "\n")
+
+    local found = commands({ { path = "lua/a.lua", text = text } })
+
+    t.eq(
+      { ".", "%", "2", false },
+      vim.tbl_map(function(row)
+        return row.range
+      end, found.rows)
+    )
   end)
 end)

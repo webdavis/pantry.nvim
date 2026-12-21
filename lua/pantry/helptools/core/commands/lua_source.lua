@@ -37,7 +37,7 @@ local found_at = function(text, call, at, buffer)
     desc = option(options, "desc"),
     nargs = option(options, "nargs") or "0",
     bang = option(options, "bang") == "true",
-    range = range ~= nil and range ~= "false" and range,
+    range = (range == "true" and ".") or (range ~= nil and range ~= "false" and range),
     buffer = buffer,
     line = line_at(text, at),
   }
