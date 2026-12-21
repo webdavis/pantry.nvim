@@ -1,3 +1,4 @@
+local blocks = require("pantry.helptools.core.readme_page.blocks")
 local width = require("pantry.helptools.core.readme_page.width")
 
 local M = {}
@@ -17,10 +18,10 @@ local is_title = function(plugin, text)
 end
 
 M.tags = function(plugin, lines)
-  local taken, tags, fenced = {}, {}, false
+  local taken, tags, fenced, comments = {}, {}, false, { commenting = false }
   for _, line in ipairs(lines) do
     fenced = fenced ~= (line:match("^%s*```") ~= nil)
-    local text = not fenced and line:match("^#+%s+(.-)%s*$")
+    local text = not fenced and blocks.uncommented(line, comments):match("^#+%s+(.-)%s*$")
     if text and not is_title(plugin, text) then
       tags[numbered(M.slug(text), taken)] = true
     end

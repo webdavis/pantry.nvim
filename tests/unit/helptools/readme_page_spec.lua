@@ -114,6 +114,12 @@ t.describe("helptools readme page", function()
     t.eq({ "*oil.nvim-setup*", "*oil.nvim-setup-1*", "*oil.nvim-setup-2*" }, tags)
   end)
 
+  t.it("does not link to a heading inside an HTML comment", function()
+    local page = page_of("Intro.\n\n- [Hidden](#hidden)\n\n<!--\n## Hidden\n-->\n")
+
+    t.eq("- Hidden", page[4])
+  end)
+
   t.it("draws a rule above a level 1 or 2 heading and none above a deeper one", function()
     local page = page_of("Intro.\n\n## Install\n\n### Packer\n")
 
