@@ -103,6 +103,13 @@ M.plugin = function(name)
   return data
 end
 
+M.examples = function(name)
+  local dir = plugin_dir(name)
+  local settings = dir and require("pantry.helptools.adapters.plugin").settings(name, dir)
+  local lines = require("pantry.helptools.adapters.help_folder").page(name)
+  return require("pantry.helptools.core.examples")(lines, settings)
+end
+
 M.store = function()
   return require("pantry.helptools.core.store")(require("pantry.helptools.adapters.state_file")("store.json"))
 end
