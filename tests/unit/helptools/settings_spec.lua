@@ -21,4 +21,10 @@ t.describe("helptools settings", function()
       { path = "extra", default = {}, type = "list" },
     }, rows)
   end)
+
+  t.it("shows a function default as the word function", function()
+    local rows = settings({ on_attach = function() end })
+
+    t.eq({ { path = "on_attach", default = "function", type = "function" } }, rows)
+  end)
 end)

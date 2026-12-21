@@ -4,6 +4,8 @@ flatten = function(value, path, rows)
     for key, inner in pairs(value) do
       flatten(inner, path and path .. "." .. tostring(key) or tostring(key), rows)
     end
+  elseif type(value) == "function" then
+    rows[#rows + 1] = { path = path, default = "function", type = "function" }
   else
     rows[#rows + 1] = { path = path, default = value, type = vim.islist(value) and "list" or type(value) }
   end
