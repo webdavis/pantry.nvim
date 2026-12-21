@@ -96,4 +96,14 @@ t.describe("helptools commands", function()
       end, found.rows)
     )
   end)
+
+  t.it("skips and counts a command whose name is built while the plugin runs", function()
+    local found = commands({
+      { path = "lua/a.lua", text = 'vim.api.nvim_create_user_command(prefix .. "Run", run, {})\n' },
+      { path = "lua/b.lua", text = "vim.api.nvim_create_user_command(name, run, {})\n" },
+      { path = "plugin/c.vim", text = "exe 'command! -nargs=1 ' . s:name . ' call s:Run()'\n" },
+    })
+
+    t.eq({ rows = {}, skipped = 3 }, found)
+  end)
 end)

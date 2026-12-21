@@ -30,6 +30,8 @@ return function(text)
       local command = command_of(rest, comment, number)
       found[#found + 1] = command
       skipped = skipped + (command and 0 or 1)
+    elseif word and word:match("^exe") and rest:match("com%a*!?%s") then
+      skipped = skipped + 1
     end
     comment = line:match('^%s*"%s*(.-)%s*$')
   end
