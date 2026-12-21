@@ -2,6 +2,12 @@ local t = require("test.testutil")
 
 local commands = require("pantry.helptools.core.commands")
 
+local names_of = function(found)
+  return vim.tbl_map(function(row)
+    return { row.name, row.nargs, row.line }
+  end, found.rows)
+end
+
 t.describe("helptools commands", function()
   t.it("reads a command that Lua creates with its description, arguments and bang", function()
     local text =
@@ -25,5 +31,13 @@ t.describe("helptools commands", function()
       },
       skipped = 0,
     }, found)
+  end)
+
+  t.it("reads a command created through a local name for vim.api", function()
+    local text = "local api = vim.api\napi.nvim_create_user_command('Run', run, { nargs = 1 })\n"
+
+    local found = commands({ { path = "lua/run.lua", text = text } })
+
+    t.eq({ { "Run", "1", 2 } }, names_of(found))
   end)
 end)

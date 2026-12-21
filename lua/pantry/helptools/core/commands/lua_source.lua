@@ -27,7 +27,7 @@ end
 
 return function(text)
   local found, skipped = {}, 0
-  for at, call in text:gmatch("()vim%.api%.nvim_create_user_command%s*(%b())") do
+  for at, call in text:gmatch("()nvim_create_user_command%s*(%b())") do
     local command = found_at(text, call, at)
     if command then
       found[#found + 1] = command
