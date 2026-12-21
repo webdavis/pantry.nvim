@@ -71,6 +71,7 @@ local actions_with = function(progress_ms)
   return require("pantry.packtools.core.actions").new({
     pack = vim.pack,
     updates = require("pantry.packtools.adapters.updates"),
+    revert = require("pantry.packtools.adapters.revert"),
     heads = require("pantry.packtools.adapters.heads"),
     records = jar.records,
     entries = jar.entries,

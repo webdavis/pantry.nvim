@@ -1,7 +1,7 @@
 local M = {}
 
 local fake_pack = function(installed)
-  local pack = { calls = {}, after = {} }
+  local pack = { calls = {}, after = {}, reverts = {} }
   pack.get = function(names, opts)
     pack.calls[#pack.calls + 1] = { "get", names, opts }
     local found = {}
@@ -55,6 +55,10 @@ local make_sut = function(given)
         state.updates = updates
       end,
     },
+    revert = function(name, rev)
+      pack.reverts[#pack.reverts + 1] = { name, rev }
+      installed[name].rev = rev
+    end,
     heads = function(paths)
       pack.heads = (pack.heads or 0) + 1
       local heads = {}

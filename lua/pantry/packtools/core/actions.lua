@@ -17,6 +17,7 @@ M.new = function(ports)
     times = reading.times,
     log = reading.log,
     update = changing.update,
+    undo = changing.undo,
     restore = changing.restore,
     clean = changing.clean,
     health = health.new(ports, reading, installed).health,

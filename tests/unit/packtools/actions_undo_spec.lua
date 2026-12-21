@@ -10,4 +10,17 @@ t.describe("packtools undo action", function()
 
     t.eq({ oil = { from = "aaa", to = "ccc" } }, state.updates)
   end)
+
+  t.it("returns a plugin to its revision before the last update and forgets that update", function()
+    local actions, pack, state = make_sut({
+      installed = { oil = { rev = "ccc" } },
+      updates = { oil = { from = "aaa", to = "ccc" } },
+    })
+
+    local undone = actions.undo("oil")
+
+    t.eq({ { "oil", "aaa" } }, pack.reverts)
+    t.eq({ { plugin = "oil", from = "ccc", to = "aaa" } }, undone)
+    t.eq({}, state.updates)
+  end)
 end)

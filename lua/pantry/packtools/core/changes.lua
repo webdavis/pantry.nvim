@@ -44,6 +44,17 @@ M.new = function(ports, plugins)
     return rows
   end
 
+  changes.undo = function(name)
+    local updates = ports.updates.read()
+    local last = updates[name]
+    local rows = changed(function()
+      ports.revert(name, last.from)
+    end)
+    updates[name] = nil
+    ports.updates.write(updates)
+    return rows
+  end
+
   local off_lock = function()
     local disk, rows = plugins.revisions(), {}
     for name, rev in vim.spairs(plugins.locked()) do
