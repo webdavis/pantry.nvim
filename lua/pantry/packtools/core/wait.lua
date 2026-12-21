@@ -9,6 +9,9 @@ M.pick = function(commits, now, days)
     end
   end
   local first = commits[#commits]
+  if not first then
+    return nil
+  end
   local days_left = math.ceil((first.date + days * day - now) / day)
   return { message = ("%d new commits, the first qualifies in %d days"):format(#commits, days_left) }
 end

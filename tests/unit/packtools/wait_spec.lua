@@ -18,4 +18,8 @@ t.describe("packtools wait days", function()
 
     t.eq({ message = "3 new commits, the first qualifies in 2 days" }, wait.pick(commits, now, 3))
   end)
+
+  t.it("has nothing to do for a plugin with no new commits", function()
+    t.eq(nil, wait.pick({}, now, 3))
+  end)
 end)
