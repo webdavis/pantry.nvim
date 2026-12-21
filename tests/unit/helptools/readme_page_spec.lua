@@ -6,6 +6,69 @@ local page_of = function(markdown)
   return readme_page({ plugin = "oil.nvim", markdown = markdown })
 end
 
+local OIL_README = [==[
+# oil.nvim
+
+A [vim-vinegar](https://github.com/tpope/vim-vinegar) like file explorer that lets you edit your filesystem like a normal Neovim buffer.
+
+https://user-images.githubusercontent.com/506791/209727111-6b4a11f4-634a-4efa-9461-80e9717cea94.mp4
+
+<!-- TOC -->
+
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Options](#options)
+- [Adapters](#adapters)
+- [Recipes](#recipes)
+- [Third-party extensions](#third-party-extensions)
+- [API](#api)
+- [FAQ](#faq)
+
+<!-- /TOC -->
+
+## Requirements
+
+- Neovim 0.10+ (for older versions, use a [nvim-0.x branch](https://github.com/stevearc/oil.nvim/branches))
+- Icon provider plugin (optional)
+  - [mini.icons](https://github.com/nvim-mini/mini.nvim/blob/main/readmes/mini-icons.md) for file and folder icons
+  - [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) for file icons
+
+## Installation
+
+oil.nvim supports all the usual plugin managers
+
+<details>
+  <summary>lazy.nvim</summary>
+
+```lua
+{
+  'stevearc/oil.nvim',
+  ---@module 'oil'
+  ---@type oil.SetupOpts
+  opts = {},
+  -- Optional dependencies
+  dependencies = { { "nvim-mini/mini.icons", opts = {} } },
+  -- dependencies = { "nvim-tree/nvim-web-devicons" }, -- use if you prefer nvim-web-devicons
+  -- Lazy loading is not recommended because it is very tricky to make it work correctly in all situations.
+  lazy = false,
+}
+```
+
+</details>
+
+<details>
+  <summary>Packer</summary>
+
+```lua
+require("packer").startup(function()
+  use({
+    "stevearc/oil.nvim",
+    config = function()
+      require("oil").setup()
+    end,
+]==]
+
 t.describe("helptools readme page", function()
   t.it("opens with the file's tag and the README's first paragraph as its description", function()
     local page = page_of("# oil.nvim\n\nA file explorer\nlike a buffer.\n\nMore text.\n")
@@ -155,5 +218,55 @@ t.describe("helptools readme page", function()
     local page = page_of("Intro.\n")
 
     t.eq("vim:tw=78:ts=8:ft=help:norl:", page[#page])
+  end)
+
+  t.it("turns the start of oil.nvim's README into a help page", function()
+    local page = page_of(OIL_README)
+
+    t.eq({
+      "*oil.nvim.txt*  A vim-vinegar <https://github.com/tpope/vim-vinegar> like file explorer that lets you edit your filesystem like a normal Neovim buffer.",
+      ("="):rep(78),
+      "oil.nvim",
+      "",
+      "A vim-vinegar <https://github.com/tpope/vim-vinegar> like file explorer that",
+      "lets you edit your filesystem like a normal Neovim buffer.",
+      "",
+      "https://user-images.githubusercontent.com/506791/209727111-6b4a11f4-634a-4efa-9461-80e9717cea94.mp4",
+      "",
+      "",
+      "- |oil.nvim-requirements|",
+      "- |oil.nvim-installation|",
+      "- Quick start",
+      "- Options",
+      "- Adapters",
+      "- Recipes",
+      "- Third-party extensions",
+      "- API",
+      "- FAQ",
+      "",
+      "",
+      ("="):rep(78),
+      "Requirements                                           *oil.nvim-requirements*",
+      "",
+      "- Neovim 0.10+ (for older versions, use a nvim-0.x branch",
+      "  <https://github.com/stevearc/oil.nvim/branches>)",
+      "- Icon provider plugin (optional)",
+      "  - mini.icons",
+      "    <https://github.com/nvim-mini/mini.nvim/blob/main/readmes/mini-icons.md>",
+      "    for file and folder icons",
+      "  - nvim-web-devicons <https://github.com/nvim-tree/nvim-web-devicons> for",
+      "    file icons",
+      "",
+      ("="):rep(78),
+      "Installation                                           *oil.nvim-installation*",
+      "",
+      "oil.nvim supports all the usual plugin managers",
+      "",
+      "  lazy.nvim",
+      "",
+      ">lua",
+      "    {",
+      "      'stevearc/oil.nvim',",
+    }, vim.list_slice(page, 1, 43))
   end)
 end)
