@@ -28,6 +28,9 @@ M.build = function(name, dir)
     settings = function()
       return plugin.settings(name, dir)
     end,
+    functions = function()
+      return {}
+    end,
   })(name)
   local file, other = name, name .. "-reference"
   if author then

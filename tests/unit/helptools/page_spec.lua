@@ -16,6 +16,9 @@ local ports = function(settings, overrides)
     settings = function()
       return settings
     end,
+    functions = function()
+      return {}
+    end,
   }, overrides or {})
 end
 
@@ -106,5 +109,24 @@ t.describe("helptools page", function()
       "",
       "vim:tw=78:ts=8:ft=help:norl:",
     }, lines)
+  end)
+
+  t.it("ends with the plugin's functions and their notes", function()
+    local lines = page(ports(nil, {
+      functions = function()
+        return { { name = "open", note = "Open a folder." }, { name = "toggle" } }
+      end,
+    }))("oil.nvim")
+
+    t.eq({
+      ("="):rep(78),
+      "Functions" .. (" "):rep(49) .. "*oil.nvim-functions*",
+      "",
+      "open()",
+      "    Open a folder.",
+      "toggle()",
+      "",
+      "vim:tw=78:ts=8:ft=help:norl:",
+    }, tail_of(lines, #lines - 7))
   end)
 end)

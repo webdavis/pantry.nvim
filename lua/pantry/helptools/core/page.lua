@@ -30,6 +30,14 @@ local setting_lines = function(settings)
   return lines
 end
 
+local function_lines = function(functions)
+  local lines = {}
+  for _, row in ipairs(functions) do
+    vim.list_extend(lines, { row.name .. "()", row.note and "    " .. row.note or nil })
+  end
+  return lines
+end
+
 local opening_of = function(ports, plugin)
   local author = ports.author(plugin)
   if author then
@@ -53,6 +61,10 @@ return function(ports)
     local settings = ports.settings(plugin)
     if settings then
       vim.list_extend(lines, section_of(plugin, "Settings", setting_lines(settings), lines))
+    end
+    local functions = ports.functions(plugin)
+    if #functions > 0 then
+      vim.list_extend(lines, section_of(plugin, "Functions", function_lines(functions), lines))
     end
     vim.list_extend(lines, { "", "vim:tw=78:ts=8:ft=help:norl:" })
     return lines
