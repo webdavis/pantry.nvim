@@ -47,6 +47,9 @@ M.new = function(ports, plugins)
   changes.undo = function(name)
     local updates = ports.updates.read()
     local last = updates[name]
+    if not last then
+      return { { plugin = name, message = "has no update to undo" } }
+    end
     local rows = changed(function()
       ports.revert(name, last.from)
     end)

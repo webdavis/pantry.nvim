@@ -23,4 +23,11 @@ t.describe("packtools undo action", function()
     t.eq({ { plugin = "oil", from = "ccc", to = "aaa" } }, undone)
     t.eq({}, state.updates)
   end)
+
+  t.it("gives a problem row and changes nothing when the plugin has no update to undo", function()
+    local actions, pack = make_sut({ installed = { oil = { rev = "ccc" } } })
+
+    t.eq({ { plugin = "oil", message = "has no update to undo" } }, actions.undo("oil"))
+    t.eq({}, pack.reverts)
+  end)
 end)
