@@ -289,6 +289,7 @@ plugin that is in the lock file but not in the list, from disk and from the lock
 | Function       | What it does                                                                                                               |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `actions()`    | Gives the actions above.                                                                                                   |
+| `window()`     | Opens the plugins window, described below.                                                                                 |
 | `json(name)`   | Prints an action's rows as JSON, as above.                                                                                 |
 | `load(name)`   | Loads a listed plugin now if it has not loaded. A name that is not listed is a problem notice.                             |
 | `disable()`    | Removes the wake-up step, the event and command triggers, the keys, the late load, the build watch. Loaded plugins stay.   |
@@ -296,3 +297,20 @@ plugin that is in the lock file but not in the list, from disk and from the lock
 
 Each setup starts again from its options: a plugin left out of the list is no longer woken or
 loaded, by its keys or by `load(name)`. Plugins already loaded stay loaded.
+
+## The window
+
+`require("pantry.packtools").window()` opens a float with three views. `]v` and `[v` switch views, `q`
+closes it, and the cursor moves as in any buffer. Each view has its own keys, shown at the bottom.
+
+- **Plugins**: every plugin by when it loaded, with its size on disk, revision and load time. A narrow
+  window drops the size, then the revision. `u` updates, `K` shows the log, `r` restores the version
+  before the last update, `x` deletes a plugin no longer listed, `gx` opens its web page and `gf` its setup file.
+- **Update**: fetches the new commits once you open it and shows how many plugins it has fetched. It lists
+  breaking updates first, each plugin with its newest commits, then the plugins it could not check, the
+  held, the skipped and the ones up to date. `u` updates the plugin under the cursor, `s` skips it for this
+  window and `U` updates every plugin that is neither held nor skipped.
+- **Health**: the errors, warnings and notes of `health()`, under the Neovim version. `gf` opens the setup
+  file that names the plugin and `r` runs the checks again.
+
+Every change asks first. A held plugin is never updated, and opening a view changes no plugin.
