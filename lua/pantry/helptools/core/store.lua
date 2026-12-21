@@ -1,0 +1,23 @@
+return function(port)
+  local state = function()
+    local read = port.read() or {}
+    return { pins = read.pins or {}, history = read.history or {} }
+  end
+
+  local change = function(apply)
+    local current = state()
+    apply(current)
+    port.write(current)
+  end
+
+  return {
+    pin = function(tag)
+      change(function(current)
+        table.insert(current.pins, tag)
+      end)
+    end,
+    pins = function()
+      return state().pins
+    end,
+  }
+end
