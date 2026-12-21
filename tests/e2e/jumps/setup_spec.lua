@@ -6,6 +6,10 @@ local eq = t.eq
 
 local conflict = { "a", "<<<<<<< HEAD", "b", ">>>>>>> branch" }
 
+local loaded = function(names)
+  return n.exec_lua([[return vim.tbl_map(function(name) return package.loaded[name] ~= nil end, ...)]], names)
+end
+
 t.describe("jumps setup", function()
   Helpers.new_child()
 
@@ -14,6 +18,16 @@ t.describe("jumps setup", function()
     j.open("text", conflict)
     j.at(1)
     eq(2, j.press("]n"))
+  end)
+
+  t.it("setup loads no motion until a key is pressed, and the key then moves", function()
+    local motions = { "pantry.blocks", "pantry.jumps.conflicts", "pantry.jumps.files", "pantry.jumps.textobjects" }
+    n.exec_lua([[require("pantry.jumps").setup()]])
+    local at_setup = loaded(motions)
+    j.open("text", conflict)
+    j.at(1)
+
+    eq({ { false, false, false, false }, 2 }, { at_setup, j.press("]n") })
   end)
 
   t.it("a key set to false keeps Neovim's meaning", function()
@@ -36,11 +50,12 @@ t.describe("jumps setup", function()
     eq(true, n.fn.maparg("[P", "n") ~= "")
   end)
 
-  t.it("checkhealth pantry lists jumps", function()
+  t.it("checkhealth pantry lists jumps, which loads the health report only when asked", function()
     n.exec_lua([[require("pantry").setup({ jumps = {} })]])
+    local at_setup = loaded({ "vim.health", "pantry.git_health" })
     n.command("checkhealth pantry")
     local report = table.concat(n.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
-    eq(true, report:find("jumps is on", 1, true) ~= nil)
+    eq({ { false, false }, true }, { at_setup, report:find("jumps is on", 1, true) ~= nil })
   end)
 
   t.it("checkhealth pantry warns that ]f stops skipping ignored files without git", function()

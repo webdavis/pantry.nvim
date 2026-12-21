@@ -9,7 +9,6 @@ local keys = require("pantry.keys")
 local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
 local placing = require("pantry.sticky-context.present.placing")
-local Source = require("pantry.sticky-context.read.source")
 local Breakpoints = require("pantry.sticky-context.read.breakpoints")
 local SearchMatches = require("pantry.sticky-context.read.search_matches")
 local wording = require("pantry.sticky-context.present.wording")
@@ -18,14 +17,7 @@ local views = require("pantry.sticky-context.core.views")
 local Memory = require("pantry.sticky-context.read.memory")
 local Git = require("pantry.sticky-context.read.git")
 local Idle = require("pantry.sticky-context.read.idle")
-local Coverage = require("pantry.sticky-context.read.coverage_editor")
-local ReportFiles = require("pantry.sticky-context.read.report_files")
-local TestReports = require("pantry.sticky-context.read.test_reports")
-local Nextest = require("pantry.sticky-context.read.nextest")
-local Ctrf = require("pantry.sticky-context.read.ctrf")
-local Junit = require("pantry.sticky-context.read.junit")
 local defer = require("pantry.defer")(vim.defer_fn)
-local LspEditor = require("pantry.sticky-context.read.lsp_editor")
 
 local M = {}
 
@@ -48,7 +40,7 @@ local config = defaults
 local augroup
 local dials
 local coverage
-local test_reports
+local test_reports, new_test_reports
 local keymaps = keys.new()
 local Draw = require("pantry.sticky-context.draw")
 local draw = Draw.new()
@@ -79,7 +71,7 @@ local run_process = function(command, options, done)
   end
 end
 
-local refresh
+local refresh, refresh_visible
 local reports_after_rest
 local git = Idle.new({
   read = Git.new({
@@ -122,13 +114,18 @@ local history_of = function(win, buf, scope, cursor)
   }, ("%d:%d"):format(cursor[1], cursor[2]), buf, tick)
 end
 
-local values_of = Source.new({
-  tree = blocks.tree,
-  text_of = vim.treesitter.get_node_text,
-  diagnostics = function(buf)
-    return vim.diagnostic.get(buf, { enabled = true })
-  end,
-})
+local source
+local values_of = function(...)
+  source = source
+    or require("pantry.sticky-context.read.source").new({
+      tree = blocks.tree,
+      text_of = vim.treesitter.get_node_text,
+      diagnostics = function(buf)
+        return vim.diagnostic.get(buf, { enabled = true })
+      end,
+    })
+  return source(...)
+end
 
 local last_pattern, last_case, last_magic, last_overlaps
 local search_dirty = false
@@ -211,16 +208,20 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
-local connections = LspEditor.new({
-  blocks = blocks,
-  run = run_process,
-  project_root = function(file)
-    return vim.fs.root(file, ".git")
-  end,
-})
+local connections
 local related = Idle.new({
   defer = defer,
-  read = connections.read,
+  read = function(...)
+    connections = connections
+      or require("pantry.sticky-context.read.lsp_editor").new({
+        blocks = blocks,
+        run = run_process,
+        project_root = function(file)
+          return vim.fs.root(file, ".git")
+        end,
+      })
+    return connections.read(...)
+  end,
   changed = function(win)
     refresh(win)
   end,
@@ -229,8 +230,12 @@ local related = Idle.new({
 local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   if #pinned == 0 then
     git.forget(win)
-    coverage.forget(win)
-    test_reports.forget(win)
+    if coverage then
+      coverage.forget(win)
+    end
+    if test_reports then
+      test_reports.forget(win)
+    end
     related.forget(win)
     return nil
   end
@@ -239,10 +244,16 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   local history = history_of(win, buf, subject, cursor)
   local values, columns, node, root, kind_of, language = values_of(buf, subject, cursor, steps, history, file)
   if facts.is_current_function(chain, subject) then
+    coverage = coverage
+      or require("pantry.sticky-context.read.coverage_editor").new({
+        editor = vim,
+        refresh = refresh,
+        refresh_visible = refresh_visible,
+      })
     values.coverage = coverage.get(win, buf, file, subject, cursor, columns)
     values.breakpoints = breakpoints_of(buf, subject)
     values.search_matches = search_matches_of(win, subject)
-  else
+  elseif coverage then
     coverage.forget(win)
   end
   local test = values.test_block
@@ -257,13 +268,14 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   if test_row then
     local modified = vim.bo[buf].modified
     local revision = table.concat({ buf, vim.api.nvim_buf_get_changedtick(buf), modified and 1 or 0 }, ":")
+    test_reports = test_reports or new_test_reports()
     local found = test_reports.get(win, test, revision, cursor[1] .. ":" .. cursor[2])
     if found then
       values.test_result = found.result
       values.test_code_time = found.code_time
       values.test_code_changed = modified
     end
-  else
+  elseif test_reports then
     test_reports.forget(win)
   end
   if node and facts.is_current_function(chain, subject) then
@@ -365,54 +377,56 @@ refresh = function(win, check_reports)
   )
 end
 
-local refresh_visible = function()
+refresh_visible = function()
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
     refresh(win)
   end
   search_dirty = false
 end
 
-test_reports = TestReports.new({
-  idle = Idle.new,
-  files = ReportFiles.new({
-    fs = vim.uv,
-    schedule = vim.schedule,
-    readers = {
-      json = Ctrf.new({ decode = vim.json.decode }),
-      xml = Junit.new({ char = vim.fn.nr2char }),
-    },
-  }),
-  nextest = Nextest.new({
-    decode = vim.json.decode,
+new_test_reports = function()
+  return require("pantry.sticky-context.read.test_reports").new({
+    idle = Idle.new,
+    files = require("pantry.sticky-context.read.report_files").new({
+      fs = vim.uv,
+      schedule = vim.schedule,
+      readers = {
+        json = require("pantry.sticky-context.read.ctrf").new({ decode = vim.json.decode }),
+        xml = require("pantry.sticky-context.read.junit").new({ char = vim.fn.nr2char }),
+      },
+    }),
+    nextest = require("pantry.sticky-context.read.nextest").new({
+      decode = vim.json.decode,
+      relative = vim.fs.relpath,
+      manifest = function(file)
+        if vim.fn.executable("cargo") == 1 then
+          return vim.fs.find("Cargo.toml", { path = vim.fs.dirname(file), upward = true })[1]
+        end
+      end,
+      run = function(argv, done)
+        local opts = { text = true, timeout = 1500, cwd = vim.fs.dirname(argv[#argv]) }
+        return run_process(argv, opts, function(result)
+          done(result.code == 0 and result.stdout or nil)
+        end)
+      end,
+    }),
+    project = function(file)
+      local cwd = vim.fn.getcwd()
+      return vim.fs.root(file, { { ".pwe", ".git" } }) or (vim.fs.relpath(cwd, file) and cwd) or vim.fs.dirname(file)
+    end,
     relative = vim.fs.relpath,
-    manifest = function(file)
-      if vim.fn.executable("cargo") == 1 then
-        return vim.fs.find("Cargo.toml", { path = vim.fs.dirname(file), upward = true })[1]
+    defer = defer,
+    changed = function(win)
+      if augroup then
+        if win then
+          refresh(win)
+        else
+          refresh_visible()
+        end
       end
     end,
-    run = function(argv, done)
-      local opts = { text = true, timeout = 1500, cwd = vim.fs.dirname(argv[#argv]) }
-      return run_process(argv, opts, function(result)
-        done(result.code == 0 and result.stdout or nil)
-      end)
-    end,
-  }),
-  project = function(file)
-    local cwd = vim.fn.getcwd()
-    return vim.fs.root(file, { { ".pwe", ".git" } }) or (vim.fs.relpath(cwd, file) and cwd) or vim.fs.dirname(file)
-  end,
-  relative = vim.fs.relpath,
-  defer = defer,
-  changed = function(win)
-    if augroup then
-      if win then
-        refresh(win)
-      else
-        refresh_visible()
-      end
-    end
-  end,
-})
+  })
+end
 
 local stop_report_check
 reports_after_rest = function()
@@ -425,8 +439,12 @@ reports_after_rest = function()
       return
     end
     stop_report_check = nil
-    test_reports.check()
-    coverage.check()
+    if test_reports then
+      test_reports.check()
+    end
+    if coverage then
+      coverage.check()
+    end
   end)
   stop_report_check = cancel
 end
@@ -484,7 +502,6 @@ M.enable = function()
   )
   local id = vim.api.nvim_create_augroup("pantry.sticky-context", {})
   augroup = id
-  coverage = Coverage.new({ editor = vim, refresh = refresh, refresh_visible = refresh_visible })
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufWinEnter", "BufFilePost" }, {
@@ -526,7 +543,7 @@ M.enable = function()
     callback = function(event)
       local lifecycle = event.event == "LspAttach" or event.event == "LspDetach" or event.event == "BufUnload"
       if
-        lifecycle and connections.temporary(event.buf)
+        lifecycle and connections and connections.temporary(event.buf)
         or vim.bo[event.buf].buftype ~= ""
         or vim.api.nvim_buf_get_name(event.buf) == ""
       then
@@ -573,7 +590,9 @@ M.enable = function()
     callback = function()
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         git.forget(win)
-        coverage.forget(win)
+        if coverage then
+          coverage.forget(win)
+        end
         related.forget(win)
       end
     end,
@@ -588,8 +607,12 @@ M.enable = function()
     callback = function(event)
       local win = tonumber(event.match)
       git.forget(win)
-      coverage.forget(win)
-      test_reports.forget(win)
+      if coverage then
+        coverage.forget(win)
+      end
+      if test_reports then
+        test_reports.forget(win)
+      end
       related.forget(win)
       draw.hide(win)
     end,
@@ -625,13 +648,17 @@ M.disable = function()
     stop_report_check = nil
   end
   git.clear()
-  test_reports.clear()
+  if test_reports then
+    test_reports.clear()
+  end
   related.clear()
   draw.hide_all()
   draw.clear_highlights()
   dials = nil
-  coverage.close()
-  coverage = nil
+  if coverage then
+    coverage.close()
+    coverage = nil
+  end
 end
 
 local rows = function(value)

@@ -1,4 +1,3 @@
-local builtin = require("pantry.yamlect.builtin")
 local catalog = require("pantry.yamlect.catalog")
 local command = require("pantry.yamlect.command")
 local comment = require("pantry.yamlect.comment")
@@ -107,7 +106,9 @@ M.setup = function(opts)
     catalog = cfg.catalog,
     read_comment = comment.read,
     match_rules = rules.match,
-    detect_builtin = builtin.detect,
+    detect_builtin = function(...)
+      return require("pantry.yamlect.builtin").detect(...)
+    end,
   })
   local read_file = file.new({
     fs = vim.fs,
@@ -120,7 +121,11 @@ M.setup = function(opts)
   local current
   local schemas = schema_lsp.new({
     api = vim.api,
-    lsp = vim.lsp,
+    lsp = setmetatable({}, {
+      __index = function(_, key)
+        return vim.lsp[key]
+      end,
+    }),
     schedule = vim.schedule,
     uri_from_bufnr = vim.uri_from_bufnr,
     empty_dict = vim.empty_dict,

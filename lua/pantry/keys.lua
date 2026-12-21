@@ -32,6 +32,20 @@ local find = function(buffer, mode, lhs)
   end
 end
 
+local find_one = function(buffer, mode, lhs, code)
+  local found = vim.api.nvim_buf_call(buffer or 0, function()
+    return vim.fn.maparg(lhs, mode, false, true)
+  end)
+  local local_map = found.buffer == 1
+  if buffer then
+    return local_map and found or nil
+  end
+  if local_map then
+    return find(nil, mode, code)
+  end
+  return next(found) and found or nil
+end
+
 local live = {}
 
 local forget = function(key)
@@ -73,7 +87,7 @@ M.new = function()
       for _, single in ipairs(SINGLE_MODES[mode] or { mode }) do
         local id = ("%s %s %s"):format(opts.buffer or "", single, code)
         local earlier = owned[id]
-        local previous = find(opts.buffer, single, code)
+        local previous = find_one(opts.buffer, single, lhs, code)
         if earlier then
           if previous and previous.callback == earlier.rhs then
             previous = earlier.previous
