@@ -18,6 +18,13 @@ return function(port)
         end
       end)
     end,
+    unpin = function(tag)
+      change(function(current)
+        current.pins = vim.tbl_filter(function(pinned)
+          return pinned ~= tag
+        end, current.pins)
+      end)
+    end,
     pins = function()
       return state().pins
     end,

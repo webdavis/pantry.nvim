@@ -32,4 +32,14 @@ t.describe("helptools store", function()
 
     t.eq({ "oil.nvim-options" }, store.pins())
   end)
+
+  t.it("removes an unpinned topic", function()
+    local store = new_store(memory())
+    store.pin("oil.nvim-options")
+    store.pin("gitsigns.nvim-settings")
+
+    store.unpin("oil.nvim-options")
+
+    t.eq({ "gitsigns.nvim-settings" }, store.pins())
+  end)
 end)
