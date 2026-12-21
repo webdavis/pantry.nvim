@@ -92,3 +92,11 @@ t.describe("packtools update view commits", function()
     t.eq("for now", rows[3].held)
   end)
 end)
+
+t.describe("packtools update view up to date", function()
+  t.it("lists last, faded, the installed plugins with nothing new", function()
+    local rows = view.rows({ { plugin = "oil", commits = 1 } }, { { name = "oil" }, { name = "flash" } }, {})
+
+    t.eq({ "up to date", 0.35, "flash" }, { rows[#rows - 1].section, rows[#rows - 1].alpha, rows[#rows].name })
+  end)
+end)

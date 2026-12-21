@@ -89,7 +89,21 @@ M.rows = function(pending, list, skipped)
       end
     end
   end
-  return #rows > 0 and rows or { { section = "every plugin is up to date", alpha = 0.35 } }
+  local seen = {}
+  for _, row in ipairs(pending) do
+    seen[row.plugin] = true
+  end
+  local current = vim.tbl_filter(function(plugin)
+    return not seen[plugin.name] and plugin.state ~= "missing"
+  end, list)
+  if #current > 0 then
+    rows[#rows + 1] = #rows > 0 and { chunks = {} } or nil
+    rows[#rows + 1] = { section = "up to date", alpha = 0.35 }
+    for _, plugin in ipairs(current) do
+      rows[#rows + 1] = { name = plugin.name, icon = { "ok", "ok", 0.35 }, chunks = { { plugin.name, "text", 0.35 } } }
+    end
+  end
+  return #rows > 0 and rows or { { section = "nothing to update", alpha = 0.35 } }
 end
 
 M.apply_all = function(pending, list, skipped)
