@@ -33,4 +33,11 @@ t.describe("helptools example value", function()
   t.it("gives nothing for an example that calls a string method", function()
     t.eq({ nil, "xxx" }, { example_value('{ ("x"):rep(3) }'), ("x"):rep(3) })
   end)
+
+  t.it("reads an example that lists the fields of an options table", function()
+    t.eq(
+      { columns = { "icon" }, watch_for_changes = true },
+      example_value('columns = { "icon" },\nwatch_for_changes = true,')
+    )
+  end)
 end)

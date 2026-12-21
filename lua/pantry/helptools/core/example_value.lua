@@ -1,7 +1,7 @@
 local STEPS, KILOBYTES = 100000, 16 * 1024
 
 return function(code)
-  local fn = not loadstring(code) and loadstring("return " .. code)
+  local fn = not loadstring(code) and (loadstring("return " .. code) or loadstring("return {" .. code .. "}"))
   if not fn then
     return nil
   end
