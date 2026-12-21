@@ -38,4 +38,13 @@ t.describe("packtools plugins view", function()
   t.it("counts the plugins in the header", function()
     t.eq("2 plugins", view.header({ {}, {} }))
   end)
+
+  t.it("gives the legend in the plugins view's key order", function()
+    t.eq(
+      { "u", "K", "r", "x", "gx", "gf", "]v", "q" },
+      vim.tbl_map(function(item)
+        return item[1]
+      end, view.legend)
+    )
+  end)
 end)

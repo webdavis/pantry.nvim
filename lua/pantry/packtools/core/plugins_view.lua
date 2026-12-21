@@ -77,4 +77,15 @@ M.header = function(list)
   return #list .. " plugins"
 end
 
+M.legend = {
+  { "u", "update" },
+  { "K", "log" },
+  { "r", "restore" },
+  { "x", "delete" },
+  { "gx", "github" },
+  { "gf", "setup" },
+  { "]v", "views" },
+  { "q", "close" },
+}
+
 return M
