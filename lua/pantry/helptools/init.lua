@@ -28,6 +28,18 @@ M.build = function(name, dir)
   return require("pantry.helptools.adapters.help_folder").write(name, lines)
 end
 
+M.build_all = function()
+  local plugin = require("pantry.helptools.adapters.plugin")
+  local skip = { vim.env.VIMRUNTIME, vim.fn.stdpath("config"), require("pantry.helptools.adapters.help_folder").path() }
+  local built = {}
+  for _, path in ipairs(vim.api.nvim_list_runtime_paths()) do
+    if not vim.tbl_contains(skip, path) and plugin.readme_path(path) then
+      built[#built + 1] = M.build(vim.fs.basename(path), path)
+    end
+  end
+  return built
+end
+
 M.setup = function()
   vim.api.nvim_create_autocmd("PackChanged", {
     group = vim.api.nvim_create_augroup("pantry.helptools", {}),
