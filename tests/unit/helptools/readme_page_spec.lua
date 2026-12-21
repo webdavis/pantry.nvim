@@ -75,4 +75,10 @@ t.describe("helptools readme page", function()
 
     t.eq("See vim-vinegar <https://github.com/tpope/vim-vinegar> too.", page[4])
   end)
+
+  t.it("turns a link to a heading of the README into a help link to that heading's tag", function()
+    local page = page_of("Intro.\n\n- [Quick start](#quick-start)\n")
+
+    t.eq("- |oil.nvim-quick-start|", page[4])
+  end)
 end)

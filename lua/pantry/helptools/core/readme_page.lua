@@ -57,8 +57,13 @@ local code_of = function(line, state)
   return { line == "" and "" or "    " .. line }
 end
 
-local inline_of = function(line)
-  return (line:gsub("%[([^%]]*)%]%(([^)]*)%)", "%1 <%2>"))
+local inline_of = function(line, plugin)
+  return (
+    line:gsub("%[([^%]]*)%]%(([^)]*)%)", function(text, address)
+      local anchor = address:match("^#(.+)")
+      return anchor and ("|%s-%s|"):format(plugin, slug_of(anchor)) or ("%s <%s>"):format(text, address)
+    end)
+  )
 end
 
 return function(readme)
@@ -72,7 +77,7 @@ return function(readme)
     elseif text then
       vim.list_extend(page, heading_of(readme.plugin, marks, text, state.taken))
     else
-      page[#page + 1] = inline_of(line)
+      page[#page + 1] = inline_of(line, readme.plugin)
     end
   end
   return page
