@@ -5,6 +5,7 @@ local mcp = { name = "nvim-mcp", src = "https://github.com/linw1995/nvim-mcp", b
 local make_sut = function(entries, installed)
   local started = {}
   local actions = require("pantry.packtools.core.actions").new({
+    session = {},
     pack = {
       get = function()
         return installed or {}

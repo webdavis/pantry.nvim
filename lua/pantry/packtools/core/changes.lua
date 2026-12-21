@@ -81,6 +81,9 @@ M.new = function(ports, plugins)
   end
 
   changes.restore = function()
+    if waiting() then
+      return waiting()
+    end
     local rows = changed(function()
       ports.pack.update(nil, { force = true, offline = true, target = "lockfile" })
     end)
