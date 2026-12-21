@@ -61,4 +61,15 @@ t.describe("helptools store", function()
 
     t.eq({ "oil.nvim-options", "gitsigns.nvim-settings" }, store.history())
   end)
+
+  t.it("keeps the 100 topics read most recently", function()
+    local store = new_store(memory())
+
+    for number = 1, 101 do
+      store.visit("topic-" .. number)
+    end
+
+    local history = store.history()
+    t.eq({ 100, "topic-101", "topic-2" }, { #history, history[1], history[100] })
+  end)
 end)

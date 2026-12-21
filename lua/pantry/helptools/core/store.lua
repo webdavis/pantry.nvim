@@ -34,6 +34,7 @@ return function(port)
           return read ~= tag
         end, current.history)
         table.insert(current.history, 1, tag)
+        current.history[101] = nil
       end)
     end,
     history = function()
