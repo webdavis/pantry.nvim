@@ -33,15 +33,20 @@ M.new = function(yaml)
     end
   end
 
+  -- Parses the file again only when its text changed, since Neovim can move a buffer's changedtick without a change.
   local parse = function(path)
     local buf = buffer(path)
-    local key = buf and "b" .. vim.api.nvim_buf_get_changedtick(buf) or stamp(path)
+    local source = buf and "b" .. vim.api.nvim_buf_get_changedtick(buf) or stamp(path)
     local cached = cache[path]
-    if cached and cached.key == key then
+    if cached and cached.source == source then
       return cached
     end
     local lines = buf and vim.api.nvim_buf_get_lines(buf, 0, -1, false) or read_lines(path)
-    local entry = { key = key, lines = lines }
+    if cached and vim.deep_equal(cached.lines, lines) then
+      cached.source = source
+      return cached
+    end
+    local entry = { key = source, source = source, lines = lines }
     if (lines[1] or ""):match("^%$ANSIBLE_VAULT") then
       entry.encrypted = true
     elseif is_yaml(path) then

@@ -54,8 +54,7 @@ t.describe("ansible in a project of 231 files", function()
   t.it("opening a file parses and indexes each file once", function()
     open()
 
-    -- Neovim changes the opened buffer once more after the jar has started to read it, so that file is parsed twice.
-    eq({ parses = 232, walks = 231 }, work())
+    eq({ parses = 231, walks = 231 }, work())
   end)
 
   t.it("an edit parses and indexes again only the edited file", function()
