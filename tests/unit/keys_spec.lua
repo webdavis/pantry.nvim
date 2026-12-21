@@ -95,6 +95,20 @@ t.describe("owned keymaps", function()
     eq(0, listed)
   end)
 
+  t.it("unmapping a global key gives back the user's global mapping when the buffer maps the key too", function()
+    vim.keymap.set("n", "gy", "p")
+    vim.keymap.set("n", "gy", "x", { buffer = 0 })
+    local maps = keys.new()
+    maps.map("n", "gy", function() end, {})
+
+    maps.unmap()
+    vim.keymap.del("n", "gy", { buffer = 0 })
+    local restored = vim.fn.maparg("gy", "n")
+    pcall(vim.keymap.del, "n", "gy")
+
+    eq("p", restored)
+  end)
+
   t.it("unmapping keeps the mapping the user set while the key was mapped", function()
     vim.keymap.set("n", "gy", function() end, { buffer = buf })
     local maps = keys.new()
