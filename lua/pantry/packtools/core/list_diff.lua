@@ -16,10 +16,12 @@ local by_name = function(list)
 end
 
 M.diff = function(running, saved)
-  local before, rows = by_name(running), {}
-  for name in vim.spairs(by_name(saved)) do
+  local before, after, rows = by_name(running), by_name(saved), {}
+  for name in vim.spairs(vim.tbl_extend("force", {}, before, after)) do
     if not before[name] then
       rows[#rows + 1] = { plugin = name, change = "added" }
+    elseif not after[name] then
+      rows[#rows + 1] = { plugin = name, change = "removed" }
     end
   end
   return rows

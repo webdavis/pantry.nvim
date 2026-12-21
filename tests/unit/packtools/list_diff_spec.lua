@@ -7,4 +7,8 @@ t.describe("packtools list diff", function()
   t.it("names a plugin only in the saved list as added", function()
     t.eq({ { plugin = "oil.nvim", change = "added" } }, list_diff.diff({}, { oil }))
   end)
+
+  t.it("names a plugin only in the running list as removed", function()
+    t.eq({ { plugin = "oil.nvim", change = "removed" } }, list_diff.diff({ oil }, {}))
+  end)
 end)
