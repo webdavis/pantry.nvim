@@ -1,4 +1,5 @@
 local config = require("pantry.ansible.vault.core.config")
+local disk = require("pantry.ansible.vault.disk")
 local project = require("pantry.ansible.core.project")
 local trust = require("pantry.ansible.trust")
 
@@ -23,19 +24,10 @@ local settings = function(root)
   return read(settings_file(root))
 end
 
-local starts_as_vault = function(path)
-  local file = io.open(path, "rb")
-  local head = file and file:read(15)
-  if file then
-    file:close()
-  end
-  return head == "$ANSIBLE_VAULT;"
-end
-
 local editor = {
   script = vim.fs.joinpath(here, "password"),
   read = read,
-  encrypted = starts_as_vault,
+  encrypted = disk.encrypted,
   vault_files = function(root)
     local found = {}
     local visible = function(dir)
@@ -43,7 +35,7 @@ local editor = {
     end
     for name, kind in vim.fs.dir(root, { depth = 10, skip = visible }) do
       local path = vim.fs.joinpath(root, name)
-      if kind == "file" and starts_as_vault(path) then
+      if kind == "file" and disk.encrypted(path) then
         found[#found + 1] = path
       end
     end
@@ -111,7 +103,7 @@ local editor = {
     end
     return result
   end,
-  replace = require("pantry.ansible.vault.disk").replace,
+  replace = disk.replace,
   hash = function(text)
     return vim.fn.sha256(text)
   end,

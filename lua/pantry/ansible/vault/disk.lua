@@ -4,6 +4,15 @@ local NEW_FILE_MODE = tonumber("666", 8)
 local ACCESS = tonumber("777", 8)
 local PERMISSIONS = tonumber("7777", 8)
 
+M.encrypted = function(path)
+  local file = io.open(path, "rb")
+  local head = file and file:read(15)
+  if file then
+    file:close()
+  end
+  return head == "$ANSIBLE_VAULT;"
+end
+
 M.replace = function(path, data)
   local real = vim.fn.resolve(path)
   local stat = vim.uv.fs_stat(real)
