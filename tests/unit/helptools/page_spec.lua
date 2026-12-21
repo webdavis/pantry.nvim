@@ -61,4 +61,20 @@ t.describe("helptools page", function()
 
     t.eq({ "A file explorer.", "", "vim:tw=78:ts=8:ft=help:norl:" }, tail_of(lines, #lines - 2))
   end)
+
+  t.it("tags its section with -list when the README already has that section's tag", function()
+    local lines = page(ports({}, {
+      readme = function()
+        return "# oil.nvim\n\n## Commands\n\nRun it.\n"
+      end,
+    }))("oil.nvim")
+
+    local tags = vim
+      .iter(lines)
+      :map(function(line)
+        return line:match("(%*oil%.nvim%-%S+%*)$")
+      end)
+      :totable()
+    t.eq({ "*oil.nvim-commands*", "*oil.nvim-commands-list*", "*oil.nvim-settings*" }, tags)
+  end)
 end)
