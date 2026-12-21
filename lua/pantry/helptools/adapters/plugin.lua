@@ -94,4 +94,9 @@ M.settings = function(name, dir)
   return ok and require("pantry.helptools.core.settings")(values) or nil
 end
 
+M.remote = function(dir)
+  local run = vim.system({ "git", "-C", dir, "remote", "get-url", "origin" }, { text = true }):wait()
+  return run.code == 0 and vim.trim(run.stdout) or nil
+end
+
 return M

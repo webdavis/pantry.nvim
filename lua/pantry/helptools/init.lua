@@ -72,6 +72,20 @@ M.search = function(query)
   return require("pantry.helptools.core.search")(require("pantry.helptools.adapters.help_folder").pages(), query)
 end
 
+M.plugin = function(name)
+  local dir = plugin_dir(name)
+  if not dir then
+    return nil
+  end
+  local plugin = require("pantry.helptools.adapters.plugin")
+  return {
+    commands = plugin.commands(name, dir),
+    settings = plugin.settings(name, dir),
+    functions = plugin.functions(name, dir),
+    web = require("pantry.helptools.core.web")(plugin.remote(dir)),
+  }
+end
+
 M.store = function()
   return require("pantry.helptools.core.store")(require("pantry.helptools.adapters.state_file"))
 end
