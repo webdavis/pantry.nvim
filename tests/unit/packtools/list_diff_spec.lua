@@ -58,4 +58,8 @@ t.describe("packtools list diff", function()
       }, "/home/me/lua/plugins.lua")
     )
   end)
+
+  t.it("gives no notice when the saved list matches the running one", function()
+    t.eq(nil, list_diff.notice({}, "plugins.lua"))
+  end)
 end)

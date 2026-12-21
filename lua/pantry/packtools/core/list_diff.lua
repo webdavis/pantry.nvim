@@ -44,6 +44,9 @@ local shown = function(value)
 end
 
 M.notice = function(rows, file)
+  if #rows == 0 then
+    return nil
+  end
   local parts = vim.tbl_map(function(row)
     if row.change then
       return row.plugin .. " " .. row.change
