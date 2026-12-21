@@ -55,4 +55,24 @@ t.describe("packtools update with wait days", function()
       repos.git(opt .. "second", "rev-parse", "HEAD"),
     })
   end)
+  t.it("updates a plugin on a tag without waiting and says so", function()
+    home = repos.home()
+    local first = repos.repository(home, "first", { ["plugin/first.lua"] = { "" } })
+    local second = repos.repository(home, "second", { ["plugin/second.lua"] = { "" } })
+    repos.git(first, "tag", "v1")
+    local tagged = config:format(vim.fn.getcwd(), first, second):gsub('(src = [^,]+first"),', '%1, version = "v1",')
+    vim.fn.writefile(vim.split(tagged, "\n"), home .. "/init.lua")
+    nvim(home, "require('pantry.packtools').json('restore')")
+    commit(first, 0)
+    local young = repos.git(first, "rev-parse", "HEAD")
+    repos.git(first, "tag", "-f", "v1")
+
+    local updated = nvim(home, "io.stdout:write(vim.json.encode(require('pantry.packtools').actions().update()))")
+
+    local rows = vim.json.decode(updated.stdout)
+    t.eq({
+      { from = rows[1].from, plugin = "first", to = young },
+      { info = true, message = "updated without waiting: version ranges and tags don't wait", plugin = "first" },
+    }, rows)
+  end)
 end)
