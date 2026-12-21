@@ -88,7 +88,7 @@ M.plugin = function(name)
 end
 
 M.store = function()
-  return require("pantry.helptools.core.store")(require("pantry.helptools.adapters.state_file"))
+  return require("pantry.helptools.core.store")(require("pantry.helptools.adapters.state_file")("store.json"))
 end
 
 M.setup = function()
