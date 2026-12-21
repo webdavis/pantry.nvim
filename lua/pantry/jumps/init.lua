@@ -1,5 +1,4 @@
 local keys = require("pantry.keys")
-local git_health = require("pantry.git_health")
 local Motions = require("pantry.jumps.motions")
 local registry = require("pantry.jumps.core.registry")
 
@@ -8,7 +7,6 @@ local M = {}
 local directions = { next = 1, prev = -1 }
 local keymaps = keys.new()
 local on, needs_git = false, false
-local report_health = git_health.new({ health = vim.health, executable = vim.fn.executable })
 
 local map = function(kind, way)
   local jump = function()
@@ -37,6 +35,7 @@ M.is_enabled = function()
 end
 
 M.health = function()
+  local report_health = require("pantry.git_health").new({ health = vim.health, executable = vim.fn.executable })
   report_health("jumps", on, needs_git and "]f and [f do not skip files that git ignores." or nil)
 end
 
