@@ -31,7 +31,10 @@ return function(ports)
       table.remove(lines)
     end
     vim.list_extend(lines, section_of(plugin, "Commands", command_lines(ports.commands(plugin))))
-    vim.list_extend(lines, section_of(plugin, "Settings", setting_lines(ports.settings(plugin))))
+    local settings = ports.settings(plugin)
+    if settings then
+      vim.list_extend(lines, section_of(plugin, "Settings", setting_lines(settings)))
+    end
     vim.list_extend(lines, { "", modeline })
     return lines
   end

@@ -45,4 +45,10 @@ t.describe("helptools page", function()
       "vim:tw=78:ts=8:ft=help:norl:",
     }, tail_of(lines, 6))
   end)
+
+  t.it("has no settings section for a plugin whose defaults cannot be read", function()
+    local lines = page(ports(nil))("oil.nvim")
+
+    t.eq({ ":Oil", "", "vim:tw=78:ts=8:ft=help:norl:" }, tail_of(lines, #lines - 2))
+  end)
 end)
