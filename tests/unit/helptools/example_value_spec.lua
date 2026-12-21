@@ -29,4 +29,8 @@ t.describe("helptools example value", function()
   t.it("gives nothing for an example that takes too much memory", function()
     t.eq(nil, example_value('{ (function() local s = "x" for i = 1, 26 do s = s .. s end return #s end)() }'))
   end)
+
+  t.it("gives nothing for an example that calls a string method", function()
+    t.eq({ nil, "xxx" }, { example_value('{ ("x"):rep(3) }'), ("x"):rep(3) })
+  end)
 end)

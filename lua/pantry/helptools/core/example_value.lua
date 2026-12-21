@@ -16,7 +16,11 @@ return function(code)
       error("the example costs too much")
     end
   end, "", 1)
+  local strings = getmetatable("")
+  local methods = strings.__index
+  strings.__index = nil
   local ok, value = pcall(setfenv(fn, {}))
   debug.sethook()
+  strings.__index = methods
   return ok and type(value) == "table" and value or nil
 end
