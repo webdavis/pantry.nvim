@@ -6,7 +6,7 @@ local results = require("pantry.ansible.results.core.results")
 local M = {}
 
 M.new = function(deps)
-  local part = { options = {}, defaults = {}, actions = {} }
+  local part = { actions = {} }
   local enabled, current = false, nil
   local lists = {}
   local group
@@ -114,8 +114,6 @@ M.new = function(deps)
       return entry ~= nil
     end,
   }
-
-  part.validate = function() end
 
   part.setup = function()
     enabled = true

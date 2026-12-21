@@ -18,7 +18,7 @@ local text = require("pantry.ansible.present.text")
 local M = {}
 
 M.new = function(deps)
-  local part = { options = {}, defaults = {}, actions = {}, api = {} }
+  local part = { actions = {}, api = {} }
   local attached = {}
   local chosen = {}
   local terminals = {}
@@ -434,13 +434,10 @@ M.new = function(deps)
     end),
   }
 
-  part.validate = function() end
-
   local group
 
   part.setup = function(config)
     keys = config.keys or {}
-    deps.sweep()
     group = vim.api.nvim_create_augroup("pantry.ansible.project", {})
     vim.api.nvim_create_autocmd("VimLeavePre", { group = group, callback = deps.ask.stop })
     vim.api.nvim_create_autocmd("BufWritePost", {

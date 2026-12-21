@@ -24,13 +24,7 @@ local ask = require("pantry.ansible.project.ask").new({
   end,
 })
 
-local leftovers = require("pantry.ansible.project.leftovers").new({
-  dir = vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "ansible-eval"),
-  pid = vim.fn.getpid,
-  alive = function(pid)
-    return vim.uv.kill(pid, 0) == 0
-  end,
-})
+local leftovers = require("pantry.ansible.project.leftovers")
 
 local files = require("pantry.ansible.project.files").new(yaml)
 
@@ -57,7 +51,6 @@ return require("pantry.ansible.project.part").new({
     write_file = leftovers.write,
     remove = leftovers.remove,
   }),
-  sweep = leftovers.sweep,
   float = require("pantry.ansible.project.float").new(),
   list = require("pantry.ansible.project.listview").new(),
   beside = require("pantry.ansible.project.beside").new(),

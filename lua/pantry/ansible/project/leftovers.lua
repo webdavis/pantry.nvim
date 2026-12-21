@@ -53,4 +53,10 @@ M.new = function(deps)
   return leftovers
 end
 
-return M
+return M.new({
+  dir = vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "ansible-eval"),
+  pid = vim.fn.getpid,
+  alive = function(pid)
+    return vim.uv.kill(pid, 0) == 0
+  end,
+})
