@@ -16,6 +16,7 @@ M.new = function(ports)
     list = reading.list,
     times = reading.times,
     log = reading.log,
+    pending = require("pantry.packtools.core.breaking").pending(ports),
     update = changing.update,
     undo = changing.undo,
     restore = changing.restore,

@@ -16,4 +16,16 @@ M.of = function(commits)
   return #found > 0 and { breaking = true, breaking_commits = found } or {}
 end
 
+M.pending = function(ports)
+  return function(wanted)
+    local rows = {}
+    for name, commits in vim.spairs(ports.commits(wanted)) do
+      if commits and #commits > 0 then
+        rows[#rows + 1] = vim.tbl_extend("error", { plugin = name, commits = #commits }, M.of(commits))
+      end
+    end
+    return rows
+  end
+end
+
 return M
