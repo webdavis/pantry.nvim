@@ -34,17 +34,27 @@ local record = function(mode, map)
   }
 end
 
-M.read = function(modes, buffer)
-  local records = {}
+M.capture = function(modes, buffer)
+  local captured = {}
   for _, mode in ipairs(modes) do
     for _, map in ipairs(vim.api.nvim_get_keymap(mode)) do
-      records[#records + 1] = record(mode, map)
+      captured[#captured + 1] = { mode = mode, map = map }
     end
     for _, map in ipairs(buffer and vim.api.nvim_buf_get_keymap(buffer, mode) or {}) do
-      records[#records + 1] = record(mode, map)
+      captured[#captured + 1] = { mode = mode, map = map }
     end
   end
-  return records
+  return captured
+end
+
+M.records = function(captured)
+  return vim.tbl_map(function(one)
+    return record(one.mode, one.map)
+  end, captured)
+end
+
+M.read = function(modes, buffer)
+  return M.records(M.capture(modes, buffer))
 end
 
 return M

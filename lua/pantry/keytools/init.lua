@@ -21,6 +21,8 @@ local added = {}
 
 local checker = keys.checker({
   read = keymaps.read,
+  capture = keymaps.capture,
+  records = keymaps.records,
   index_lines = index.lines,
   roots = plugins.roots,
   record = recorder.start,

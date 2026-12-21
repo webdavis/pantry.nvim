@@ -14,7 +14,7 @@ local M = {}
 
 M.new = function(ports)
   local checker = {}
-  local snapshot, builtins
+  local captured, snapshot, builtins
 
   local allowed = function(allow)
     local typed = {}
@@ -25,22 +25,26 @@ M.new = function(ports)
   end
 
   checker.start = function(options)
-    local existing = ports.read(options.modes)
-    snapshot = key_table.new(existing)
+    captured, snapshot = ports.capture(options.modes), nil
     if options.record then
-      ports.record(sets.of(existing))
+      ports.record(sets.of(ports.records(captured)))
     end
   end
 
   checker.stop = function()
-    snapshot = nil
+    captured, snapshot = nil, nil
+  end
+
+  local earlier = function()
+    snapshot = snapshot or captured and key_table.new(ports.records(captured))
+    return snapshot
   end
 
   checker.findings = function(options, buffer)
     builtins = builtins or builtin_keys.read(ports.index_lines())
     return report.all({
       now = key_table.new(ports.read(options.modes, buffer)),
-      earlier = snapshot,
+      earlier = earlier(),
       modes = options.modes,
       buffer = buffer,
       checks = { builtin.new(builtins, ports.roots().runtime), undescribed, wait },
