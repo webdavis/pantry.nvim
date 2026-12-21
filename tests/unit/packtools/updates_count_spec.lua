@@ -20,4 +20,8 @@ t.describe("packtools updates count", function()
       { updates_count.due(10 * day, 11 * day - 1, "daily"), updates_count.due(10 * day, 11 * day, "daily") }
     )
   end)
+
+  t.it("checks when it never checked before", function()
+    t.eq(true, updates_count.due(nil, day, "daily"))
+  end)
 end)
