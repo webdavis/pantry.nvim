@@ -13,4 +13,12 @@ t.describe("helptools example value", function()
   t.it("gives nothing for an example that is a statement", function()
     t.eq(nil, example_value('require("oil").setup({ columns = { "icon" } })'))
   end)
+
+  t.it("gives nothing for an example that reaches for a global", function()
+    _G.helptools_example_reached = nil
+
+    local value = example_value("{ (function() helptools_example_reached = true end)(), size = vim.o.columns }")
+
+    t.eq({ nil, nil }, { value, _G.helptools_example_reached })
+  end)
 end)
