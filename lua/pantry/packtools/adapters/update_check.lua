@@ -17,8 +17,11 @@ end
 
 local M = {}
 
+local known
+
 M.read = function()
-  return json_file(path())
+  known = known or json_file(path())
+  return known
 end
 
 local write = function(state)
@@ -26,6 +29,7 @@ local write = function(state)
   vim.fn.mkdir(vim.fs.dirname(file), "p")
   vim.fn.writefile({ vim.json.encode(state) }, file .. ".part")
   assert(vim.uv.fs_rename(file .. ".part", file))
+  known = state
 end
 
 local finished = function(script, done)
