@@ -1,4 +1,11 @@
 local bisect = require("pantry.packtools.core.bisect")
+local waiting = require("pantry.packtools.core.waiting")
+
+local settled = function(session, run)
+  return function()
+    return waiting(session) or run()
+  end
+end
 
 return function(ports)
   local records = function(moved)
@@ -43,17 +50,17 @@ return function(ports)
   end
 
   local ongoing = function(run)
-    return function()
+    return settled(ports.session, function()
       local state = ports.bisect.read()
       if not state.moved then
         return { { plugin = "all plugins", message = "no bisect is running; start one with bisect_start" } }
       end
       return run(state)
-    end
+    end)
   end
 
   return {
-    start = function()
+    start = settled(ports.session, function()
       if running() then
         return running()
       end
@@ -63,7 +70,7 @@ return function(ports)
       end
       ports.bisect.write({ moved = moved, suspects = moved })
       return move(moved, {}, bisect.rolled(moved))
-    end,
+    end),
     reset = ongoing(function(state)
       ports.bisect.write({})
       return move(state.moved, bisect.rolled(state.suspects), {})

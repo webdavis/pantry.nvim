@@ -53,7 +53,7 @@ local make_sut = function(given)
   }
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
-    session = {},
+    session = given.session or {},
     last_update = {
       read = function()
         return vim.deepcopy(state.last_update)

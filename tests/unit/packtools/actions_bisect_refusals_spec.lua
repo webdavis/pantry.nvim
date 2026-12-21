@@ -34,4 +34,17 @@ t.describe("packtools bisect refusals", function()
       { actions.bisect_good(), actions.bisect_bad(), actions.bisect_reset(), pack.reverts }
     )
   end)
+
+  t.it("refuses every bisect step until Neovim restarts after a change", function()
+    local unfinished = { unfinished = { plugin = "oil", doing = "updating" } }
+    local fresh = make_sut({ session = vim.deepcopy(unfinished), last_update = { "oil" } })
+    local ongoing, pack =
+      make_sut({ session = vim.deepcopy(unfinished), bisect = { moved = { "oil" }, suspects = { "oil" } } })
+    local refused = { { plugin = "oil", message = "restart Neovim to finish updating oil" } }
+
+    t.eq(
+      { refused, refused, refused, refused, {} },
+      { fresh.bisect_start(), ongoing.bisect_good(), ongoing.bisect_bad(), ongoing.bisect_reset(), pack.reverts }
+    )
+  end)
 end)
