@@ -18,10 +18,10 @@ return function(wanted)
     local path = plugin.path
     local fetched = git(path, "fetch", "--quiet", "origin")
     local ref = tracked(path, plugin.spec.version)
-    local log = fetched and ref and git(path, "log", "--format=%H %ct", "HEAD.." .. ref) or ""
+    local log = fetched and ref and git(path, "log", "--format=%H%x1f%ct%x1f%s%x1f%b%x1e", "HEAD.." .. ref) or ""
     local commits = {}
-    for rev, date in log:gmatch("(%x+) (%d+)") do
-      commits[#commits + 1] = { rev = rev, date = tonumber(date) }
+    for rev, date, subject, body in log:gmatch("(%x+)\31(%d+)\31([^\31]*)\31([^\30]*)\30") do
+      commits[#commits + 1] = { rev = rev, date = tonumber(date), subject = subject, body = body }
     end
     found[plugin.spec.name] = ref ~= nil and commits
   end
