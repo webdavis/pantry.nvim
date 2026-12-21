@@ -40,7 +40,8 @@ end
 M.commands = function(name, dir)
   if loaded(dir) then
     local records = require("pantry.helptools.adapters.live_commands")()
-    return require("pantry.helptools.core.live_commands")(records, { { plugin = name, dir = dir } }).groups[1].rows
+    local real = vim.uv.fs_realpath(dir) or dir
+    return require("pantry.helptools.core.live_commands")(records, { { plugin = name, dir = real } }).groups[1].rows
   end
   return require("pantry.helptools.core.commands")(sources(dir)).rows
 end

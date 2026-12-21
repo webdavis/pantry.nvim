@@ -27,6 +27,22 @@ t.describe("helptools build", function()
     })
   end)
 
+  t.it("lists the live commands of a loaded plugin installed through a symlink", function()
+    local parent = vim.fn.tempname()
+    local real, link = vim.fs.joinpath(parent, "real"), vim.fs.joinpath(parent, "linked")
+    vim.fn.mkdir(real .. "/plugin", "p")
+    vim.fn.writefile({ "# linked" }, real .. "/README.md")
+    vim.fn.writefile({ 'vim.cmd("command! Linked echo")' }, real .. "/plugin/linked.lua")
+    vim.uv.fs_symlink(real, link)
+    vim.cmd.source(link .. "/plugin/linked.lua")
+
+    local path = helptools.build("linked", link)
+
+    vim.api.nvim_del_user_command("Linked")
+    vim.fn.delete(parent, "rf")
+    t.eq(true, vim.tbl_contains(vim.fn.readfile(path), ":Linked"))
+  end)
+
   t.it("builds a plugin's page when vim.pack installs it", function()
     local dir = vim.fs.joinpath(vim.fn.tempname(), "packed")
     vim.fn.mkdir(dir, "p")
