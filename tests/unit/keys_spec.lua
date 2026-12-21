@@ -273,4 +273,8 @@ t.describe("a jar's key over the user's global key", function()
 
     eq({ "p", "p" }, found)
   end)
+
+  t.it("gives back the user's <Plug> key", function()
+    eq("p", given_back("n", "<Plug>(pantry-test)", "<Plug>(pantry-test)"))
+  end)
 end)
