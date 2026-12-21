@@ -13,4 +13,13 @@ t.describe("packtools bisect halving", function()
   t.it("suspects only the half left updated when the problem stayed", function()
     t.eq({ "c" }, bisect.narrow({ "a", "b", "c" }, "bad"))
   end)
+
+  t.it("moves only the plugins whose held-back state changes, each to the revision it now needs", function()
+    local records = { a = { from = "a1", to = "a2" }, b = { from = "b1", to = "b2" }, c = { from = "c1", to = "c2" } }
+
+    t.eq({
+      { plugin = "b", from = "b1", to = "b2" },
+      { plugin = "c", from = "c2", to = "c1" },
+    }, bisect.moves(records, { "a", "b" }, { "a", "c" }))
+  end)
 end)
