@@ -28,7 +28,7 @@ M.print = function(actions, name, write, plugin)
     write(vim.json.encode({ error = ("%s is not one of %s"):format(name, known) }))
     return false
   end
-  write(vim.json.encode(actions[name](), { sort_keys = true }))
+  write(vim.json.encode(actions[name](plugin), { sort_keys = true }))
   return true
 end
 

@@ -113,7 +113,7 @@ end
 
 M.json = function(name, opts)
   local cli = require("pantry.packtools.adapters.cli")
-  local plugin = type(opts) == "string" and opts or nil
+  local plugin = type(opts) ~= "table" and opts or nil
   local seconds = type(opts) == "table" and opts.progress_seconds or nil
   cli.exit(cli.print(actions_with(seconds and seconds * 1000), name, cli.stdout, plugin))
 end
