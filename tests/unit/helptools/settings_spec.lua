@@ -27,4 +27,10 @@ t.describe("helptools settings", function()
 
     t.eq({ { path = "on_attach", default = "function", type = "function" } }, rows)
   end)
+
+  t.it("leaves out a private setting, one whose path has a part starting with _", function()
+    local rows = settings({ _by_scheme = { files = "oil://" }, view = { _cache = 1, show = true } })
+
+    t.eq({ { path = "view.show", default = true, type = "boolean" } }, rows)
+  end)
 end)

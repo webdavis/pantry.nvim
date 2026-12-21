@@ -2,7 +2,9 @@ local flatten
 flatten = function(value, path, rows)
   if type(value) == "table" and not vim.islist(value) then
     for key, inner in pairs(value) do
-      flatten(inner, path and path .. "." .. tostring(key) or tostring(key), rows)
+      if not tostring(key):match("^_") then
+        flatten(inner, path and path .. "." .. tostring(key) or tostring(key), rows)
+      end
     end
   elseif type(value) == "function" then
     rows[#rows + 1] = { path = path, default = "function", type = "function" }
