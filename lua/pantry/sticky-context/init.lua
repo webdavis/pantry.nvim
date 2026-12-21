@@ -23,7 +23,6 @@ local Nextest = require("pantry.sticky-context.read.nextest")
 local Ctrf = require("pantry.sticky-context.read.ctrf")
 local Junit = require("pantry.sticky-context.read.junit")
 local defer = require("pantry.defer")(vim.defer_fn)
-local LspEditor = require("pantry.sticky-context.read.lsp_editor")
 
 local M = {}
 
@@ -214,16 +213,20 @@ local clip_at = function(win, line, leftcol, bytes)
   return following == column and bytes or following - 1, cells[2] - leftcol
 end
 
-local connections = LspEditor.new({
-  blocks = blocks,
-  run = run_process,
-  project_root = function(file)
-    return vim.fs.root(file, ".git")
-  end,
-})
+local connections
 local related = Idle.new({
   defer = defer,
-  read = connections.read,
+  read = function(...)
+    connections = connections
+      or require("pantry.sticky-context.read.lsp_editor").new({
+        blocks = blocks,
+        run = run_process,
+        project_root = function(file)
+          return vim.fs.root(file, ".git")
+        end,
+      })
+    return connections.read(...)
+  end,
   changed = function(win)
     refresh(win)
   end,
@@ -538,7 +541,7 @@ M.enable = function()
     callback = function(event)
       local lifecycle = event.event == "LspAttach" or event.event == "LspDetach" or event.event == "BufUnload"
       if
-        lifecycle and connections.temporary(event.buf)
+        lifecycle and connections and connections.temporary(event.buf)
         or vim.bo[event.buf].buftype ~= ""
         or vim.api.nvim_buf_get_name(event.buf) == ""
       then

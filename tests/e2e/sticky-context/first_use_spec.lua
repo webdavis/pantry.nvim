@@ -20,4 +20,10 @@ t.describe("sticky-context first use", function()
 
     t.eq(false, is_loaded("pantry.sticky-context.read.source"))
   end)
+
+  t.it("setup loads no LSP reader before a function is pinned", function()
+    n.api.nvim_input("j")
+
+    t.eq(false, is_loaded("pantry.sticky-context.read.lsp_editor"))
+  end)
 end)
