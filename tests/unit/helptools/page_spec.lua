@@ -44,12 +44,31 @@ t.describe("helptools page", function()
       ("="):rep(78),
       "Settings" .. (" "):rep(51) .. "*oil.nvim-settings*",
       "",
-      'columns = { "icon" }',
+      'columns   = { "icon" }',
       "on_attach = function",
-      "view.show_hidden = false",
+      "",
+      "view",
+      "  view.show_hidden = false",
       "",
       "vim:tw=78:ts=8:ft=help:norl:",
     }, tail_of(lines, 6))
+  end)
+
+  t.it("writes each parent's settings under it, with their values aligned and their full paths", function()
+    local lines = page(ports({
+      { path = "float.border", default = "rounded", type = "string" },
+      { path = "float.win.blend", default = 0, type = "number" },
+      { path = "float.padding", default = 2, type = "number" },
+    }))("oil.nvim")
+
+    t.eq({
+      "float",
+      '  float.border  = "rounded"',
+      "  float.padding = 2",
+      "",
+      "float.win",
+      "  float.win.blend = 0",
+    }, tail_of(lines, #lines - 7, #lines - 2))
   end)
 
   t.it("has no settings section for a plugin whose defaults cannot be read", function()
