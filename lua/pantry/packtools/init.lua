@@ -60,7 +60,11 @@ M.setup = function(opts)
   session.wait_days = options.wait_days
   session.setup_dir = options.setup_dir
   session.setup_ignore = options.setup_ignore
-  jar.start(options.plugins or {})
+  local chosen = require("pantry.packtools.adapters.locals").read()
+  local plugins, missing = require("pantry.packtools.core.locals").apply(options.plugins or {}, chosen, files.exists)
+  session.missing_locals = missing
+  notice.problems(missing)
+  jar.start(plugins)
   vim.api.nvim_create_autocmd("VimLeavePre", {
     group = vim.api.nvim_create_augroup("pantry.packtools.last_loaded", {}),
     callback = function()
@@ -102,7 +106,9 @@ local actions_with = function(progress_ms)
     last_loaded = require("pantry.packtools.adapters.last_loaded"),
     records = jar.records,
     entries = jar.entries,
-    problems = jar.problems,
+    problems = function()
+      return vim.list_extend(vim.list_extend({}, session.missing_locals or {}), jar.problems())
+    end,
     builds = jar.builds,
     settle = function(busy)
       require("pantry.packtools.adapters.settle")(busy, jar.builds.rows, progress_ms)
