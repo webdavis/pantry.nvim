@@ -103,3 +103,24 @@ t.describe("packtools view measures", function()
     t.eq("2 plugins  ·  2.0M on disk  ·  startup 1.8 ms", view.header(list, measures))
   end)
 end)
+
+t.describe("packtools view at a narrow width", function()
+  local text = function(width)
+    local measures = view.measures({ { plugin = "oil", ms = 1 } }, { { plugin = "oil", bytes = 1572864 } })
+    local row =
+      view.rows({ { name = "oil", version = "abc1234", when = "startup", loaded = true } }, measures, width)[2]
+    return table.concat(vim.tbl_map(function(chunk)
+      return chunk[1]
+    end, row.chunks))
+  end
+
+  t.it("keeps the name and load time and drops the size, then the revision, when they do not fit", function()
+    t.eq({ true, false, false }, {
+      text(30):find("1.0 ms  startup", 1, true) ~= nil,
+      text(30):find("1.5M", 1, true) ~= nil,
+      text(30):find("abc1234", 1, true) ~= nil,
+    })
+    t.eq({ true, false }, { text(36):find("abc1234", 1, true) ~= nil, text(36):find("1.5M", 1, true) ~= nil })
+    t.eq(true, text(120):find("1.5M", 1, true) ~= nil)
+  end)
+end)

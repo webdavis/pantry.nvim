@@ -41,7 +41,7 @@ return function(actions)
           end)
         end
         local list, measures = actions.list(), plugins_view.measures(actions.times(), state.sizes)
-        return plugins_view.rows(list, measures), plugins_view.header(list, measures), plugins_view.legend
+        return plugins_view.rows(list, measures, state.width), plugins_view.header(list, measures), plugins_view.legend
       end,
     },
     {
