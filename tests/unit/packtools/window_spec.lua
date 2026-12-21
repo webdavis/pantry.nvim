@@ -225,4 +225,19 @@ t.describe("packtools window", function()
 
     t.eq({ { "pending" }, { "update", { "oil" } }, { "pending" } }, calls)
   end)
+
+  t.it("asks before it updates a plugin from the plugins view", function()
+    local actions, calls = fake_actions({ list = { { name = "oil", state = "installed" } } })
+    state = open(actions)
+
+    cursor_on(state, "oil")
+    confirming(2, function()
+      press("u")
+    end)
+    confirming(1, function()
+      press("u")
+    end)
+
+    t.eq({ { "update", { "oil" } } }, calls)
+  end)
 end)

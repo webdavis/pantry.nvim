@@ -53,8 +53,10 @@ end
 local plugin_maps = function(state, buf, actions, source_of)
   local map, change = M.row_map(state, buf), change_map(state, buf)
   change("u", function(name)
-    M.said(actions.update({ name }), "updated")
-    state.render()
+    if M.confirmed("Update " .. name .. "?") then
+      M.said(actions.update({ name }), "updated")
+      state.render()
+    end
   end)
   change("r", function(name)
     if M.confirmed("Restore " .. name .. " to its version before the last update?") then
