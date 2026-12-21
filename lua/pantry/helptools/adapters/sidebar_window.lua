@@ -45,6 +45,13 @@ local keys = function(state)
   for key, run in pairs({ ["<CR>"] = go, p = pin, x = unpin, q = close, ["g?"] = all_keys }) do
     vim.keymap.set("n", key, run, { buffer = state.buf, nowait = true })
   end
+  for _, action in ipairs(require("pantry.helptools.adapters.sidebar_actions")) do
+    vim.keymap.set("n", action[1], function()
+      if not action.kinds or action.kinds[state.at.kind] then
+        action.run(state, state.at)
+      end
+    end, { buffer = state.buf, nowait = true, desc = action[2] })
+  end
 end
 
 local follow = function(state)
@@ -72,8 +79,9 @@ local follow = function(state)
   })
 end
 
-return function(store)
-  local state = { store = store, page = api.nvim_get_current_win(), buf = api.nvim_create_buf(false, true) }
+return function(store, ports)
+  local state =
+    { store = store, ports = ports, page = api.nvim_get_current_win(), buf = api.nvim_create_buf(false, true) }
   vim.bo[state.buf].filetype = "helptools-sidebar"
   state.pane = api.nvim_open_win(
     state.buf,

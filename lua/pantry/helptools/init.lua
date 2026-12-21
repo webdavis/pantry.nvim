@@ -115,7 +115,10 @@ M.store = function()
 end
 
 M.sidebar = function()
-  return require("pantry.helptools.adapters.sidebar_window")(M.store())
+  return require("pantry.helptools.adapters.sidebar_window")(
+    M.store(),
+    require("pantry.helptools.adapters.sidebar_ports")
+  )
 end
 
 M.setup = function()

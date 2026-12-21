@@ -20,6 +20,15 @@ local paint = function(state)
   local buf = api.nvim_win_get_buf(state.page)
   require("pantry.helptools.adapters.peek")(buf)
   local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+  local cursor = api.nvim_win_get_cursor(state.page)
+  state.plugin = vim.fn.fnamemodify(api.nvim_buf_get_name(buf), ":t:r"):gsub("%-reference$", "")
+  state.at = require("pantry.helptools.core.under_cursor")(lines, cursor[1], cursor[2])
+  local keys = vim.list_extend(
+    vim.deepcopy(KEYS),
+    vim.tbl_map(function(action)
+      return { action[1], action[2], short = action.kinds and action.kinds[state.at.kind] }
+    end, require("pantry.helptools.adapters.sidebar_actions"))
+  )
   state.sections = outline(lines)
   state.rows = sidebar({
     page = vim.fn.fnamemodify(api.nvim_buf_get_name(buf), ":t:r"),
@@ -28,7 +37,8 @@ local paint = function(state)
     line = api.nvim_win_get_cursor(state.page)[1],
     width = api.nvim_win_get_width(state.pane) - 1,
     height = api.nvim_win_get_height(state.pane),
-    legend = require("pantry.helptools.core.legend")(KEYS, api.nvim_win_get_width(state.pane) - 1, state.all_keys),
+    at = state.at,
+    legend = require("pantry.helptools.core.legend")(keys, api.nvim_win_get_width(state.pane) - 1, state.all_keys),
   })
   local texts, marks = {}, {}
   for i, row in ipairs(state.rows) do
