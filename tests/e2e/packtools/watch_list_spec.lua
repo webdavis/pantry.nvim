@@ -23,17 +23,24 @@ local save = function(file, lines)
   )
 end
 
+local notes = function(ms)
+  return n.exec_lua(("vim.wait(%d, function() return #_G.notes > 0 end) return _G.notes"):format(ms))
+end
+
 t.describe("packtools watching the plugin list file", function()
   local home, file
+
+  local watch = function(lines)
+    vim.fn.writefile(lines, file)
+    repos.start(home)
+    n.exec_lua([[require("pantry.packtools").setup({ plugins = dofile(...), list_file = ... })]], file)
+  end
 
   t.before_each(function()
     home = repos.home()
     file = home .. "/lua/plugins.lua"
     vim.fn.mkdir(home .. "/lua", "p")
-    vim.fn.writefile({ "return {}" }, file)
     vim.fn.writefile({ "return {}" }, home .. "/lua/folder_module.lua")
-    repos.start(home)
-    n.exec_lua([[require("pantry.packtools").setup({ plugins = {}, list_file = ... })]], file)
   end)
 
   t.after_each(function()
@@ -41,24 +48,24 @@ t.describe("packtools watching the plugin list file", function()
   end)
 
   t.it("reads the saved list in another Neovim and names what changed, leaving this one as it is", function()
+    watch({ "return {}" })
+
     save(file, saved)
 
     t.eq({
       { "packtools: plugins.lua changed: a.nvim added; b.nvim added; restart Neovim to apply" },
       {},
-    }, {
-      n.exec_lua("vim.wait(5000, function() return #_G.notes > 0 end) return _G.notes"),
-      n.exec_lua("return vim.pack.get()"),
-    })
+    }, { notes(5000), n.exec_lua("return vim.pack.get()") })
   end)
 
   t.it("stops watching once packtools is disabled", function()
+    watch({ "return {}" })
     n.exec_lua("require('pantry.packtools').disable()")
 
     save(file, saved)
 
     t.eq({ {}, false }, {
-      n.exec_lua("vim.wait(1000, function() return #_G.notes > 0 end) return _G.notes"),
+      notes(1000),
       n.exec_lua("return (pcall(vim.api.nvim_get_autocmds, { group = 'pantry.packtools.list_watch' }))"),
     })
   end)
