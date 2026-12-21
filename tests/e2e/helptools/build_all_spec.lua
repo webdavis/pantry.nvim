@@ -49,4 +49,15 @@ t.describe("helptools build_all", function()
 
     t.eq({ "fake-alpha", "fake-beta" }, built_names(built))
   end)
+
+  t.it("skips a folder under $VIMRUNTIME", function()
+    local runtime = vim.env.VIMRUNTIME
+    vim.env.VIMRUNTIME = vim.fs.joinpath(root, "runtime")
+    plugin_at(vim.fs.joinpath(root, "runtime", "pack", "dist", "opt"), "fake-netrw")
+
+    local built = helptools.build_all()
+
+    vim.env.VIMRUNTIME = runtime
+    t.eq({}, built_names(built))
+  end)
 end)

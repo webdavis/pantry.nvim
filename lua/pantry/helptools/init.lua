@@ -30,10 +30,11 @@ end
 
 M.build_all = function()
   local plugin = require("pantry.helptools.adapters.plugin")
-  local skip = { vim.env.VIMRUNTIME, vim.fn.stdpath("config"), require("pantry.helptools.adapters.help_folder").path() }
+  local skip = { vim.fn.stdpath("config"), require("pantry.helptools.adapters.help_folder").path() }
   local built = {}
   for _, path in ipairs(vim.api.nvim_list_runtime_paths()) do
-    if not vim.tbl_contains(skip, path) and plugin.readme_path(path) then
+    local runtime = vim.startswith(path, vim.env.VIMRUNTIME)
+    if not runtime and not vim.tbl_contains(skip, path) and plugin.readme_path(path) then
       built[#built + 1] = M.build(vim.fs.basename(path), path)
     end
   end
