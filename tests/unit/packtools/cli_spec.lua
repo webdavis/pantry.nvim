@@ -30,6 +30,16 @@ t.describe("packtools cli adapter", function()
     t.eq({ true, { '[{"ms":1.5,"plugin":"oil","why":"startup"}]' } }, { ok, lines })
   end)
 
+  t.it("prints the pending updates as one line of JSON and says it worked", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local pending = function()
+      return { { plugin = "oil", commits = 1 } }
+    end
+
+    t.eq({ true, { '[{"commits":1,"plugin":"oil"}]' } }, { cli.print({ pending = pending }, "pending", write), lines })
+  end)
+
   t.it("prints a held plugin's health row as information and says it worked", function()
     local cli = make_sut()
     local lines, write = writer()
@@ -53,8 +63,8 @@ t.describe("packtools cli adapter", function()
     t.eq({
       { false, false },
       {
-        '{"error":"update is not one of build, clean, health, list, log, restore, times"}',
-        '{"error":"nope is not one of build, clean, health, list, log, restore, times"}',
+        '{"error":"update is not one of build, clean, health, list, log, pending, restore, times, undo"}',
+        '{"error":"nope is not one of build, clean, health, list, log, pending, restore, times, undo"}',
       },
     }, { results, lines })
   end)
