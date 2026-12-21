@@ -46,4 +46,10 @@ t.describe("packtools try", function()
       },
     }, { run.argv, run.env })
   end)
+
+  t.it("writes the clean run as one shell command, quoting each part", function()
+    local run = { argv = { "nvim", "-c", "it's" }, env = { XDG_DATA_HOME = "/t/data", XDG_CACHE_HOME = "/t/cache" } }
+
+    t.eq([[env 'XDG_CACHE_HOME=/t/cache' 'XDG_DATA_HOME=/t/data' 'nvim' '-c' 'it'\''s']], try.shell(run))
+  end)
 end)

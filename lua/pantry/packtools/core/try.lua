@@ -55,6 +55,21 @@ M.clean_run = function(nvim, install, tmp)
   return { argv = { nvim, "--clean", "-c", install }, env = env }
 end
 
+local quoted = function(text)
+  return "'" .. text:gsub("'", [['\'']]) .. "'"
+end
+
+M.shell = function(run)
+  local parts = { "env" }
+  for name, value in vim.spairs(run.env) do
+    parts[#parts + 1] = quoted(name .. "=" .. value)
+  end
+  for _, arg in ipairs(run.argv) do
+    parts[#parts + 1] = quoted(arg)
+  end
+  return table.concat(parts, " ")
+end
+
 M.try = function(ports)
   return function(written)
     local plan = M.plan(written)
