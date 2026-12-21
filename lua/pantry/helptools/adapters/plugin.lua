@@ -43,6 +43,32 @@ M.commands = function(name, dir)
   return require("pantry.helptools.core.commands")(sources(dir)).rows
 end
 
+local main_of = function(name)
+  local way = require("pantry.helptools.core.defaults_ways")[name]
+  return way and way.main or (name:gsub("%.nvim$", ""):gsub("^nvim%-", ""))
+end
+
+M.functions = function(name, dir)
+  local main = main_of(name)
+  local base = vim.fs.joinpath(dir, "lua", (main:gsub("%.", "/")))
+  local file = vim.uv.fs_stat(base .. "/init.lua") and base .. "/init.lua" or base .. ".lua"
+  local text = vim.uv.fs_stat(file) and table.concat(vim.fn.readfile(file), "\n") or ""
+  local ok, module = false, nil
+  if loaded(dir) then
+    ok, module = pcall(require, main)
+  end
+  if not ok or type(module) ~= "table" then
+    return require("pantry.helptools.core.functions")(text)
+  end
+  local names = {}
+  for key, value in pairs(module) do
+    if type(key) == "string" and type(value) == "function" then
+      names[#names + 1] = key
+    end
+  end
+  return require("pantry.helptools.core.functions")(text, names)
+end
+
 M.settings = function(name, dir)
   local way = require("pantry.helptools.core.defaults_ways")[name]
   if not way then

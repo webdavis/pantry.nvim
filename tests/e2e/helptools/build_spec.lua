@@ -70,4 +70,20 @@ t.describe("helptools build", function()
     vim.fn.delete(vim.fs.dirname(dir), "rf")
     t.eq({ 0, 1 }, { vim.fn.filereadable(first), vim.fn.filereadable(second) })
   end)
+
+  t.it("lists the functions of a plugin's main module from its source", function()
+    local dir = vim.fs.joinpath(vim.fn.tempname(), "sourced.nvim")
+    vim.fn.mkdir(dir .. "/lua/sourced", "p")
+    vim.fn.writefile({ "# sourced.nvim" }, dir .. "/README.md")
+    vim.fn.writefile(
+      { "local M = {}", "---Open it.", "function M.open() end", "return M" },
+      dir .. "/lua/sourced/init.lua"
+    )
+
+    local path = helptools.build("sourced.nvim", dir)
+
+    vim.fn.delete(vim.fs.dirname(dir), "rf")
+    local lines = vim.fn.readfile(path)
+    t.eq({ "open()", "    Open it." }, vim.list_slice(lines, #lines - 3, #lines - 2))
+  end)
 end)

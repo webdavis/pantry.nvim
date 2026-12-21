@@ -29,7 +29,7 @@ M.build = function(name, dir)
       return plugin.settings(name, dir)
     end,
     functions = function()
-      return {}
+      return plugin.functions(name, dir)
     end,
   })(name)
   local file, other = name, name .. "-reference"
