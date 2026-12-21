@@ -35,4 +35,22 @@ t.describe("packtools update with wait days", function()
 
     t.eq({ { plugin = "oil", message = "restart Neovim to finish updating oil" } }, actions.update())
   end)
+
+  t.it("updates a plugin on a version range or tag without waiting and says so", function()
+    local actions, pack = make_sut({
+      installed = { oil = { rev = "aaa" } },
+      wait_days = 3,
+      now = now,
+      commits = { oil = false },
+    })
+    pack.after = { oil = "zzz" }
+
+    local rows = actions.update()
+
+    t.eq({ "update", { "oil" }, { force = true } }, pack.calls[2])
+    t.eq({
+      { plugin = "oil", from = "aaa", to = "zzz" },
+      { plugin = "oil", message = "updated without waiting: version ranges and tags don't wait" },
+    }, rows)
+  end)
 end)

@@ -55,7 +55,8 @@ M.new = function(ports, plugins)
     for _, row in ipairs(rows) do
       if row.to then
         updates[row.plugin] = { from = row.from, to = row.to }
-        ports.session.unfinished = ports.wait_days and { plugin = row.plugin, doing = "updating" } or nil
+        ports.session.unfinished = row.restart and { plugin = row.plugin, doing = "updating" }
+          or ports.session.unfinished
       end
     end
     ports.updates.write(updates)

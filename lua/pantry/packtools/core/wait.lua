@@ -22,10 +22,12 @@ M.pick = function(commits, now, days)
 end
 
 M.apply = function(ports, changed, wanted)
-  local rows, young = {}, {}
+  local rows, young, unwaited = {}, {}, {}
   for name, commits in vim.spairs(ports.commits(wanted)) do
-    local picked = M.pick(commits, ports.now(), ports.wait_days)
-    if picked and picked.rev then
+    local picked = commits and M.pick(commits, ports.now(), ports.wait_days)
+    if not commits then
+      unwaited[#unwaited + 1] = name
+    elseif picked and picked.rev then
       for _, row in
         ipairs(changed(function()
           ports.revert(name, picked.rev)
@@ -37,6 +39,17 @@ M.apply = function(ports, changed, wanted)
     elseif picked then
       young[#young + 1] = { plugin = name, message = picked.message }
     end
+  end
+  if #unwaited > 0 then
+    vim.list_extend(
+      rows,
+      changed(function()
+        ports.pack.update(unwaited, { force = true })
+      end)
+    )
+  end
+  for _, name in ipairs(unwaited) do
+    rows[#rows + 1] = { plugin = name, message = "updated without waiting: version ranges and tags don't wait" }
   end
   return vim.list_extend(rows, young)
 end
