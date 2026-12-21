@@ -87,6 +87,18 @@ t.describe("packtools cli adapter", function()
     t.eq({ true, { '[{"from":"ccc","plugin":"oil","restart":true,"to":"aaa"}]' } }, { ok, lines })
   end)
 
+  t.it("says a change worked when its only message row is information", function()
+    local cli = make_sut()
+    local _, write = writer()
+    local cleaning = {
+      clean = function()
+        return { { plugin = "old" }, { plugin = "oil", message = "note", info = true } }
+      end,
+    }
+
+    t.eq(true, cli.print(cleaning, "clean", write))
+  end)
+
   t.it("cleans, prints every row as one line of JSON and fails when a row failed", function()
     local cli = make_sut()
     local lines, write = writer()
