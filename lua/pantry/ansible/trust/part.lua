@@ -6,7 +6,7 @@ local M = {}
 local OPTION = "pantry.ansible.trusted_folders"
 
 M.new = function(deps)
-  local part = { options = { "trusted_folders" }, defaults = { trusted_folders = {} }, actions = {} }
+  local part = { actions = {} }
   local answers, refused, trusted = {}, {}, {}
 
   local ask = function(real, automatic)
@@ -50,10 +50,6 @@ M.new = function(deps)
       end
     end,
   }
-
-  part.validate = function(opts)
-    folders.resolve(OPTION, opts.trusted_folders or {}, deps.fs, deps.uv)
-  end
 
   part.setup = function(config)
     trusted = folders.resolve(OPTION, config.trusted_folders, deps.fs, deps.uv)

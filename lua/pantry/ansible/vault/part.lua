@@ -4,7 +4,7 @@ local words = require("pantry.ansible.vault.present.notices")
 local M = {}
 
 M.new = function(deps)
-  local part = { options = {}, defaults = {}, actions = {} }
+  local part = { actions = {} }
   local group
 
   local notify = deps.notify
@@ -57,8 +57,6 @@ M.new = function(deps)
     desc = "Encrypt this vault with a new password",
     run = convert.rekey,
   }
-
-  part.validate = function() end
 
   part.setup = function()
     group = vim.api.nvim_create_augroup("pantry.ansible.vault", {})

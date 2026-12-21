@@ -8,7 +8,6 @@ local prompt = require("pantry.ansible.core.prompt")
 local screen = require("pantry.ansible.core.screen")
 local status = require("pantry.ansible.present.status")
 local target = require("pantry.ansible.core.target")
-local is_argv = require("pantry.validate").argv
 
 local M = {}
 
@@ -27,7 +26,7 @@ local spec_of = function(run)
 end
 
 M.new = function(deps)
-  local part = { options = { "command" }, defaults = {}, actions = {}, api = {} }
+  local part = { actions = {}, api = {} }
   local config = {}
   local runs = {}
   local selected, group, view, watch
@@ -411,12 +410,6 @@ M.new = function(deps)
       return project.tool(program(root), name) or project.program(name, deps.facts(root))
     end,
   }
-
-  part.validate = function(opts)
-    vim.validate("pantry.ansible.command", opts.command, function(command)
-      return command == nil or (type(command) == "string" and command ~= "") or is_argv(command)
-    end, "a program name or a list of words")
-  end
 
   local stop_all = function()
     local stopped = runs

@@ -43,15 +43,18 @@ local earlier = function(buf, key)
   end
 end
 
-M.new = function(parts)
+M.new = function(spec)
   local jar = {}
   local actions, known, lookups = {}, { enabled = true, keys = true }, {}
+  local options = vim.tbl_keys(spec.options)
+  table.sort(options)
+  for _, name in ipairs(options) do
+    known[name] = true
+  end
+  local parts = spec.parts
   for _, part in ipairs(parts) do
     for name, action in pairs(part.actions) do
       actions[name] = action
-    end
-    for _, name in ipairs(part.options) do
-      known[name] = true
     end
     for name, call in pairs(part.api or {}) do
       jar[name] = call
@@ -84,15 +87,15 @@ M.new = function(parts)
         return actions[value] ~= nil
       end, "one of " .. table.concat(names, ", "))
     end
-    for _, part in ipairs(parts) do
-      part.validate(opts)
+    for _, name in ipairs(options) do
+      spec.options[name].validate(NAME .. "." .. name, opts[name])
     end
   end
 
   local resolve = function(opts)
     local config = { keys = {} }
-    for _, part in ipairs(parts) do
-      config = vim.tbl_extend("force", config, part.defaults)
+    for _, name in ipairs(options) do
+      config[name] = spec.options[name].default
     end
     return vim.tbl_extend("force", config, opts)
   end

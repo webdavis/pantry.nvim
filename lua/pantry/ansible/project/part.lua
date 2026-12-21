@@ -18,7 +18,7 @@ local text = require("pantry.ansible.present.text")
 local M = {}
 
 M.new = function(deps)
-  local part = { options = {}, defaults = {}, actions = {}, api = {} }
+  local part = { actions = {}, api = {} }
   local attached = {}
   local chosen = {}
   local terminals = {}
@@ -433,8 +433,6 @@ M.new = function(deps)
       end, context.hosts)
     end),
   }
-
-  part.validate = function() end
 
   local group
 
