@@ -33,6 +33,9 @@ M.new = function(ports)
       ports.locals.write(chosen)
       return { { plugin = name, message = "takes effect when Neovim restarts", info = true } }
     end,
+    try = require("pantry.packtools.core.try").try(ports),
+    keep = require("pantry.packtools.core.try").keep(ports),
+    try_clean = require("pantry.packtools.core.try").try_clean(ports),
     updates_count = function()
       return ports.update_check.read().count or 0
     end,

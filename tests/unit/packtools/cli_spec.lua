@@ -90,8 +90,8 @@ t.describe("packtools cli adapter", function()
     t.eq({
       { false, false },
       {
-        '{"error":"update is not one of build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused, use_local, use_remote"}',
-        '{"error":"nope is not one of build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused, use_local, use_remote"}',
+        '{"error":"update is not one of build, check, clean, config_check, health, keep, list, log, pending, restore, size, times, try_clean, undo, unused, use_local, use_remote"}',
+        '{"error":"nope is not one of build, check, clean, config_check, health, keep, list, log, pending, restore, size, times, try_clean, undo, unused, use_local, use_remote"}',
       },
     }, { results, lines })
   end)

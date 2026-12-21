@@ -44,7 +44,7 @@ local make_sut = function(given)
   end
   local installed = given.installed or {}
   local pack = fake_pack(installed)
-  local state = { updates = given.updates or {}, locals = given.locals or {} }
+  local state = { updates = given.updates or {}, locals = given.locals or {}, tried = given.tried or {} }
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
     session = {},
@@ -56,6 +56,40 @@ local make_sut = function(given)
         state.locals = chosen
       end,
     },
+    tried = {
+      read = function()
+        return vim.deepcopy(state.tried)
+      end,
+      write = function(tried)
+        state.tried = tried
+      end,
+    },
+    clone = function(_, name)
+      if given.clone_fails then
+        error(given.clone_fails, 0)
+      end
+      return "/try/" .. name
+    end,
+    use_path = function(path)
+      pack.on_path = vim.list_extend(pack.on_path or {}, { path })
+    end,
+    nvim = "nvim",
+    install_command = function(src)
+      return "lua install(" .. src .. ")"
+    end,
+    temp_dir = function()
+      return "/tmp/t"
+    end,
+    has_screen = function()
+      return given.screen == true
+    end,
+    open_terminal = function(run, closed)
+      pack.terminals = vim.list_extend(pack.terminals or {}, { run })
+      pack.close_terminal = closed
+    end,
+    remove_dir = function(path)
+      pack.removed = vim.list_extend(pack.removed or {}, { path })
+    end,
     update_check = {
       read = function()
         return given.update_check or {}
