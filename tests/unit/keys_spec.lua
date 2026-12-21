@@ -219,4 +219,8 @@ t.describe("a jar's key over the user's global key", function()
 
     eq("p", back)
   end)
+
+  t.it("gives back the user's key that starts with <lt>", function()
+    eq("p", given_back("n", "<lt>q", "<lt>q"))
+  end)
 end)
