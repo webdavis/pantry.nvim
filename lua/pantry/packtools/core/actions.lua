@@ -21,6 +21,18 @@ M.new = function(ports)
     size = require("pantry.packtools.core.size")(ports),
     unused = require("pantry.packtools.core.unused")(ports),
     config_check = require("pantry.packtools.core.config_check")(ports),
+    use_local = function(name, dir)
+      local chosen = ports.locals.read()
+      chosen[name] = dir
+      ports.locals.write(chosen)
+      return { { plugin = name, ["local"] = dir, message = "takes effect when Neovim restarts", info = true } }
+    end,
+    use_remote = function(name)
+      local chosen = ports.locals.read()
+      chosen[name] = nil
+      ports.locals.write(chosen)
+      return { { plugin = name, message = "takes effect when Neovim restarts", info = true } }
+    end,
     updates_count = function()
       return ports.update_check.read().count or 0
     end,

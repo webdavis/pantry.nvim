@@ -6,6 +6,11 @@ local make_sut = function(entries, installed)
   local started = {}
   local actions = require("pantry.packtools.core.actions").new({
     session = {},
+    locals = {
+      read = function()
+        return {}
+      end,
+    },
     pack = {
       get = function()
         return installed or {}

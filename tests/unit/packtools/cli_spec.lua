@@ -90,8 +90,8 @@ t.describe("packtools cli adapter", function()
     t.eq({
       { false, false },
       {
-        '{"error":"update is not one of build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused"}',
-        '{"error":"nope is not one of build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused"}',
+        '{"error":"update is not one of build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused, use_local, use_remote"}',
+        '{"error":"nope is not one of build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused, use_local, use_remote"}',
       },
     }, { results, lines })
   end)
@@ -108,6 +108,26 @@ t.describe("packtools cli adapter", function()
     local ok = cli.print(restoring, "restore", write)
 
     t.eq({ false, { '[{"message":"is not installed","plugin":"nvim-mcp"}]' } }, { ok, lines })
+  end)
+
+  t.it("switches a plugin to a local folder and back, printing each row", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local switching = {
+      use_local = function(name, dir)
+        return { { plugin = name, ["local"] = dir } }
+      end,
+      use_remote = function(name)
+        return { { plugin = name } }
+      end,
+    }
+
+    local results = {
+      cli.print(switching, "use_local", write, "oil", "/code/oil"),
+      cli.print(switching, "use_remote", write, "oil"),
+    }
+
+    t.eq({ { true, true }, { '[{"local":"/code/oil","plugin":"oil"}]', '[{"plugin":"oil"}]' } }, { results, lines })
   end)
 
   t.it("undoes the named plugin's update, prints its rows as one line of JSON and says whether it worked", function()

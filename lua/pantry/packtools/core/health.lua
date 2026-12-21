@@ -30,6 +30,11 @@ M.new = function(ports, report, plugins)
       elseif row.state == "local" and not ports.exists(row.source) then
         rows[#rows + 1] = { plugin = row.name, field = "dir", message = row.source .. " does not exist" }
       end
+      if row["local"] then
+        local message = "loads from " .. row["local"]
+        rows[#rows + 1] =
+          { plugin = row.name, field = "local", message = message, info = true, ["local"] = row["local"] }
+      end
     end
     drifted(rows, installed)
     local locked = ports.lock()
