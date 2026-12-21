@@ -44,6 +44,19 @@ t.describe("packtools config", function()
     t.eq({ "early" }, make_sut().resolve({ setup_ignore = { "early" } }).setup_ignore)
   end)
 
+  t.it("accepts a daily update check or none, and rejects any other value", function()
+    local config = make_sut()
+
+    local ok, wrong = pcall(config.resolve, { check_updates = "weekly" })
+
+    t.eq({ "daily", false, false }, {
+      config.resolve({ check_updates = "daily" }).check_updates,
+      config.resolve({ check_updates = false }).check_updates,
+      ok,
+    })
+    t.matches('pantry.packtools.check_updates: expected "daily" or false', wrong)
+  end)
+
   t.it("rejects a plugin list that is not a table, naming its path", function()
     local config = make_sut()
 

@@ -1,7 +1,18 @@
 local M = {}
 
-local known =
-  { enabled = "boolean", plugins = "table", setup_dir = "string", setup_ignore = "table", wait_days = "number" }
+local daily_or_off = function(value)
+  return value == "daily" or value == false
+end
+
+local known = {
+  check_updates = daily_or_off,
+  enabled = "boolean",
+  plugins = "table",
+  setup_dir = "string",
+  setup_ignore = "table",
+  wait_days = "number",
+}
+local expected = { check_updates = '"daily" or false' }
 
 M.resolve = function(opts)
   vim.validate("pantry.packtools", opts, "table", true)
@@ -10,7 +21,7 @@ M.resolve = function(opts)
       "pantry.packtools." .. tostring(name),
       value,
       known[name] or "nil",
-      known[name] == nil and "nothing, as packtools has no such option" or nil
+      known[name] == nil and "nothing, as packtools has no such option" or expected[name]
     )
   end
   return opts or {}
