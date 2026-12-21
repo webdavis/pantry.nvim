@@ -1,15 +1,17 @@
 local description_of = function(lines)
-  local paragraph = {}
+  local paragraph, title = {}, nil
   for _, line in ipairs(lines) do
     if line:match("^%s*$") then
       if #paragraph > 0 then
         break
       end
-    elseif not line:match("^#") then
+    elseif line:match("^#") then
+      title = title or vim.trim(line:gsub("^#+", ""))
+    else
       paragraph[#paragraph + 1] = vim.trim(line)
     end
   end
-  return table.concat(paragraph, " ")
+  return #paragraph > 0 and table.concat(paragraph, " ") or title or ""
 end
 
 return function(readme)

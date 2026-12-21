@@ -12,4 +12,10 @@ t.describe("helptools readme page", function()
 
     t.eq("*oil.nvim.txt*  A file explorer like a buffer.", page[1])
   end)
+
+  t.it("takes the title as the description when the README has no paragraph", function()
+    local page = page_of("# oil.nvim\n\n## Install\n")
+
+    t.eq("*oil.nvim.txt*  oil.nvim", page[1])
+  end)
 end)
