@@ -83,6 +83,7 @@ M.plugin = function(name)
     settings = plugin.settings(name, dir),
     functions = plugin.functions(name, dir),
     web = require("pantry.helptools.core.web")(plugin.remote(dir)),
+    keys = require("pantry.helptools.core.plugin_keys")(package.loaded["pantry.keytools"], name),
   }
 end
 
