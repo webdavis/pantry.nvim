@@ -2,7 +2,7 @@ local M = {}
 
 M.file_path = function(buf)
   local name = vim.api.nvim_buf_get_name(buf)
-  if name ~= "" and vim.bo[buf].buftype == "" then
+  if name ~= "" and vim.bo[buf].buftype == "" and not vim.b[buf].pantry_ansible_vault then
     return name
   end
 end

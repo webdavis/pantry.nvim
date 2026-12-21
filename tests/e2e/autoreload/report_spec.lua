@@ -52,6 +52,18 @@ t.describe("autoreload report", function()
     eq({}, reloads())
   end)
 
+  t.it("a decrypted Ansible vault is never reported", function()
+    local path = r.file(r.folder(), "vault.yml")
+    r.open(path)
+    n.api.nvim_buf_set_var(0, "pantry_ansible_vault", true)
+    attach()
+
+    r.file(vim.fs.dirname(path), "vault.yml", { "two two" })
+    n.command("checktime")
+
+    eq({}, reloads())
+  end)
+
   t.it("lines you saved yourself are not reported as changed later", function()
     local path = r.file(r.folder(), "note.txt")
     r.open(path)

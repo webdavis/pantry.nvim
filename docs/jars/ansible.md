@@ -175,6 +175,82 @@ The jar refuses, and says why, when it cannot run exactly those tasks: a task in
 (select the whole block), tasks in two plays, a handler, a tasks file outside a role, or a role whose
 `meta/main.yml` lists dependencies, since those roles would run too.
 
+## Vault
+
+The jar opens an encrypted vault of an Ansible project decrypted, and saves it encrypted under its
+vault ID. It needs `ansible-vault`, found the same way as `ansible-playbook`. When `ansible.cfg` or
+the environment names a password file or an identity list, `ansible-vault` reads the password from
+it. Otherwise the jar asks for the password once, with a hidden prompt, and keeps it in memory until
+`disable()` or until Neovim exits. It drops the spaces around a typed password, as Ansible does, and
+refuses a password with a line break. A wrong password leaves the buffer encrypted and says so. `disable()` and
+`setup({ enabled = false })` put the encrypted text back in each open vault, drop its unsaved
+changes and say which vaults had some.
+
+| Action                | What it does                                                                |
+| --------------------- | --------------------------------------------------------------------------- |
+| `vault encrypt`       | Encrypt the current plain file with the project's vault ID, or one you pick |
+| `vault decrypt`       | Write the current vault as plain text, after a question that says so        |
+| `vault rekey`         | Encrypt the current vault with a new password that you type twice, hidden   |
+| `vault edit`          | Edit the inline `!vault` value under the cursor in a float                  |
+| `vault encrypt-value` | Encrypt the plain value under the cursor as an inline `!vault` value        |
+| `vault diff`          | Show what changed in this vault since the last commit, decrypted            |
+
+When the project has several vault IDs, `vault encrypt` asks which one. Two different passwords for
+`vault rekey` change nothing. `:Ansible vault d<Tab>` completes the second word.
+
+Each write goes to a temporary file beside the vault, which is then renamed over it. When a step
+fails, the file stays as it was, and a notice says why; `:messages` keeps the whole reason. A vault
+with other hard links is not saved, because those names would keep the old text. A vault whose
+vault ID the project does not name saves under that ID with the project's password file. Without a
+password file, such a vault opens read-only, and a notice says why. After a rekey with a password
+file, put the new password in that file.
+
+| Key  | Where                    | What it does                                                |
+| ---- | ------------------------ | ----------------------------------------------------------- |
+| `K`  | an inline `!vault` value | Show the value in a float that closes when the cursor moves |
+| `K`  | a `vault_` variable      | Name the vault and line that define it, without the value   |
+| `gf` | a `vault_` variable      | Open the vault that defines it, at that line                |
+| `q`  | the vault diff           | Close the diff tab                                          |
+
+A file named like a vault, such as `vault.yml`, that is not encrypted gets a warning on its first
+line.
+
+`:checkhealth pantry` says if the project in the working directory finds `ansible-vault`, and if it
+names a password source. It never runs the password source.
+
+The jar guarantees these things for a decrypted vault:
+
+- No write command puts plain text on disk. `:w`, `:w!`, `:saveas`, `:wall`, `:x` and a write of
+  some lines all write encrypted text. An append to another file writes nothing. The panes of the
+  vault diff and the `K` float of a `!vault` value write nothing at all.
+- A save never writes over a vault that changed on disk since it was read, until `:w!`.
+  `vault rekey` and `vault decrypt` never write over it.
+- No swap file, undo file or backup. `vault encrypt-value` leaves the plain value in no undo step.
+- No file mark in ShaDa, and no copy in a session or a view.
+- No language server that `vim.lsp.enable` starts, also when it is enabled after the vault opens.
+- `K` and `gf` echo none of its text. Visual `K` and `gx` hand no text to another program.
+- The autosave and autoreload jars leave it alone.
+
+The jar cannot protect these things:
+
+- Text that you yank, delete or change goes to registers, and registers can go to ShaDa.
+- Searches and substitutions go to their history, which goes to ShaDa.
+- Text that you give to a shell command, such as `:w !cmd`, `:%!`, `gq` with `'formatprg'` or `=`
+  with `'equalprg'`.
+- The clipboard.
+- A word that you add to a spell file with `zg`.
+- A language server that you start by hand.
+- The scrollback of a terminal.
+- Other plugins that read buffers.
+- A typed password, which stays in memory until `disable()` or until Neovim exits.
+
+A decrypted vault also works differently from a plain file in these ways:
+
+- A change that another program makes to the file is found only when you save.
+- A second Neovim opens the vault with no swap file warning.
+- An autocommand that writes without `nested`, such as `autocmd FocusLost * wall`, fails with
+  `E676` on a decrypted vault.
+
 ## Notices
 
 The jar sends one notice when a run ends, such as `ansible #7 site.yml failed  2 ok  1 failed
@@ -185,8 +261,8 @@ shows the run.
 
 `require("pantry.ansible").status(width)` returns one string for your statusline, such as
 `ansible #7 site.yml  12/40 Install fail2ban`. Give a width under 40 for the short form, such as
-`#7 12/40 Install fail2ban`. With two runs going, it adds `+1`. It is empty five seconds after the
-last run ends.
+`#7 12/40 Install fail2ban`. With two runs going, it adds `+1`. During a dry run, the segment says
+`dry run`. It is empty five seconds after the last run ends.
 
 ```lua
 vim.o.statusline = "%f %= %{v:lua.require'pantry.ansible'.status()}"

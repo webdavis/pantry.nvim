@@ -105,17 +105,15 @@ M.new = function(deps)
     end,
   }
 
-  part.attach = function(buf, keymaps)
-    local fallback = deps.fallback(buf, "K")
-    keymaps.map("n", "K", function()
+  part.lookups = {
+    K = function(buf)
       local entry = current and deps.badges.entry(buf, deps.cursor_line())
       if entry then
         deps.card.open(current, entry)
-      else
-        fallback()
       end
-    end, { buffer = buf, desc = "ansible: results of the task under the cursor" })
-  end
+      return entry ~= nil
+    end,
+  }
 
   part.validate = function() end
 
