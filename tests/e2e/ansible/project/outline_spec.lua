@@ -1,0 +1,65 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local ansible = require("tests.helpers.ansible")
+local n = Helpers.n
+local eq = t.eq
+
+local open_outline = function()
+  local root = ansible.project({
+    ["site.yml"] = {
+      "- name: Configure",
+      "  hosts: all",
+      "  gather_facts: false",
+      "  tasks:",
+      "    - import_tasks: tasks/users.yml",
+      "    - name: Last",
+      "      debug: msg=last",
+    },
+    ["tasks/users.yml"] = { "- name: Add users", "  user: name=bob" },
+  })
+  ansible.setup({ keys = { ["<leader>ai"] = "outline" } })
+  n.command("edit " .. root .. "/site.yml")
+  local source = n.api.nvim_get_current_win()
+  Helpers.type_keys("<Bslash>ai")
+  return root, source
+end
+
+t.describe("ansible outline", function()
+  Helpers.new_child()
+
+  t.it("the outline key lists the plan in a float with a pinned title and legend", function()
+    open_outline()
+
+    local lines = n.api.nvim_buf_get_lines(0, 0, -1, false)
+
+    eq(
+      { "  Configure", "  Add users", "  Last" },
+      vim.tbl_map(function(line)
+        return line:match("^(.-)%s%s%s") or line
+      end, lines)
+    )
+    t.matches("users%.yml:1  $", lines[2])
+    eq("  Outline   site.yml", n.api.nvim_get_option_value("winbar", { win = 0 }))
+  end)
+
+  t.it("Enter goes to the task's file and line, and closes the outline", function()
+    local root, source = open_outline()
+
+    Helpers.type_keys("j", "<CR>")
+
+    eq({ source, root .. "/tasks/users.yml", 1 }, {
+      n.api.nvim_get_current_win(),
+      n.api.nvim_buf_get_name(0),
+      n.api.nvim_win_get_cursor(0)[1],
+    })
+    eq(1, #n.api.nvim_list_wins())
+  end)
+
+  t.it("q closes the outline and puts the cursor back in the file", function()
+    local _, source = open_outline()
+
+    Helpers.type_keys("q")
+
+    eq({ source, 1 }, { n.api.nvim_get_current_win(), #n.api.nvim_list_wins() })
+  end)
+end)

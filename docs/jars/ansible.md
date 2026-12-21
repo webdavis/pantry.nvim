@@ -42,6 +42,11 @@ run starts in the project folder.
 | `options`  | Open the options screen of the playbook or role                           |
 | `task`     | Run only the task under the cursor, or the selected tasks, on hosts you pick |
 | `failures` | Open the quickfix list of the failed tasks of the current run             |
+| `uses`     | List the uses of the role, handler, variable or template here             |
+| `outline`  | Show the tasks the playbook runs, across its static imports               |
+| `hosts`    | Pick a host of the inventory and open an ssh terminal to it               |
+| `evaluate` | Ask for a host and show the value of the Jinja here, or of the selection  |
+| `preview`  | Ask for a host and render this template, as saved, beside it              |
 
 Before a run, the jar saves the changed files of the project. When a file cannot be saved, the run
 does not start, and a notice names the file.
@@ -69,10 +74,65 @@ require("pantry").setup({
       ["<leader>ax"] = "stop",
       ["<leader>ao"] = "options",
       ["<leader>at"] = "task",
+      ["<leader>au"] = "uses",
+      ["<leader>ai"] = "outline",
+      ["<leader>as"] = "hosts",
+      ["<leader>ae"] = "evaluate",
+      ["<leader>ap"] = "preview",
     },
   },
 })
 ```
+
+## Read the project
+
+`gf` on a line that names a file, a role, a handler or a variable goes there. It follows the order in
+which Ansible searches. When there are several targets, they go to a new quickfix list. `K` shows the
+path and the first lines of such a target, and a role's task files, defaults and description. On a
+module or a keyword, `K` shows its `ansible-doc` docs. On a variable, it shows every definition, the
+one that wins first, and the last value `evaluate` gave for it. On `hosts:`, it shows the hosts of a
+static inventory that match.
+A decrypted vault answers `gf` and `K` first, then a task line with results opens its card, then
+the project answers. Where none of them has anything to say, `gf` and `K` do what they did before:
+your mapping, the language server's hover, or Neovim's own key.
+
+The project never reads a decrypted vault. It reads vault files from disk, where they are
+encrypted, so a `vault_` variable used with an encrypted vault in the project gets no warning. A
+decrypted vault gets no warnings or completion, and `uses`, `outline`, `evaluate` and `preview`
+refuse to run in it.
+
+`gf`, `K`, the warnings and completion never run code of the project. `evaluate`, `preview` and
+`hosts` run Ansible, which runs the project's inventory scripts, plugins and lookups, and, when a
+role defines a name in the expression, the play's roles. So they ask before the first such run in a
+project, and again before the first that loads roles.
+
+The jar asks Ansible without a vault password. Ansible gets a dummy password and skips the encrypted
+files in `group_vars` and `host_vars`, so nothing is decrypted. A value comes from a small playbook,
+`.pantry-eval-<pid>-<n>.yml`, in the project, in check mode. The jar removes the file. When Neovim
+is killed during a query, the next setup removes it.
+
+### Warnings
+
+The jar shows warnings as diagnostics. It reads them from the files and does not run Ansible:
+
+- a `notify` that names no handler
+- a role, a file or a template that is not where Ansible looks
+- a variable that is defined nowhere in the project
+- a handler that no task notifies
+
+A name built from a variable gets no warning. Facts, `register`, `set_fact`, loop variables,
+`vars_prompt` and the inventory count as definitions. A variable that has a `default`, an
+`is defined` check or `mandatory` anywhere may come from extra vars, so it gets no warning. With a
+dynamic inventory there is no variable warning.
+
+### Completion
+
+The jar sets `omnifunc` in its buffers. Press `Ctrl-x Ctrl-o` to complete handler names after
+`notify:`, roles, tags, hosts and groups after `hosts:`, and variables in `{{ }}` and after `when:`.
+Another completion plugin can call `require("pantry.ansible").completions()`. It returns the start
+column and the items under the cursor, or nil.
+
+These features need the yaml tree-sitter parser. `:checkhealth pantry` says when it is missing.
 
 ## The run view
 
@@ -121,8 +181,8 @@ after the run started gets no badges.
 `K` on a task with badges opens a card. It lists each host with its result, its time and the first
 line of its message. `j` and `k` pick a host, `Enter` shows its whole message and the error output,
 `d` opens its change as a diff, and `q` closes the card. A narrow card shows at most three lines of
-the message. On any other line, `K` does what it did
-before, such as the language server's hover.
+the message. On any other line, `K` describes what the line names, as
+[Read the project](#read-the-project) says.
 
 The diff opens in a new tab: the file before on the left and after on the right, stacked in an
 editor narrower than 60 columns. Move between changes with `]c` and `[c`. `q` closes the tab and

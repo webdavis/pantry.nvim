@@ -27,6 +27,18 @@ t.describe("ansible project", function()
     eq({ "ansible-playbook" }, argv)
   end)
 
+  t.it("a query uses the project's environment as it is and never uv run, which would create or fill it", function()
+    local synced = { root = "/lab", uv_lock = true, venv = true }
+    local unsynced = { root = "/lab", uv_lock = true, venv = false }
+    local plain = { root = "/lab", uv_lock = false, venv = false }
+
+    eq({ { "/lab/.venv/bin/ansible-doc" }, nil, { "ansible-doc" } }, {
+      project.query("ansible-doc", synced),
+      project.query("ansible-doc", unsynced),
+      project.query("ansible-doc", plain),
+    })
+  end)
+
   t.it("the command option replaces the Ansible the project would use", function()
     local facts = { root = "/lab", uv_lock = true, venv = true }
 

@@ -9,6 +9,16 @@ M.program = function(tool, facts)
   return { tool }
 end
 
+-- Queries never use uv run, which would create and fill the environment first.
+M.query = function(tool, facts)
+  if facts.venv then
+    return { vim.fs.joinpath(facts.root, ".venv", "bin", tool) }
+  elseif facts.uv_lock then
+    return nil
+  end
+  return { tool }
+end
+
 M.playbook = function(command, facts)
   return command or M.program("ansible-playbook", facts)
 end

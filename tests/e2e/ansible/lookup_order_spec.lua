@@ -8,6 +8,8 @@ local eq = t.eq
 local PLAYBOOK = ansible.playbook({
   "- name: Break",
   "  command: sh -c 'exit 3'",
+  "- name: Never reached",
+  "  include_tasks: later.yml",
 })
 
 local card_open = function()
@@ -18,11 +20,11 @@ t.describe("ansible K order", function()
   Helpers.new_child()
 
   t.it(
-    "a decrypted vault answers K first, a task with results opens its card, other lines keep the earlier K",
+    "a decrypted vault answers K first, then a task with results opens its card, then the project describes a line, other lines keep the earlier K",
     function()
       local command = ansible.needs_ansible()
       local vaults = v.project({ ["vault.yml"] = v.VAULTS.default })
-      local root = ansible.project({ ["site.yml"] = PLAYBOOK })
+      local root = ansible.project({ ["site.yml"] = PLAYBOOK, ["later.yml"] = { "- debug: msg=later" } })
       n.command("set columns=160")
       n.exec_lua([[vim.keymap.set("n", "K", function() _G.earlier = (_G.earlier or 0) + 1 end)]])
       ansible.setup({ command = command })
@@ -36,11 +38,15 @@ t.describe("ansible K order", function()
       n.command("6")
       Helpers.type_keys("K")
       local task = { card_open(), n.exec_lua("return _G.earlier") }
-      n.command("close | edit " .. vaults .. "/vault.yml")
+      n.command("close")
+      n.fn.cursor(9, 24)
+      Helpers.type_keys("K")
+      local described = { v.floats()[1][1], n.exec_lua("return _G.earlier") }
+      n.command("fclose! | edit " .. vaults .. "/vault.yml")
       v.wait_decrypted(vaults .. "/vault.yml")
       Helpers.type_keys("K")
 
-      eq({ { false, 1 }, { true, 1 } }, { plain, task })
+      eq({ { false, 1 }, { true, 1 }, { "**later.yml**", 1 } }, { plain, task, described })
       eq({ { { "vault_db_password is in the vault vault.yml:1" } }, {} }, { v.floats(), v.leaks() })
     end
   )

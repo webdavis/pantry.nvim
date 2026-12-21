@@ -20,7 +20,7 @@ t.describe("ansible gf and K", function()
   t.it("an earlier <expr> mapping of gf or K still runs the keys it returns", function()
     n.exec_lua([[
       vim.keymap.set("n", "gf", function()
-        return "G"
+        return "G0"
       end, { expr = true })
       vim.cmd([=[nnoremap <expr> K "gg"]=])
     ]])
