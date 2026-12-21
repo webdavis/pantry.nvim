@@ -9,7 +9,7 @@ M.count = function(rows)
 end
 
 M.due = function(last, now, mode)
-  return last == nil or now - last >= 86400
+  return mode ~= false and (last == nil or now - last >= 86400)
 end
 
 return M
