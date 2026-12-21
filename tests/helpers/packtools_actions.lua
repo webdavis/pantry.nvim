@@ -48,6 +48,10 @@ local make_sut = function(given)
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
     session = {},
+    load = function(name)
+      pack.loaded = vim.list_extend(pack.loaded or {}, { name })
+      return (given.loads or {})[name] or { code = 0, stderr = "" }
+    end,
     wait_days = given.wait_days,
     now = function()
       return given.now
