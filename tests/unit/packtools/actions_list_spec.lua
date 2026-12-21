@@ -78,6 +78,13 @@ t.describe("packtools actions that read", function()
     t.eq("ddd", actions.list()[1].version)
   end)
 
+  t.it("lists why a plugin is held at its version", function()
+    local held = vim.tbl_extend("force", oil, { version = "abc1234", hold = "until the fix ships" })
+    local actions = make_sut({ entries = { held } })
+
+    t.eq("until the fix ships", actions.list()[1].hold)
+  end)
+
   t.it("gives the load times slowest first in milliseconds", function()
     local actions = make_sut({
       records = {

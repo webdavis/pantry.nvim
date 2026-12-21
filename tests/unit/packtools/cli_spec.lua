@@ -30,6 +30,20 @@ t.describe("packtools cli adapter", function()
     t.eq({ true, { '[{"ms":1.5,"plugin":"oil","why":"startup"}]' } }, { ok, lines })
   end)
 
+  t.it("prints a held plugin's health row as information and says it worked", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local held = { plugin = "oil", field = "hold", message = "is held at abc: x", info = true }
+
+    local ok = cli.print({
+      health = function()
+        return { held }
+      end,
+    }, "health", write)
+
+    t.eq({ true, { '[{"field":"hold","info":true,"message":"is held at abc: x","plugin":"oil"}]' } }, { ok, lines })
+  end)
+
   t.it("refuses an action that changes plugins or has no such name, and says it failed", function()
     local cli = make_sut()
     local lines, write = writer()

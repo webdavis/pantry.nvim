@@ -14,6 +14,15 @@ t.describe("packtools entry problems", function()
     t.eq({ vim.NIL, { problem } }, { checked[1].version or vim.NIL, checked[2] })
   end)
 
+  t.it("reports a hold without a version and leaves the hold out", function()
+    local entry = make_sut()
+
+    local checked = { entry.check({ src = "folke/flash.nvim", hold = "x" }, 3) }
+
+    local problem = { plugin = "flash.nvim", field = "hold", message = "needs a version to hold the plugin at" }
+    t.eq({ vim.NIL, { problem } }, { checked[1].hold or vim.NIL, checked[2] })
+  end)
+
   t.it("reports a setup that is not a function and leaves it out", function()
     local entry = make_sut()
 
