@@ -114,6 +114,10 @@ M.store = function()
   return require("pantry.helptools.core.store")(require("pantry.helptools.adapters.state_file")("store.json"))
 end
 
+M.sidebar = function()
+  return require("pantry.helptools.adapters.sidebar_window")(M.store())
+end
+
 M.setup = function()
   local group = vim.api.nvim_create_augroup("pantry.helptools", {})
   vim.api.nvim_create_autocmd("PackChanged", {

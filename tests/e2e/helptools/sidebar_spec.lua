@@ -1,0 +1,123 @@
+local t = require("test.testutil")
+
+local helptools = require("pantry.helptools")
+
+local heading = function(text, tag)
+  return text .. (" "):rep(78 - #text - #tag) .. tag
+end
+
+local pane_text = function(pane)
+  return vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(pane), 0, -1, false)
+end
+
+local row_of = function(pane, text)
+  for i, line in ipairs(pane_text(pane)) do
+    if line:find(text, 1, true) then
+      return i, line
+    end
+  end
+end
+
+t.describe("helptools sidebar window", function()
+  local saved, home, page
+
+  t.before_each(function()
+    saved, home = vim.env.XDG_STATE_HOME, vim.fn.tempname()
+    vim.env.XDG_STATE_HOME = home
+    local doc = vim.fs.joinpath(home, "rtp", "doc")
+    vim.fn.mkdir(doc, "p")
+    vim.fn.writefile({
+      "*demo.txt*  A demo page",
+      ("="):rep(78),
+      heading("Commands", "*demo-commands*"),
+      "",
+      ":Demo",
+      ("="):rep(78),
+      heading("Settings", "*demo-settings*"),
+      "",
+      "float.border = 'rounded'",
+      "float.padding = 2",
+      "keymaps = {}",
+    }, vim.fs.joinpath(doc, "demo.txt"))
+    vim.cmd.helptags(doc)
+    vim.opt.runtimepath:append(vim.fs.joinpath(home, "rtp"))
+    vim.cmd("help demo.txt | only")
+    page = vim.api.nvim_get_current_win()
+  end)
+
+  t.after_each(function()
+    vim.cmd("silent! helpclose | silent! only")
+    vim.env.XDG_STATE_HOME = saved
+    vim.fn.delete(home, "rf")
+  end)
+
+  t.it("opens beside the page, marking the group that holds the cursor", function()
+    vim.api.nvim_win_set_cursor(page, { 10, 0 })
+    local pane = helptools.sidebar()
+
+    t.eq(
+      { page, true },
+      { vim.api.nvim_get_current_win(), vim.startswith(select(2, row_of(pane, "└╴float")), "▌") }
+    )
+  end)
+
+  t.it("follows the cursor as it moves through the page", function()
+    local pane = helptools.sidebar()
+    vim.api.nvim_win_set_cursor(page, { 4, 0 })
+    vim.api.nvim_exec_autocmds("CursorMoved", {})
+
+    t.eq(true, vim.startswith(select(2, row_of(pane, "▾ Commands")), "▌"))
+  end)
+
+  t.it("jumps to an outline row with enter, and ctrl-o goes back", function()
+    vim.api.nvim_win_set_cursor(page, { 4, 0 })
+    local pane = helptools.sidebar()
+    vim.api.nvim_set_current_win(pane)
+    vim.api.nvim_win_set_cursor(pane, { row_of(pane, "Settings"), 0 })
+    vim.api.nvim_feedkeys(vim.keycode("<CR>"), "x", false)
+    local jumped = { vim.api.nvim_get_current_win(), vim.api.nvim_win_get_cursor(page)[1] }
+    vim.api.nvim_feedkeys(vim.keycode("<C-o>"), "x", false)
+
+    t.eq({ page, 7, 4 }, { jumped[1], jumped[2], vim.api.nvim_win_get_cursor(page)[1] })
+  end)
+
+  t.it("pins the section under the cursor with p, and opens a pin with enter", function()
+    vim.api.nvim_win_set_cursor(page, { 9, 0 })
+    local pane = helptools.sidebar()
+    vim.api.nvim_set_current_win(pane)
+    vim.api.nvim_feedkeys("p", "x", false)
+    vim.api.nvim_win_set_cursor(page, { 1, 0 })
+    vim.api.nvim_win_set_cursor(pane, { row_of(pane, "demo-settings"), 0 })
+    vim.api.nvim_feedkeys(vim.keycode("<CR>"), "x", false)
+
+    t.eq({ { "demo-settings" }, 7 }, { helptools.store().pins(), vim.api.nvim_win_get_cursor(page)[1] })
+  end)
+
+  t.it("names the page a pin belongs to", function()
+    helptools.store().pin("demo-settings")
+    local pane = helptools.sidebar()
+
+    t.eq(true, vim.endswith(vim.trim(select(2, row_of(pane, "demo-settings"))), "demo"))
+  end)
+
+  t.it("unpins the pin on the row with x", function()
+    helptools.store().pin("demo-settings")
+    local pane = helptools.sidebar()
+    vim.api.nvim_set_current_win(pane)
+    vim.api.nvim_win_set_cursor(pane, { row_of(pane, "demo-settings"), 0 })
+    vim.api.nvim_feedkeys("x", "x", false)
+
+    t.eq({ {}, "  no pins" }, { helptools.store().pins(), pane_text(pane)[4] })
+  end)
+
+  t.it("closes with the page", function()
+    local pane = helptools.sidebar()
+    vim.cmd("botright new")
+    vim.api.nvim_win_close(page, true)
+    vim.wait(100, function()
+      return not vim.api.nvim_win_is_valid(pane)
+    end)
+
+    t.eq(false, vim.api.nvim_win_is_valid(pane))
+  end)
+end)
