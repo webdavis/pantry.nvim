@@ -21,4 +21,22 @@ M.pick = function(commits, now, days)
   }
 end
 
+M.apply = function(ports, changed, wanted)
+  local rows, young = {}, {}
+  for name, commits in vim.spairs(ports.commits(wanted)) do
+    local picked = M.pick(commits, ports.now(), ports.wait_days)
+    if picked and picked.rev then
+      vim.list_extend(
+        rows,
+        changed(function()
+          ports.revert(name, picked.rev)
+        end)
+      )
+    elseif picked then
+      young[#young + 1] = { plugin = name, message = picked.message }
+    end
+  end
+  return vim.list_extend(rows, young)
+end
+
 return M

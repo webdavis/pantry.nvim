@@ -1,3 +1,5 @@
+local wait = require("pantry.packtools.core.wait")
+
 local M = {}
 
 local failed = function(rows, ok, failure)
@@ -39,9 +41,10 @@ M.new = function(ports, plugins)
     if waiting() then
       return waiting()
     end
-    local rows = changed(function()
-      ports.pack.update(wanted, { force = true })
-    end)
+    local rows = ports.wait_days and wait.apply(ports, changed, wanted)
+      or changed(function()
+        ports.pack.update(wanted, { force = true })
+      end)
     local updates = ports.updates.read()
     for _, row in ipairs(rows) do
       if row.to then

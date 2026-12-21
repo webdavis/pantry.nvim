@@ -1,0 +1,31 @@
+local t = require("test.testutil")
+local make_sut = require("tests.helpers.packtools_actions").make_sut
+
+local day = 86400
+local now = 100 * day
+
+local waiting = function()
+  return make_sut({
+    installed = { oil = { rev = "aaa" }, flash = { rev = "bbb" } },
+    wait_days = 3,
+    now = now,
+    commits = {
+      oil = { { rev = "ccc", date = now - day }, { rev = "ddd", date = now - 5 * day } },
+      flash = { { rev = "eee", date = now - day } },
+    },
+  })
+end
+
+t.describe("packtools update with wait days", function()
+  t.it("moves each plugin to its newest commit old enough and leaves one with only young commits", function()
+    local actions, pack = waiting()
+
+    local rows = actions.update()
+
+    t.eq({ { "oil", "ddd" } }, pack.reverts)
+    t.eq({
+      { plugin = "oil", from = "aaa", to = "ddd" },
+      { plugin = "flash", message = "1 new commit, the first qualifies in 2 days" },
+    }, rows)
+  end)
+end)
