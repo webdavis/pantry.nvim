@@ -69,4 +69,10 @@ t.describe("helptools readme page", function()
 
     t.eq({ ">lua", "    local x = 1", "", "    # not a heading", "<" }, vim.list_slice(page, 4, 8))
   end)
+
+  t.it("writes a link as its text followed by its address", function()
+    local page = page_of("Intro.\n\nSee [vim-vinegar](https://github.com/tpope/vim-vinegar) too.\n")
+
+    t.eq("See vim-vinegar <https://github.com/tpope/vim-vinegar> too.", page[4])
+  end)
 end)

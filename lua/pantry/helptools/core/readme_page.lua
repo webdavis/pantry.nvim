@@ -57,6 +57,10 @@ local code_of = function(line, state)
   return { line == "" and "" or "    " .. line }
 end
 
+local inline_of = function(line)
+  return (line:gsub("%[([^%]]*)%]%(([^)]*)%)", "%1 <%2>"))
+end
+
 return function(readme)
   local lines = vim.split(readme.markdown, "\n", { plain = true })
   local page = { ("*%s.txt*  %s"):format(readme.plugin, description_of(lines)) }
@@ -68,7 +72,7 @@ return function(readme)
     elseif text then
       vim.list_extend(page, heading_of(readme.plugin, marks, text, state.taken))
     else
-      page[#page + 1] = line
+      page[#page + 1] = inline_of(line)
     end
   end
   return page
