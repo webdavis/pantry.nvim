@@ -25,13 +25,20 @@ local slug_of = function(text)
   return table.concat(words, "-")
 end
 
-local heading_of = function(plugin, marks, text, taken)
+local tagged = function(plugin, text, taken)
+  if text:lower() == plugin:lower() then
+    return text
+  end
   local slug = slug_of(text)
   taken[slug] = (taken[slug] or 0) + 1
   local suffix = taken[slug] > 1 and "-" .. taken[slug] or ""
   local tag = ("*%s-%s%s*"):format(plugin, slug, suffix)
   local gap = WIDTH - width_of(text) - width_of(tag)
-  local heading = text .. (" "):rep(gap) .. tag
+  return text .. (" "):rep(gap) .. tag
+end
+
+local heading_of = function(plugin, marks, text, taken)
+  local heading = tagged(plugin, text, taken)
   return #marks <= 2 and { ("="):rep(WIDTH), heading } or { heading }
 end
 

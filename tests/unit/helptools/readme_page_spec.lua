@@ -48,4 +48,10 @@ t.describe("helptools readme page", function()
       page[7]:match("^%S+"),
     })
   end)
+
+  t.it("gives a heading that only repeats the plugin's name no tag of its own", function()
+    local page = page_of("# oil.nvim\n\nIntro.\n")
+
+    t.eq({ ("="):rep(78), "oil.nvim" }, { page[2], page[3] })
+  end)
 end)
