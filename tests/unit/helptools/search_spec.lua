@@ -1,0 +1,28 @@
+local t = require("test.testutil")
+
+local search = require("pantry.helptools.core.search")
+
+local PAGE = {
+  file = "/help/doc/oil.nvim.txt",
+  lines = {
+    "*oil.nvim.txt*  A file explorer",
+    "",
+    "Options" .. (" "):rep(53) .. "*oil.nvim-options*",
+    "",
+    "Show hidden files with view_options.",
+  },
+}
+
+t.describe("helptools search", function()
+  t.it("gives each line holding the query with the tag of the section it is in", function()
+    t.eq({
+      {
+        tag = "oil.nvim-options",
+        plugin = "oil.nvim",
+        file = "/help/doc/oil.nvim.txt",
+        line = 5,
+        text = "Show hidden files with view_options.",
+      },
+    }, search({ PAGE }, "hidden"))
+  end)
+end)
