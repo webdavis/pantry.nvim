@@ -240,4 +240,16 @@ t.describe("packtools window", function()
 
     t.eq({ { "update", { "oil" } } }, calls)
   end)
+
+  t.it("never updates a held plugin from the plugins view", function()
+    local actions, calls = fake_actions({ list = { { name = "xcode", state = "installed", hold = "until the fix" } } })
+    state = open(actions)
+
+    cursor_on(state, "xcode")
+    confirming(1, function()
+      press("u")
+    end)
+
+    t.eq({}, calls)
+  end)
 end)

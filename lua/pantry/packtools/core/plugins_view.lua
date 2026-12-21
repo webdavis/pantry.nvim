@@ -45,6 +45,7 @@ local row_of = function(plugin, section)
   local detail = attention[plugin.state] and plugin.state or (plugin.when or plugin.state or "")
   return {
     name = plugin.name,
+    held = plugin.hold,
     chunks = {
       { pad(plugin.name, 30), "text", section.alpha },
       { pad(plugin.version or "", 9), "faint", section.alpha },

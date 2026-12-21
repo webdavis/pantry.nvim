@@ -52,8 +52,10 @@ end
 
 local plugin_maps = function(state, buf, actions, source_of)
   local map, change = M.row_map(state, buf), change_map(state, buf)
-  change("u", function(name)
-    if M.confirmed("Update " .. name .. "?") then
+  change("u", function(name, row)
+    if row.held then
+      vim.notify("packtools: " .. name .. " is held " .. row.held)
+    elseif M.confirmed("Update " .. name .. "?") then
       M.said(actions.update({ name }), "updated")
       state.render()
     end
