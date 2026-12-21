@@ -38,6 +38,7 @@ t.describe("helptools sidebar window", function()
       "float.border = 'rounded'",
       "float.padding = 2",
       "keymaps = {}",
+      "See |demo-commands| for more.",
     }, vim.fs.joinpath(doc, "demo.txt"))
     vim.cmd.helptags(doc)
     vim.opt.runtimepath:append(vim.fs.joinpath(home, "rtp"))
@@ -142,6 +143,40 @@ t.describe("helptools sidebar window", function()
     vim.api.nvim_feedkeys("g?", "x", false)
 
     t.eq({ true, true }, { short:find("g? all keys", 1, true) ~= nil, row_of(pane, "p pin") ~= nil })
+  end)
+
+  t.it("peeks at a link with K, opens it with enter, and ctrl-t comes back", function()
+    helptools.sidebar()
+    vim.api.nvim_win_set_cursor(page, { 12, 6 })
+    vim.api.nvim_feedkeys("K", "x", false)
+    local float = vim.iter(vim.api.nvim_tabpage_list_wins(0)):find(function(win)
+      return vim.api.nvim_win_get_config(win).relative ~= ""
+    end)
+    local first = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(float), 0, 1, false)[1]
+    vim.api.nvim_feedkeys("K", "x", false)
+    vim.api.nvim_feedkeys(vim.keycode("<CR>"), "x", false)
+    local opened =
+      { vim.api.nvim_get_current_win(), vim.api.nvim_win_get_cursor(page)[1], vim.api.nvim_win_is_valid(float) }
+    vim.api.nvim_feedkeys(vim.keycode("<C-t>"), "x", false)
+
+    t.eq({ true, page, 3, false, 12 }, {
+      vim.startswith(first, "Commands"),
+      opened[1],
+      opened[2],
+      opened[3],
+      vim.api.nvim_win_get_cursor(page)[1],
+    })
+  end)
+
+  t.it("closes the peek when the cursor moves on", function()
+    helptools.sidebar()
+    vim.api.nvim_win_set_cursor(page, { 12, 6 })
+    vim.api.nvim_feedkeys("K", "x", false)
+    local wins = #vim.api.nvim_tabpage_list_wins(0)
+    vim.api.nvim_feedkeys("k", "x", false)
+    vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })
+
+    t.eq({ 3, 2 }, { wins, #vim.api.nvim_tabpage_list_wins(0) })
   end)
 
   t.it("closes with the page", function()

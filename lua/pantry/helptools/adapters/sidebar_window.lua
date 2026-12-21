@@ -23,6 +23,7 @@ end
 
 local paint = function(state)
   local buf = api.nvim_win_get_buf(state.page)
+  require("pantry.helptools.adapters.peek")(buf)
   local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
   state.sections = outline(lines)
   state.rows = sidebar({
