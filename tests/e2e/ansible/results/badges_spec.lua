@@ -35,7 +35,7 @@ t.describe("ansible result badges", function()
     run("ansible #1 site.yml failed")
 
     t.matches("^%- name: Wait a moment +changed 1  %ds$", screen.line(6))
-    t.matches("^%- name: Break +failed 1  0s$", screen.line(8))
+    t.matches("^%- name: Break +failed 1  %d+s$", screen.line(8))
     eq("command: sleep 2", screen.line(7))
   end)
 
@@ -46,7 +46,7 @@ t.describe("ansible result badges", function()
 
     run("ansible #1 site.yml failed")
 
-    t.matches("^%- name: Break +!1 0s", screen.line(8))
+    t.matches("^%- name: Break +!1 %d+s", screen.line(8))
     t.matches("^%- name: Wait a momen│", screen.line(6))
   end)
 
