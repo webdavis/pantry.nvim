@@ -30,4 +30,16 @@ t.describe("packtools local copy actions", function()
 
     t.eq("/code/oil", actions.list()[1]["local"])
   end)
+
+  t.it("says in health that a plugin loads from its chosen local folder", function()
+    local actions = make_sut({
+      entries = { { name = "oil.nvim", dir = "/code/oil", when = "startup" } },
+      locals = { ["oil.nvim"] = "/code/oil" },
+      folders = { "/code/oil" },
+    })
+
+    t.eq({
+      { plugin = "oil.nvim", field = "local", message = "loads from /code/oil", info = true, ["local"] = "/code/oil" },
+    }, actions.health())
+  end)
 end)
