@@ -24,7 +24,7 @@ t.describe("packtools update with wait days", function()
 
     t.eq({ { "oil", "ddd" } }, pack.reverts)
     t.eq({
-      { plugin = "oil", from = "aaa", to = "ddd" },
+      { plugin = "oil", from = "aaa", to = "ddd", restart = true },
       { plugin = "flash", message = "1 new commit, the first qualifies in 2 days" },
     }, rows)
   end)
