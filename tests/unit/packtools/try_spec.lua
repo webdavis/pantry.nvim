@@ -17,6 +17,12 @@ t.describe("packtools try", function()
   end)
 
   t.it("forgets at the next start every tried plugin that was not kept", function()
-    t.eq({ "flash" }, try.stale({ oil = { src = "a", kept = true }, flash = { src = "b" } }))
+    t.eq({ "flash" }, try.stale({ oil = { src = "a", kept = true }, flash = { src = "b" } }, {}))
+  end)
+
+  t.it("forgets a kept plugin once the plugin list has an entry for it", function()
+    local plugins = { { src = "https://github.com/stevearc/oil.nvim" } }
+
+    t.eq({ "oil.nvim" }, try.stale({ ["oil.nvim"] = { src = "a", kept = true } }, plugins))
   end)
 end)

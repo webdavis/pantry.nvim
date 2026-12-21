@@ -15,10 +15,22 @@ M.entry = function(name, src)
   return ("{ src = %q%s }"):format(src, named)
 end
 
-M.stale = function(tried)
-  local gone = {}
+local listed_names = function(plugins)
+  local names = {}
+  for _, plugin in ipairs(plugins) do
+    local origin = type(plugin) == "table" and type(plugin.src) == "string" and source.read(plugin.src)
+    local name = type(plugin) == "table" and plugin.name or (origin and origin.name)
+    if name then
+      names[name] = true
+    end
+  end
+  return names
+end
+
+M.stale = function(tried, plugins)
+  local listed, gone = listed_names(plugins), {}
   for name, plugin in vim.spairs(tried) do
-    if not plugin.kept then
+    if not plugin.kept or listed[name] then
       gone[#gone + 1] = name
     end
   end

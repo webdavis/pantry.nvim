@@ -40,9 +40,9 @@ M.use_path = function(path)
   end
 end
 
-M.forget_stale = function()
+M.forget_stale = function(plugins)
   local tried = M.read()
-  local gone = try.stale(tried)
+  local gone = try.stale(tried, plugins)
   for _, name in ipairs(gone) do
     vim.fn.delete(folder(name), "rf")
     tried[name] = nil

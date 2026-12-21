@@ -60,7 +60,7 @@ M.setup = function(opts)
   session.wait_days = options.wait_days
   session.setup_dir = options.setup_dir
   session.setup_ignore = options.setup_ignore
-  require("pantry.packtools.adapters.tried").forget_stale()
+  require("pantry.packtools.adapters.tried").forget_stale(options.plugins or {})
   local chosen = require("pantry.packtools.adapters.locals").read()
   local plugins, missing = require("pantry.packtools.core.locals").apply(options.plugins or {}, chosen, files.exists)
   session.missing_locals = missing
