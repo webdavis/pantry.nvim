@@ -300,4 +300,14 @@ t.describe("a jar's key over the user's global key", function()
 
     eq(before, after)
   end)
+
+  t.it("gives back every field of the user's <script> key", function()
+    vim.api.nvim_set_keymap("n", "gy", "p", { script = true, noremap = true })
+    local before = vim.fn.maparg("gy", "n", false, true)
+    jar_over("n", "gy")
+    local after = vim.fn.maparg("gy", "n", false, true)
+    pcall(vim.keymap.del, "n", "gy")
+
+    eq(before, after)
+  end)
 end)
