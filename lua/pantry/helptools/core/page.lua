@@ -1,0 +1,38 @@
+local readme_page = require("pantry.helptools.core.readme_page")
+
+local WIDTH = 78
+
+local section_of = function(plugin, title, rows)
+  local tag = ("*%s-%s*"):format(plugin, title:lower())
+  local lines = { "", ("="):rep(WIDTH), title .. (" "):rep(WIDTH - #title - #tag) .. tag, "" }
+  vim.list_extend(lines, rows)
+  return lines
+end
+
+local command_lines = function(commands)
+  return vim.tbl_map(function(command)
+    return ":" .. command.name
+  end, commands)
+end
+
+local setting_lines = function(settings)
+  return vim.tbl_map(function(setting)
+    local value = setting.type == "function" and "function"
+      or vim.inspect(setting.default, { newline = " ", indent = "" })
+    return ("%s = %s"):format(setting.path, value)
+  end, settings)
+end
+
+return function(ports)
+  return function(plugin)
+    local lines = readme_page({ plugin = plugin, markdown = ports.readme(plugin) })
+    local modeline = table.remove(lines)
+    if lines[#lines] == "" then
+      table.remove(lines)
+    end
+    vim.list_extend(lines, section_of(plugin, "Commands", command_lines(ports.commands(plugin))))
+    vim.list_extend(lines, section_of(plugin, "Settings", setting_lines(ports.settings(plugin))))
+    vim.list_extend(lines, { "", modeline })
+    return lines
+  end
+end

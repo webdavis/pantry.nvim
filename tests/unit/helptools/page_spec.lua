@@ -1,0 +1,48 @@
+local t = require("test.testutil")
+
+local page = require("pantry.helptools.core.page")
+
+local ports = function(settings)
+  return {
+    readme = function()
+      return "# oil.nvim\n\nA file explorer.\n"
+    end,
+    commands = function()
+      return { { name = "Oil" } }
+    end,
+    settings = function()
+      return settings
+    end,
+  }
+end
+
+local tail_of = function(lines, from)
+  return vim.list_slice(lines, from)
+end
+
+t.describe("helptools page", function()
+  t.it("follows the README page with the plugin's commands and settings", function()
+    local lines = page(ports({
+      { path = "columns", default = { "icon" }, type = "list" },
+      { path = "on_attach", default = "function", type = "function" },
+      { path = "view.show_hidden", default = false, type = "boolean" },
+    }))("oil.nvim")
+
+    t.eq({
+      "",
+      ("="):rep(78),
+      "Commands" .. (" "):rep(51) .. "*oil.nvim-commands*",
+      "",
+      ":Oil",
+      "",
+      ("="):rep(78),
+      "Settings" .. (" "):rep(51) .. "*oil.nvim-settings*",
+      "",
+      'columns = { "icon" }',
+      "on_attach = function",
+      "view.show_hidden = false",
+      "",
+      "vim:tw=78:ts=8:ft=help:norl:",
+    }, tail_of(lines, 6))
+  end)
+end)
