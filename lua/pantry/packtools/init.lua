@@ -75,7 +75,8 @@ M.setup = function(opts)
       require("pantry.packtools.adapters.last_loaded").remember(jar.records.slowest(), os.time())
     end,
   })
-  require("pantry.packtools.adapters.update_check").after_first_screen(vim.F.if_nil(options.check_updates, "daily"))
+  local check_updates = options.check_updates == nil and "daily" or options.check_updates
+  require("pantry.packtools.adapters.update_check").after_first_screen(check_updates)
   enabled = true
 end
 
