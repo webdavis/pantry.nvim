@@ -111,10 +111,14 @@ t.describe("helptools page", function()
     }, lines)
   end)
 
-  t.it("ends with the plugin's functions and their notes", function()
+  t.it("ends with the plugin's functions, a blank line apart, with their parameters and notes", function()
     local lines = page(ports(nil, {
       functions = function()
-        return { { name = "open", note = "Open a folder." }, { name = "toggle" } }
+        return {
+          { name = "open", args = "dir, opts", note = "Open a folder." },
+          { name = "close", args = "" },
+          { name = "toggle" },
+        }
       end,
     }))("oil.nvim")
 
@@ -122,11 +126,14 @@ t.describe("helptools page", function()
       ("="):rep(78),
       "Functions" .. (" "):rep(49) .. "*oil.nvim-functions*",
       "",
-      "open()",
+      "open(dir, opts)",
       "    Open a folder.",
-      "toggle()",
+      "",
+      "close()",
+      "",
+      "toggle(…)",
       "",
       "vim:tw=78:ts=8:ft=help:norl:",
-    }, tail_of(lines, #lines - 7))
+    }, tail_of(lines, #lines - 10))
   end)
 end)

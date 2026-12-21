@@ -32,8 +32,11 @@ end
 
 local function_lines = function(functions)
   local lines = {}
-  for _, row in ipairs(functions) do
-    vim.list_extend(lines, { row.name .. "()", row.note and "    " .. row.note or nil })
+  for i, row in ipairs(functions) do
+    local call = ("%s(%s)"):format(row.name, row.args or "…")
+    lines[#lines + 1] = i > 1 and "" or nil
+    lines[#lines + 1] = call
+    lines[#lines + 1] = row.note and "    " .. row.note or nil
   end
   return lines
 end
