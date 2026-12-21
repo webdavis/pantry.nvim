@@ -10,4 +10,9 @@ M.plan = function(written)
   return origin
 end
 
+M.entry = function(name, src)
+  local named = source.read(src).name == name and "" or (", name = %q"):format(name)
+  return ("{ src = %q%s }"):format(src, named)
+end
+
 return M

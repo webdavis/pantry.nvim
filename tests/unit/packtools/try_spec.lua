@@ -8,4 +8,11 @@ t.describe("packtools try", function()
       try.plan("not an address")
     )
   end)
+
+  t.it("writes a tried plugin as a list entry to paste, naming it only when the address does not", function()
+    t.eq({ '{ src = "https://github.com/stevearc/oil.nvim" }', '{ src = "https://x.org/oil", name = "oil.nvim" }' }, {
+      try.entry("oil.nvim", "https://github.com/stevearc/oil.nvim"),
+      try.entry("oil.nvim", "https://x.org/oil"),
+    })
+  end)
 end)
