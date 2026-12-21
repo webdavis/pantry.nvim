@@ -1,0 +1,69 @@
+local json_file = require("pantry.packtools.adapters.json_file")
+local updates_count = require("pantry.packtools.core.updates_count")
+
+local child = [[
+vim.opt.runtimepath:prepend(arg[1])
+local pending = require("pantry.packtools.core.breaking").pending({
+  commits = require("pantry.packtools.adapters.commits"),
+})
+io.stdout:write(vim.json.encode(pending()))
+]]
+
+local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":h:h:h:h:h")
+
+local path = function()
+  return vim.fn.stdpath("state") .. "/packtools/update_check.json"
+end
+
+local M = {}
+
+M.read = function()
+  return json_file(path())
+end
+
+local write = function(state)
+  local file = path()
+  vim.fn.mkdir(vim.fs.dirname(file), "p")
+  vim.fn.writefile({ vim.json.encode(state) }, file .. ".part")
+  assert(vim.uv.fs_rename(file .. ".part", file))
+end
+
+local finished = function(script, done)
+  vim.fn.delete(script)
+  local ok, rows = pcall(vim.json.decode, done.stdout or "")
+  if done.code == 0 and ok and type(rows) == "table" then
+    write({ checked = os.time(), count = updates_count.count(rows) })
+  end
+  vim.api.nvim_exec_autocmds("User", { pattern = "PacktoolsUpdatesCount" })
+end
+
+M.start = function(mode)
+  if not updates_count.due(M.read().checked, os.time(), mode) then
+    return
+  end
+  local script = vim.fn.tempname() .. ".lua"
+  vim.fn.writefile(vim.split(child, "\n"), script)
+  vim.system({ vim.v.progpath, "--clean", "--headless", "-l", script, root }, { text = true }, function(done)
+    vim.schedule(function()
+      finished(script, done)
+    end)
+  end)
+end
+
+M.after_first_screen = function(mode)
+  if vim.v.vim_did_enter == 1 then
+    return vim.schedule(function()
+      M.start(mode)
+    end)
+  end
+  vim.api.nvim_create_autocmd("VimEnter", {
+    once = true,
+    callback = function()
+      vim.schedule(function()
+        M.start(mode)
+      end)
+    end,
+  })
+end
+
+return M

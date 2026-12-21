@@ -67,6 +67,7 @@ M.setup = function(opts)
       require("pantry.packtools.adapters.last_loaded").remember(jar.records.slowest(), os.time())
     end,
   })
+  require("pantry.packtools.adapters.update_check").after_first_screen(vim.F.if_nil(options.check_updates, "daily"))
   enabled = true
 end
 
@@ -81,6 +82,7 @@ M.load = jar.load
 local actions_with = function(progress_ms)
   return require("pantry.packtools.core.actions").new({
     pack = vim.pack,
+    update_check = require("pantry.packtools.adapters.update_check"),
     session = session,
     wait_days = session.wait_days,
     setup_files = function()
@@ -122,6 +124,10 @@ M.json = function(name, opts)
   local plugin = type(opts) ~= "table" and opts or nil
   local seconds = type(opts) == "table" and opts.progress_seconds or nil
   cli.exit(cli.print(actions_with(seconds and seconds * 1000), name, cli.stdout, plugin))
+end
+
+M.updates_count = function()
+  return actions_with().updates_count()
 end
 
 M.is_enabled = function()
