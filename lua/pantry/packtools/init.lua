@@ -83,6 +83,7 @@ M.disable = function()
   jar.stop()
   pcall(vim.api.nvim_del_augroup_by_name, "pantry.packtools.last_loaded")
   require("pantry.packtools.adapters.update_check").stop()
+  require("pantry.packtools.adapters.list_watch").stop()
   enabled = false
 end
 

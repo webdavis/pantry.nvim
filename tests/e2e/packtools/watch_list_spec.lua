@@ -51,4 +51,15 @@ t.describe("packtools watching the plugin list file", function()
       n.exec_lua("return vim.pack.get()"),
     })
   end)
+
+  t.it("stops watching once packtools is disabled", function()
+    n.exec_lua("require('pantry.packtools').disable()")
+
+    save(file, saved)
+
+    t.eq({ {}, false }, {
+      n.exec_lua("vim.wait(1000, function() return #_G.notes > 0 end) return _G.notes"),
+      n.exec_lua("return (pcall(vim.api.nvim_get_autocmds, { group = 'pantry.packtools.list_watch' }))"),
+    })
+  end)
 end)

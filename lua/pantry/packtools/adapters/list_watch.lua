@@ -33,4 +33,8 @@ M.start = function(file, running)
   })
 end
 
+M.stop = function()
+  pcall(vim.api.nvim_del_augroup_by_name, group)
+end
+
 return M
