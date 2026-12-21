@@ -24,4 +24,15 @@ t.describe("helptools command owners", function()
 
     t.eq({ true, false }, { owned("Oil"), owned("Notes") })
   end)
+
+  t.it("reads the commands once for the commands it knows", function()
+    local read = reader(RECORDS)
+    local owned = command_owners(read, "/home/me/.config/nvim/")
+
+    owned("Oil")
+    owned("Notes")
+    owned("Oil")
+
+    t.eq(1, read.calls)
+  end)
 end)
