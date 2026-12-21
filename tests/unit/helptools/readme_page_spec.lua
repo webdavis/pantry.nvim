@@ -87,4 +87,11 @@ t.describe("helptools readme page", function()
 
     t.eq("See here.", page[4])
   end)
+
+  t.it("drops HTML tags, and the lines that held nothing else", function()
+    local page =
+      page_of("Intro.\n\n<details>\n<summary>lazy.nvim</summary>\n<p>Some <b>bold</b> text.</p>\n</details>\n")
+
+    t.eq({ "lazy.nvim", "Some bold text.", "" }, vim.list_slice(page, 4))
+  end)
 end)

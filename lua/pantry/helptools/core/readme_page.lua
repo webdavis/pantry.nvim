@@ -59,10 +59,13 @@ end
 
 local inline_of = function(line, plugin)
   return (
-    line:gsub(" ?!%b[]%b()", ""):gsub("%[([^%]]*)%]%(([^)]*)%)", function(text, address)
-      local anchor = address:match("^#(.+)")
-      return anchor and ("|%s-%s|"):format(plugin, slug_of(anchor)) or ("%s <%s>"):format(text, address)
-    end)
+    line
+      :gsub(" ?!%b[]%b()", "")
+      :gsub("</?%a[%w%-]*%f[%s/>][^>]*>", "")
+      :gsub("%[([^%]]*)%]%(([^)]*)%)", function(text, address)
+        local anchor = address:match("^#(.+)")
+        return anchor and ("|%s-%s|"):format(plugin, slug_of(anchor)) or ("%s <%s>"):format(text, address)
+      end)
   )
 end
 
@@ -76,8 +79,11 @@ return function(readme)
       vim.list_extend(page, code_of(line, state))
     elseif text then
       vim.list_extend(page, heading_of(readme.plugin, marks, text, state.taken))
+    elseif line:match("^%s*$") then
+      page[#page + 1] = ""
     else
-      page[#page + 1] = inline_of(line, readme.plugin)
+      local kept = inline_of(line, readme.plugin)
+      page[#page + 1] = kept:match("%S") and kept or nil
     end
   end
   return page
