@@ -20,8 +20,7 @@ return function(ports)
     return rows
   end
 
-  local answer = function(kind)
-    local state = ports.bisect.read()
+  local answer = function(state, kind)
     local suspects = bisect.narrow(state.suspects, kind)
     local rows = move(state.moved, bisect.rolled(state.suspects), bisect.rolled(suspects))
     if #suspects > 1 then
@@ -43,6 +42,16 @@ return function(ports)
       and { { plugin = "all plugins", message = "a bisect is running; finish it with bisect_reset" } }
   end
 
+  local ongoing = function(run)
+    return function()
+      local state = ports.bisect.read()
+      if not state.moved then
+        return { { plugin = "all plugins", message = "no bisect is running; start one with bisect_start" } }
+      end
+      return run(state)
+    end
+  end
+
   return {
     start = function()
       if running() then
@@ -55,16 +64,15 @@ return function(ports)
       ports.bisect.write({ moved = moved, suspects = moved })
       return move(moved, {}, bisect.rolled(moved))
     end,
-    reset = function()
-      local state = ports.bisect.read()
+    reset = ongoing(function(state)
       ports.bisect.write({})
       return move(state.moved, bisect.rolled(state.suspects), {})
-    end,
-    good = function()
-      return answer("good")
-    end,
-    bad = function()
-      return answer("bad")
-    end,
+    end),
+    good = ongoing(function(state)
+      return answer(state, "good")
+    end),
+    bad = ongoing(function(state)
+      return answer(state, "bad")
+    end),
   }
 end

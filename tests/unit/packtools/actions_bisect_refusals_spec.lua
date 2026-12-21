@@ -24,4 +24,14 @@ t.describe("packtools bisect refusals", function()
       {},
     }, { actions.bisect_start(), pack.reverts })
   end)
+
+  t.it("refuses good, bad and reset when no bisect is running", function()
+    local actions, pack = make_sut({})
+    local refused = { { plugin = "all plugins", message = "no bisect is running; start one with bisect_start" } }
+
+    t.eq(
+      { refused, refused, refused, {} },
+      { actions.bisect_good(), actions.bisect_bad(), actions.bisect_reset(), pack.reverts }
+    )
+  end)
 end)
