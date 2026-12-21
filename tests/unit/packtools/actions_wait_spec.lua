@@ -28,4 +28,11 @@ t.describe("packtools update with wait days", function()
       { plugin = "flash", message = "1 new commit, the first qualifies in 2 days" },
     }, rows)
   end)
+
+  t.it("refuses to change plugins again until Neovim restarts after it moved one", function()
+    local actions = waiting()
+    actions.update()
+
+    t.eq({ { plugin = "oil", message = "restart Neovim to finish updating oil" } }, actions.update())
+  end)
 end)
