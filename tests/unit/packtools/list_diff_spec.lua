@@ -23,4 +23,13 @@ t.describe("packtools list diff", function()
 
     t.eq({ { plugin = "oil.nvim", field = "version", to = "v2" } }, list_diff.diff({ oil }, { pinned }))
   end)
+
+  t.it("names each changed trigger field", function()
+    local on_keys = vim.tbl_extend("force", oil, { when = "keys", keys = { "-" } })
+
+    t.eq({
+      { plugin = "oil.nvim", field = "keys", to = { "-" } },
+      { plugin = "oil.nvim", field = "when", from = "startup", to = "keys" },
+    }, list_diff.diff({ oil }, { on_keys }))
+  end)
 end)
