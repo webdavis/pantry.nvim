@@ -106,13 +106,13 @@ t.describe("helptools readme page", function()
     local page =
       page_of("Intro.\n\n<details>\n<summary>lazy.nvim</summary>\n<p>Some <b>bold</b> text.</p>\n</details>\n")
 
-    t.eq({ "lazy.nvim", "Some bold text.", "" }, vim.list_slice(page, 4))
+    t.eq({ "lazy.nvim", "Some bold text.", "" }, vim.list_slice(page, 4, 6))
   end)
 
   t.it("drops HTML comments, also those over several lines", function()
     local page = page_of("Intro.\n\n<!-- TOC -->\nKept.\n<!--\n\nhidden\n-->\nAlso kept.\n")
 
-    t.eq({ "Kept.", "Also kept.", "" }, vim.list_slice(page, 4))
+    t.eq({ "Kept.", "Also kept.", "" }, vim.list_slice(page, 4, 6))
   end)
 
   t.it("drops a line of badges", function()
@@ -120,7 +120,7 @@ t.describe("helptools readme page", function()
       "Intro.\n\n[![CI](https://x.io/ci.svg)](https://x.io/ci) [![Rocks](https://x.io/r.svg)](https://x.io/r)\nKept.\n"
     )
 
-    t.eq({ "Kept.", "" }, vim.list_slice(page, 4))
+    t.eq({ "Kept.", "" }, vim.list_slice(page, 4, 5))
   end)
 
   t.it("writes bold text as plain text", function()
@@ -148,6 +148,12 @@ t.describe("helptools readme page", function()
 
     local page = page_of("Intro.\n\n" .. row .. "\n")
 
-    t.eq({ row, "" }, vim.list_slice(page, 4))
+    t.eq({ row, "" }, vim.list_slice(page, 4, 5))
+  end)
+
+  t.it("ends with the modeline of a help file", function()
+    local page = page_of("Intro.\n")
+
+    t.eq("vim:tw=78:ts=8:ft=help:norl:", page[#page])
   end)
 end)

@@ -45,5 +45,6 @@ return function(readme)
   for _, line in ipairs(lines) do
     vim.list_extend(page, converted(line, state, readme.plugin))
   end
+  page[#page + 1] = "vim:tw=78:ts=8:ft=help:norl:"
   return page
 end
