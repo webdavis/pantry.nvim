@@ -24,6 +24,10 @@ t.describe("packtools breaking updates", function()
     t.eq(true, breaking.of({ commit }).breaking)
   end)
 
+  t.it("flags a commit whose body has a BREAKING-CHANGE footer", function()
+    t.eq(true, breaking.of({ { rev = "c1", subject = "feat: x", body = "BREAKING-CHANGE: gone" } }).breaking)
+  end)
+
   t.it("leaves an update with no breaking commit unflagged", function()
     t.eq({}, breaking.of({ { rev = "c1", subject = "feat: mention BREAKING CHANGE: in docs", body = "" } }))
   end)
