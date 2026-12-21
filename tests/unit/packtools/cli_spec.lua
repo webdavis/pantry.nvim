@@ -73,6 +73,20 @@ t.describe("packtools cli adapter", function()
     t.eq({ false, { '[{"message":"is not installed","plugin":"nvim-mcp"}]' } }, { ok, lines })
   end)
 
+  t.it("undoes the named plugin's update, prints its rows as one line of JSON and says whether it worked", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local undoing = {
+      undo = function(name)
+        return { { plugin = name, from = "ccc", to = "aaa", restart = true } }
+      end,
+    }
+
+    local ok = cli.print(undoing, "undo", write, "oil")
+
+    t.eq({ true, { '[{"from":"ccc","plugin":"oil","restart":true,"to":"aaa"}]' } }, { ok, lines })
+  end)
+
   t.it("cleans, prints every row as one line of JSON and fails when a row failed", function()
     local cli = make_sut()
     local lines, write = writer()

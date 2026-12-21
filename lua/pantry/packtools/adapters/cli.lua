@@ -2,14 +2,14 @@ local M = {}
 
 local readable = { health = true, list = true, log = true, times = true }
 
-M.print = function(actions, name, write)
+M.print = function(actions, name, write, plugin)
   if name == "restore" then
     local rows, ok = actions.bootstrap()
     write(vim.json.encode(rows, { sort_keys = true }))
     return ok
   end
-  if name == "clean" or name == "build" then
-    local rows = name == "clean" and actions.clean() or actions.build_due()
+  if name == "clean" or name == "build" or name == "undo" then
+    local rows = name == "clean" and actions.clean() or name == "undo" and actions.undo(plugin) or actions.build_due()
     write(vim.json.encode(rows, { sort_keys = true }))
     return require("pantry.packtools.core.worked")(rows)
   end
