@@ -1,13 +1,21 @@
 return function(text)
   local module = text:match("\nreturn%s+([%a_][%w_]*)%s*$") or "M"
-  local rows, note = {}, nil
+  local rows, note, commenting = {}, nil, false
   for line in (text .. "\n"):gmatch("(.-)\n") do
     local name = line:match("^function%s+" .. module .. "%.([%a_][%w_]*)%s*%(")
       or line:match("^" .. module .. "%.([%a_][%w_]*)%s*=%s*function%f[^%w_]")
     if name then
       rows[#rows + 1] = { name = name, note = note }
     end
-    note = line:match("^%-%-%-%s*(.-)%s*$")
+    local doc = line:match("^%-%-%-%s*(.-)%s*$")
+    if not doc then
+      note, commenting = nil, false
+    elseif not commenting then
+      note, commenting = nil, true
+    end
+    if doc and not note and doc ~= "" and not doc:match("^@") then
+      note = doc
+    end
   end
   return rows
 end

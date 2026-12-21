@@ -14,4 +14,19 @@ t.describe("helptools functions", function()
 
     t.eq({ { name = "close", note = "Close the window." } }, functions(text))
   end)
+
+  t.it("takes the first plain line of the comment as the note, and none without a comment", function()
+    local text = table.concat({
+      "local M = {}",
+      "---Toggle hidden files.",
+      "---Shows dotfiles too.",
+      "---@param on boolean",
+      "function M.toggle(on) end",
+      "local x = 1",
+      "function M.plain() end",
+      "return M",
+    }, "\n")
+
+    t.eq({ { name = "toggle", note = "Toggle hidden files." }, { name = "plain" } }, functions(text))
+  end)
 end)
