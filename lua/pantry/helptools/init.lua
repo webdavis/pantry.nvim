@@ -28,14 +28,20 @@ M.build = function(name, dir)
   return require("pantry.helptools.adapters.help_folder").write(name, lines)
 end
 
-M.build_all = function()
+local buildable = function(path, skip)
   local plugin = require("pantry.helptools.adapters.plugin")
+  local code = vim.uv.fs_stat(vim.fs.joinpath(path, "lua")) or vim.uv.fs_stat(vim.fs.joinpath(path, "plugin"))
+  return code ~= nil
+    and not vim.startswith(path, vim.env.VIMRUNTIME)
+    and not vim.tbl_contains(skip, path)
+    and plugin.readme_path(path) ~= nil
+end
+
+M.build_all = function()
   local skip = { vim.fn.stdpath("config"), require("pantry.helptools.adapters.help_folder").path() }
   local built = {}
   for _, path in ipairs(vim.api.nvim_list_runtime_paths()) do
-    local runtime = vim.startswith(path, vim.env.VIMRUNTIME)
-    local code = vim.uv.fs_stat(vim.fs.joinpath(path, "lua")) or vim.uv.fs_stat(vim.fs.joinpath(path, "plugin"))
-    if code and not runtime and not vim.tbl_contains(skip, path) and plugin.readme_path(path) then
+    if buildable(path, skip) then
       built[#built + 1] = M.build(vim.fs.basename(path), path)
     end
   end
