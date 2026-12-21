@@ -1,10 +1,7 @@
-local cli = require("pantry.keytools.adapters.cli")
 local config = require("pantry.keytools.config")
 local counting = require("pantry.keytools.counting")
 local index = require("pantry.keytools.adapters.index")
-local hints = require("pantry.keytools.core.hints")
 local hint_line = require("pantry.keytools.adapters.hint_line")
-local keys = require("pantry.keytools.core.keys")
 local keymaps = require("pantry.keytools.adapters.keymaps")
 local menu = require("pantry.keytools.menu")
 local notation = require("pantry.keytools.adapters.notation")
@@ -19,27 +16,45 @@ local options = config.resolve({})
 local enabled = false
 local added = {}
 
-local checker = keys.checker({
-  read = keymaps.read,
-  capture = keymaps.capture,
-  records = keymaps.records,
-  index_lines = index.lines,
-  roots = plugins.roots,
-  record = recorder.start,
-  recorded = recorder.sets,
-  typed = notation.typed,
-})
+local checker, captured, pending
 
-local menu_records = keys.menu_records({
-  read = keymaps.read,
-  roots = plugins.roots,
-  index_lines = index.lines,
-  typed = notation.typed,
-  prefix_desc = prefix.desc,
-})
+local checked = function()
+  checker = checker
+    or require("pantry.keytools.core.keys").checker({
+      read = keymaps.read,
+      capture = function()
+        return captured
+      end,
+      records = keymaps.records,
+      index_lines = index.lines,
+      roots = plugins.roots,
+      record = recorder.start,
+      recorded = recorder.sets,
+      typed = notation.typed,
+    })
+  if pending then
+    pending = false
+    checker.start(options)
+  end
+  return checker
+end
+
+local records_reader
+
+local menu_records = function(mode, buffer)
+  records_reader = records_reader
+    or require("pantry.keytools.core.keys").menu_records({
+      read = keymaps.read,
+      roots = plugins.roots,
+      index_lines = index.lines,
+      typed = notation.typed,
+      prefix_desc = prefix.desc,
+    })
+  return records_reader(mode, buffer)
+end
 
 local findings = function(buffer)
-  return checker.findings(options, buffer)
+  return checked().findings(options, buffer)
 end
 
 M.toggle = function(written, state)
@@ -55,7 +70,11 @@ M.setup = function(opts)
   menu.stop()
   counting.stop()
   hint_line.stop()
-  checker.start(options)
+  captured = keymaps.capture(options.modes)
+  pending = true
+  if checker or options.record then
+    checked()
+  end
   counting.start(options.usage)
   recent.start()
   if options.menu then
@@ -74,7 +93,10 @@ M.disable = function()
   counting.stop()
   hint_line.stop()
   recent.stop()
-  checker.stop()
+  if checker then
+    checker.stop()
+  end
+  captured, pending = nil, false
   enabled = false
 end
 
@@ -87,7 +109,7 @@ M.history = function()
 end
 
 M.hint = function(command)
-  return hints.find(command, keymaps.read({ "n" }, vim.api.nvim_get_current_buf()))
+  return require("pantry.keytools.core.hints").find(command, keymaps.read({ "n" }, vim.api.nvim_get_current_buf()))
 end
 
 M.is_enabled = function()
@@ -95,7 +117,7 @@ M.is_enabled = function()
 end
 
 M.keys = function(buffer)
-  return checker.owned(options.modes, buffer)
+  return checked().owned(options.modes, buffer)
 end
 
 M.usage = function(buffer)
@@ -105,10 +127,11 @@ end
 M.findings = findings
 
 M.free = function(mode, prefix)
-  return checker.free(mode, prefix, vim.api.nvim_get_current_buf())
+  return checked().free(mode, prefix, vim.api.nvim_get_current_buf())
 end
 
 M.lint = function()
+  local cli = require("pantry.keytools.adapters.cli")
   local count = cli.print(findings(vim.api.nvim_get_current_buf()), options.lint, cli.stdout)
   cli.exit(count)
   return count
@@ -116,7 +139,7 @@ end
 
 M.health = function()
   local found = enabled and findings(vim.api.nvim_get_current_buf()) or nil
-  checker.health(vim.health, options, found)
+  checked().health(vim.health, options, found)
 end
 
 return M
