@@ -59,6 +59,7 @@ local make_sut = function(given)
     setup_files = function()
       return given.setup_files
     end,
+    setup_ignore = given.setup_ignore,
     last_loaded = {
       read = function()
         return given.last_loaded or {}

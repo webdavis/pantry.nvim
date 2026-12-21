@@ -49,4 +49,13 @@ t.describe("packtools config check", function()
 
     t.eq({}, actions.config_check())
   end)
+
+  t.it("never reports a setup file the config says to ignore", function()
+    local actions = make_sut({ entries = {}, setup_files = { "early", "keytools" }, setup_ignore = { "early" } })
+
+    t.eq(
+      { { plugin = "keytools", message = "has a setup file but is not in the plugin list" } },
+      actions.config_check()
+    )
+  end)
 end)

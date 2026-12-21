@@ -28,7 +28,7 @@ return function(ports)
       end
     end
     for _, name in ipairs(files) do
-      if not owned(stem(name)) then
+      if not owned(stem(name)) and not vim.tbl_contains(ports.setup_ignore or {}, name) then
         rows[#rows + 1] = { plugin = name, message = "has a setup file but is not in the plugin list" }
       end
     end
