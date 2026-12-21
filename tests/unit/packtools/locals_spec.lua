@@ -13,4 +13,13 @@ t.describe("packtools local copies", function()
 
     t.eq({ { dir = "/code/oil", name = "oil.nvim", when = "startup", setup = true } }, plugins)
   end)
+
+  t.it("keeps the vim.pack copy and gives a problem when the local folder is missing", function()
+    local plugins, problems = locals.apply({ oil }, { ["oil.nvim"] = "/gone/oil" }, exists)
+
+    t.eq({
+      { oil },
+      { { plugin = "oil.nvim", field = "local", message = "/gone/oil does not exist, so the installed copy loads" } },
+    }, { plugins, problems })
+  end)
 end)
