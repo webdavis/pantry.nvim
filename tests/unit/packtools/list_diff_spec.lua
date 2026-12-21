@@ -17,4 +17,10 @@ t.describe("packtools list diff", function()
 
     t.eq({ { plugin = "oil.nvim", field = "src", from = oil.src, to = fork.src } }, list_diff.diff({ oil }, { fork }))
   end)
+
+  t.it("names a changed version, including one newly set", function()
+    local pinned = vim.tbl_extend("force", oil, { version = "v2" })
+
+    t.eq({ { plugin = "oil.nvim", field = "version", to = "v2" } }, list_diff.diff({ oil }, { pinned }))
+  end)
 end)
