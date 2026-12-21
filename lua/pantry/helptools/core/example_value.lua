@@ -1,19 +1,19 @@
-local STEPS = 100000
+local STEPS, KILOBYTES = 100000, 16 * 1024
 
 return function(code)
   local fn = not loadstring(code) and loadstring("return " .. code)
   if not fn then
     return nil
   end
-  local steps = 0
+  local steps, start = 0, collectgarbage("count")
   if jit then
     jit.off(fn, true)
   end
   debug.sethook(function()
     steps = steps + 1
-    if steps > STEPS then
+    if steps > STEPS or collectgarbage("count") - start > KILOBYTES then
       debug.sethook()
-      error("the example runs too long")
+      error("the example costs too much")
     end
   end, "", 1)
   local ok, value = pcall(setfenv(fn, {}))

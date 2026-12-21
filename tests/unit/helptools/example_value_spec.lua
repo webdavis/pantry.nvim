@@ -25,4 +25,8 @@ t.describe("helptools example value", function()
   t.it("gives nothing for an example that runs too long", function()
     t.eq(nil, example_value("{ (function() local n = 0 for i = 1, 1e7 do n = n + 1 end return n end)() }"))
   end)
+
+  t.it("gives nothing for an example that takes too much memory", function()
+    t.eq(nil, example_value('{ (function() local s = "x" for i = 1, 26 do s = s .. s end return #s end)() }'))
+  end)
 end)
