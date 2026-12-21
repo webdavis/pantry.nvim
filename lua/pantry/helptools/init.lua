@@ -8,6 +8,10 @@ local plugin_dir = function(name)
   end
 end
 
+local lists_file = function(name)
+  return require("pantry.helptools.adapters.state_file")("lists/" .. name .. ".json")
+end
+
 M.build = function(name, dir)
   dir = dir and vim.fs.normalize(dir) or plugin_dir(name)
   if not dir then
@@ -15,27 +19,34 @@ M.build = function(name, dir)
   end
   local plugin = require("pantry.helptools.adapters.plugin")
   local author = plugin.author_tag(dir)
+  local data = {
+    commands = plugin.commands(name, dir),
+    settings = plugin.settings(name, dir),
+    functions = plugin.functions(name, dir),
+  }
   local lines = require("pantry.helptools.core.page")({
     readme = function()
       return plugin.readme(dir)
     end,
     commands = function()
-      return plugin.commands(name, dir)
+      return data.commands
     end,
     author = function()
       return author
     end,
     settings = function()
-      return plugin.settings(name, dir)
+      return data.settings
     end,
     functions = function()
-      return plugin.functions(name, dir)
+      return data.functions
     end,
   })(name)
   local file, other = name, name .. "-reference"
   if author then
     file, other = other, file
   end
+  local whats_new, lists = require("pantry.helptools.core.whats_new"), lists_file(name)
+  lists.write(whats_new.rebuilt(lists.read(), whats_new.lists(data)))
   return require("pantry.helptools.adapters.help_folder").write(file, lines, other)
 end
 
@@ -97,6 +108,7 @@ M.plugin = function(name)
     web = require("pantry.helptools.core.web")(plugin.remote(dir)),
     keys = require("pantry.helptools.core.plugin_keys")(package.loaded["pantry.keytools"], name),
   }
+  data.new = require("pantry.helptools.core.whats_new").new(lists_file(name).read())
   data.unused = require("pantry.helptools.core.unused")(data, counter().counts(), plugin.config_text())
   return data
 end
