@@ -12,6 +12,9 @@ local real = { show = popup.show, waiting = input.waiting }
 local shown
 
 local values_shown = function()
+  vim.wait(1000, function()
+    return vim.fn.maparg("<C-q>", "n", false, true).desc == "keytools prefix"
+  end)
   vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "n", false)
   vim.fn.maparg("<C-q>", "n", false, true).callback()
   vim.api.nvim_feedkeys("", "x", false)

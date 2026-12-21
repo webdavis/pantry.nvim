@@ -58,11 +58,31 @@ t.describe("keytools jar prefixes", function()
     )
   end)
 
+  t.it("works out the prefix keys after setup returns, in time for the first key pressed", function()
+    local keytools = make_sut()
+    local list_runtime_paths, named = vim.api.nvim_list_runtime_paths, false
+    t.finally(function()
+      vim.api.nvim_list_runtime_paths = list_runtime_paths
+    end)
+    vim.api.nvim_list_runtime_paths = function()
+      named = true
+      return list_runtime_paths()
+    end
+
+    keytools.setup({ menu = true })
+    local during = named
+    vim.api.nvim_list_runtime_paths = list_runtime_paths
+    next_tick()
+    vim.api.nvim_exec_autocmds("SafeState", {})
+
+    t.eq({ false, "keytools prefix" }, { during, vim.fn.maparg("g", "n", false, true).desc })
+  end)
+
   t.it("sets no prefix mapping on an excluded key", function()
     local keytools = make_sut()
 
     keytools.setup({ menu = true, exclude = { "z" } })
-    vim.api.nvim_exec_autocmds("SafeState", {})
+    next_tick()
 
     t.eq({ "", "keytools prefix" }, { vim.fn.maparg("z", "n"), vim.fn.maparg("g", "n", false, true).desc })
   end)

@@ -65,14 +65,21 @@ end
 
 M.start = function(options, counts, records)
   local prefix_menu = menu_for(options, counts, records)
-  prefix.enable(prefix_menu.prefixes(), function(mode, key)
+  prefix.enable({}, function(mode, key)
     prefix_menu.follow(mode, key, vim.v.count, vim.v.register)
   end)
-  M.refresh = function()
+  local refresh = function()
     prefix_menu.forget()
     prefix.update(prefix_menu.prefixes())
   end
-  changes.watch(M.refresh)
+  M.refresh = refresh
+  changes.watch(refresh)
+  -- The prefix keys are installed before any key typed after setup is handled, because typed keys queue behind this.
+  vim.schedule(function()
+    if M.refresh == refresh then
+      refresh()
+    end
+  end)
   if options.all then
     all_key.set(options.all, function()
       prefix_menu.follow("n", nil)
