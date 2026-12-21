@@ -1,6 +1,7 @@
 local blocks = require("pantry.helptools.core.readme_page.blocks")
 local heading = require("pantry.helptools.core.readme_page.heading")
 local inline = require("pantry.helptools.core.readme_page.inline")
+local wrap = require("pantry.helptools.core.readme_page.wrap")
 
 local description_of = function(lines, plugin, known)
   local paragraph, title = {}, nil
@@ -31,7 +32,7 @@ local converted = function(written, state, plugin)
     return heading.lines(plugin, marks, text, state.taken)
   end
   local kept = inline(line, plugin, state.known)
-  return kept:match("%S") and { kept } or {}
+  return kept:match("%S") and wrap(kept) or {}
 end
 
 return function(readme)

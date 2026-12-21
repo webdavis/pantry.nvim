@@ -134,4 +134,12 @@ t.describe("helptools readme page", function()
 
     t.eq("Map `<CR>` to `**open**`, see `setup()` <https://x.io>.", page[4])
   end)
+
+  t.it("wraps a long line at 78 columns under the start of its list item", function()
+    local words = ("word "):rep(20)
+
+    local page = page_of("Intro.\n\n- " .. words .. "\n")
+
+    t.eq({ "- " .. ("word "):rep(14) .. "word", "  " .. ("word "):rep(4) .. "word" }, vim.list_slice(page, 4, 5))
+  end)
 end)
