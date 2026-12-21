@@ -117,4 +117,13 @@ t.describe("packtools update view failures", function()
 
     t.eq({ "could not check" }, titles(rows))
   end)
+
+  t.it("marks only the rows of a plugin with new commits as ones to update", function()
+    local rows = view.rows({ { plugin = "oil", commits = 1, log = { { rev = "abc", subject = "fix" } } } }, {
+      { name = "oil" },
+      { name = "flash" },
+    }, {})
+
+    t.eq({ true, true, nil }, { rows[2].updatable, rows[3].updatable, rows[#rows].updatable })
+  end)
 end)

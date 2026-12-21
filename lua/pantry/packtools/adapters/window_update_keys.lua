@@ -16,7 +16,9 @@ end
 return function(state, buf, actions, keys)
   local map = keys.row_map(state, buf)
   map("u", function(name, row)
-    if row.held then
+    if not row.updatable then
+      vim.notify("packtools: " .. name .. " has nothing new to update")
+    elseif row.held then
       vim.notify("packtools: " .. name .. " is held " .. row.held)
     elseif keys.confirmed("Update " .. name .. "?") then
       updated(state, actions, { name }, keys)

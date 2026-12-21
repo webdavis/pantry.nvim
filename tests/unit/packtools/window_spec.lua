@@ -154,6 +154,18 @@ t.describe("packtools window", function()
     t.eq({ {}, "── fetching ──", { { "pending" } } }, { opened, entered, calls })
   end)
 
+  t.it("never updates a plugin with nothing new from the update view", function()
+    local actions, calls = fake_actions({ pending = PENDING, list = vim.list_extend({ { name = "mini" } }, LIST) })
+    state = fetched(actions)
+
+    cursor_on(state, "mini")
+    confirming(1, function()
+      press("u")
+    end)
+
+    t.eq({ { "pending" } }, calls)
+  end)
+
   t.it("never updates a held plugin", function()
     local actions, calls = fake_actions({ pending = PENDING, list = LIST })
     state = fetched(actions)

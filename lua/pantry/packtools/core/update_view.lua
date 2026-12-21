@@ -48,12 +48,17 @@ local commit_rows = function(rows, found, alpha, held)
     rows[#rows + 1] = {
       name = found.plugin,
       held = held,
+      updatable = true,
       chunks = { { "   > " .. log[i].rev:sub(1, 7) .. " │ ", "faint", alpha }, { subject, colour, alpha } },
     }
   end
   if #log > SHOWN then
-    rows[#rows + 1] =
-      { name = found.plugin, held = held, chunks = { { ("     … %d more"):format(#log - SHOWN), "faint", alpha } } }
+    rows[#rows + 1] = {
+      name = found.plugin,
+      held = held,
+      updatable = true,
+      chunks = { { ("     … %d more"):format(#log - SHOWN), "faint", alpha } },
+    }
   end
 end
 
@@ -63,6 +68,7 @@ local row_of = function(found, part, held)
   return {
     name = found.plugin,
     held = held,
+    updatable = found.commits ~= nil or nil,
     icon = { part[4], part[2], alpha },
     chunks = {
       { pad(found.plugin, 24), "text", alpha, alpha == 1 and "b" or nil },
