@@ -1,0 +1,89 @@
+local M = {}
+
+local PLUGIN_KEYS = { "u", "K", "r", "x", "gx", "gf" }
+
+local said = function(rows, done)
+  local text = vim.tbl_map(function(row)
+    return row.plugin .. " " .. (row.message or done)
+  end, rows or {})
+  vim.notify("packtools: " .. (#text > 0 and table.concat(text, "\n") or "nothing changed"))
+end
+
+local confirmed = function(question)
+  return vim.fn.confirm(question, "&Yes\n&No", 2) == 1
+end
+
+local plugin_maps = function(state, buf, actions, source_of)
+  local map = function(lhs, run)
+    vim.keymap.set("n", lhs, function()
+      local row = state.plugin()
+      if row and row.name then
+        run(row.name)
+      end
+    end, { buffer = buf, nowait = #lhs == 1 })
+  end
+  map("u", function(name)
+    said(actions.update({ name }), "updated")
+    state.render()
+  end)
+  map("r", function(name)
+    if confirmed("Restore " .. name .. " to its version before the last update?") then
+      said(actions.undo(name), "restored")
+      state.render()
+    end
+  end)
+  map("x", function(name)
+    if confirmed("Delete the plugin " .. name .. " from disk?") then
+      said(actions.clean(name), "deleted")
+      state.render()
+    end
+  end)
+  map("K", function(name)
+    local hits = vim.tbl_filter(function(line)
+      return line:find(name, 1, true) ~= nil
+    end, actions.log())
+    vim.notify(#hits > 0 and table.concat(hits, "\n") or ("packtools: no log for " .. name))
+  end)
+  map("gx", function(name)
+    local source = source_of(name)
+    if source and source:match("^https?://") then
+      vim.ui.open(source)
+    else
+      vim.notify("packtools: " .. name .. " has no web page")
+    end
+  end)
+  map("gf", function(name)
+    local found = vim.fn.systemlist({ "rg", "-l", "-F", name, vim.fn.stdpath("config") })
+    if vim.v.shell_error == 0 and found[1] then
+      state.close()
+      vim.cmd.edit(vim.fn.fnameescape(found[1]))
+    else
+      vim.notify("packtools: no setup file names " .. name)
+    end
+  end)
+end
+
+M.new = function(actions, source_of)
+  return function(state, buf)
+    local map = function(lhs, run)
+      vim.keymap.set("n", lhs, run, { buffer = buf, nowait = #lhs == 1 })
+    end
+    local switch = function(by)
+      return function()
+        state.cycle(by)
+        for _, lhs in ipairs(PLUGIN_KEYS) do
+          pcall(vim.keymap.del, "n", lhs, { buffer = buf })
+        end
+        if state.view == 1 then
+          plugin_maps(state, buf, actions, source_of)
+        end
+      end
+    end
+    map("q", state.close)
+    map("]v", switch(1))
+    map("[v", switch(-1))
+    plugin_maps(state, buf, actions, source_of)
+  end
+end
+
+return M
