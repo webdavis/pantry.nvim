@@ -30,10 +30,47 @@ M.new = function(ports, plugins)
     return failed(rows, ok, failure)
   end
 
+  local waiting = function()
+    local name = ports.session.undone
+    return name and { { plugin = name, message = ("restart Neovim to finish undoing %s"):format(name) } }
+  end
+
   changes.update = function(wanted)
-    return changed(function()
+    if waiting() then
+      return waiting()
+    end
+    local rows = changed(function()
       ports.pack.update(wanted, { force = true })
     end)
+    local updates = ports.updates.read()
+    for _, row in ipairs(rows) do
+      if row.to then
+        updates[row.plugin] = { from = row.from, to = row.to }
+      end
+    end
+    ports.updates.write(updates)
+    return rows
+  end
+
+  changes.undo = function(name)
+    if waiting() then
+      return waiting()
+    end
+    local updates = ports.updates.read()
+    local last = updates[name]
+    if not last then
+      return { { plugin = name, message = "has no update to undo" } }
+    end
+    local rows = changed(function()
+      ports.revert(name, last.from)
+    end)
+    for _, row in ipairs(rows) do
+      row.restart = row.to and true or nil
+      ports.session.undone = row.to and name or ports.session.undone
+    end
+    updates[name] = nil
+    ports.updates.write(updates)
+    return rows
   end
 
   local off_lock = function()
@@ -47,6 +84,9 @@ M.new = function(ports, plugins)
   end
 
   changes.restore = function()
+    if waiting() then
+      return waiting()
+    end
     local rows = changed(function()
       ports.pack.update(nil, { force = true, offline = true, target = "lockfile" })
     end)
@@ -66,6 +106,9 @@ M.new = function(ports, plugins)
   end
 
   changes.clean = function()
+    if waiting() then
+      return waiting()
+    end
     if #ports.problems() > 0 then
       return { { plugin = "all plugins", message = "the plugin list has problems, so nothing was cleaned" } }
     end

@@ -1,7 +1,7 @@
 local M = {}
 
 local fake_pack = function(installed)
-  local pack = { calls = {}, after = {} }
+  local pack = { calls = {}, after = {}, reverts = {} }
   pack.get = function(names, opts)
     pack.calls[#pack.calls + 1] = { "get", names, opts }
     local found = {}
@@ -44,8 +44,22 @@ local make_sut = function(given)
   end
   local installed = given.installed or {}
   local pack = fake_pack(installed)
+  local state = { updates = given.updates or {} }
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
+    session = {},
+    updates = {
+      read = function()
+        return state.updates
+      end,
+      write = function(updates)
+        state.updates = updates
+      end,
+    },
+    revert = function(name, rev)
+      pack.reverts[#pack.reverts + 1] = { name, rev }
+      installed[name].rev = rev
+    end,
     heads = function(paths)
       pack.heads = (pack.heads or 0) + 1
       local heads = {}
@@ -73,7 +87,7 @@ local make_sut = function(given)
       return vim.tbl_contains(given.folders or {}, path) or (plugin ~= nil and not plugin.deleted)
     end,
   })
-  return actions, pack
+  return actions, pack, state
 end
 
 M.make_sut = make_sut
