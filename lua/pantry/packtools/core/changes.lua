@@ -31,9 +31,17 @@ M.new = function(ports, plugins)
   end
 
   changes.update = function(wanted)
-    return changed(function()
+    local rows = changed(function()
       ports.pack.update(wanted, { force = true })
     end)
+    local updates = ports.updates.read()
+    for _, row in ipairs(rows) do
+      if row.to then
+        updates[row.plugin] = { from = row.from, to = row.to }
+      end
+    end
+    ports.updates.write(updates)
+    return rows
   end
 
   local off_lock = function()
