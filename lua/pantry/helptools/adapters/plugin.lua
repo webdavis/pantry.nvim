@@ -14,6 +14,11 @@ M.readme = function(dir)
   return path and table.concat(vim.fn.readfile(path), "\n") or ""
 end
 
+M.author_tag = function(dir)
+  local page = vim.fn.sort(vim.fn.globpath(vim.fs.joinpath(dir, "doc"), "*.txt", false, true))[1]
+  return page and vim.fn.readfile(page, "", 1)[1]:match("%*([^*%s]+)%*") or nil
+end
+
 local loaded = function(dir)
   return vim.iter(vim.fn.getscriptinfo()):any(function(script)
     return vim.startswith(vim.fs.normalize(script.name), dir .. "/")

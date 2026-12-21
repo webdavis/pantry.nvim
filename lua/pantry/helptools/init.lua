@@ -14,6 +14,7 @@ M.build = function(name, dir)
     return nil
   end
   local plugin = require("pantry.helptools.adapters.plugin")
+  local author = plugin.author_tag(dir)
   local lines = require("pantry.helptools.core.page")({
     readme = function()
       return plugin.readme(dir)
@@ -22,13 +23,17 @@ M.build = function(name, dir)
       return plugin.commands(name, dir)
     end,
     author = function()
-      return nil
+      return author
     end,
     settings = function()
       return plugin.settings(name, dir)
     end,
   })(name)
-  return require("pantry.helptools.adapters.help_folder").write(name, lines)
+  local file, other = name, name .. "-reference"
+  if author then
+    file, other = other, file
+  end
+  return require("pantry.helptools.adapters.help_folder").write(file, lines, other)
 end
 
 local buildable = function(path, skip)

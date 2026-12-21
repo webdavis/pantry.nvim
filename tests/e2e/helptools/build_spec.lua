@@ -37,4 +37,35 @@ t.describe("helptools build", function()
     vim.fn.delete(vim.fs.dirname(dir), "rf")
     t.eq({ "packed.txt" }, vim.fn.getcompletion("packed.txt", "help"))
   end)
+
+  t.it("writes only a reference page that links to the author's help when the plugin ships one", function()
+    local dir = vim.fs.joinpath(vim.fn.tempname(), "authored")
+    vim.fn.mkdir(dir .. "/doc", "p")
+    vim.fn.mkdir(dir .. "/plugin", "p")
+    vim.fn.writefile({ "# authored", "", "Has its own help." }, dir .. "/README.md")
+    vim.fn.writefile({ "*authored.txt*  Written by its author" }, dir .. "/doc/authored.txt")
+    vim.fn.writefile({ 'vim.api.nvim_create_user_command("Authored", function() end, {})' }, dir .. "/plugin/a.lua")
+
+    local path = helptools.build("authored", dir)
+
+    vim.fn.delete(vim.fs.dirname(dir), "rf")
+    t.eq(
+      { "authored-reference.txt", "*authored-reference.txt*  Commands and settings of |authored.txt|" },
+      { vim.fs.basename(path), vim.fn.readfile(path)[1] }
+    )
+  end)
+
+  t.it("deletes the README page when the plugin starts shipping its own help", function()
+    local dir = vim.fs.joinpath(vim.fn.tempname(), "grown")
+    vim.fn.mkdir(dir .. "/plugin", "p")
+    vim.fn.writefile({ "# grown", "", "No help yet." }, dir .. "/README.md")
+    local first = helptools.build("grown", dir)
+    vim.fn.mkdir(dir .. "/doc", "p")
+    vim.fn.writefile({ "*grown.txt*  Help at last" }, dir .. "/doc/grown.txt")
+
+    local second = helptools.build("grown", dir)
+
+    vim.fn.delete(vim.fs.dirname(dir), "rf")
+    t.eq({ 0, 1 }, { vim.fn.filereadable(first), vim.fn.filereadable(second) })
+  end)
 end)

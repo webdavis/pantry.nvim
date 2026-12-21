@@ -4,10 +4,11 @@ M.path = function()
   return vim.fs.joinpath(vim.fn.stdpath("data"), "helptools")
 end
 
-M.write = function(name, lines)
+M.write = function(name, lines, replaces)
   local folder = M.path()
   local doc = vim.fs.joinpath(folder, "doc")
   vim.fn.mkdir(doc, "p")
+  vim.fn.delete(vim.fs.joinpath(doc, replaces .. ".txt"))
   local path = vim.fs.joinpath(doc, name .. ".txt")
   vim.fn.writefile(lines, path)
   if not vim.tbl_contains(vim.api.nvim_list_runtime_paths(), folder) then
