@@ -63,7 +63,7 @@ local keys = function(state)
     end
     vim.cmd("normal! m'")
     api.nvim_win_set_cursor(state.page, { row.line, 0 })
-    vim.cmd("normal! zt")
+    vim.cmd("normal! zt" .. vim.keycode("<C-y>"))
   end
   local pin = function()
     local section = outline.at(state.sections, api.nvim_win_get_cursor(state.page)[1])
