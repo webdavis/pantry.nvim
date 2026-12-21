@@ -72,4 +72,15 @@ t.describe("helptools live commands", function()
 
     t.eq({ 0, 0, 1 }, { #found.groups[1].rows, #found.groups[2].rows, found.skipped })
   end)
+
+  t.it("leaves out a command from no plugin's folder, a folder that only starts alike included", function()
+    local records = {
+      { name = "Mine", desc = "", nargs = "0", bang = false, file = "/config/plugin/mine.lua" },
+      { name = "Extra", desc = "", nargs = "0", bang = false, file = "/lazy/oil.nvim-extra/plugin/x.lua" },
+    }
+
+    local found = live_commands(records, PLUGINS)
+
+    t.eq({ 0, 0, 0 }, { #found.groups[1].rows, #found.groups[2].rows, found.skipped })
+  end)
 end)
