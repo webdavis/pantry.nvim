@@ -19,10 +19,14 @@ return function(ports)
 
   local move = function(moved, held_before, held_after)
     local rows = bisect.moves(records(moved), held_before, held_after)
-    for _, row in ipairs(rows) do
-      ports.revert(row.plugin, row.to)
-      row.restart = true
-      ports.session.unfinished = { plugin = row.plugin, doing = "bisecting" }
+    for index, row in ipairs(rows) do
+      local ok, failure = pcall(ports.revert, row.plugin, row.to)
+      if ok then
+        row.restart = true
+        ports.session.unfinished = { plugin = row.plugin, doing = "bisecting" }
+      else
+        rows[index] = { plugin = row.plugin, message = tostring(failure) }
+      end
     end
     return rows
   end

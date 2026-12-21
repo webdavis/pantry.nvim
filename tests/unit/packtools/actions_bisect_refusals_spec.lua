@@ -61,4 +61,27 @@ t.describe("packtools bisect refusals", function()
       { actions.update(), actions.undo("oil"), actions.restore(), actions.clean(), pack.calls, pack.reverts }
     )
   end)
+
+  t.it("gives a problem row for a plugin it could not move, and moves the rest", function()
+    local session = {}
+    local actions = make_sut({
+      session = session,
+      installed = { flash = { rev = "b2" }, mini = { rev = "c2" }, oil = { rev = "a2" } },
+      updates = {
+        flash = { from = "b1", to = "b2" },
+        mini = { from = "c1", to = "c2" },
+        oil = { from = "a1", to = "a2" },
+      },
+      last_update = { "flash", "mini", "oil" },
+      revert_fails = { flash = "no commit b1" },
+    })
+
+    t.eq({
+      {
+        { plugin = "flash", message = "no commit b1" },
+        { plugin = "mini", from = "c2", to = "c1", restart = true },
+      },
+      { plugin = "mini", doing = "bisecting" },
+    }, { actions.bisect_start(), session.unfinished })
+  end)
 end)

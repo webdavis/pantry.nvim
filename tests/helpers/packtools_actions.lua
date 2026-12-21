@@ -153,6 +153,9 @@ local make_sut = function(given)
       end,
     },
     revert = function(name, rev)
+      if (given.revert_fails or {})[name] then
+        error(given.revert_fails[name], 0)
+      end
       pack.reverts[#pack.reverts + 1] = { name, rev }
       installed[name].rev = rev
     end,
