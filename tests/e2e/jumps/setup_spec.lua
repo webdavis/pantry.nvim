@@ -6,6 +6,10 @@ local eq = t.eq
 
 local conflict = { "a", "<<<<<<< HEAD", "b", ">>>>>>> branch" }
 
+local loaded = function(names)
+  return n.exec_lua([[return vim.tbl_map(function(name) return package.loaded[name] ~= nil end, ...)]], names)
+end
+
 t.describe("jumps setup", function()
   Helpers.new_child()
 
@@ -14,6 +18,16 @@ t.describe("jumps setup", function()
     j.open("text", conflict)
     j.at(1)
     eq(2, j.press("]n"))
+  end)
+
+  t.it("setup loads no motion until a key is pressed, and the key then moves", function()
+    local motions = { "pantry.blocks", "pantry.jumps.conflicts", "pantry.jumps.files", "pantry.jumps.textobjects" }
+    n.exec_lua([[require("pantry.jumps").setup()]])
+    local at_setup = loaded(motions)
+    j.open("text", conflict)
+    j.at(1)
+
+    eq({ { false, false, false, false }, 2 }, { at_setup, j.press("]n") })
   end)
 
   t.it("a key set to false keeps Neovim's meaning", function()
