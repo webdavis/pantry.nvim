@@ -49,7 +49,8 @@ M.apply = function(ports, changed, wanted)
     )
   end
   for _, name in ipairs(unwaited) do
-    rows[#rows + 1] = { plugin = name, message = "updated without waiting: version ranges and tags don't wait" }
+    rows[#rows + 1] =
+      { plugin = name, message = "updated without waiting: version ranges and tags don't wait", info = true }
   end
   return vim.list_extend(rows, young)
 end

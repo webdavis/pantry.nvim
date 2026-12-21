@@ -50,7 +50,7 @@ t.describe("packtools update with wait days", function()
     t.eq({ "update", { "oil" }, { force = true } }, pack.calls[2])
     t.eq({
       { plugin = "oil", from = "aaa", to = "zzz" },
-      { plugin = "oil", message = "updated without waiting: version ranges and tags don't wait" },
+      { plugin = "oil", message = "updated without waiting: version ranges and tags don't wait", info = true },
     }, rows)
   end)
 end)
