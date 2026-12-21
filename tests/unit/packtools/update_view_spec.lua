@@ -49,3 +49,46 @@ t.describe("packtools update view", function()
     t.eq("2 updates, 1 breaking  ·  1 held  ·  1 skipped", view.header(pending, list, { flash = true }))
   end)
 end)
+
+t.describe("packtools update view commits", function()
+  local log = {
+    { rev = "aaaaaaa111", subject = "feat!: drop v1" },
+    { rev = "bbbbbbb222", subject = "fix: b" },
+    { rev = "ccccccc333", subject = "fix: c" },
+    { rev = "ddddddd444", subject = "fix: d" },
+  }
+
+  t.it(
+    "lists a plugin's newest commits under it, says how many more there are, and names the plugin on each",
+    function()
+      local rows = view.rows({ { plugin = "blink", commits = 4, log = log } }, {}, {})
+
+      t.eq(
+        {
+          { "blink", "> aaaaaaa │ feat!: drop v1" },
+          { "blink", "> bbbbbbb │ fix: b" },
+          { "blink", "> ccccccc │ fix: c" },
+          { "blink", "… 1 more" },
+        },
+        vim.tbl_map(function(row)
+          return {
+            row.name,
+            vim.trim(table.concat(vim.tbl_map(function(c)
+              return c[1]
+            end, row.chunks))),
+          }
+        end, vim.list_slice(rows, 3))
+      )
+    end
+  )
+
+  t.it("keeps a held plugin's hold on its commit lines", function()
+    local rows = view.rows(
+      { { plugin = "xcode", commits = 1, log = { log[2] } } },
+      { { name = "xcode", hold = "for now" } },
+      {}
+    )
+
+    t.eq("for now", rows[3].held)
+  end)
+end)

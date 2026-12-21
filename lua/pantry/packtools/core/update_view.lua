@@ -28,21 +28,44 @@ local part_of = function(row, holds, skipped)
 end
 
 local PARTS = {
-  { "breaking", "err", 1 },
-  { "updates", "info", 1 },
-  { "held", "warn", 0.78 },
-  { "skipped", "grey", 0.35 },
-  { "no commits shown", "grey", 0.35 },
+  { "breaking", "err", 1, "bolt" },
+  { "updates", "info", 1, "up" },
+  { "held", "warn", 0.78, "lock" },
+  { "skipped", "grey", 0.35, "dot" },
+  { "no commits shown", "grey", 0.35, "dot" },
 }
 
-local row_of = function(found, colour, alpha, held)
-  local detail = found.message or counted(found.commits, "commit")
-  local breaking = found.breaking_commits and ("  breaking: " .. found.breaking_commits[1].subject) or ""
-  local note = held and ("  held " .. held) or breaking
+local SHOWN = 3
+
+local commit_rows = function(rows, found, alpha, held)
+  local log = found.log or {}
+  for i = 1, math.min(#log, SHOWN) do
+    local subject = log[i].subject
+    local colour = (subject:match("^%a+!:") or subject:match("^%a+%b()!:")) and "err" or "grey"
+    rows[#rows + 1] = {
+      name = found.plugin,
+      held = held,
+      chunks = { { "   > " .. log[i].rev:sub(1, 7) .. " │ ", "faint", alpha }, { subject, colour, alpha } },
+    }
+  end
+  if #log > SHOWN then
+    rows[#rows + 1] =
+      { name = found.plugin, held = held, chunks = { { ("     … %d more"):format(#log - SHOWN), "faint", alpha } } }
+  end
+end
+
+local row_of = function(found, part, held)
+  local alpha = part[3]
+  local note = held and ("held " .. held) or (found.breaking and "breaking" or nil)
   return {
     name = found.plugin,
     held = held,
-    chunks = { { pad(found.plugin, 24), "text", alpha }, { detail, "grey", alpha }, { note, colour, alpha } },
+    icon = { part[4], part[2], alpha },
+    chunks = {
+      { pad(found.plugin, 24), "text", alpha, alpha == 1 and "b" or nil },
+      { found.message or counted(found.commits, "commit"), "grey", alpha },
+    },
+    note = note and { note, part[2], alpha },
   }
 end
 
@@ -61,7 +84,8 @@ M.rows = function(pending, list, skipped)
       end
       rows[#rows + 1] = { section = part[1], alpha = part[3] }
       for _, row in ipairs(mine) do
-        rows[#rows + 1] = row_of(row, part[2], part[3], holds[row.plugin])
+        rows[#rows + 1] = row_of(row, part, holds[row.plugin])
+        commit_rows(rows, row, part[3], holds[row.plugin])
       end
     end
   end
