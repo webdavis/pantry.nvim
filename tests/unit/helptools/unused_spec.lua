@@ -16,4 +16,8 @@ t.describe("helptools unused", function()
   t.it("lists the settings the user leaves at their default", function()
     t.eq({ "columns" }, unused(DATA, {}, "").settings)
   end)
+
+  t.it("lists the functions the user's config never names", function()
+    t.eq({ "toggle_hidden" }, unused(DATA, {}, 'vim.keymap.set("n", "-", require("oil").open)').functions)
+  end)
 end)
