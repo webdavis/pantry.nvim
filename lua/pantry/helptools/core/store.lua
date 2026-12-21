@@ -28,5 +28,13 @@ return function(port)
     pins = function()
       return state().pins
     end,
+    visit = function(tag)
+      change(function(current)
+        table.insert(current.history, 1, tag)
+      end)
+    end,
+    history = function()
+      return state().history
+    end,
   }
 end

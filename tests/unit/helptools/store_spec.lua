@@ -42,4 +42,13 @@ t.describe("helptools store", function()
 
     t.eq({ "gitsigns.nvim-settings" }, store.pins())
   end)
+
+  t.it("lists the topics read, most recent first", function()
+    local store = new_store(memory())
+
+    store.visit("oil.nvim-options")
+    store.visit("gitsigns.nvim-settings")
+
+    t.eq({ "gitsigns.nvim-settings", "oil.nvim-options" }, store.history())
+  end)
 end)
