@@ -36,5 +36,8 @@ return function(ports)
     good = function()
       return answer("good")
     end,
+    bad = function()
+      return answer("bad")
+    end,
   }
 end
