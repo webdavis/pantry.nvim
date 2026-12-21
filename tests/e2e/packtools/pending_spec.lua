@@ -27,6 +27,7 @@ t.describe("packtools pending from the command line", function()
     repos.git(repo, "commit", "-q", "--allow-empty", "-m", "feat: new", "-m", "BREAKING CHANGE: setup() is gone")
     local footer = repos.git(repo, "rev-parse", "HEAD")
     repos.git(repo, "commit", "-q", "--allow-empty", "-m", "fix: small")
+    local small = repos.git(repo, "rev-parse", "HEAD")
 
     local pending = nvim(home, "require('pantry.packtools').json('pending')")
 
@@ -38,6 +39,7 @@ t.describe("packtools pending from the command line", function()
           commits = 2,
           breaking = true,
           breaking_commits = { { rev = footer, subject = "feat: new" } },
+          log = { { rev = small, subject = "fix: small" }, { rev = footer, subject = "feat: new" } },
         },
       },
       installed,

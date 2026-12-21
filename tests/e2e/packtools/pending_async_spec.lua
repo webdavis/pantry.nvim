@@ -32,9 +32,13 @@ t.describe("packtools pending in a coroutine", function()
     vim.fn.writefile(vim.split(config:format(vim.fn.getcwd(), repo), "\n"), home .. "/init.lua")
     nvim(home, "require('pantry.packtools').json('restore')")
     repos.git(repo, "commit", "-q", "--allow-empty", "-m", "fix: small")
+    local small = repos.git(repo, "rev-parse", "HEAD")
 
     local done = nvim(home, in_a_coroutine:gsub("\n", " "))
 
-    t.eq({ "suspended", { { plugin = "first", commits = 1 } } }, vim.json.decode(done.stdout))
+    t.eq(
+      { "suspended", { { plugin = "first", commits = 1, log = { { rev = small, subject = "fix: small" } } } } },
+      vim.json.decode(done.stdout)
+    )
   end)
 end)
