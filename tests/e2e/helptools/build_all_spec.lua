@@ -60,4 +60,10 @@ t.describe("helptools build_all", function()
     vim.env.VIMRUNTIME = runtime
     t.eq({}, built_names(built))
   end)
+
+  t.it("skips a folder with neither a lua nor a plugin folder", function()
+    plugin_at(root, "fake-notes", {})
+
+    t.eq({}, built_names(helptools.build_all()))
+  end)
 end)

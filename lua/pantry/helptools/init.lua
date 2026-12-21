@@ -34,7 +34,8 @@ M.build_all = function()
   local built = {}
   for _, path in ipairs(vim.api.nvim_list_runtime_paths()) do
     local runtime = vim.startswith(path, vim.env.VIMRUNTIME)
-    if not runtime and not vim.tbl_contains(skip, path) and plugin.readme_path(path) then
+    local code = vim.uv.fs_stat(vim.fs.joinpath(path, "lua")) or vim.uv.fs_stat(vim.fs.joinpath(path, "plugin"))
+    if code and not runtime and not vim.tbl_contains(skip, path) and plugin.readme_path(path) then
       built[#built + 1] = M.build(vim.fs.basename(path), path)
     end
   end
