@@ -21,4 +21,8 @@ t.describe("packtools config check", function()
       actions.config_check()
     )
   end)
+
+  t.it("reports nothing when the config gives no setup folder", function()
+    t.eq({}, make_sut({ entries = { { name = "mini" } } }).config_check())
+  end)
 end)
