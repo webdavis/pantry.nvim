@@ -1,0 +1,54 @@
+local t = require("test.testutil")
+local repos = require("tests.helpers.packtools_repos")
+
+local config = [[
+vim.opt.runtimepath:prepend(%q)
+require("pantry.packtools").setup({ check_updates = false, plugins = {} })
+]]
+
+local nvim = function(home, lua)
+  local argv = { vim.v.progpath, "--headless", "-u", home .. "/init.lua", "+lua " .. lua, "+qa" }
+  return vim.system(argv, { env = repos.xdg(home), text = true }):wait()
+end
+
+local tried = "io.stdout:write(vim.json.encode({ require('pantry.packtools').actions().try(%q), vim.g.tried }))"
+
+t.describe("packtools try for one Neovim", function()
+  local home, repo, folder
+
+  t.before_each(function()
+    home = repos.home()
+    repo = repos.repository(home, "first", { ["plugin/first.lua"] = { "vim.g.tried = true" } })
+    folder = home .. "/data/nvim/packtools/try/first"
+    vim.fn.writefile(vim.split(config:format(vim.fn.getcwd(), repo), "\n"), home .. "/init.lua")
+  end)
+
+  t.after_each(function()
+    vim.fn.delete(home, "rf")
+  end)
+
+  t.it("loads a tried plugin at once, leaves the lock file alone and removes it at the next start", function()
+    local out = vim.json.decode(nvim(home, tried:format(repo)).stdout)
+    local before = vim.fn.isdirectory(folder)
+    nvim(home, "")
+
+    t.eq({ "first", true, 1, 0, 0 }, {
+      out[1][1].plugin,
+      out[2],
+      before,
+      vim.fn.filereadable(home .. "/config/nvim/nvim-pack-lock.json"),
+      vim.fn.isdirectory(folder),
+    })
+  end)
+
+  t.it("keeps a tried plugin past the next start and prints its entry", function()
+    local both = "require('pantry.packtools').actions().try(%q) require('pantry.packtools').json('keep', 'first')"
+    local kept = nvim(home, both:format(repo))
+    nvim(home, "")
+
+    t.eq({ { { plugin = "first", entry = ("{ src = %q }"):format(repo) } }, 1 }, {
+      vim.json.decode(kept.stdout),
+      vim.fn.isdirectory(folder),
+    })
+  end)
+end)

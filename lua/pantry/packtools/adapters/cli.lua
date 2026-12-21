@@ -32,6 +32,9 @@ M.print = function(actions, name, write, plugin, dir)
     use_remote = function()
       return actions.use_remote(plugin)
     end,
+    keep = function()
+      return actions.keep(plugin)
+    end,
   }
   if changing[name] then
     local rows = changing[name]()
@@ -40,7 +43,7 @@ M.print = function(actions, name, write, plugin, dir)
   end
   if not readable[name] then
     local known =
-      "build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused, use_local, use_remote"
+      "build, check, clean, config_check, health, keep, list, log, pending, restore, size, times, undo, unused, use_local, use_remote"
     write(vim.json.encode({ error = ("%s is not one of %s"):format(name, known) }))
     return false
   end

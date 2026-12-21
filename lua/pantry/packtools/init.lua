@@ -60,6 +60,7 @@ M.setup = function(opts)
   session.wait_days = options.wait_days
   session.setup_dir = options.setup_dir
   session.setup_ignore = options.setup_ignore
+  require("pantry.packtools.adapters.tried").forget_stale()
   local chosen = require("pantry.packtools.adapters.locals").read()
   local plugins, missing = require("pantry.packtools.core.locals").apply(options.plugins or {}, chosen, files.exists)
   session.missing_locals = missing
@@ -88,6 +89,9 @@ local actions_with = function(progress_ms)
   return require("pantry.packtools.core.actions").new({
     pack = vim.pack,
     locals = require("pantry.packtools.adapters.locals"),
+    tried = require("pantry.packtools.adapters.tried"),
+    clone = require("pantry.packtools.adapters.tried").clone,
+    use_path = require("pantry.packtools.adapters.tried").use_path,
     update_check = require("pantry.packtools.adapters.update_check"),
     session = session,
     wait_days = session.wait_days,
