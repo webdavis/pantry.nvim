@@ -1,5 +1,19 @@
+-- Inside a coroutine git runs without blocking: the coroutine yields until git exits.
+local run = function(argv, opts)
+  local co = coroutine.running()
+  if not co then
+    return vim.system(argv, opts):wait()
+  end
+  vim.system(argv, opts, function(done)
+    vim.schedule(function()
+      coroutine.resume(co, done)
+    end)
+  end)
+  return coroutine.yield()
+end
+
 local git = function(path, ...)
-  local done = vim.system({ "git", ... }, { cwd = path, text = true }):wait()
+  local done = run({ "git", ... }, { cwd = path, text = true })
   return done.code == 0 and done.stdout or nil
 end
 
