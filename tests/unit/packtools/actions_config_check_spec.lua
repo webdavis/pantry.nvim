@@ -12,4 +12,13 @@ t.describe("packtools config check", function()
 
     t.eq({ { plugin = "mini", message = "has no setup hook or setup file" } }, actions.config_check())
   end)
+
+  t.it("names setup files for plugins that are not in the list", function()
+    local actions = make_sut({ entries = { { name = "oil", setup = hook } }, setup_files = { "oil", "telescope" } })
+
+    t.eq(
+      { { plugin = "telescope", message = "has a setup file but is not in the plugin list" } },
+      actions.config_check()
+    )
+  end)
 end)
