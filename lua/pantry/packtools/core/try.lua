@@ -47,6 +47,14 @@ M.kept = function(tried, plugins)
   return staying
 end
 
+M.clean_run = function(nvim, install, tmp)
+  local env = {}
+  for _, kind in ipairs({ "CACHE", "CONFIG", "DATA", "STATE" }) do
+    env["XDG_" .. kind .. "_HOME"] = tmp .. "/" .. kind:lower()
+  end
+  return { argv = { nvim, "--clean", "-c", install }, env = env }
+end
+
 M.try = function(ports)
   return function(written)
     local plan = M.plan(written)

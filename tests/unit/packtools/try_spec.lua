@@ -32,4 +32,18 @@ t.describe("packtools try", function()
 
     t.eq({ "oil.nvim" }, try.kept(tried, { { src = "echasnovski/mini.nvim", name = "mini" } }))
   end)
+
+  t.it("runs a clean Neovim whose every XDG folder lies under the temp folder", function()
+    local run = try.clean_run("nvim", "lua install()", "/tmp/t")
+
+    t.eq({
+      { "nvim", "--clean", "-c", "lua install()" },
+      {
+        XDG_CACHE_HOME = "/tmp/t/cache",
+        XDG_CONFIG_HOME = "/tmp/t/config",
+        XDG_DATA_HOME = "/tmp/t/data",
+        XDG_STATE_HOME = "/tmp/t/state",
+      },
+    }, { run.argv, run.env })
+  end)
 end)
