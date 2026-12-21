@@ -51,4 +51,14 @@ t.describe("helptools store", function()
 
     t.eq({ "gitsigns.nvim-settings", "oil.nvim-options" }, store.history())
   end)
+
+  t.it("moves a topic read again to the front without listing it twice", function()
+    local store = new_store(memory())
+    store.visit("oil.nvim-options")
+    store.visit("gitsigns.nvim-settings")
+
+    store.visit("oil.nvim-options")
+
+    t.eq({ "oil.nvim-options", "gitsigns.nvim-settings" }, store.history())
+  end)
 end)

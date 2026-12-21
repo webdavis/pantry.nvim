@@ -30,6 +30,9 @@ return function(port)
     end,
     visit = function(tag)
       change(function(current)
+        current.history = vim.tbl_filter(function(read)
+          return read ~= tag
+        end, current.history)
         table.insert(current.history, 1, tag)
       end)
     end,
