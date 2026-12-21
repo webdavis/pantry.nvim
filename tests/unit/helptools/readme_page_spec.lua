@@ -108,4 +108,10 @@ t.describe("helptools readme page", function()
 
     t.eq({ "Kept.", "" }, vim.list_slice(page, 4))
   end)
+
+  t.it("writes bold text as plain text", function()
+    local page = page_of("Intro.\n\nUse **two words** here.\n")
+
+    t.eq("Use two words here.", page[4])
+  end)
 end)

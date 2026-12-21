@@ -69,6 +69,7 @@ local inline_of = function(line, plugin)
         end
         return text == "" and "" or ("%s <%s>"):format(text, address)
       end)
+      :gsub("%*%*(.-)%*%*", "%1")
   )
 end
 
