@@ -16,8 +16,8 @@ local ports = function(settings, overrides)
   }, overrides or {})
 end
 
-local tail_of = function(lines, from)
-  return vim.list_slice(lines, from)
+local tail_of = function(lines, from, to)
+  return vim.list_slice(lines, from, to)
 end
 
 t.describe("helptools page", function()
@@ -76,5 +76,13 @@ t.describe("helptools page", function()
       end)
       :totable()
     t.eq({ "*oil.nvim-commands*", "*oil.nvim-commands-list*", "*oil.nvim-settings*" }, tags)
+  end)
+
+  t.it("puts a value too long for the line on its own indented line under its path", function()
+    local long = ("x"):rep(80)
+
+    local lines = page(ports({ { path = "format", default = long, type = "string" } }))("oil.nvim")
+
+    t.eq({ "format =", '    "' .. long .. '"' }, tail_of(lines, #lines - 3, #lines - 2))
   end)
 end)

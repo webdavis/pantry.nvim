@@ -20,11 +20,14 @@ local command_lines = function(commands)
 end
 
 local setting_lines = function(settings)
-  return vim.tbl_map(function(setting)
+  local lines = {}
+  for _, setting in ipairs(settings) do
     local value = setting.type == "function" and "function"
       or vim.inspect(setting.default, { newline = " ", indent = "" })
-    return ("%s = %s"):format(setting.path, value)
-  end, settings)
+    local line = ("%s = %s"):format(setting.path, value)
+    vim.list_extend(lines, #line > WIDTH and { setting.path .. " =", "    " .. value } or { line })
+  end
+  return lines
 end
 
 return function(ports)
