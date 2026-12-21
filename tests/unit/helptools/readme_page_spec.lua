@@ -36,4 +36,16 @@ t.describe("helptools readme page", function()
       :totable()
     t.eq({ "*oil.nvim-setup*", "*oil.nvim-setup-2*", "*oil.nvim-setup-3*" }, tags)
   end)
+
+  t.it("draws a rule above a level 1 or 2 heading and none above a deeper one", function()
+    local page = page_of("Intro.\n\n## Install\n\n### Packer\n")
+
+    t.eq({ "", ("="):rep(78), "Install", "", "Packer" }, {
+      page[3],
+      page[4],
+      page[5]:match("^%S+"),
+      page[6],
+      page[7]:match("^%S+"),
+    })
+  end)
 end)

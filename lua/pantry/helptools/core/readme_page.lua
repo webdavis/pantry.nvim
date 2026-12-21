@@ -25,13 +25,14 @@ local slug_of = function(text)
   return table.concat(words, "-")
 end
 
-local heading_of = function(plugin, text, taken)
+local heading_of = function(plugin, marks, text, taken)
   local slug = slug_of(text)
   taken[slug] = (taken[slug] or 0) + 1
   local suffix = taken[slug] > 1 and "-" .. taken[slug] or ""
   local tag = ("*%s-%s%s*"):format(plugin, slug, suffix)
   local gap = WIDTH - width_of(text) - width_of(tag)
-  return { text .. (" "):rep(gap) .. tag }
+  local heading = text .. (" "):rep(gap) .. tag
+  return #marks <= 2 and { ("="):rep(WIDTH), heading } or { heading }
 end
 
 return function(readme)
@@ -39,8 +40,8 @@ return function(readme)
   local page = { ("*%s.txt*  %s"):format(readme.plugin, description_of(lines)) }
   local taken = {}
   for _, line in ipairs(lines) do
-    local text = line:match("^#+%s+(.-)%s*$")
-    vim.list_extend(page, text and heading_of(readme.plugin, text, taken) or { line })
+    local marks, text = line:match("^(#+)%s+(.-)%s*$")
+    vim.list_extend(page, text and heading_of(readme.plugin, marks, text, taken) or { line })
   end
   return page
 end
