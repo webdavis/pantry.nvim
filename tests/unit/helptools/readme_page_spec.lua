@@ -24,4 +24,16 @@ t.describe("helptools readme page", function()
 
     t.eq(true, vim.tbl_contains(page, "Quick Start, again!" .. (" "):rep(31) .. "*oil.nvim-quick-start-again*"))
   end)
+
+  t.it("numbers a tag that an earlier heading already took", function()
+    local page = page_of("### Setup\n\n### Setup\n\n### Setup\n")
+
+    local tags = vim
+      .iter(page)
+      :map(function(line)
+        return line:match("(%*oil%.nvim%-.*%*)$")
+      end)
+      :totable()
+    t.eq({ "*oil.nvim-setup*", "*oil.nvim-setup-2*", "*oil.nvim-setup-3*" }, tags)
+  end)
 end)
