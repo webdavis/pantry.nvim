@@ -83,17 +83,7 @@ M.search = function(query)
   return require("pantry.helptools.core.search")(require("pantry.helptools.adapters.help_folder").pages(), query)
 end
 
-local counted
-local counter = function()
-  if not counted then
-    local file = require("pantry.helptools.adapters.state_file")("commands.json")
-    local config = vim.fs.normalize(vim.fn.stdpath("config")) .. "/"
-    local commands = require("pantry.helptools.adapters.live_commands")
-    local owned = require("pantry.helptools.core.command_owners")(commands, config)
-    counted = require("pantry.helptools.core.command_counter")(file, owned)
-  end
-  return counted
-end
+local counter = require("pantry.helptools.adapters.command_counter")
 
 M.plugin = function(name)
   local dir = plugin_dir(name)
@@ -111,6 +101,13 @@ M.plugin = function(name)
   data.new = require("pantry.helptools.core.whats_new").new(lists_file(name).read())
   data.unused = require("pantry.helptools.core.unused")(data, counter().counts(), plugin.config_text())
   return data
+end
+
+M.examples = function(name)
+  local dir = plugin_dir(name)
+  local settings = dir and require("pantry.helptools.adapters.plugin").settings(name, dir)
+  local lines = require("pantry.helptools.adapters.help_folder").page(name)
+  return require("pantry.helptools.core.examples")(lines, settings)
 end
 
 M.store = function()

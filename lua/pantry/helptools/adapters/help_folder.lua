@@ -25,4 +25,14 @@ M.pages = function()
   end, vim.fn.globpath(doc, "*.txt", false, true))
 end
 
+M.page = function(name)
+  for _, file in ipairs({ name .. ".txt", name .. "-reference.txt" }) do
+    local path = vim.fs.joinpath(M.path(), "doc", file)
+    if vim.uv.fs_stat(path) then
+      return vim.fn.readfile(path)
+    end
+  end
+  return {}
+end
+
 return M
