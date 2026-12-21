@@ -1,0 +1,54 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local repos = require("tests.helpers.packtools_repos")
+local n = Helpers.n
+
+local saved = {
+  "local folder = require('folder_module')",
+  "return { { src = 'https://github.com/x/a.nvim' }, folder.missing, { src = 'https://github.com/x/b.nvim' } }",
+}
+
+local save = function(file, lines)
+  n.exec_lua(
+    [[
+    _G.notes = {}
+    vim.notify = function(message) table.insert(_G.notes, message) end
+    local path, lines = ...
+    vim.cmd.edit(path)
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    vim.cmd.write()
+  ]],
+    file,
+    lines
+  )
+end
+
+t.describe("packtools watching the plugin list file", function()
+  local home, file
+
+  t.before_each(function()
+    home = repos.home()
+    file = home .. "/lua/plugins.lua"
+    vim.fn.mkdir(home .. "/lua", "p")
+    vim.fn.writefile({ "return {}" }, file)
+    vim.fn.writefile({ "return {}" }, home .. "/lua/folder_module.lua")
+    repos.start(home)
+    n.exec_lua([[require("pantry.packtools").setup({ plugins = {}, list_file = ... })]], file)
+  end)
+
+  t.after_each(function()
+    vim.fn.delete(home, "rf")
+  end)
+
+  t.it("reads the saved list in another Neovim and names what changed, leaving this one as it is", function()
+    save(file, saved)
+
+    t.eq({
+      { "packtools: plugins.lua changed: a.nvim added; b.nvim added; restart Neovim to apply" },
+      {},
+    }, {
+      n.exec_lua("vim.wait(5000, function() return #_G.notes > 0 end) return _G.notes"),
+      n.exec_lua("return vim.pack.get()"),
+    })
+  end)
+end)
