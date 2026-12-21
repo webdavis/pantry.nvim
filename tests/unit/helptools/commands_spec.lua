@@ -82,4 +82,18 @@ t.describe("helptools commands", function()
       end, found.rows)
     )
   end)
+
+  t.it("keeps a command defined in two files once, with both places", function()
+    local found = commands({
+      { path = "plugin/oil.lua", text = 'vim.api.nvim_create_user_command("Oil", open, {})\n' },
+      { path = "lua/oil/init.lua", text = '\nvim.api.nvim_create_user_command("Oil", open, {})\n' },
+    })
+
+    t.eq(
+      { { "Oil", { { path = "plugin/oil.lua", line = 1 }, { path = "lua/oil/init.lua", line = 2 } } } },
+      vim.tbl_map(function(row)
+        return { row.name, row.places }
+      end, found.rows)
+    )
+  end)
 end)
