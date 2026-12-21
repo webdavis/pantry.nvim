@@ -1,15 +1,15 @@
 local M = {}
 
-local SCOPED = { "u", "K", "r", "x", "gx", "gf" }
+local SCOPED = { "u", "K", "r", "x", "gx", "gf", "s", "U" }
 
-local said = function(rows, done)
+M.said = function(rows, done)
   local text = vim.tbl_map(function(row)
     return row.plugin .. " " .. (row.message or done)
   end, rows or {})
   vim.notify("packtools: " .. (#text > 0 and table.concat(text, "\n") or "nothing changed"))
 end
 
-local confirmed = function(question)
+M.confirmed = function(question)
   return vim.fn.confirm(question, "&Yes\n&No", 2) == 1
 end
 
@@ -36,21 +36,35 @@ local go_to = function(state)
   end
 end
 
-local plugin_maps = function(state, buf, actions, source_of)
+-- Git must not work on a plugin the update check is fetching, and a change makes that check stale.
+local change_map = function(state, buf)
   local map = M.row_map(state, buf)
-  map("u", function(name)
-    said(actions.update({ name }), "updated")
+  return function(lhs, run)
+    map(lhs, function(name, row)
+      if state.fetching and not state.pending then
+        return vim.notify("packtools: wait until the update check has fetched")
+      end
+      run(name, row)
+      state.pending, state.fetching = nil, nil
+    end)
+  end
+end
+
+local plugin_maps = function(state, buf, actions, source_of)
+  local map, change = M.row_map(state, buf), change_map(state, buf)
+  change("u", function(name)
+    M.said(actions.update({ name }), "updated")
     state.render()
   end)
-  map("r", function(name)
-    if confirmed("Restore " .. name .. " to its version before the last update?") then
-      said(actions.undo(name), "restored")
+  change("r", function(name)
+    if M.confirmed("Restore " .. name .. " to its version before the last update?") then
+      M.said(actions.undo(name), "restored")
       state.render()
     end
   end)
-  map("x", function(name)
-    if confirmed("Delete the plugin " .. name .. " from disk?") then
-      said(actions.clean(name), "deleted")
+  change("x", function(name)
+    if M.confirmed("Delete the plugin " .. name .. " from disk?") then
+      M.said(actions.clean(name), "deleted")
       state.render()
     end
   end)
@@ -76,7 +90,11 @@ local health_maps = function(state, buf)
   vim.keymap.set("n", "r", state.render, { buffer = buf, nowait = true })
 end
 
-local VIEW_MAPS = { plugins = plugin_maps, health = health_maps }
+local update_maps = function(state, buf, actions)
+  require("pantry.packtools.adapters.window_update_keys")(state, buf, actions, M)
+end
+
+local VIEW_MAPS = { plugins = plugin_maps, update = update_maps, health = health_maps }
 
 M.new = function(actions, source_of)
   return function(state, buf)

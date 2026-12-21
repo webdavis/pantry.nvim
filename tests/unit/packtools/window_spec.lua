@@ -15,8 +15,16 @@ local fake_actions = function(given)
     health = function()
       return given.health or {}
     end,
-    pending = record("pending", given.pending or {}),
-    update = record("update", {}),
+    pending = function()
+      calls[#calls + 1] = { "pending" }
+      local co = coroutine.running()
+      vim.schedule(function()
+        coroutine.resume(co)
+      end)
+      coroutine.yield()
+      return given.pending or {}
+    end,
+    update = record("update", given.updated or {}),
     undo = record("undo", {}),
     clean = record("clean", {}),
     log = function()
@@ -37,6 +45,40 @@ end
 
 local lines = function(state)
   return vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(state.body), 0, -1, false)
+end
+
+local cursor_on = function(state, text)
+  for i, line in ipairs(lines(state)) do
+    if line:find(text, 1, true) then
+      return vim.api.nvim_win_set_cursor(state.body, { i, 0 })
+    end
+  end
+  error("no line holds " .. text)
+end
+
+local confirming = function(answer, run)
+  local real_confirm, real_notify = vim.fn.confirm, vim.notify
+  vim.fn.confirm, vim.notify = function()
+    return answer
+  end, function() end
+  local ok, wrong = pcall(run)
+  vim.fn.confirm, vim.notify = real_confirm, real_notify
+  assert(ok, wrong)
+end
+
+local PENDING =
+  { { plugin = "oil", commits = 2 }, { plugin = "xcode", commits = 1 }, { plugin = "flash", commits = 3 } }
+local LIST = { { name = "oil" }, { name = "xcode", hold = "until the fix" }, { name = "flash" } }
+
+local fetched = function(actions)
+  local opened = open(actions)
+  press("]v")
+  vim.wait(1000, function()
+    return vim.iter(lines(opened)):any(function(line)
+      return line:find("oil", 1, true) ~= nil
+    end)
+  end)
+  return opened
 end
 
 t.describe("packtools window", function()
@@ -74,5 +116,113 @@ t.describe("packtools window", function()
       vim.fn.maparg("r", "n") ~= "",
       vim.fn.maparg("gf", "n") ~= "",
     })
+  end)
+
+  t.it("opens without fetching and fetches the new commits only once the update view shows", function()
+    local actions, calls = fake_actions({ pending = PENDING, list = LIST })
+    state = open(actions)
+    local opened = vim.deepcopy(calls)
+
+    press("]v")
+    local entered = lines(state)[1]
+    vim.wait(1000, function()
+      return #lines(state) > 1
+    end)
+
+    t.eq({ {}, "── fetching ──", { { "pending" } } }, { opened, entered, calls })
+  end)
+
+  t.it("never updates a held plugin", function()
+    local actions, calls = fake_actions({ pending = PENDING, list = LIST })
+    state = fetched(actions)
+
+    cursor_on(state, "xcode")
+    confirming(1, function()
+      press("u")
+    end)
+
+    t.eq({ { "pending" } }, calls)
+  end)
+
+  t.it("updates one plugin only once asked to confirm", function()
+    local actions, calls = fake_actions({ pending = PENDING, list = LIST })
+    state = fetched(actions)
+
+    cursor_on(state, "oil")
+    confirming(2, function()
+      press("u")
+    end)
+    confirming(1, function()
+      press("u")
+    end)
+
+    t.eq({ { "pending" }, { "update", { "oil" } } }, calls)
+  end)
+
+  t.it("applies all the updates except the held and the skipped ones", function()
+    local actions, calls = fake_actions({ pending = PENDING, list = LIST })
+    state = fetched(actions)
+
+    cursor_on(state, "flash")
+    press("s")
+    confirming(1, function()
+      press("U")
+    end)
+
+    t.eq({ { "pending" }, { "update", { "oil" } } }, calls)
+  end)
+
+  t.it("keeps among the pending updates a plugin the update did not move", function()
+    state = fetched(fake_actions({
+      pending = PENDING,
+      list = LIST,
+      updated = {
+        { plugin = "oil", from = "a", to = "b" },
+        { plugin = "flash", message = "1 new commit, the first qualifies in 2 days" },
+      },
+    }))
+
+    confirming(1, function()
+      press("U")
+    end)
+
+    t.eq(
+      { "xcode", "flash" },
+      vim.tbl_map(function(row)
+        return row.plugin
+      end, state.pending)
+    )
+  end)
+
+  t.it("changes no plugin from the plugins view while the update check is still fetching", function()
+    local actions, calls = fake_actions({ pending = PENDING, list = LIST })
+    state = open(actions)
+    press("]v")
+    press("[v")
+
+    cursor_on(state, "oil")
+    confirming(1, function()
+      press("u")
+      press("x")
+    end)
+
+    t.eq({ { "pending" } }, calls)
+  end)
+
+  t.it("checks again for new commits after a change from the plugins view", function()
+    local actions, calls = fake_actions({ pending = PENDING, list = LIST })
+    state = fetched(actions)
+    press("[v")
+
+    cursor_on(state, "oil")
+    confirming(1, function()
+      press("u")
+    end)
+    press("]v")
+    vim.wait(1000, function()
+      return state.pending ~= nil
+    end)
+
+    t.eq({ { "pending" }, { "update", { "oil" } }, { "pending" } }, calls)
   end)
 end)
