@@ -94,7 +94,8 @@ return function(view)
     local mid = current and vim.iter(ipairs(here.groups)):find(function(_, group)
       return group == current
     end) or 1
-    while #rows > view.height - #view.legend - 1 do
+    local foot = #view.legend + 1 + (view.at and 1 or 0)
+    while #rows > view.height - foot do
       local cut, far = nil, -1
       for i, row in ipairs(rows) do
         if row.group and math.abs(row.group - mid) >= far then
@@ -106,10 +107,13 @@ return function(view)
       end
       table.remove(rows, cut)
     end
-    while #rows < view.height - #view.legend - 1 do
+    while #rows < view.height - foot do
       rows[#rows + 1] = { chunks = {} }
     end
     rows[#rows + 1] = { chunks = { { ("─"):rep(view.width), "HelptoolsRule" } } }
+    if view.at then
+      rows[#rows + 1] = { chunks = { { view.at.kind, "Comment" }, { "  " .. (view.at.name or ""), "HelptoolsHere" } } }
+    end
     for _, chunks in ipairs(view.legend) do
       rows[#rows + 1] = { chunks = chunks }
     end

@@ -107,4 +107,19 @@ t.describe("helptools sidebar", function()
 
     t.eq({ 11, "▌   └╴view             2", "g? all keys" }, { #rows, rows[9], rows[11] })
   end)
+
+  t.it("says what the page's cursor is on between the rule and the legend", function()
+    local rows = texts(sidebar({
+      page = "p",
+      sections = {},
+      pins = {},
+      line = 1,
+      width = 24,
+      height = 12,
+      at = { kind = "setting", name = "float.padding" },
+      legend = { { { "g? all keys" } } },
+    }))
+
+    t.eq({ ("─"):rep(24), "setting  float.padding", "g? all keys" }, vim.list_slice(rows, 10, 12))
+  end)
 end)
