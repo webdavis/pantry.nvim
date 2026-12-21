@@ -56,6 +56,9 @@ local make_sut = function(given)
     modules = function()
       return given.modules or {}
     end,
+    setup_files = function()
+      return given.setup_files
+    end,
     last_loaded = {
       read = function()
         return given.last_loaded or {}

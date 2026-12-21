@@ -20,6 +20,7 @@ M.new = function(ports)
     pending = require("pantry.packtools.core.breaking").pending(ports),
     size = require("pantry.packtools.core.size")(ports),
     unused = require("pantry.packtools.core.unused")(ports),
+    config_check = require("pantry.packtools.core.config_check")(ports),
     check = checking,
     update = function(wanted)
       local rows = changing.update(wanted)
