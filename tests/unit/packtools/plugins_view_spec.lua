@@ -79,6 +79,27 @@ t.describe("packtools view columns", function()
     local name = ("n"):rep(40)
     local row = view.rows({ { name = name, version = ("a"):rep(40), when = "startup", loaded = true } })[2]
 
-    t.eq({ name .. "  ", "aaaaaaa  " }, { row.chunks[1][1], row.chunks[2][1] })
+    t.eq({ name .. "  ", "aaaaaaa  " }, { row.chunks[1][1], row.chunks[3][1] })
+  end)
+end)
+
+t.describe("packtools view measures", function()
+  local measures = view.measures(
+    { { plugin = "oil", ms = 1.25 }, { plugin = "oil", ms = 0.5 }, { plugin = "dap", ms = 3 } },
+    { { plugin = "oil", bytes = 1572864 }, { plugin = "total", bytes = 2097152 } }
+  )
+
+  t.it("shows a plugin's size on disk and the time it took to load", function()
+    local row = view.rows({ { name = "oil", version = "abc", when = "startup", loaded = true } }, measures)[2]
+
+    t.eq("1.5M", vim.trim(row.chunks[2][1]))
+    t.eq("1.8 ms  startup", vim.trim(row.chunks[4][1]))
+  end)
+
+  t.it("counts the size on disk and the startup time in the header", function()
+    local list =
+      { { name = "oil", when = "startup", loaded = true }, { name = "dap", when = "ft rust", loaded = true } }
+
+    t.eq("2 plugins  ·  2.0M on disk  ·  startup 1.8 ms", view.header(list, measures))
   end)
 end)
