@@ -23,4 +23,8 @@ t.describe("packtools breaking updates", function()
 
     t.eq(true, breaking.of({ commit }).breaking)
   end)
+
+  t.it("leaves an update with no breaking commit unflagged", function()
+    t.eq({}, breaking.of({ { rev = "c1", subject = "feat: mention BREAKING CHANGE: in docs", body = "" } }))
+  end)
 end)
