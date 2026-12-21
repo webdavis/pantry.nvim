@@ -32,7 +32,7 @@ local converted = function(written, state, plugin)
   elseif text then
     return heading.lines(plugin, marks, text, state.taken)
   end
-  local kept = inline(line, plugin, state.known)
+  local kept = inline(line:match("^%s*(<%a.*)") or line, plugin, state.known)
   if not kept:match("%S") then
     return {}
   end

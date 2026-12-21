@@ -226,6 +226,12 @@ t.describe("helptools readme page", function()
     t.eq("| a <https://x.io> | b |", page[4])
   end)
 
+  t.it("takes away the indent of text inside an HTML tag", function()
+    local page = page_of("Intro.\n\n<details>\n  <summary>lazy.nvim</summary>\n</details>\n")
+
+    t.eq("lazy.nvim", page[4])
+  end)
+
   t.it("ends with the modeline of a help file", function()
     local page = page_of("Intro.\n")
 
@@ -272,7 +278,7 @@ t.describe("helptools readme page", function()
       "",
       "oil.nvim supports all the usual plugin managers",
       "",
-      "  lazy.nvim",
+      "lazy.nvim",
       "",
       ">lua",
       "    {",
