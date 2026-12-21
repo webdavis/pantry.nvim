@@ -66,4 +66,10 @@ t.describe("helptools live commands", function()
       skipped = 0,
     }, found)
   end)
+
+  t.it("skips and counts a command whose defining file is unknown", function()
+    local found = live_commands({ { name = "Lost", desc = "", nargs = "0", bang = false } }, PLUGINS)
+
+    t.eq({ 0, 0, 1 }, { #found.groups[1].rows, #found.groups[2].rows, found.skipped })
+  end)
 end)

@@ -25,10 +25,13 @@ return function(records, plugins)
   local groups = vim.tbl_map(function(plugin)
     return { plugin = plugin.plugin, rows = {} }
   end, plugins)
+  local skipped = 0
   for _, record in ipairs(records) do
-    local at = owner_of(record.file, plugins)
+    local at = record.file and owner_of(record.file, plugins)
     if at then
       table.insert(groups[at].rows, row_of(record))
+    elseif not record.file then
+      skipped = skipped + 1
     end
   end
   for _, group in ipairs(groups) do
@@ -36,5 +39,5 @@ return function(records, plugins)
       return a.name < b.name
     end)
   end
-  return { groups = groups, skipped = 0 }
+  return { groups = groups, skipped = skipped }
 end
