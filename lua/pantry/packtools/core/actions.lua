@@ -21,6 +21,9 @@ M.new = function(ports)
     size = require("pantry.packtools.core.size")(ports),
     unused = require("pantry.packtools.core.unused")(ports),
     config_check = require("pantry.packtools.core.config_check")(ports),
+    updates_count = function()
+      return ports.update_check.read().count or 0
+    end,
     check = checking,
     update = function(wanted)
       local rows = changing.update(wanted)
