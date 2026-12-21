@@ -18,4 +18,11 @@ M.write = function(name, lines, replaces)
   return path
 end
 
+M.pages = function()
+  local doc = vim.fs.joinpath(M.path(), "doc")
+  return vim.tbl_map(function(file)
+    return { file = file, lines = vim.fn.readfile(file) }
+  end, vim.fn.globpath(doc, "*.txt", false, true))
+end
+
 return M
