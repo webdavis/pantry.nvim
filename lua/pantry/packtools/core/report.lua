@@ -30,7 +30,8 @@ M.new = function(ports, plugins)
     local rows = {}
     for _, entry in ipairs(ports.entries()) do
       local plugin = by_name[entry.name]
-      local row = { name = entry.name, when = when_of(entry.when), loaded = done[entry.name] == true }
+      local row =
+        { name = entry.name, when = when_of(entry.when), loaded = done[entry.name] == true, hold = entry.hold }
       if entry.dir then
         row.state, row.source = "local", entry.dir
       elseif plugin and ports.exists(plugin.path) then
