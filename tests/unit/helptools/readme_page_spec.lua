@@ -114,4 +114,10 @@ t.describe("helptools readme page", function()
 
     t.eq("Use two words here.", page[4])
   end)
+
+  t.it("leaves inline code as it is written", function()
+    local page = page_of("Intro.\n\nMap `<CR>` to `**open**`, see [`setup()`](https://x.io).\n")
+
+    t.eq("Map `<CR>` to `**open**`, see `setup()` <https://x.io>.", page[4])
+  end)
 end)

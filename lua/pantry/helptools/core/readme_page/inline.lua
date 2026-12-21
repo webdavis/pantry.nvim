@@ -1,6 +1,6 @@
 local heading = require("pantry.helptools.core.readme_page.heading")
 
-return function(line, plugin)
+local markup_dropped = function(line, plugin)
   return (
     line
       :gsub(" ?!%b[]%b()", "")
@@ -14,4 +14,15 @@ return function(line, plugin)
       end)
       :gsub("%*%*(.-)%*%*", "%1")
   )
+end
+
+return function(line, plugin)
+  local spans = {}
+  local hidden = line:gsub("`[^`]*`", function(span)
+    spans[#spans + 1] = span
+    return "\1" .. #spans .. "\2"
+  end)
+  return (markup_dropped(hidden, plugin):gsub("\1(%d+)\2", function(at)
+    return spans[tonumber(at)]
+  end))
 end
