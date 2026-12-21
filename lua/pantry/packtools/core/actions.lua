@@ -16,6 +16,7 @@ M.new = function(ports)
   local bisecting = require("pantry.packtools.core.bisect_actions")(ports)
   return {
     bisect_start = bisecting.start,
+    bisect_good = bisecting.good,
     list = reading.list,
     times = reading.times,
     log = reading.log,

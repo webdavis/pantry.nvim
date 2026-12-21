@@ -46,4 +46,16 @@ t.describe("packtools bisect actions", function()
       end, actions.update()),
     })
   end)
+
+  t.it("narrows to the held-back half when the problem went away and holds back half of that", function()
+    local actions, _, state = make_sut(updated({
+      installed = { flash = { rev = "b1" }, mini = { rev = "c1" }, oil = { rev = "a2" } },
+      bisect = { moved = { "flash", "mini", "oil" }, suspects = { "flash", "mini", "oil" } },
+    }))
+
+    t.eq({
+      { { plugin = "mini", from = "c1", to = "c2", restart = true } },
+      { "flash", "mini" },
+    }, { actions.bisect_good(), state.bisect.suspects })
+  end)
 end)

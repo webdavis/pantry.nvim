@@ -20,11 +20,21 @@ return function(ports)
     return rows
   end
 
+  local answer = function(kind)
+    local state = ports.bisect.read()
+    local suspects = bisect.narrow(state.suspects, kind)
+    ports.bisect.write({ moved = state.moved, suspects = suspects })
+    return move(state.moved, bisect.rolled(state.suspects), bisect.rolled(suspects))
+  end
+
   return {
     start = function()
       local moved = ports.last_update.read()
       ports.bisect.write({ moved = moved, suspects = moved })
       return move(moved, {}, bisect.rolled(moved))
+    end,
+    good = function()
+      return answer("good")
     end,
   }
 end
