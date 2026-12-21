@@ -48,4 +48,24 @@ t.describe("helptools commands", function()
 
     t.eq({ { "Grep", "0", 2 } }, names_of(found))
   end)
+
+  t.it("reads a Vim script command with the comment above it as its description", function()
+    local text = '" Open the git status window\ncommand! -nargs=1 -bang -range Gstatus call s:Status(<q-args>)\n'
+
+    local found = commands({ { path = "plugin/fugitive.vim", text = text } })
+
+    t.eq({
+      {
+        name = "Gstatus",
+        desc = "Open the git status window",
+        nargs = "1",
+        bang = true,
+        range = true,
+        buffer = false,
+        path = "plugin/fugitive.vim",
+        line = 2,
+        places = { { path = "plugin/fugitive.vim", line = 2 } },
+      },
+    }, found.rows)
+  end)
 end)
