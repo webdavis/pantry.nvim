@@ -55,3 +55,21 @@ t.describe("packtools plugins view", function()
     )
   end)
 end)
+
+t.describe("packtools view icons", function()
+  t.it("names an icon for each plugin row in its section's colour", function()
+    local rows = view.rows({
+      { name = "gone", state = "missing" },
+      { name = "oil", state = "installed", when = "startup", loaded = true },
+    })
+
+    t.eq({ { "err", "err", 1 }, { "ok", "ok", 1 } }, { rows[2].icon, rows[5].icon })
+  end)
+
+  t.it("names an icon for each health row", function()
+    local rows =
+      require("pantry.packtools.core.health_view").rows({ { plugin = "gone", message = "is not installed" } })
+
+    t.eq({ "err", "err", 1 }, rows[2].icon)
+  end)
+end)

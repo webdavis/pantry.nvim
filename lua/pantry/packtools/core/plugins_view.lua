@@ -7,6 +7,7 @@ local sections = {
     title = "needs attention",
     alpha = 1,
     colour = "err",
+    icon = "err",
     holds = function(p)
       return attention[p.state]
     end,
@@ -15,6 +16,7 @@ local sections = {
     title = "loaded at startup",
     alpha = 1,
     colour = "ok",
+    icon = "ok",
     holds = function(p)
       return p.loaded and p.when == "startup"
     end,
@@ -23,6 +25,7 @@ local sections = {
     title = "loaded later",
     alpha = 0.78,
     colour = "info",
+    icon = "lazy",
     holds = function(p)
       return p.loaded
     end,
@@ -31,6 +34,7 @@ local sections = {
     title = "not loaded this session",
     alpha = 0.35,
     colour = "grey",
+    icon = "dot",
     holds = function()
       return true
     end,
@@ -46,6 +50,7 @@ local row_of = function(plugin, section)
   return {
     name = plugin.name,
     held = plugin.hold,
+    icon = { section.icon, section.colour, section.alpha },
     chunks = {
       { pad(plugin.name, 30), "text", section.alpha },
       { pad(plugin.version or "", 9), "faint", section.alpha },

@@ -11,6 +11,7 @@ end
 local row_of = function(found, colour, alpha)
   return {
     name = found.plugin,
+    icon = { colour == "err" and "err" or "info", colour, alpha },
     chunks = { { pad(found.plugin or "", 24), "text", alpha }, { found.message or "", colour, alpha } },
   }
 end
