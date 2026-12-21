@@ -22,4 +22,11 @@ t.describe("packtools wait days", function()
   t.it("has nothing to do for a plugin with no new commits", function()
     t.eq(nil, wait.pick({}, now, 3))
   end)
+
+  t.it("writes one new commit and one day in the singular", function()
+    t.eq(
+      { message = "1 new commit, the first qualifies in 1 day" },
+      wait.pick({ { rev = "c1", date = now - 2 * day } }, now, 3)
+    )
+  end)
 end)

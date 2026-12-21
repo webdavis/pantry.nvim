@@ -13,7 +13,12 @@ M.pick = function(commits, now, days)
     return nil
   end
   local days_left = math.ceil((first.date + days * day - now) / day)
-  return { message = ("%d new commits, the first qualifies in %d days"):format(#commits, days_left) }
+  local counted = function(count, word)
+    return ("%d %s%s"):format(count, word, count == 1 and "" or "s")
+  end
+  return {
+    message = ("%s, the first qualifies in %s"):format(counted(#commits, "new commit"), counted(days_left, "day")),
+  }
 end
 
 return M
