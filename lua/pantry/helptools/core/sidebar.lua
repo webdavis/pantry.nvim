@@ -46,6 +46,7 @@ local group_rows = function(rows, view, section, current)
   for i, group in ipairs(section.groups) do
     local branch = i == #section.groups and "   └╴" or "   ├╴"
     rows[#rows + 1] = {
+      group = i,
       line = group.line,
       chunks = spread({
         bar(group == current),
@@ -90,6 +91,21 @@ return function(view)
   outline_rows(rows, view, here, current)
   empty(rows, from, "no headings")
   if view.legend then
+    local mid = current and vim.iter(ipairs(here.groups)):find(function(_, group)
+      return group == current
+    end) or 1
+    while #rows > view.height - #view.legend - 1 do
+      local cut, far = nil, -1
+      for i, row in ipairs(rows) do
+        if row.group and math.abs(row.group - mid) >= far then
+          cut, far = i, math.abs(row.group - mid)
+        end
+      end
+      if not cut then
+        break
+      end
+      table.remove(rows, cut)
+    end
     while #rows < view.height - #view.legend - 1 do
       rows[#rows + 1] = { chunks = {} }
     end

@@ -93,4 +93,18 @@ t.describe("helptools sidebar", function()
 
     t.eq({ 10, ("─"):rep(12), "g? all keys" }, { #rows, rows[9], rows[10] })
   end)
+
+  t.it("drops the groups farthest from the cursor's group so the legend stays in view", function()
+    local rows = texts(sidebar({
+      page = "oil.nvim",
+      sections = sections,
+      pins = pins,
+      line = 12,
+      width = 24,
+      height = 11,
+      legend = { { { "g? all keys" } } },
+    }))
+
+    t.eq({ 11, "▌   └╴view             2", "g? all keys" }, { #rows, rows[9], rows[11] })
+  end)
 end)
