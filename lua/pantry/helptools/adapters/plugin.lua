@@ -1,0 +1,63 @@
+local M = {}
+
+M.readme_path = function(dir)
+  for _, name in ipairs({ "README.md", "readme.md", "Readme.md", "README.markdown" }) do
+    local path = vim.fs.joinpath(dir, name)
+    if vim.uv.fs_stat(path) then
+      return path
+    end
+  end
+end
+
+M.readme = function(dir)
+  local path = M.readme_path(dir)
+  return path and table.concat(vim.fn.readfile(path), "\n") or ""
+end
+
+local loaded = function(dir)
+  return vim.iter(vim.fn.getscriptinfo()):any(function(script)
+    return vim.startswith(vim.fs.normalize(script.name), dir .. "/")
+  end)
+end
+
+local sources = function(dir)
+  local files = {}
+  for _, folder in ipairs({ "plugin", "lua", "ftplugin" }) do
+    for _, path in ipairs(vim.fn.globpath(vim.fs.joinpath(dir, folder), "**/*.{lua,vim}", false, true)) do
+      files[#files + 1] = { path = path, text = table.concat(vim.fn.readfile(path), "\n") }
+    end
+  end
+  return files
+end
+
+M.commands = function(name, dir)
+  if loaded(dir) then
+    local records = require("pantry.helptools.adapters.live_commands")()
+    return require("pantry.helptools.core.live_commands")(records, { { plugin = name, dir = dir } }).groups[1].rows
+  end
+  return require("pantry.helptools.core.commands")(sources(dir)).rows
+end
+
+M.settings = function(name, dir)
+  local way = require("pantry.helptools.core.defaults_ways")[name]
+  if not way then
+    return nil
+  end
+  local defaults = require("pantry.helptools.adapters.defaults")
+  if way.way == "fresh" then
+    return defaults.fresh_rows(dir, way.main, way.module)
+  end
+  local ok, values = pcall(function()
+    if way.way == "schema" then
+      return defaults.schema(way.module, way.field)
+    end
+    local sections = {}
+    for _, section in ipairs(way.sections) do
+      sections[section] = defaults.field(way.module .. "." .. section, way.field)
+    end
+    return sections
+  end)
+  return ok and require("pantry.helptools.core.settings")(values) or nil
+end
+
+return M
