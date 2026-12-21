@@ -135,6 +135,15 @@ t.describe("helptools sidebar window", function()
     t.eq(24, width)
   end)
 
+  t.it("shows the short legend at its foot, and every key after g?", function()
+    local pane = helptools.sidebar()
+    local short = pane_text(pane)[#pane_text(pane)]
+    vim.api.nvim_set_current_win(pane)
+    vim.api.nvim_feedkeys("g?", "x", false)
+
+    t.eq({ true, true }, { short:find("g? all keys", 1, true) ~= nil, row_of(pane, "p pin") ~= nil })
+  end)
+
   t.it("closes with the page", function()
     local pane = helptools.sidebar()
     vim.cmd("botright new")

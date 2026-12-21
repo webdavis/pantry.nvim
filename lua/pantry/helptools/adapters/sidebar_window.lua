@@ -3,10 +3,17 @@ local outline = require("pantry.helptools.core.outline")
 local sidebar = require("pantry.helptools.core.sidebar")
 local ns = api.nvim_create_namespace("pantry.helptools.sidebar")
 local WIDTH = 36
+local KEYS = {
+  { "enter", "go to", short = true },
+  { "p", "pin" },
+  { "x", "unpin" },
+  { "q", "close" },
+}
 
 for name, link in pairs({ HelptoolsBar = "DiagnosticInfo", HelptoolsRule = "FloatBorder", HelptoolsTitle = "Title" }) do
   api.nvim_set_hl(0, name, { link = link, default = true })
 end
+api.nvim_set_hl(0, "HelptoolsKey", { link = "Special", default = true })
 api.nvim_set_hl(0, "HelptoolsHere", { bold = true, default = true })
 
 local pin_of = function(tag)
@@ -24,6 +31,8 @@ local paint = function(state)
     pins = vim.tbl_map(pin_of, state.store.pins()),
     line = api.nvim_win_get_cursor(state.page)[1],
     width = api.nvim_win_get_width(state.pane) - 1,
+    height = api.nvim_win_get_height(state.pane),
+    legend = require("pantry.helptools.core.legend")(KEYS, api.nvim_win_get_width(state.pane) - 1, state.all_keys),
   })
   local texts, marks = {}, {}
   for i, row in ipairs(state.rows) do
@@ -82,7 +91,11 @@ local keys = function(state)
   local close = function()
     api.nvim_win_close(state.pane, true)
   end
-  for key, run in pairs({ ["<CR>"] = go, p = pin, x = unpin, q = close }) do
+  local all_keys = function()
+    state.all_keys = not state.all_keys
+    paint(state)
+  end
+  for key, run in pairs({ ["<CR>"] = go, p = pin, x = unpin, q = close, ["g?"] = all_keys }) do
     vim.keymap.set("n", key, run, { buffer = state.buf, nowait = true })
   end
 end
