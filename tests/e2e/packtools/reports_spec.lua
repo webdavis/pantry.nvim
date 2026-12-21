@@ -50,4 +50,23 @@ t.describe("packtools reports from the command line", function()
 
     t.eq({ { { plugin = "later" } }, "number", nil }, { unused, type(kept.first), kept.later })
   end)
+
+  t.it("checks the plugin list against the setup files in the folder the config names", function()
+    home = repos.home()
+    local setup = home .. "/config/nvim/lua/setup"
+    vim.fn.mkdir(setup, "p")
+    vim.fn.writefile({ "return {}" }, setup .. "/gone.lua")
+    local lines = {
+      ("vim.opt.runtimepath:prepend(%q)"):format(vim.fn.getcwd()),
+      ("require('pantry.packtools').setup({ setup_dir = %q, plugins = { { dir = %q } } })"):format(setup, home),
+    }
+    vim.fn.writefile(lines, home .. "/init.lua")
+
+    local checked = nvim(home, "require('pantry.packtools').json('config_check')")
+
+    t.eq({
+      { plugin = vim.fs.basename(home), message = "has no setup hook or setup file" },
+      { plugin = "gone", message = "has a setup file but is not in the plugin list" },
+    }, vim.json.decode(checked.stdout))
+  end)
 end)
