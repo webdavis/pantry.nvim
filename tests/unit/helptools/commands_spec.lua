@@ -68,4 +68,18 @@ t.describe("helptools commands", function()
       },
     }, found.rows)
   end)
+
+  t.it("marks a command made for one buffer", function()
+    local found = commands({
+      { path = "ftplugin/go.lua", text = 'vim.api.nvim_buf_create_user_command(0, "Fmt", fmt, {})\n' },
+      { path = "ftplugin/go.vim", text = "command! -buffer Lint call Lint()\n" },
+    })
+
+    t.eq(
+      { { "Fmt", true }, { "Lint", true } },
+      vim.tbl_map(function(row)
+        return { row.name, row.buffer }
+      end, found.rows)
+    )
+  end)
 end)

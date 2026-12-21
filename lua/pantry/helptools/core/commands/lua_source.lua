@@ -16,8 +16,8 @@ local name_of = function(text, argument)
   return constant
 end
 
-local found_at = function(text, call, at)
-  local argument, rest = call:match("^%(%s*([^,]-)%s*,(.*)")
+local found_at = function(text, call, at, buffer)
+  local argument, rest = (buffer and call:gsub("^%(%s*[^,]-,", "(") or call):match("^%(%s*([^,]-)%s*,(.*)")
   local name = argument and name_of(text, argument)
   if not name then
     return nil
@@ -30,15 +30,15 @@ local found_at = function(text, call, at)
     nargs = option(options, "nargs") or "0",
     bang = option(options, "bang") == "true",
     range = range ~= nil and range ~= "false" and range,
-    buffer = false,
+    buffer = buffer,
     line = line_at(text, at),
   }
 end
 
 return function(text)
   local found, skipped = {}, 0
-  for at, call in text:gmatch("()nvim_create_user_command%s*(%b())") do
-    local command = found_at(text, call, at)
+  for at, kind, call in text:gmatch("()nvim_(%w*_?)create_user_command%s*(%b())") do
+    local command = found_at(text, call, at, kind == "buf_")
     if command then
       found[#found + 1] = command
     else
