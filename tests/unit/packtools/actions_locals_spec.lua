@@ -15,4 +15,10 @@ t.describe("packtools local copy actions", function()
       }
     )
   end)
+
+  t.it("forgets a plugin's local folder so it loads from vim.pack again", function()
+    local actions, _, state = make_sut({ locals = { flash = "/code/flash", ["oil.nvim"] = "/code/oil" } })
+
+    t.eq({ { { plugin = "oil.nvim" } }, { flash = "/code/flash" } }, { actions.use_remote("oil.nvim"), state.locals })
+  end)
 end)

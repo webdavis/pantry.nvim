@@ -27,6 +27,12 @@ M.new = function(ports)
       ports.locals.write(chosen)
       return { { plugin = name, ["local"] = dir } }
     end,
+    use_remote = function(name)
+      local chosen = ports.locals.read()
+      chosen[name] = nil
+      ports.locals.write(chosen)
+      return { { plugin = name } }
+    end,
     updates_count = function()
       return ports.update_check.read().count or 0
     end,
