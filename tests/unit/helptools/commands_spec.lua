@@ -106,4 +106,12 @@ t.describe("helptools commands", function()
 
     t.eq({ rows = {}, skipped = 3 }, found)
   end)
+
+  t.it("ignores a call inside a Lua comment", function()
+    local text = '-- vim.api.nvim_create_user_command("Old", f, {})\nvim.api.nvim_create_user_command("New", f, {})\n'
+
+    local found = commands({ { path = "lua/a.lua", text = text } })
+
+    t.eq({ { "New", "0", 2 } }, names_of(found))
+  end)
 end)

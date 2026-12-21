@@ -2,6 +2,14 @@ local line_at = function(text, at)
   return select(2, text:sub(1, at):gsub("\n", "")) + 1
 end
 
+local commented = function(text, at)
+  local start = at
+  while start > 1 and text:sub(start - 1, start - 1) ~= "\n" do
+    start = start - 1
+  end
+  return text:sub(start, at):find("--", 1, true) ~= nil
+end
+
 local option = function(options, field)
   local _, quoted = options:match(field .. "%s*=%s*([\"'])(.-)%1")
   return quoted or options:match(field .. "%s*=%s*([^,}%s]+)")
@@ -38,10 +46,10 @@ end
 return function(text)
   local found, skipped = {}, 0
   for at, kind, call in text:gmatch("()nvim_(%w*_?)create_user_command%s*(%b())") do
-    local command = found_at(text, call, at, kind == "buf_")
+    local command = not commented(text, at) and found_at(text, call, at, kind == "buf_")
     if command then
       found[#found + 1] = command
-    else
+    elseif command == nil then
       skipped = skipped + 1
     end
   end
