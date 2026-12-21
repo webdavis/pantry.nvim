@@ -2,17 +2,18 @@ local blocks = require("pantry.helptools.core.readme_page.blocks")
 local heading = require("pantry.helptools.core.readme_page.heading")
 local inline = require("pantry.helptools.core.readme_page.inline")
 
-local description_of = function(lines)
+local description_of = function(lines, plugin, known)
   local paragraph, title = {}, nil
   for _, line in ipairs(lines) do
+    local kept = vim.trim(inline(line, plugin, known))
     if line:match("^%s*$") then
       if #paragraph > 0 then
         break
       end
     elseif line:match("^#") then
       title = title or vim.trim(line:gsub("^#+", ""))
-    else
-      paragraph[#paragraph + 1] = vim.trim(line)
+    elseif kept ~= "" then
+      paragraph[#paragraph + 1] = kept
     end
   end
   return #paragraph > 0 and table.concat(paragraph, " ") or title or ""
@@ -35,8 +36,9 @@ end
 
 return function(readme)
   local lines = vim.split(readme.markdown, "\n", { plain = true })
-  local page = { ("*%s.txt*  %s"):format(readme.plugin, description_of(lines)) }
-  local state = { taken = {}, fenced = false, commenting = false, known = heading.tags(readme.plugin, lines) }
+  local known = heading.tags(readme.plugin, lines)
+  local page = { ("*%s.txt*  %s"):format(readme.plugin, description_of(lines, readme.plugin, known)) }
+  local state = { taken = {}, fenced = false, commenting = false, known = known }
   for _, line in ipairs(lines) do
     vim.list_extend(page, converted(line, state, readme.plugin))
   end

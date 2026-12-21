@@ -19,6 +19,14 @@ t.describe("helptools readme page", function()
     t.eq("*oil.nvim.txt*  oil.nvim", page[1])
   end)
 
+  t.it("writes the description without the README's markup", function()
+    local page = page_of(
+      "# oil.nvim\n\n[![CI](https://x.io/ci.svg)](https://x.io/ci)\nA [vim-vinegar](https://x.io) **explorer**.\n"
+    )
+
+    t.eq("*oil.nvim.txt*  A vim-vinegar <https://x.io> explorer.", page[1])
+  end)
+
   t.it("turns a heading into a help heading with a tag of its lowercase words at the right edge", function()
     local page = page_of("Intro.\n\n### Quick Start, again!\n")
 
