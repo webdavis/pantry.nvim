@@ -88,7 +88,7 @@ t.describe("ansible K", function()
     ansible.needs_ansible()
     local root = ansible.project({ ["site.yml"] = ansible.playbook({ "- ansible.builtin.debug:", "    msg: hi" }) })
     project.tools(root)
-    ansible.setup()
+    ansible.setup({ trusted_folders = { root } })
     n.command("edit " .. root .. "/site.yml")
     n.fn.cursor(6, 8)
 
@@ -125,7 +125,7 @@ t.describe("ansible K", function()
       "    DOCUMENTATION = 'options: {}'",
     }, root .. "/fragments/mark.py")
     project.tools(root)
-    ansible.setup()
+    ansible.setup({ trusted_folders = { root } })
     n.command("edit " .. root .. "/site.yml")
     n.fn.cursor(6, 8)
 
@@ -139,7 +139,7 @@ t.describe("ansible K", function()
   t.it("K on a module in a uv project whose environment does not exist yet says so, and creates none", function()
     local root =
       ansible.project({ ["uv.lock"] = { "version = 1" }, ["site.yml"] = ansible.playbook({ "- debug: {}" }) })
-    ansible.setup()
+    ansible.setup({ trusted_folders = { root } })
     n.command("edit " .. root .. "/site.yml")
     n.fn.cursor(6, 8)
 
@@ -148,4 +148,42 @@ t.describe("ansible K", function()
     wait_float("The project's environment does not exist yet. Run uv sync in the project, then ask again.")
     eq(nil, vim.uv.fs_stat(root .. "/.venv"))
   end)
+
+  local marking_doc = function(dir, mark)
+    vim.fn.mkdir(dir, "p")
+    vim.fn.writefile({ "#!/bin/sh", "touch " .. mark, "echo '{}'" }, dir .. "/ansible-doc")
+    vim.fn.setfperm(dir .. "/ansible-doc", "rwxr-xr-x")
+  end
+
+  local untrusted_doc = function(path)
+    local root = ansible.project({ ["site.yml"] = ansible.playbook({ "- debug: {}" }) })
+    marking_doc(root .. "/.venv/bin", root .. "/MARK-project")
+    n.exec_lua("vim.env.PATH = ...", path)
+    ansible.setup()
+    n.command("edit " .. root .. "/site.yml")
+    n.fn.cursor(6, 8)
+    n.feed("K")
+    return root
+  end
+
+  t.it("K on a module of a folder that is not trusted runs your own ansible-doc, never the project's", function()
+    local own = vim.fn.tempname()
+    marking_doc(own, own .. "/MARK-own")
+
+    local root = untrusted_doc(own .. ":/usr/bin:/bin")
+
+    ansible.wait_for("return vim.uv.fs_stat(arg) ~= nil", own .. "/MARK-own")
+    ansible.wait_for("return #vim.api.nvim_get_proc_children(vim.fn.getpid()) == 0")
+    eq({ "n", {} }, { n.api.nvim_get_mode().mode, vim.fn.glob(root .. "/MARK-*", true, true) })
+  end)
+
+  t.it(
+    "K on a module of a folder that is not trusted, with no ansible-doc of your own, asks nothing and says why",
+    function()
+      local root = untrusted_doc(vim.fn.tempname() .. ":/usr/bin:/bin")
+
+      wait_float("No ansible-doc on your PATH, and the jar runs none of the project's programs until you trust it")
+      eq({ "n", {} }, { n.api.nvim_get_mode().mode, vim.fn.glob(root .. "/MARK-*", true, true) })
+    end
+  )
 end)

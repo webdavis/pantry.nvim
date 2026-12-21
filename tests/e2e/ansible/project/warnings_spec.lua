@@ -63,7 +63,7 @@ t.describe("ansible warnings", function()
       ["group_vars/all/vault.yml"] = v.VAULTS.default,
       ["site.yml"] = { "- hosts: all", "  tasks:", '    - debug: msg="{{ vault_db_password }} {{ nowhere }}"' },
     })
-    ansible.setup()
+    v.setup()
     n.command("edit " .. root .. "/site.yml")
     local closed = messages()
     n.command("edit " .. root .. "/group_vars/all/vault.yml")

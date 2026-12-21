@@ -1,4 +1,4 @@
-local project_path = require("pantry.yamlect.project_path")
+local folders = require("pantry.folders")
 
 local M = {}
 
@@ -25,7 +25,7 @@ M.new = function(deps)
           local dir = fs.dirname(api.nvim_buf_get_name(buf))
           dir = canonical(dir) or dir
           local previous = applied.project
-          if project_path.is_under(dir, root) or (previous and previous.path == project.path) then
+          if folders.is_under(dir, root) or (previous and previous.path == project.path) then
             buffers[#buffers + 1] = buf
           end
         end

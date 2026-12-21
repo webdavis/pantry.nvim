@@ -47,6 +47,10 @@ M.new = function(deps)
     if not name then
       return false
     end
+    if not deps.approved(deps.root(buf)) then
+      deps.notify(words.untrusted_key("gf"))
+      return true
+    end
     local path, row = locate(buf, name)
     if path then
       vim.cmd.edit(vim.fn.fnameescape(path))
@@ -59,6 +63,10 @@ M.new = function(deps)
     local name = under_cursor(buf)
     if not name then
       return false
+    end
+    if not deps.approved(deps.root(buf)) then
+      deps.notify(words.untrusted_key("K"))
+      return true
     end
     local path, row, root = locate(buf, name)
     if path then

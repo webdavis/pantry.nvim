@@ -1,9 +1,12 @@
 local t = require("test.testutil")
 local eq = t.eq
 
-local make_sut = function(answers, has_source)
+local make_sut = function(answers, has_source, refuse)
   local asked = {}
   local secrets = require("pantry.ansible.vault.secrets").new({
+    allow = function()
+      return not refuse
+    end,
     has_password_source = function()
       return has_source == true
     end,
@@ -16,6 +19,12 @@ local make_sut = function(answers, has_source)
 end
 
 t.describe("ansible vault secrets", function()
+  t.it("in a folder the user does not trust, nothing is asked or run and the refusal is named", function()
+    local secrets, asked = make_sut({ "one" }, false, true)
+
+    eq({ { nil, { untrusted = true } }, {} }, { { secrets.source("/lab", "default") }, asked })
+  end)
+
   t.it("without a password source, the password is asked once per project and vault ID", function()
     local secrets, asked = make_sut({ "one", "two", "three" })
 

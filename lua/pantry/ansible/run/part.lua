@@ -471,12 +471,14 @@ M.new = function(deps)
     local argv = program(root)
     local facts = deps.facts(root)
     local managed = not config.command and (facts.uv_lock and "uv" or facts.venv and "venv") or nil
+    local checked = managed and deps.approved(root)
     local lines = health_lines.lines({
       root = root,
       argv = argv,
       found = deps.executable(argv[1]),
       managed = managed,
-      runnable = managed and deps.runnable(vim.fs.joinpath(root, ".venv", "bin", "ansible-playbook")),
+      unchecked = managed and not checked,
+      runnable = checked and deps.runnable(vim.fs.joinpath(root, ".venv", "bin", "ansible-playbook")),
       yamlect = deps.yamlect(),
     })
     for _, line in ipairs(lines) do

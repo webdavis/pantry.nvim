@@ -174,10 +174,14 @@ M.new = function(deps)
     local path = vim.api.nvim_buf_get_name(buf)
     local root = deps.project(path)
     local label = text.label(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or "") or "default"
-    local plain, source = deps.lock.open(root, label, whole_text(buf))
+    local plain, source = deps.lock.open(root, label, whole_text(buf), true)
     if not plain then
       files.release(buf)
-      deps.notify(words.not_opened(vim.fs.basename(path), source))
+      if source.untrusted then
+        deps.notify(words.untrusted_file(vim.fs.basename(path)))
+      elseif not source.untrusted then
+        deps.notify(words.not_opened(vim.fs.basename(path), source))
+      end
       return
     end
     show(buf, plain)

@@ -62,9 +62,12 @@ M.new = function(deps)
     end
     entry = { waiting = { done } }
     cache[root][key] = entry
-    local program = project.query(request.tool, deps.facts(root))
+    local program, missing = project.query(request.tool, deps.facts(root)), messages.NO_ENVIRONMENT
+    if not deps.approved(root) then
+      program, missing = deps.own(request.tool, root), messages.untrusted(request.tool)
+    end
     if not program then
-      finish(root, key, entry, { ok = false, problem = messages.NO_ENVIRONMENT })
+      finish(root, key, entry, { ok = false, problem = missing })
       return
     end
     local argv = vim.list_extend(program, request.args)

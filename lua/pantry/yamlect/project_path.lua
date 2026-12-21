@@ -8,10 +8,6 @@ M.canonical = function(fs, realpath, path)
   return fs.normalize(resolved, { expand_env = false })
 end
 
-M.is_under = function(path, folder)
-  return path == folder or vim.startswith(path, folder:gsub("/+$", "") .. "/")
-end
-
 M.new = function(deps)
   local fs, realpath = deps.fs, deps.realpath
   return function(path, root)

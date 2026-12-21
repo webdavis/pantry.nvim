@@ -7,6 +7,7 @@ local eq = t.eq
 
 t.describe("ansible hosts", function()
   Helpers.new_child()
+  t.before_each(ansible.ui)
 
   t.it("the hosts key lists the inventory, and Enter opens an ssh terminal to the host in a new tab", function()
     ansible.needs_ansible()
@@ -32,7 +33,7 @@ t.describe("ansible hosts", function()
 
     eq({ "  bob     admin", "  mouse   admin" }, listed)
     ansible.wait_for("return vim.api.nvim_get_mode().mode == 'c'")
-    eq("This runs the project's inventory and plugins. Continue? [y/N] ", n.fn.getcmdprompt())
+    eq(ansible.question(root), n.fn.getcmdprompt())
     Helpers.type_keys("y", "<CR>")
     local waiting = { n.fn.tabpagenr("$"), n.api.nvim_buf_get_lines(0, 0, -1, false)[1] }
     pcall(Helpers.type_keys, "o", "typed early", "<Esc>")
@@ -61,7 +62,7 @@ t.describe("ansible hosts", function()
     Helpers.type_keys("y", "<CR>")
     ansible.wait_for("return vim.api.nvim_buf_get_lines(0, 0, -1, false)[1]:find('localhost', 1, true) ~= nil")
 
-    eq("This runs the project's inventory and plugins. Continue? [y/N] ", question)
+    eq(ansible.question(root), question)
     eq({}, refused)
     eq(true, vim.tbl_contains(project.marks(root), "MARK-inventory"))
   end)

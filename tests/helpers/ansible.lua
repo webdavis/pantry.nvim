@@ -1,7 +1,19 @@
+local Screen = require("test.functional.ui.screen")
 local t = require("test.testutil")
 local n = require("tests.helpers").n
 
 local M = {}
+
+-- The jar asks its question only of an editor that shows it, so a test that answers it attaches a screen.
+M.ui = function(width)
+  return Screen.new(width or 100, 30, nil, n.get_session())
+end
+
+M.question = function(root)
+  return ("ansible: %s is not a trusted folder. Let the jar run its programs, inventory, plugins and vault password script? [y/N] "):format(
+    n.fn.fnamemodify(root, ":~")
+  )
+end
 
 -- Runs take Ansible from uv's cache only, so that no run waits on the network.
 local UVX = { "uvx", "--offline", "--from", "ansible-core", "ansible-playbook" }

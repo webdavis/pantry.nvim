@@ -22,7 +22,6 @@ M.new = function(deps)
   local attached = {}
   local chosen = {}
   local terminals = {}
-  local trusted = {}
   local keys = {}
   local pick_host
 
@@ -47,12 +46,8 @@ M.new = function(deps)
     return ":Ansible " .. action
   end
 
-  local trust = function(root, roles, go)
-    if trusted[root] == "roles" or trusted[root] == (roles and "roles" or "plain") then
-      return go()
-    end
-    if deps.confirm(messages.trust(roles)) then
-      trusted[root] = roles and "roles" or "plain"
+  local trust = function(root, go)
+    if deps.trust.allow(root) then
       go()
     end
   end
@@ -261,7 +256,7 @@ M.new = function(deps)
     local braced = evaluate.braced(vim.trim(expression))
     pick_host(root, idx, "pick", function(host)
       local query = query_for(idx, context, host, braced)
-      trust(root, query.roles, function()
+      trust(root, function()
         local lines = answer(function(done)
           deps.inspect.evaluate(root, query, function(result)
             done(vim.tbl_extend("force", result, { host = host }))
@@ -380,7 +375,7 @@ M.new = function(deps)
       show({ ok = true, value = idx.inventory })
       return
     end
-    trust(root, false, function()
+    trust(root, function()
       deps.inspect.inventory(root, function(answer)
         if waiting then
           early = answer
@@ -398,7 +393,7 @@ M.new = function(deps)
     run = function(buf)
       local root = deps.root(vim.api.nvim_buf_get_name(buf))
       pick_host(root, read(buf), "ssh", function(host)
-        trust(root, false, function()
+        trust(root, function()
           local start = deps.terminal({ hosts_view.connecting(host) })
           local query = { context = { dir = root }, host = host, expression = ssh.EXPRESSION, source = {} }
           deps.inspect.evaluate(root, query, function(result)
@@ -430,7 +425,7 @@ M.new = function(deps)
           source = {},
           roles = evaluate.needs_roles(idx.defs, names),
         }
-        trust(root, query.roles, function()
+        trust(root, function()
           deps.inspect.evaluate(root, query, function(result)
             deps.beside.show(buf, rendered.name(root, path, host), rendered.target(path), rendered.lines(result, host))
           end)
@@ -486,7 +481,7 @@ M.new = function(deps)
     for _, job in ipairs(terminals) do
       vim.fn.jobstop(job)
     end
-    terminals, chosen, trusted, keys = {}, {}, {}, {}
+    terminals, chosen, keys = {}, {}, {}
   end
 
   part.health = function(report)

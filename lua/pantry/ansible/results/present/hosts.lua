@@ -42,6 +42,8 @@ M.none_marked = function()
   return "ansible: mark at least one host with Space."
 end
 
+M.UNTRUSTED = "its folder is not trusted. Open the picker again to be asked again."
+
 M.unreadable = function(problem)
   return "Could not read the inventory: " .. problem
 end

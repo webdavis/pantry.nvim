@@ -1,8 +1,10 @@
+local hosts_words = require("pantry.ansible.results.present.hosts")
 local notices = require("pantry.ansible.present.notices")
 local prompt = require("pantry.ansible.results.prompt")
 local runner = require("pantry.ansible.run").runner
 local float = require("pantry.ansible.results.float").new()
 local inventory = require("pantry.ansible.results.inventory").new()
+local trust = require("pantry.ansible.trust")
 
 local notify = function(message, level)
   vim.notify(notices.fit(message, vim.v.echospace), level)
@@ -13,6 +15,10 @@ local hosts = require("pantry.ansible.results.hosts").new({
   ask = prompt.ask,
   notify = notify,
   read = function(root, done)
+    if not trust.allow(root) then
+      done(nil, hosts_words.UNTRUSTED)
+      return
+    end
     inventory.read(runner.tool(root, "ansible-inventory"), root, done)
   end,
 })

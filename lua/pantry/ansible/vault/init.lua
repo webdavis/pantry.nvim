@@ -1,5 +1,6 @@
 local config = require("pantry.ansible.vault.core.config")
 local project = require("pantry.ansible.core.project")
+local trust = require("pantry.ansible.trust")
 
 local here = vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))
 
@@ -148,12 +149,14 @@ local current_group = function()
 end
 
 local secrets = require("pantry.ansible.vault.secrets").new({
+  allow = trust.allow,
   has_password_source = editor.has_password_source,
   ask = editor.ask,
   identities = editor.identities,
   input = editor.input,
 })
 local lock = require("pantry.ansible.vault.lock").new({
+  allow = trust.allow,
   secrets = secrets,
   system = editor.system,
   program = editor.program,
@@ -188,6 +191,7 @@ return require("pantry.ansible.vault.part").new({
     lock = lock,
     secrets = secrets,
     notify = notify,
+    approved = trust.approved,
     float = float,
     root = root,
     group = current_group,
@@ -196,6 +200,7 @@ return require("pantry.ansible.vault.part").new({
   variables = require("pantry.ansible.vault.variables").new({
     lock = lock,
     notify = notify,
+    approved = trust.approved,
     float = float,
     root = root,
     group = current_group,
@@ -205,6 +210,7 @@ return require("pantry.ansible.vault.part").new({
   }),
   diff = require("pantry.ansible.vault.diff").new({
     lock = lock,
+    allow = trust.allow,
     notify = notify,
     root = root,
     vault = files.vault,

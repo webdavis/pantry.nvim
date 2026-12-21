@@ -11,7 +11,7 @@ local render = function(columns)
     ["roles/motd/templates/motd.j2"] = { "Welcome to {{ inventory_hostname }}.", "ssh -p {{ port }}" },
   })
   project.tools(root)
-  n.command("set columns=" .. columns)
+  ansible.ui(columns)
   ansible.setup({ keys = { ["<leader>ap"] = "preview" } })
   n.command("edit " .. root .. "/roles/motd/templates/motd.j2")
   local source = n.api.nvim_get_current_win()
@@ -32,7 +32,7 @@ local render = function(columns)
   ]],
     source
   )
-  return rendered, source, question
+  return rendered, source, question, root
 end
 
 t.describe("ansible template preview", function()
@@ -41,12 +41,12 @@ t.describe("ansible template preview", function()
   t.it("the preview key renders the template for the host picked, to the right of it, and keeps the cursor", function()
     ansible.needs_ansible()
 
-    local rendered, source, question = render(80)
+    local rendered, source, question, root = render(80)
 
     eq({ "Welcome to localhost.", "ssh -p 2222" }, rendered)
     eq("row", n.fn.winlayout()[1])
     eq(source, n.api.nvim_get_current_win())
-    eq("This runs the project's inventory and plugins. Continue? [y/N] ", question)
+    eq(ansible.question(root), question)
   end)
 
   t.it("in a narrow editor the rendered template goes below its source", function()

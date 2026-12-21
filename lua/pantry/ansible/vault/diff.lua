@@ -65,6 +65,10 @@ M.new = function(deps)
       return
     end
     local root = deps.root(buf)
+    if not deps.allow(root) then
+      deps.notify(words.not_opened("the committed " .. vim.fs.basename(path), { untrusted = true }))
+      return
+    end
     local before, problem = committed(root, path)
     if not before then
       deps.notify(problem)

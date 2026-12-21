@@ -29,7 +29,7 @@ local VAULT = {
   "30393234353566363230366632623738323831383961653838633534363161633563",
 }
 
-local scratch = function(cfg)
+local scratch = function(cfg, trusted)
   local root = ansible.project({
     ["ansible.cfg"] = cfg or { "[defaults]", "inventory = inventory.ini", "vault_password_file = scratch-pw.txt" },
     ["scratch-pw.txt"] = { "scratch-pw" },
@@ -44,7 +44,7 @@ local scratch = function(cfg)
     },
   })
   project.tools(root)
-  ansible.setup({ keys = { ["<leader>ae"] = "evaluate" } })
+  ansible.setup({ keys = { ["<leader>ae"] = "evaluate" }, trusted_folders = trusted and { root } or nil })
   n.command("edit " .. root .. "/site.yml")
   return root
 end
@@ -74,10 +74,11 @@ end
 
 t.describe("ansible evaluate", function()
   Helpers.new_child()
+  t.before_each(ansible.ui)
 
   t.it("the evaluate key asks for a host and once whether to run the project, then shows the value", function()
     ansible.needs_ansible()
-    scratch()
+    local root = scratch()
     n.fn.cursor(5, 24)
 
     Helpers.type_keys("<Bslash>ae")
@@ -92,7 +93,7 @@ t.describe("ansible evaluate", function()
     ansible.wait_for("return vim.api.nvim_get_current_line():find('localhost', 1, true) ~= nil")
     Helpers.type_keys("<CR>")
 
-    eq("This runs the project's inventory and plugins. Continue? [y/N] ", asked)
+    eq(ansible.question(root), asked)
     float_has("**{{ port }}**\nValue for localhost: `80`")
   end)
 
@@ -212,7 +213,7 @@ t.describe("ansible evaluate", function()
   t.it("evaluate in a decrypted vault hands none of its text to Ansible and says why", function()
     v.needs_ansible()
     local root = v.project({ ["vault.yml"] = v.VAULTS.default })
-    ansible.setup({ keys = { ["<leader>ae"] = "evaluate" } })
+    v.setup({ keys = { ["<leader>ae"] = "evaluate" } })
     n.command("edit " .. root .. "/vault.yml")
     v.wait_decrypted(root .. "/vault.yml")
 
@@ -222,5 +223,17 @@ t.describe("ansible evaluate", function()
     eq({ true, "n" }, { n.exec_lua("return vim.b.pantry_ansible_vault"), n.api.nvim_get_mode().mode })
     eq({}, v.files_holding(v.MARKER, { root }))
     eq({}, v.leaks())
+  end)
+
+  t.it("in a trusted folder, evaluate runs the project without a question", function()
+    ansible.needs_ansible()
+    scratch(nil, true)
+    n.fn.cursor(5, 24)
+
+    Helpers.type_keys("<Bslash>ae")
+    ansible.wait_for("return vim.api.nvim_get_current_line():find('localhost', 1, true) ~= nil")
+    Helpers.type_keys("<CR>")
+
+    float_has("**{{ port + 1 }}**\nValue for localhost: `81`")
   end)
 end)
