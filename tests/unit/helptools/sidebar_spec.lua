@@ -1,0 +1,63 @@
+local t = require("test.testutil")
+
+local sidebar = require("pantry.helptools.core.sidebar")
+
+local sections = {
+  { title = "Commands", tag = "oil.nvim-commands", line = 3, count = 1, groups = {} },
+  {
+    title = "Settings",
+    tag = "oil.nvim-settings",
+    line = 7,
+    count = 4,
+    groups = {
+      { name = "float", line = 9, last = 10, count = 2 },
+      { name = "view", line = 12, last = 13, count = 2 },
+    },
+  },
+}
+local pins = { { tag = "oil.nvim-settings", title = "Settings", plugin = "oil.nvim" } }
+
+local texts = function(rows)
+  return vim.tbl_map(function(row)
+    return table.concat(vim.tbl_map(function(chunk)
+      return chunk[1]
+    end, row.chunks))
+  end, rows)
+end
+
+t.describe("helptools sidebar", function()
+  t.it("lists the pins, then the outline with the section and group that hold the line open", function()
+    local rows = sidebar({ page = "oil.nvim", sections = sections, pins = pins, line = 10, width = 24 })
+
+    t.eq({
+      "oil.nvim",
+      "",
+      "── pins ──",
+      "▌ Settings      oil.nvim",
+      "",
+      "── outline ──",
+      "  ▸ Commands           1",
+      "  ▾ Settings           4",
+      "▌   ├╴float            2",
+      "    └╴view             2",
+    }, texts(rows))
+  end)
+
+  t.it("marks the section when the line sits outside its groups, and closes other sections", function()
+    local rows = sidebar({ page = "oil.nvim", sections = sections, pins = {}, line = 4, width = 24 })
+
+    t.eq({ "▌ ▾ Commands           1", "  ▸ Settings           4" }, vim.list_slice(texts(rows), 7, 8))
+  end)
+
+  t.it("gives each pin its tag and each outline row its line, to jump to", function()
+    local rows = sidebar({ page = "oil.nvim", sections = sections, pins = pins, line = 10, width = 24 })
+
+    t.eq({ "oil.nvim-settings", 3, 7, 9, 12 }, { rows[4].tag, rows[7].line, rows[8].line, rows[9].line, rows[10].line })
+  end)
+
+  t.it("says the page has no pins or headings rather than leaving a gap", function()
+    local rows = texts(sidebar({ page = "p", sections = {}, pins = {}, line = 1, width = 20 }))
+
+    t.eq({ "  no pins", "  no headings" }, { rows[4], rows[7] })
+  end)
+end)
