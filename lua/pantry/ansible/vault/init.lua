@@ -31,7 +31,7 @@ local starts_as_vault = function(path)
   return head == "$ANSIBLE_VAULT;"
 end
 
-return require("pantry.ansible.vault.part").new({
+local editor = {
   script = vim.fs.joinpath(here, "password"),
   read = read,
   encrypted = starts_as_vault,
@@ -133,4 +133,93 @@ return require("pantry.ansible.vault.part").new({
       vim.o.shortmess = before
     end)
   end,
+}
+
+local group
+local notify = function(message, level)
+  editor.notify(message, level or vim.log.levels.WARN)
+end
+local root = function(buf)
+  local path = vim.api.nvim_buf_get_name(buf)
+  return editor.project(path) or vim.fs.dirname(path)
+end
+local current_group = function()
+  return group
+end
+
+local secrets = require("pantry.ansible.vault.secrets").new({
+  has_password_source = editor.has_password_source,
+  ask = editor.ask,
+  identities = editor.identities,
+  input = editor.input,
+})
+local lock = require("pantry.ansible.vault.lock").new({
+  secrets = secrets,
+  system = editor.system,
+  program = editor.program,
+  script = editor.script,
+  identities = editor.identities,
+  password_file = editor.password_file,
+})
+local files = require("pantry.ansible.vault.files").new({
+  lock = lock,
+  notify = notify,
+  project = editor.project,
+  encrypted = editor.encrypted,
+  replace = editor.replace,
+  hash = editor.hash,
+})
+local float = require("pantry.ansible.vault.float").new({ notify = notify })
+local warning = require("pantry.ansible.vault.exposed").new({ project = editor.project })
+
+return require("pantry.ansible.vault.part").new({
+  notify = notify,
+  project = editor.project,
+  program = editor.program,
+  has_password_source = editor.has_password_source,
+  use_group = function(id)
+    group = id
+  end,
+  secrets = secrets,
+  files = files,
+  float = float,
+  warning = warning,
+  values = require("pantry.ansible.vault.values").new({
+    lock = lock,
+    secrets = secrets,
+    notify = notify,
+    float = float,
+    root = root,
+    group = current_group,
+    forget_undo = editor.forget_undo,
+  }),
+  variables = require("pantry.ansible.vault.variables").new({
+    lock = lock,
+    notify = notify,
+    float = float,
+    root = root,
+    group = current_group,
+    decrypted_lines = files.lines,
+    vault_files = editor.vault_files,
+    read = editor.read,
+  }),
+  diff = require("pantry.ansible.vault.diff").new({
+    lock = lock,
+    notify = notify,
+    root = root,
+    vault = files.vault,
+    system = editor.system,
+  }),
+  convert = require("pantry.ansible.vault.convert").new({
+    lock = lock,
+    secrets = secrets,
+    files = files,
+    notify = notify,
+    project = editor.project,
+    confirm = editor.confirm,
+    read_text = editor.read_text,
+    replace = editor.replace,
+    forget_undo = editor.forget_undo,
+    checked = warning.check,
+  }),
 })

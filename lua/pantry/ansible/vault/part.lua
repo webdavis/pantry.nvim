@@ -7,79 +7,9 @@ M.new = function(deps)
   local part = { options = {}, defaults = {}, actions = {} }
   local group
 
-  local notify = function(message, level)
-    deps.notify(message, level or vim.log.levels.WARN)
-  end
-
-  local secrets = require("pantry.ansible.vault.secrets").new({
-    has_password_source = deps.has_password_source,
-    ask = deps.ask,
-    identities = deps.identities,
-    input = deps.input,
-  })
-  local lock = require("pantry.ansible.vault.lock").new({
-    secrets = secrets,
-    system = deps.system,
-    program = deps.program,
-    script = deps.script,
-    identities = deps.identities,
-    password_file = deps.password_file,
-  })
-  local files = require("pantry.ansible.vault.files").new({
-    lock = lock,
-    notify = notify,
-    project = deps.project,
-    encrypted = deps.encrypted,
-    replace = deps.replace,
-    hash = deps.hash,
-  })
-  local float = require("pantry.ansible.vault.float").new({ notify = notify })
-  local root = function(buf)
-    local path = vim.api.nvim_buf_get_name(buf)
-    return deps.project(path) or vim.fs.dirname(path)
-  end
-  local current_group = function()
-    return group
-  end
-  local values = require("pantry.ansible.vault.values").new({
-    lock = lock,
-    secrets = secrets,
-    notify = notify,
-    float = float,
-    root = root,
-    group = current_group,
-    forget_undo = deps.forget_undo,
-  })
-  local variables = require("pantry.ansible.vault.variables").new({
-    lock = lock,
-    notify = notify,
-    float = float,
-    root = root,
-    group = current_group,
-    decrypted_lines = files.lines,
-    vault_files = deps.vault_files,
-    read = deps.read,
-  })
-  local diff = require("pantry.ansible.vault.diff").new({
-    lock = lock,
-    notify = notify,
-    root = root,
-    vault = files.vault,
-    system = deps.system,
-  })
-  local warning = require("pantry.ansible.vault.exposed").new({ project = deps.project })
-  local convert = require("pantry.ansible.vault.convert").new({
-    lock = lock,
-    secrets = secrets,
-    files = files,
-    notify = notify,
-    project = deps.project,
-    confirm = deps.confirm,
-    read_text = deps.read_text,
-    replace = deps.replace,
-    forget_undo = deps.forget_undo,
-    checked = warning.check,
-  })
+  local notify = deps.notify
+  local secrets, files, float, warning = deps.secrets, deps.files, deps.float, deps.warning
+  local values, variables, diff, convert = deps.values, deps.variables, deps.diff, deps.convert
 
   local only_vault_answers = function(buf, key)
     if not vim.b[buf].pantry_ansible_vault then
@@ -132,6 +62,7 @@ M.new = function(deps)
 
   part.setup = function()
     group = vim.api.nvim_create_augroup("pantry.ansible.vault", {})
+    deps.use_group(group)
     files.start(group)
     warning.start(group)
   end
@@ -140,6 +71,7 @@ M.new = function(deps)
     if group then
       vim.api.nvim_del_augroup_by_id(group)
       group = nil
+      deps.use_group(nil)
     end
     float.close_all()
     diff.close_all()
