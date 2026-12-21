@@ -43,6 +43,7 @@ fields:
 | `dir`     | none               | A local folder to use as it is. vim.pack does not manage it. Set `src` or `dir`, not both.                                      |
 | `name`    | the last path part | The plugin's name, its folder name under vim.pack, and its name in the lock file.                                               |
 | `version` | the default branch | A branch, tag or commit as text, or a `vim.version.range()`.                                                                    |
+| `hold`    | none               | Why the plugin is held at its `version`, as text. `list()` and `health()` show it. Needs `version`.                             |
 | `when`    | `"late"`           | When the plugin loads. See [When a plugin loads](#when-a-plugin-loads).                                                         |
 | `setup`   | none               | A function that runs once, right after the plugin's files load.                                                                 |
 | `wake`    | `true`             | `false` stops a `require` of the plugin's module from loading it.                                                               |
@@ -238,10 +239,10 @@ include it. When you also list it, setup neither adds it again nor sources its f
 
 | Action          | What it does                                                                                                                                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list()`        | One row per plugin: `name`, `state`, `source`, `version`, `when` and `loaded`.                                                                                                                                    |
+| `list()`        | One row per plugin: `name`, `state`, `source`, `version`, `hold`, `when` and `loaded`.                                                                                                                            |
 | `times()`       | One row per loaded plugin, slowest first: `plugin`, `ms` and `why` it loaded.                                                                                                                                     |
 | `log()`         | The lines of vim.pack's update log.                                                                                                                                                                               |
-| `health()`      | Each problem: list mistakes, install failures, plugins not installed or no longer listed, missing folders, revisions on disk that differ from the lock file, and lock file addresses that differ from the list's. |
+| `health()`      | Each problem: list mistakes, install failures, plugins not installed or no longer listed, missing folders, revisions on disk that differ from the lock file, and lock file addresses that differ from the list's. Each held plugin adds a row with `info = true`, which is not a problem. |
 | `update(names)` | Updates the named plugins, or every plugin with no names, without asking. Rows give each revision that changed.                                                                                                   |
 | `restore()`     | Puts every plugin at its lock file revision. It fetches only the plugins whose revision is not on disk yet.                                                                                                       |
 | `clean()`       | Deletes every installed plugin no longer in the list, except plugins added outside the list. While the list has a problem it deletes nothing and gives one row saying so.                                         |
