@@ -25,4 +25,21 @@ t.describe("helptools topics", function()
 
     t.eq({ text, 1 }, { topics({ page })[1].section, topics({ page })[1].line })
   end)
+
+  t.it("gives the page's own tag, and names the plugin of a reference page", function()
+    local page = {
+      file = "/help/doc/oil.nvim-reference.txt",
+      lines = { "*oil.nvim-reference.txt*  Commands and settings of |oil.txt|" },
+    }
+
+    t.eq({
+      {
+        tag = "oil.nvim-reference.txt",
+        plugin = "oil.nvim",
+        section = "Commands and settings of |oil.txt|",
+        file = "/help/doc/oil.nvim-reference.txt",
+        line = 1,
+      },
+    }, topics({ page }))
+  end)
 end)
