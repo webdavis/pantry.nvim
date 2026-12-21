@@ -1,3 +1,5 @@
+local wait = require("pantry.packtools.core.wait")
+
 local M = {}
 
 local failed = function(rows, ok, failure)
@@ -31,21 +33,30 @@ M.new = function(ports, plugins)
   end
 
   local waiting = function()
-    local name = ports.session.undone
-    return name and { { plugin = name, message = ("restart Neovim to finish undoing %s"):format(name) } }
+    local unfinished = ports.session.unfinished
+    return unfinished
+      and {
+        {
+          plugin = unfinished.plugin,
+          message = ("restart Neovim to finish %s %s"):format(unfinished.doing, unfinished.plugin),
+        },
+      }
   end
 
   changes.update = function(wanted)
     if waiting() then
       return waiting()
     end
-    local rows = changed(function()
-      ports.pack.update(wanted, { force = true })
-    end)
+    local rows = ports.wait_days and wait.apply(ports, changed, wanted)
+      or changed(function()
+        ports.pack.update(wanted, { force = true })
+      end)
     local updates = ports.updates.read()
     for _, row in ipairs(rows) do
       if row.to then
         updates[row.plugin] = { from = row.from, to = row.to }
+        ports.session.unfinished = row.restart and { plugin = row.plugin, doing = "updating" }
+          or ports.session.unfinished
       end
     end
     ports.updates.write(updates)
@@ -66,7 +77,7 @@ M.new = function(ports, plugins)
     end)
     for _, row in ipairs(rows) do
       row.restart = row.to and true or nil
-      ports.session.undone = row.to and name or ports.session.undone
+      ports.session.unfinished = row.to and { plugin = name, doing = "undoing" } or ports.session.unfinished
     end
     updates[name] = nil
     ports.updates.write(updates)

@@ -32,6 +32,10 @@ t.describe("packtools config", function()
     t.eq(plugins, resolved.plugins)
   end)
 
+  t.it("accepts the number of days an update waits for new commits", function()
+    t.eq(3, make_sut().resolve({ wait_days = 3 }).wait_days)
+  end)
+
   t.it("rejects a plugin list that is not a table, naming its path", function()
     local config = make_sut()
 

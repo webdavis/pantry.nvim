@@ -48,6 +48,13 @@ local make_sut = function(given)
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
     session = {},
+    wait_days = given.wait_days,
+    now = function()
+      return given.now
+    end,
+    commits = function()
+      return given.commits or {}
+    end,
     updates = {
       read = function()
         return state.updates

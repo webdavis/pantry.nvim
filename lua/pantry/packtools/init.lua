@@ -57,6 +57,7 @@ local jar = loading.new({
 
 M.setup = function(opts)
   local options = config.resolve(opts)
+  session.wait_days = options.wait_days
   jar.start(options.plugins or {})
   enabled = true
 end
@@ -72,6 +73,9 @@ local actions_with = function(progress_ms)
   return require("pantry.packtools.core.actions").new({
     pack = vim.pack,
     session = session,
+    wait_days = session.wait_days,
+    commits = require("pantry.packtools.adapters.commits"),
+    now = os.time,
     updates = require("pantry.packtools.adapters.updates"),
     revert = require("pantry.packtools.adapters.revert"),
     heads = require("pantry.packtools.adapters.heads"),
