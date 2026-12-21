@@ -51,6 +51,10 @@ M.new = function(ports)
           return row.plugin
         end)
         :totable()
+      if #moved > 0 then
+        table.sort(moved)
+        ports.last_update.write(moved)
+      end
       for _, row in ipairs(checking(moved)) do
         rows[#rows + 1] = row.message and row or nil
       end

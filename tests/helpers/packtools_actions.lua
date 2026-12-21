@@ -44,10 +44,32 @@ local make_sut = function(given)
   end
   local installed = given.installed or {}
   local pack = fake_pack(installed)
-  local state = { updates = given.updates or {}, locals = given.locals or {}, tried = given.tried or {} }
+  local state = {
+    updates = given.updates or {},
+    locals = given.locals or {},
+    tried = given.tried or {},
+    last_update = given.last_update or {},
+    bisect = given.bisect or {},
+  }
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
     session = {},
+    last_update = {
+      read = function()
+        return vim.deepcopy(state.last_update)
+      end,
+      write = function(names)
+        state.last_update = names
+      end,
+    },
+    bisect = {
+      read = function()
+        return vim.deepcopy(state.bisect)
+      end,
+      write = function(bisect)
+        state.bisect = bisect
+      end,
+    },
     locals = {
       read = function()
         return vim.deepcopy(state.locals)

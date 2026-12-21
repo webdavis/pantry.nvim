@@ -108,6 +108,7 @@ local actions_with = function(progress_ms)
     commits = require("pantry.packtools.adapters.commits"),
     now = os.time,
     updates = require("pantry.packtools.adapters.updates"),
+    last_update = require("pantry.packtools.adapters.state_file")("last_update"),
     revert = require("pantry.packtools.adapters.revert"),
     load = require("pantry.packtools.adapters.load").load,
     modules = require("pantry.packtools.adapters.load").modules,
