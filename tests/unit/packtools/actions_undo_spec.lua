@@ -20,7 +20,7 @@ t.describe("packtools undo action", function()
     local undone = actions.undo("oil")
 
     t.eq({ { "oil", "aaa" } }, pack.reverts)
-    t.eq({ { plugin = "oil", from = "ccc", to = "aaa" } }, undone)
+    t.eq({ { plugin = "oil", from = "ccc", to = "aaa", restart = true } }, undone)
     t.eq({}, state.updates)
   end)
 

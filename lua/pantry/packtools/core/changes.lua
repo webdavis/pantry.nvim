@@ -53,6 +53,9 @@ M.new = function(ports, plugins)
     local rows = changed(function()
       ports.revert(name, last.from)
     end)
+    for _, row in ipairs(rows) do
+      row.restart = row.to and true or nil
+    end
     updates[name] = nil
     ports.updates.write(updates)
     return rows

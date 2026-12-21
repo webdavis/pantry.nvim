@@ -31,7 +31,7 @@ t.describe("packtools undo through vim.pack", function()
     local undone = nvim(home, "io.stdout:write(vim.json.encode(require('pantry.packtools').actions().undo('first')))")
 
     local lock = vim.json.decode(table.concat(vim.fn.readfile(home .. "/config/nvim/nvim-pack-lock.json"), "\n"))
-    t.eq({ { { plugin = "first", from = new, to = old } }, old, old }, {
+    t.eq({ { { plugin = "first", from = new, to = old, restart = true } }, old, old }, {
       vim.json.decode(undone.stdout),
       repos.git(home .. "/data/nvim/site/pack/core/opt/first", "rev-parse", "HEAD"),
       lock.plugins.first.rev,
