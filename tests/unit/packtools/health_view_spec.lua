@@ -13,13 +13,13 @@ local titles = function(rows)
 end
 
 t.describe("packtools health view", function()
-  t.it("puts problems before notes and names the plugin on its row", function()
+  t.it("puts errors before notes and names the plugin on its row", function()
     local rows = view.rows({
       { plugin = "oil", field = "hold", message = "is held at v1: waits for a fix", info = true },
       { plugin = "gone", field = "install", message = "is not installed" },
     })
 
-    t.eq({ "problems", "notes" }, titles(rows))
+    t.eq({ "errors", "notes" }, titles(rows))
     t.eq("gone", rows[2].name)
   end)
 
@@ -27,7 +27,17 @@ t.describe("packtools health view", function()
     t.eq({ "fine" }, titles(view.rows({})))
   end)
 
-  t.it("counts the problems and notes in the header", function()
-    t.eq("1 problem  ·  2 notes", view.header({ {}, { info = true }, { info = true } }))
+  t.it("names the Neovim version and counts the errors, warnings and notes in the header", function()
+    t.eq(
+      "Neovim 0.12.1  ·  1 error  ·  1 warning  ·  2 notes",
+      view.header({ {}, { field = "lock" }, { info = true }, { info = true } }, "0.12.1")
+    )
+  end)
+
+  t.it("puts a drifted lock, another source or an unlisted plugin under warnings", function()
+    local rows =
+      view.rows({ { plugin = "a", field = "lock" }, { plugin = "b", field = "src" }, { plugin = "c", field = "list" } })
+
+    t.eq({ { "warnings" }, "warn" }, { titles(rows), rows[2].icon[1] })
   end)
 end)

@@ -44,7 +44,7 @@ return function(actions)
       name = "health",
       show = function()
         local found = actions.health()
-        return health_view.rows(found), health_view.header(found), health_view.legend
+        return health_view.rows(found), health_view.header(found, tostring(vim.version())), health_view.legend
       end,
     },
   }

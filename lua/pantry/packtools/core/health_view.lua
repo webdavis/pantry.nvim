@@ -8,19 +8,34 @@ local counted = function(count, word)
   return ("%d %s%s"):format(count, word, count == 1 and "" or "s")
 end
 
-local row_of = function(found, colour, alpha)
+local WARNINGS = { lock = true, src = true, list = true }
+
+local PARTS = {
+  { "errors", "err", 1, "err", "error" },
+  { "warnings", "warn", 0.78, "warn", "warning" },
+  { "notes", "info", 0.55, "info", "note" },
+}
+
+local part_of = function(found)
+  return found.info and "notes" or (WARNINGS[found.field] and "warnings" or "errors")
+end
+
+local row_of = function(found, part)
   return {
     name = found.plugin,
-    icon = { colour == "err" and "err" or "info", colour, alpha },
-    chunks = { { pad(found.plugin or "", 24), "text", alpha }, { found.message or "", colour, alpha } },
+    icon = { part[4], part[2], part[3] },
+    chunks = {
+      { pad(found.plugin or "", 24), "text", part[3], part[3] == 1 and "b" or nil },
+      { found.message or "", "grey", part[3] },
+    },
   }
 end
 
 M.rows = function(found)
   local rows = {}
-  for _, part in ipairs({ { "problems", "err", 1, false }, { "notes", "info", 0.78, true } }) do
+  for _, part in ipairs(PARTS) do
     local mine = vim.tbl_filter(function(row)
-      return (row.info == true) == part[4]
+      return part_of(row) == part[1]
     end, found)
     if #mine > 0 then
       if #rows > 0 then
@@ -28,7 +43,7 @@ M.rows = function(found)
       end
       rows[#rows + 1] = { section = part[1], alpha = part[3] }
       for _, row in ipairs(mine) do
-        rows[#rows + 1] = row_of(row, part[2], part[3])
+        rows[#rows + 1] = row_of(row, part)
       end
     end
   end
@@ -38,11 +53,14 @@ M.rows = function(found)
   return rows
 end
 
-M.header = function(found)
-  local notes = #vim.tbl_filter(function(row)
-    return row.info == true
-  end, found)
-  return counted(#found - notes, "problem") .. "  ·  " .. counted(notes, "note")
+M.header = function(found, version)
+  local parts = { "Neovim " .. version }
+  for _, part in ipairs(PARTS) do
+    parts[#parts + 1] = counted(#vim.tbl_filter(function(row)
+      return part_of(row) == part[1]
+    end, found), part[5])
+  end
+  return table.concat(parts, "  ·  ")
 end
 
 M.legend = { { "gf", "setup" }, { "r", "run again" }, { "]v", "views" }, { "q", "close" } }
