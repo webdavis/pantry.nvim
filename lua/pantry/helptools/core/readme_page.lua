@@ -64,7 +64,10 @@ local inline_of = function(line, plugin)
       :gsub("</?%a[%w%-]*%f[%s/>][^>]*>", "")
       :gsub("%[([^%]]*)%]%(([^)]*)%)", function(text, address)
         local anchor = address:match("^#(.+)")
-        return anchor and ("|%s-%s|"):format(plugin, slug_of(anchor)) or ("%s <%s>"):format(text, address)
+        if anchor then
+          return ("|%s-%s|"):format(plugin, slug_of(anchor))
+        end
+        return text == "" and "" or ("%s <%s>"):format(text, address)
       end)
   )
 end

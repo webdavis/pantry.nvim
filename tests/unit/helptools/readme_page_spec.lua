@@ -100,4 +100,12 @@ t.describe("helptools readme page", function()
 
     t.eq({ "Kept.", "Also kept.", "" }, vim.list_slice(page, 4))
   end)
+
+  t.it("drops a line of badges", function()
+    local page = page_of(
+      "Intro.\n\n[![CI](https://x.io/ci.svg)](https://x.io/ci) [![Rocks](https://x.io/r.svg)](https://x.io/r)\nKept.\n"
+    )
+
+    t.eq({ "Kept.", "" }, vim.list_slice(page, 4))
+  end)
 end)
