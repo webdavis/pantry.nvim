@@ -1,11 +1,9 @@
+local draw = require("pantry.packtools.adapters.window_draw")
 local view = require("pantry.packtools.core.plugins_view")
 local window_views = require("pantry.packtools.adapters.window_views")
 
 local M = {}
 
-local groups = { text = "NormalFloat", faint = "NonText", grey = "Comment", ok = "DiagnosticOk" }
-groups.err, groups.info, groups.rule = "DiagnosticError", "DiagnosticInfo", "FloatBorder"
-groups.warn = "DiagnosticWarn"
 local ns = vim.api.nvim_create_namespace("packtools-window")
 
 local paint = function(buf, lines)
@@ -29,20 +27,6 @@ local paint = function(buf, lines)
       end
     end
   end
-end
-
-local line_of = function(row, width)
-  if row.section then
-    local title = "── " .. row.section .. " ──"
-    return { text = title, marks = { { 0, #title, row.alpha < 0.5 and "Comment" or "Title" } } }
-  end
-  local text, marks = "", {}
-  for _, chunk in ipairs(row.chunks) do
-    local hl = (chunk[3] or 1) < 0.5 and "Comment" or groups[chunk[2]]
-    marks[#marks + 1] = { #text, #text + #chunk[1], hl }
-    text = text .. chunk[1]
-  end
-  return { text = text:sub(1, width), marks = marks }
 end
 
 local centred = function(items, width)
@@ -94,7 +78,7 @@ M.open = function(actions, keys)
       { title = { { " " .. state.name():upper() .. " ", "Title" } }, title_pos = "right" }
     )
     local keys = centred(legend, W)
-    local lines = { { text = " " .. header, marks = {} }, rule() }
+    local lines = { draw.line({ { " " .. header, "text" } }, W), rule() }
     vim.api.nvim_win_set_config(body, { height = H - 3 - #keys })
     for _ = 1, H - 3 - #keys do
       lines[#lines + 1] = { text = "", marks = {} }
@@ -102,13 +86,9 @@ M.open = function(actions, keys)
     lines[#lines + 1] = rule()
     vim.list_extend(lines, keys)
     paint(frame_buf, lines)
-    state.rows = rows
-    paint(
-      body_buf,
-      vim.tbl_map(function(row)
-        return line_of(row, inner)
-      end, state.rows)
-    )
+    local drawn, acting = draw.lines(rows, inner)
+    state.rows = acting
+    paint(body_buf, drawn)
   end
 
   state.plugin = function()

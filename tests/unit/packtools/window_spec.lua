@@ -74,9 +74,7 @@ local fetched = function(actions)
   local opened = open(actions)
   press("]v")
   vim.wait(1000, function()
-    return vim.iter(lines(opened)):any(function(line)
-      return line:find("oil", 1, true) ~= nil
-    end)
+    return #lines(opened) > 1
   end)
   return opened
 end
@@ -251,5 +249,42 @@ t.describe("packtools window", function()
     end)
 
     t.eq({}, calls)
+  end)
+end)
+
+t.describe("packtools window at a narrow width", function()
+  local state, columns
+
+  t.before_each(function()
+    columns = vim.o.columns
+    vim.o.columns = 44
+  end)
+
+  t.after_each(function()
+    state.close()
+    vim.o.columns = columns
+    vim.api.nvim_exec_autocmds("SafeState", {})
+  end)
+
+  t.it("fits every row to the window, moves a note that does not fit under its row and acts from any line", function()
+    local log = { { rev = "abcdef0123", subject = "feat!: drop the v1 keymap preset and every old option" } }
+    local actions = fake_actions({
+      pending = { { plugin = "a-very-long-plugin-name.nvim", commits = 1, log = log, breaking = true } },
+      list = { { name = "a-very-long-plugin-name.nvim", hold = "until the upstream fix is released" } },
+    })
+    state = fetched(actions)
+    local width = vim.api.nvim_win_get_width(state.body)
+
+    cursor_on(state, "held until")
+    confirming(1, function()
+      press("s")
+    end)
+
+    t.eq({ {}, true }, {
+      vim.tbl_filter(function(line)
+        return vim.fn.strdisplaywidth(line) > width
+      end, lines(state)),
+      state.skipped["a-very-long-plugin-name.nvim"],
+    })
   end)
 end)
