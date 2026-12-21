@@ -1,0 +1,76 @@
+local M = {}
+
+local attention = { missing = true, unlisted = true }
+
+local sections = {
+  {
+    title = "needs attention",
+    alpha = 1,
+    colour = "err",
+    holds = function(p)
+      return attention[p.state]
+    end,
+  },
+  {
+    title = "loaded at startup",
+    alpha = 1,
+    colour = "ok",
+    holds = function(p)
+      return p.loaded and p.when == "startup"
+    end,
+  },
+  {
+    title = "loaded later",
+    alpha = 0.78,
+    colour = "info",
+    holds = function(p)
+      return p.loaded
+    end,
+  },
+  {
+    title = "not loaded this session",
+    alpha = 0.35,
+    colour = "grey",
+    holds = function()
+      return true
+    end,
+  },
+}
+
+local pad = function(text, width)
+  return text .. (" "):rep(math.max(0, width - #text))
+end
+
+local row_of = function(plugin, section)
+  local detail = attention[plugin.state] and plugin.state or (plugin.when or plugin.state or "")
+  return {
+    name = plugin.name,
+    chunks = {
+      { pad(plugin.name, 30), "text", section.alpha },
+      { pad(plugin.version or "", 9), "faint", section.alpha },
+      { detail, section.colour, section.alpha },
+    },
+  }
+end
+
+M.rows = function(list)
+  local rows, placed = {}, {}
+  for _, section in ipairs(sections) do
+    local mine = {}
+    for _, plugin in ipairs(list) do
+      if not placed[plugin.name] and section.holds(plugin) then
+        placed[plugin.name], mine[#mine + 1] = true, row_of(plugin, section)
+      end
+    end
+    if #mine > 0 then
+      if #rows > 0 then
+        rows[#rows + 1] = { chunks = {} }
+      end
+      rows[#rows + 1] = { section = section.title, alpha = section.alpha }
+      vim.list_extend(rows, mine)
+    end
+  end
+  return rows
+end
+
+return M

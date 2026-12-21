@@ -1,0 +1,37 @@
+local t = require("test.testutil")
+
+local view = require("pantry.packtools.core.plugins_view")
+
+local titles = function(rows)
+  local out = {}
+  for _, row in ipairs(rows) do
+    if row.section then
+      out[#out + 1] = row.section
+    end
+  end
+  return out
+end
+
+t.describe("packtools plugins view", function()
+  t.it("groups plugins into attention, startup, later and not loaded sections, skipping empty ones", function()
+    local rows = view.rows({
+      { name = "gone", state = "missing", loaded = false },
+      { name = "oil", state = "installed", when = "startup", loaded = true },
+      { name = "flash", state = "installed", when = "VeryLazy", loaded = true },
+    })
+
+    t.eq({ "needs attention", "loaded at startup", "loaded later" }, titles(rows))
+  end)
+
+  t.it("names the plugin on its row so keys can act on it", function()
+    local rows = view.rows({ { name = "oil", state = "installed", when = "startup", loaded = true } })
+
+    t.eq("oil", rows[2].name)
+  end)
+
+  t.it("fades the section of plugins not loaded this session", function()
+    local rows = view.rows({ { name = "dap", state = "installed", when = "<leader>d", loaded = false } })
+
+    t.eq({ "not loaded this session", 0.35 }, { rows[1].section, rows[1].alpha })
+  end)
+end)
