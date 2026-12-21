@@ -68,3 +68,16 @@ t.describe("packtools update with wait days", function()
     t.eq({ plugin = "oil", from = "zzz", to = "yyy" }, actions.update()[1])
   end)
 end)
+
+t.describe("packtools update with wait days and a failed fetch", function()
+  t.it("leaves a plugin whose new commits could not be read and says why", function()
+    local actions, pack = make_sut({
+      installed = { oil = { rev = "aaa" } },
+      wait_days = 3,
+      now = now,
+      commits = { oil = "could not fetch: gone" },
+    })
+
+    t.eq({ { { plugin = "oil", message = "could not fetch: gone" } }, {} }, { actions.update(), pack.reverts })
+  end)
+end)

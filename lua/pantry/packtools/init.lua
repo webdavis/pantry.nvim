@@ -100,6 +100,21 @@ M.actions = function()
   return actions_with()
 end
 
+M.window = function()
+  local actions = actions_with()
+  local source_of = function(name)
+    for _, row in ipairs(actions.list()) do
+      if row.name == name then
+        return row.source
+      end
+    end
+  end
+  return require("pantry.packtools.adapters.window").open(
+    actions,
+    require("pantry.packtools.adapters.window_keys").new(actions, source_of)
+  )
+end
+
 M.json = function(name, opts, dir)
   local cli = require("pantry.packtools.adapters.cli")
   local plugin = type(opts) ~= "table" and opts or nil

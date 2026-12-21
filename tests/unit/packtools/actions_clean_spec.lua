@@ -15,6 +15,14 @@ t.describe("packtools clean action", function()
     t.eq({ { plugin = "old" } }, deleted)
   end)
 
+  t.it("deletes only the named plugin when given one", function()
+    local actions, pack = make_sut({ installed = { old = { rev = "bbb" }, stale = { rev = "ccc" } } })
+
+    local deleted = actions.clean("old")
+
+    t.eq({ { "old" }, { { plugin = "old" } } }, { pack.calls[2][2], deleted })
+  end)
+
   t.it("leaves out of clean a plugin that this Neovim has added", function()
     local actions, pack = make_sut({
       installed = { pantry = { rev = "aaa", active = true }, old = { rev = "bbb" } },
