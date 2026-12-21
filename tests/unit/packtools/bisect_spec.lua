@@ -5,4 +5,8 @@ t.describe("packtools bisect halving", function()
   t.it("rolls back the first half of the suspects, rounding up", function()
     t.eq({ { "a", "b" }, { "a" } }, { bisect.rolled({ "a", "b", "c" }), bisect.rolled({ "a" }) })
   end)
+
+  t.it("suspects only the rolled-back half when the problem went away", function()
+    t.eq({ "a", "b" }, bisect.narrow({ "a", "b", "c" }, "good"))
+  end)
 end)
