@@ -142,4 +142,12 @@ t.describe("helptools readme page", function()
 
     t.eq({ "- " .. ("word "):rep(14) .. "word", "  " .. ("word "):rep(4) .. "word" }, vim.list_slice(page, 4, 5))
   end)
+
+  t.it("keeps a table row as it is written, however wide", function()
+    local row = "| `<CR>` | " .. ("word "):rep(20) .. "| [a](#b) |"
+
+    local page = page_of("Intro.\n\n" .. row .. "\n")
+
+    t.eq({ row, "" }, vim.list_slice(page, 4))
+  end)
 end)

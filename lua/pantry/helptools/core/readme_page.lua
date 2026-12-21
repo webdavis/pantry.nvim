@@ -30,6 +30,8 @@ local converted = function(written, state, plugin)
     return (was_commenting or line ~= written) and {} or { "" }
   elseif text then
     return heading.lines(plugin, marks, text, state.taken)
+  elseif line:match("^%s*|") then
+    return { line }
   end
   local kept = inline(line, plugin, state.known)
   return kept:match("%S") and wrap(kept) or {}
