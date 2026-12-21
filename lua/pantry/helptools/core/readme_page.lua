@@ -2,6 +2,7 @@ local blocks = require("pantry.helptools.core.readme_page.blocks")
 local heading = require("pantry.helptools.core.readme_page.heading")
 local inline = require("pantry.helptools.core.readme_page.inline")
 local wrap = require("pantry.helptools.core.readme_page.wrap")
+local width = require("pantry.helptools.core.readme_page.width")
 
 local description_of = function(lines, plugin, known)
   local paragraph, title = {}, nil
@@ -37,10 +38,21 @@ local converted = function(written, state, plugin)
   return kept:match("%S") and wrap(kept) or {}
 end
 
+local header_of = function(plugin, description)
+  local header, gap = ("*%s.txt*"):format(plugin), "  "
+  for word in description:gmatch("%S+") do
+    if width.of(header) + #gap + width.of(word) > width.columns then
+      break
+    end
+    header, gap = header .. gap .. word, " "
+  end
+  return header
+end
+
 return function(readme)
   local lines = vim.split(readme.markdown, "\n", { plain = true })
   local known = heading.tags(readme.plugin, lines)
-  local page = { ("*%s.txt*  %s"):format(readme.plugin, description_of(lines, readme.plugin, known)) }
+  local page = { header_of(readme.plugin, description_of(lines, readme.plugin, known)) }
   local state = { taken = {}, fenced = false, commenting = false, known = known }
   for _, line in ipairs(lines) do
     vim.list_extend(page, converted(line, state, readme.plugin))

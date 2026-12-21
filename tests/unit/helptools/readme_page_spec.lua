@@ -90,6 +90,12 @@ t.describe("helptools readme page", function()
     t.eq("*oil.nvim.txt*  A vim-vinegar <https://x.io> explorer.", page[1])
   end)
 
+  t.it("cuts the description at a word so the first line fits 78 columns", function()
+    local page = page_of("# oil.nvim\n\n" .. ("word "):rep(20) .. "\n")
+
+    t.eq("*oil.nvim.txt*  " .. ("word "):rep(11) .. "word", page[1])
+  end)
+
   t.it("turns a heading into a help heading with a tag of its lowercase words at the right edge", function()
     local page = page_of("Intro.\n\n### Quick Start, again!\n")
 
@@ -224,7 +230,7 @@ t.describe("helptools readme page", function()
     local page = page_of(OIL_README)
 
     t.eq({
-      "*oil.nvim.txt*  A vim-vinegar <https://github.com/tpope/vim-vinegar> like file explorer that lets you edit your filesystem like a normal Neovim buffer.",
+      "*oil.nvim.txt*  A vim-vinegar <https://github.com/tpope/vim-vinegar> like file",
       ("="):rep(78),
       "oil.nvim",
       "",
