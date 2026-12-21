@@ -56,4 +56,19 @@ t.describe("packtools try for one Neovim", function()
       table.concat(vim.fn.readfile(home .. "/state/nvim/packtools/tried.json"), ""),
     })
   end)
+
+  t.it("prints a clean run that installs the plugin under its own temp folder and nowhere else", function()
+    local row =
+      vim.json.decode(nvim(home, ("require('pantry.packtools').json('try_clean', %q)"):format(repo)).stdout)[1]
+    local tmp = row.command:match("'XDG_DATA_HOME=([^']+)/data'")
+
+    local ran = vim.system({ "sh", "-c", row.command .. " --headless +qa" }, { env = repos.env }):wait()
+
+    t.eq({ 0, 1, 0 }, {
+      ran.code,
+      vim.fn.isdirectory(tmp .. "/data/nvim/site/pack/core/opt/first"),
+      vim.fn.isdirectory(home .. "/data/nvim/site/pack/core/opt/first"),
+    })
+    vim.fn.delete(tmp, "rf")
+  end)
 end)
