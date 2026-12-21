@@ -28,4 +28,15 @@ M.build = function(name, dir)
   return require("pantry.helptools.adapters.help_folder").write(name, lines)
 end
 
+M.setup = function()
+  vim.api.nvim_create_autocmd("PackChanged", {
+    group = vim.api.nvim_create_augroup("pantry.helptools", {}),
+    callback = function(event)
+      if event.data.kind == "install" or event.data.kind == "update" then
+        M.build(event.data.spec.name, event.data.path)
+      end
+    end,
+  })
+end
+
 return M

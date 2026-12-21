@@ -24,4 +24,17 @@ t.describe("helptools build", function()
       vim.fn.readfile(path)[#vim.fn.readfile(path) - 2],
     })
   end)
+
+  t.it("builds a plugin's page when vim.pack installs it", function()
+    local dir = vim.fs.joinpath(vim.fn.tempname(), "packed")
+    vim.fn.mkdir(dir, "p")
+    vim.fn.writefile({ "# packed", "", "Installed by vim.pack." }, dir .. "/README.md")
+    helptools.setup()
+
+    vim.api.nvim_exec_autocmds("PackChanged", { data = { kind = "install", spec = { name = "packed" }, path = dir } })
+
+    vim.api.nvim_del_augroup_by_name("pantry.helptools")
+    vim.fn.delete(vim.fs.dirname(dir), "rf")
+    t.eq({ "packed.txt" }, vim.fn.getcompletion("packed.txt", "help"))
+  end)
 end)
