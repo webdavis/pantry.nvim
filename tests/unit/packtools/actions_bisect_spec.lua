@@ -80,4 +80,26 @@ t.describe("packtools bisect actions", function()
       { "oil", "zen" },
     }, { actions.bisect_bad(), state.bisect.suspects })
   end)
+
+  t.it("names the one plugin left, keeps only it at its old revision and ends the bisect", function()
+    local actions, _, state = make_sut(updated({
+      installed = { flash = { rev = "b1" }, mini = { rev = "c1" }, oil = { rev = "a2" } },
+      bisect = { moved = { "flash", "mini", "oil" }, suspects = { "flash", "mini", "oil" } },
+    }))
+
+    t.eq({
+      {
+        {
+          plugin = "oil",
+          from = "a1",
+          to = "a2",
+          message = "this update brought the problem; kept at its old revision",
+        },
+        { plugin = "flash", from = "b1", to = "b2", restart = true },
+        { plugin = "mini", from = "c1", to = "c2", restart = true },
+        { plugin = "oil", from = "a2", to = "a1", restart = true },
+      },
+      {},
+    }, { actions.bisect_bad(), state.bisect })
+  end)
 end)

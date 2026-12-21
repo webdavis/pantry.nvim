@@ -23,8 +23,15 @@ return function(ports)
   local answer = function(kind)
     local state = ports.bisect.read()
     local suspects = bisect.narrow(state.suspects, kind)
-    ports.bisect.write({ moved = state.moved, suspects = suspects })
-    return move(state.moved, bisect.rolled(state.suspects), bisect.rolled(suspects))
+    local rows = move(state.moved, bisect.rolled(state.suspects), bisect.rolled(suspects))
+    if #suspects ~= 1 then
+      ports.bisect.write({ moved = state.moved, suspects = suspects })
+      return rows
+    end
+    ports.bisect.write({})
+    local culprit = records(suspects)[suspects[1]]
+    local message = "this update brought the problem; kept at its old revision"
+    return vim.list_extend({ { plugin = suspects[1], from = culprit.from, to = culprit.to, message = message } }, rows)
   end
 
   return {
