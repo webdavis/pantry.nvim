@@ -227,4 +227,13 @@ t.describe("a jar's key over the user's global key", function()
   t.it("gives back the user's key with a | when the jar writes it as <Bar>", function()
     eq("p", given_back("n", "q|q", "q<Bar>q"))
   end)
+
+  t.it("leaves an abbreviation of the same text alone and maps nothing in its place", function()
+    vim.cmd("inoreabbrev gy foo")
+    jar_over("i", "gy")
+    local found = { vim.fn.maparg("gy", "i"), vim.fn.maparg("gy", "i", true) }
+    vim.cmd("iunabbrev gy")
+
+    eq({ "", "foo" }, found)
+  end)
 end)
