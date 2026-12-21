@@ -72,19 +72,15 @@ marked = function(value)
 end
 
 M.readable = function(list)
-  local kept = {}
-  for index = 1, table.maxn(list) do
-    if list[index] then
-      local entry = {}
-      for field, value in pairs(list[index]) do
-        if type(value) ~= "function" then
-          entry[field] = field == "version" and type(value) == "table" and tostring(value) or marked(value)
-        end
+  return vim.tbl_map(function(plugin)
+    local entry = {}
+    for field, value in pairs(plugin) do
+      if type(value) ~= "function" then
+        entry[field] = field == "version" and type(value) == "table" and tostring(value) or marked(value)
       end
-      kept[#kept + 1] = entry
     end
-  end
-  return kept
+    return entry
+  end, require("pantry.packtools.core.dense")(list))
 end
 
 M.unreadable = function(file, failure)
