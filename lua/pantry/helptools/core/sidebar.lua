@@ -8,10 +8,13 @@ local cells = function(chunks)
 end
 
 local spread = function(left, right, width)
-  local gap = width - cells(left) - cells(right)
-  if gap < 1 then
-    return left
+  local room = width - cells(right) - 2
+  while cells(left) > room and #left > 0 do
+    local last = left[#left]
+    local text = last[1]:gsub("…$", ""):gsub("[%z\1-\127\194-\244][\128-\191]*$", "")
+    left[#left] = text ~= "" and { text .. "…", last[2] } or nil
   end
+  local gap = width - cells(left) - cells(right)
   return vim.list_extend(vim.list_extend(left, { { (" "):rep(gap) } }), right)
 end
 

@@ -60,4 +60,23 @@ t.describe("helptools sidebar", function()
 
     t.eq({ "  no pins", "  no headings" }, { rows[4], rows[7] })
   end)
+
+  t.it("cuts a name too long for the pane so its count still shows", function()
+    local long = {
+      {
+        title = "Settings",
+        tag = "s",
+        line = 1,
+        count = 3,
+        groups = {
+          { name = "adapter_to_scheme", line = 2, last = 3, count = 2 },
+        },
+      },
+    }
+
+    t.eq(
+      "▌   └╴adapter_to_…  2",
+      texts(sidebar({ page = "p", sections = long, pins = {}, line = 2, width = 21 }))[8]
+    )
+  end)
 end)
