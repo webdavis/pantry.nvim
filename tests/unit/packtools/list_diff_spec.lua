@@ -79,4 +79,10 @@ t.describe("packtools list diff", function()
   t.it("says the saved list could not be read, and why", function()
     t.eq("could not read plugins.lua: boom", list_diff.unreadable("/home/me/lua/plugins.lua", "boom"))
   end)
+
+  t.it("writes a function inside a field as a marker, so the rest of the field still compares", function()
+    local list = { { src = oil.src, keys = { { "-", function() end, desc = "parent" } } } }
+
+    t.eq({ { src = oil.src, keys = { { "-", "<function>", desc = "parent" } } } }, list_diff.readable(list))
+  end)
 end)

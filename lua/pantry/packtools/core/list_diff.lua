@@ -56,6 +56,21 @@ M.notice = function(rows, file)
   return ("%s changed: %s; restart Neovim to apply"):format(vim.fs.basename(file), table.concat(parts, "; "))
 end
 
+local marked
+marked = function(value)
+  if type(value) == "function" then
+    return "<function>"
+  end
+  if type(value) ~= "table" then
+    return value
+  end
+  local copy = {}
+  for key, inner in pairs(value) do
+    copy[key] = marked(inner)
+  end
+  return copy
+end
+
 M.readable = function(list)
   local kept = {}
   for index = 1, table.maxn(list) do
@@ -63,7 +78,7 @@ M.readable = function(list)
       local entry = {}
       for field, value in pairs(list[index]) do
         if type(value) ~= "function" then
-          entry[field] = field == "version" and type(value) == "table" and tostring(value) or value
+          entry[field] = field == "version" and type(value) == "table" and tostring(value) or marked(value)
         end
       end
       kept[#kept + 1] = entry
