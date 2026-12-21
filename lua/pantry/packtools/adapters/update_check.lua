@@ -55,19 +55,20 @@ M.start = function(mode)
 end
 
 M.after_first_screen = function(mode)
-  if vim.v.vim_did_enter == 1 then
-    return vim.schedule(function()
+  local later = function()
+    vim.schedule(function()
       M.start(mode)
     end)
   end
-  vim.api.nvim_create_autocmd("VimEnter", {
-    once = true,
-    callback = function()
-      vim.schedule(function()
-        M.start(mode)
-      end)
-    end,
-  })
+  if vim.v.vim_did_enter == 1 and #vim.api.nvim_list_uis() > 0 then
+    return later()
+  end
+  local group = vim.api.nvim_create_augroup("pantry.packtools.update_check", {})
+  vim.api.nvim_create_autocmd("UIEnter", { group = group, once = true, callback = later })
+end
+
+M.stop = function()
+  pcall(vim.api.nvim_del_augroup_by_name, "pantry.packtools.update_check")
 end
 
 return M
