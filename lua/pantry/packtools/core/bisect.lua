@@ -5,7 +5,8 @@ M.rolled = function(suspects)
 end
 
 M.narrow = function(suspects, answer)
-  return M.rolled(suspects)
+  local rolled = M.rolled(suspects)
+  return answer == "good" and rolled or vim.list_slice(suspects, #rolled + 1)
 end
 
 return M

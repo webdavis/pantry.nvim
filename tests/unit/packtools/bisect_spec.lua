@@ -9,4 +9,8 @@ t.describe("packtools bisect halving", function()
   t.it("suspects only the rolled-back half when the problem went away", function()
     t.eq({ "a", "b" }, bisect.narrow({ "a", "b", "c" }, "good"))
   end)
+
+  t.it("suspects only the half left updated when the problem stayed", function()
+    t.eq({ "c" }, bisect.narrow({ "a", "b", "c" }, "bad"))
+  end)
 end)
