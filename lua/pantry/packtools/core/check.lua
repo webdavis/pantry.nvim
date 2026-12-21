@@ -17,11 +17,25 @@ M.provider = function(stderr, modules, taken)
   end
 end
 
+local loaded_with_deps = function(ports, name)
+  local modules, taken, extras = ports.modules(), { [name] = true }, {}
+  local loaded = ports.load(name, extras)
+  while loaded.code ~= 0 and #extras < 5 do
+    local provider = M.provider(loaded.stderr, modules, taken)
+    if not provider then
+      break
+    end
+    taken[provider], extras[#extras + 1] = true, provider
+    loaded = ports.load(name, extras)
+  end
+  return loaded
+end
+
 M.new = function(ports)
   return function(names)
     local rows = {}
     for _, name in ipairs(names) do
-      rows[#rows + 1] = M.row(name, ports.load(name))
+      rows[#rows + 1] = M.row(name, loaded_with_deps(ports, name))
     end
     return rows
   end

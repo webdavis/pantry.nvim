@@ -37,4 +37,15 @@ t.describe("packtools check after update", function()
       rows[2].message:find("first is broken", 1, true) ~= nil,
     })
   end)
+
+  t.it("adds a listed plugin that provides a missing module and then finds the plugin fine", function()
+    home = repos.home()
+    local dep = repos.repository(home, "dep", { ["lua/dep/init.lua"] = { "return {}" } })
+    local repo = repos.repository(home, "first", { ["lua/first.lua"] = { "return require('dep')" } })
+    local both = config:format(vim.fn.getcwd(), repo):gsub("} } }%)", ("} , { src = %q } } })"):format(dep))
+    vim.fn.writefile(vim.split(both, "\n"), home .. "/init.lua")
+    nvim(home, "require('pantry.packtools').json('restore')")
+
+    t.eq('[{"plugin":"first"}]\n', nvim(home, "require('pantry.packtools').json('check', 'first')").stdout)
+  end)
 end)

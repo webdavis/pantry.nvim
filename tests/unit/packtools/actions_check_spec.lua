@@ -29,4 +29,22 @@ t.describe("packtools check action", function()
     }, actions.update({ "oil", "flash" }))
     t.eq({ "oil" }, pack.loaded)
   end)
+
+  t.it("loads a plugin again with each listed plugin that provides a missing module", function()
+    local actions = make_sut({
+      modules = { oil = { "oil" }, plenary = { "plenary" }, nui = { "nui" } },
+      loads = {
+        oil = function(extras)
+          for _, wanted in ipairs({ "plenary", "nui" }) do
+            if not vim.tbl_contains(extras, wanted) then
+              return { code = 1, stderr = ("module '%s.x' not found:"):format(wanted) }
+            end
+          end
+          return { code = 0, stderr = "" }
+        end,
+      },
+    })
+
+    t.eq({ { plugin = "oil" } }, actions.check({ "oil" }))
+  end)
 end)
