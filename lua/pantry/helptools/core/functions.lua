@@ -3,9 +3,11 @@ local from_source = function(text)
   local rows, note, commenting = {}, nil, false
   for line in (text .. "\n"):gmatch("(.-)\n") do
     local name = line:match("^function%s+" .. module .. "%.([%a_][%w_]*)%s*%(")
-      or line:match("^" .. module .. "%.([%a_][%w_]*)%s*=%s*function%f[^%w_]")
+      or line:match("^" .. module .. "%.([%a_][%w_]*)%s*=%s*function%s*%(")
+    local args = name and line:match("%(([^()]*)%)")
     if name and not name:match("^_") then
-      rows[#rows + 1] = { name = name, note = note }
+      rows[#rows + 1] =
+        { name = name, args = args and table.concat(vim.split(vim.trim(args), "%s*,%s*"), ", "), note = note }
     end
     local doc = line:match("^%-%-%-%s*(.-)%s*$")
     if not doc then
@@ -25,15 +27,15 @@ return function(text, live)
   if not live then
     return rows
   end
-  local notes = {}
+  local known = {}
   for _, row in ipairs(rows) do
-    notes[row.name] = row.note
+    known[row.name] = row
   end
   local names = vim.tbl_filter(function(name)
     return not name:match("^_")
   end, live)
   table.sort(names)
   return vim.tbl_map(function(name)
-    return { name = name, note = notes[name] }
+    return { name = name, args = known[name] and known[name].args, note = known[name] and known[name].note }
   end, names)
 end

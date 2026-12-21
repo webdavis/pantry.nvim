@@ -20,7 +20,7 @@ t.describe("helptools plugin data", function()
     t.eq({
       commands = { "Webbed" },
       settings = nil,
-      functions = { { name = "open" } },
+      functions = { { name = "open", args = "" } },
       web = {
         repo = "https://github.com/someone/webbed",
         issues = "https://github.com/someone/webbed/issues",

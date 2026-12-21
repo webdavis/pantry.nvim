@@ -122,6 +122,6 @@ t.describe("helptools build", function()
     package.loaded.livefn = nil
     vim.fn.delete(vim.fs.dirname(dir), "rf")
     local lines = vim.fn.readfile(path)
-    t.eq("generated()", lines[#lines - 2])
+    t.eq("generated(…)", lines[#lines - 2])
   end)
 end)
