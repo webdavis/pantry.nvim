@@ -14,7 +14,7 @@ end
 
 local git = function(path, ...)
   local done = run({ "git", ... }, { cwd = path, text = true })
-  return done.code == 0 and done.stdout or nil
+  return done.code == 0 and done.stdout or nil, vim.split(vim.trim(done.stderr or ""), "\n")[1]
 end
 
 local tracked = function(path, version)
@@ -26,18 +26,30 @@ local tracked = function(path, version)
   end
 end
 
+local commits_of = function(path, version)
+  local fetched, why = git(path, "fetch", "--quiet", "origin")
+  if not fetched then
+    return "could not fetch: " .. why
+  end
+  local ref = tracked(path, version)
+  if ref == nil then
+    return false
+  end
+  local log, failed = git(path, "log", "--format=%H%x1f%ct%x1f%s%x1f%b%x1e", "HEAD.." .. ref)
+  if not log then
+    return "could not read the new commits: " .. failed
+  end
+  local commits = {}
+  for rev, date, subject, body in log:gmatch("(%x+)\31(%d+)\31([^\31]*)\31([^\30]*)\30") do
+    commits[#commits + 1] = { rev = rev, date = tonumber(date), subject = subject, body = body }
+  end
+  return commits
+end
+
 return function(wanted)
-  local found = {}
-  for _, plugin in ipairs(vim.pack.get(wanted, { info = false })) do
-    local path = plugin.path
-    local fetched = git(path, "fetch", "--quiet", "origin")
-    local ref = tracked(path, plugin.spec.version)
-    local log = fetched and ref and git(path, "log", "--format=%H%x1f%ct%x1f%s%x1f%b%x1e", "HEAD.." .. ref) or ""
-    local commits = {}
-    for rev, date, subject, body in log:gmatch("(%x+)\31(%d+)\31([^\31]*)\31([^\30]*)\30") do
-      commits[#commits + 1] = { rev = rev, date = tonumber(date), subject = subject, body = body }
-    end
-    found[plugin.spec.name] = ref ~= nil and commits
+  local found, plugins = {}, vim.pack.get(wanted, { info = false })
+  for _, plugin in ipairs(plugins) do
+    found[plugin.spec.name] = commits_of(plugin.path, plugin.spec.version)
   end
   return found
 end
