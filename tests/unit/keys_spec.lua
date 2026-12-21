@@ -78,6 +78,23 @@ t.describe("owned keymaps", function()
     eq({}, vim.api.nvim_buf_get_keymap(buf, "n"))
   end)
 
+  t.it("mapping a key looks up only that key, not every mapping of its mode", function()
+    local listed = 0
+    local list = vim.api.nvim_get_keymap
+    vim.api.nvim_get_keymap = function(...)
+      listed = listed + 1
+      return list(...)
+    end
+    local maps = keys.new()
+
+    local ok, err = pcall(maps.map, { "n", "x", "o" }, "gy", function() end, {})
+    vim.api.nvim_get_keymap = list
+    maps.unmap()
+
+    assert(ok, err)
+    eq(0, listed)
+  end)
+
   t.it("unmapping keeps the mapping the user set while the key was mapped", function()
     vim.keymap.set("n", "gy", function() end, { buffer = buf })
     local maps = keys.new()
