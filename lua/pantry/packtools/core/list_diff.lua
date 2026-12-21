@@ -56,4 +56,12 @@ M.notice = function(rows, file)
   return ("%s changed: %s; restart Neovim to apply"):format(vim.fs.basename(file), table.concat(parts, "; "))
 end
 
+M.readable = function(list)
+  local kept = {}
+  for index = 1, table.maxn(list) do
+    kept[#kept + 1] = list[index]
+  end
+  return kept
+end
+
 return M

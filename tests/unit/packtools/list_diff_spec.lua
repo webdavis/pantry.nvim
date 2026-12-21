@@ -62,4 +62,10 @@ t.describe("packtools list diff", function()
   t.it("gives no notice when the saved list matches the running one", function()
     t.eq(nil, list_diff.notice({}, "plugins.lua"))
   end)
+
+  t.it("steps over the gaps a list leaves where an entry was nil", function()
+    local list = { oil, nil, { src = "https://github.com/folke/flash.nvim" } }
+
+    t.eq({ oil, { src = "https://github.com/folke/flash.nvim" } }, list_diff.readable(list))
+  end)
 end)
