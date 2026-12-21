@@ -18,7 +18,6 @@ local views = require("pantry.sticky-context.core.views")
 local Memory = require("pantry.sticky-context.read.memory")
 local Git = require("pantry.sticky-context.read.git")
 local Idle = require("pantry.sticky-context.read.idle")
-local Coverage = require("pantry.sticky-context.read.coverage_editor")
 local ReportFiles = require("pantry.sticky-context.read.report_files")
 local TestReports = require("pantry.sticky-context.read.test_reports")
 local Nextest = require("pantry.sticky-context.read.nextest")
@@ -79,7 +78,7 @@ local run_process = function(command, options, done)
   end
 end
 
-local refresh
+local refresh, refresh_visible
 local reports_after_rest
 local git = Idle.new({
   read = Git.new({
@@ -229,7 +228,9 @@ local related = Idle.new({
 local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   if #pinned == 0 then
     git.forget(win)
-    coverage.forget(win)
+    if coverage then
+      coverage.forget(win)
+    end
     test_reports.forget(win)
     related.forget(win)
     return nil
@@ -239,10 +240,16 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   local history = history_of(win, buf, subject, cursor)
   local values, columns, node, root, kind_of, language = values_of(buf, subject, cursor, steps, history, file)
   if facts.is_current_function(chain, subject) then
+    coverage = coverage
+      or require("pantry.sticky-context.read.coverage_editor").new({
+        editor = vim,
+        refresh = refresh,
+        refresh_visible = refresh_visible,
+      })
     values.coverage = coverage.get(win, buf, file, subject, cursor, columns)
     values.breakpoints = breakpoints_of(buf, subject)
     values.search_matches = search_matches_of(win, subject)
-  else
+  elseif coverage then
     coverage.forget(win)
   end
   local test = values.test_block
@@ -365,7 +372,7 @@ refresh = function(win, check_reports)
   )
 end
 
-local refresh_visible = function()
+refresh_visible = function()
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
     refresh(win)
   end
@@ -426,7 +433,9 @@ reports_after_rest = function()
     end
     stop_report_check = nil
     test_reports.check()
-    coverage.check()
+    if coverage then
+      coverage.check()
+    end
   end)
   stop_report_check = cancel
 end
@@ -484,7 +493,6 @@ M.enable = function()
   )
   local id = vim.api.nvim_create_augroup("pantry.sticky-context", {})
   augroup = id
-  coverage = Coverage.new({ editor = vim, refresh = refresh, refresh_visible = refresh_visible })
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufWinEnter", "BufFilePost" }, {
@@ -573,7 +581,9 @@ M.enable = function()
     callback = function()
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         git.forget(win)
-        coverage.forget(win)
+        if coverage then
+          coverage.forget(win)
+        end
         related.forget(win)
       end
     end,
@@ -588,7 +598,9 @@ M.enable = function()
     callback = function(event)
       local win = tonumber(event.match)
       git.forget(win)
-      coverage.forget(win)
+      if coverage then
+        coverage.forget(win)
+      end
       test_reports.forget(win)
       related.forget(win)
       draw.hide(win)
@@ -630,8 +642,10 @@ M.disable = function()
   draw.hide_all()
   draw.clear_highlights()
   dials = nil
-  coverage.close()
-  coverage = nil
+  if coverage then
+    coverage.close()
+    coverage = nil
+  end
 end
 
 local rows = function(value)
