@@ -40,7 +40,7 @@ M.use_path = function(path)
   end
 end
 
-M.forget_stale = function(plugins)
+M.remove_stale_and_load_kept = function(plugins)
   local tried = M.read()
   local gone = try.stale(tried, plugins)
   for _, name in ipairs(gone) do
