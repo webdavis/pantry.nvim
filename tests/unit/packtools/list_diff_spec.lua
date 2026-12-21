@@ -85,4 +85,22 @@ t.describe("packtools list diff", function()
 
     t.eq({ { src = oil.src, keys = { { "-", "<function>", desc = "parent" } } } }, list_diff.readable(list))
   end)
+
+  t.it("names a changed key lhs after both lists cross as JSON, which keeps a mixed table's number keys", function()
+    local key = function(lhs)
+      return { { src = oil.src, keys = { { lhs, "<cmd>Oil<cr>", desc = "parent" } } } }
+    end
+    local crossed = function(lhs)
+      return vim.json.decode(vim.json.encode(list_diff.readable(key(lhs))))
+    end
+
+    t.eq({
+      {
+        plugin = "oil.nvim",
+        field = "keys",
+        from = { { ["1"] = "<leader>x", ["2"] = "<cmd>Oil<cr>", desc = "parent" } },
+        to = { { ["1"] = "<leader>y", ["2"] = "<cmd>Oil<cr>", desc = "parent" } },
+      },
+    }, list_diff.diff(crossed("<leader>x"), crossed("<leader>y")))
+  end)
 end)
