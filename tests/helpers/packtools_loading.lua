@@ -56,6 +56,9 @@ return function(on_path)
       end,
       replay = function() end,
       settle = function() end,
+      settle_after = function()
+        return function() end
+      end,
     },
     clock = function()
       return 0

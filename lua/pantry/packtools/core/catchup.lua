@@ -7,7 +7,7 @@ M.new = function(ports)
     return trigger ~= nil and trigger.event ~= "FileType" and trigger.buf == buffer
   end
 
-  catchup.around = function(entry, load, trigger)
+  local caught_up = function(entry, load, trigger)
     local buffers = ports.buffers()
     if #buffers == 0 then
       return load()
@@ -30,6 +30,14 @@ M.new = function(ports)
           end
         end
       end
+    end
+  end
+
+  catchup.around = function(entry, load, trigger)
+    local finish = trigger and trigger.buf and ports.settle_after(entry, trigger.buf)
+    caught_up(entry, load, trigger)
+    if finish then
+      finish()
     end
   end
 
