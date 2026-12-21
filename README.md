@@ -26,6 +26,7 @@ rest never load.
 | [yamlect](docs/jars/yamlect.md)               | Name YAML files such as Ansible playbooks and GitHub Actions workflows so linters and language servers can tell them apart                    |
 | [packtools](docs/jars/packtools.md)           | Install your plugins with Neovim's vim.pack, load each one when it is needed, run build steps, and restore or clean from the command line     |
 | [ansible](docs/jars/ansible.md)               | Run playbooks and roles in a real terminal, watch the task and hosts in a run view, and edit vaults decrypted without plain text on disk    |
+| [helptools](docs/jars/helptools.md)           | Give every plugin a help page with its README, commands, settings and functions, built when it installs or updates                            |
 
 Each jar's page lists its keys and options.
 
