@@ -59,6 +59,7 @@ M.setup = function(opts)
   local options = config.resolve(opts)
   session.wait_days = options.wait_days
   session.setup_dir = options.setup_dir
+  session.setup_ignore = options.setup_ignore
   jar.start(options.plugins or {})
   vim.api.nvim_create_autocmd("VimLeavePre", {
     group = vim.api.nvim_create_augroup("pantry.packtools.last_loaded", {}),
@@ -85,6 +86,7 @@ local actions_with = function(progress_ms)
     setup_files = function()
       return require("pantry.packtools.adapters.setup_files")(session.setup_dir)
     end,
+    setup_ignore = session.setup_ignore,
     commits = require("pantry.packtools.adapters.commits"),
     now = os.time,
     updates = require("pantry.packtools.adapters.updates"),

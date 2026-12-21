@@ -40,6 +40,10 @@ t.describe("packtools config", function()
     t.eq("/c/lua/setup", make_sut().resolve({ setup_dir = "/c/lua/setup" }).setup_dir)
   end)
 
+  t.it("accepts the setup file names a config check never reports", function()
+    t.eq({ "early" }, make_sut().resolve({ setup_ignore = { "early" } }).setup_ignore)
+  end)
+
   t.it("rejects a plugin list that is not a table, naming its path", function()
     local config = make_sut()
 
