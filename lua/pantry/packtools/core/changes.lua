@@ -109,7 +109,7 @@ M.new = function(ports, plugins)
     return vim.list_extend(rows, off_lock())
   end
 
-  changes.clean = function()
+  changes.clean = function(only)
     if waiting() then
       return waiting()
     end
@@ -117,7 +117,7 @@ M.new = function(ports, plugins)
       return { { plugin = "all plugins", message = "the plugin list has problems, so nothing was cleaned" } }
     end
     local inactive = vim.tbl_filter(function(plugin)
-      return not plugin.active
+      return not plugin.active and (only == nil or plugin.spec.name == only)
     end, plugins.unlisted(plugins.installed()))
     local gone = vim.tbl_map(function(plugin)
       return plugin.spec.name
