@@ -9,4 +9,8 @@ t.describe("helptools example value", function()
       example_value('{ columns = { "icon" }, float = { padding = 4 } }')
     )
   end)
+
+  t.it("gives nothing for an example that is a statement", function()
+    t.eq(nil, example_value('require("oil").setup({ columns = { "icon" } })'))
+  end)
 end)
