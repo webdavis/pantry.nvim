@@ -53,4 +53,18 @@ t.describe("packtools update with wait days", function()
       { plugin = "oil", message = "updated without waiting: version ranges and tags don't wait", info = true },
     }, rows)
   end)
+
+  t.it("lets plugins change again after an update that moved none by waiting", function()
+    local actions, pack = make_sut({
+      installed = { oil = { rev = "aaa" } },
+      wait_days = 3,
+      now = now,
+      commits = { oil = false },
+    })
+    pack.after = { oil = "zzz" }
+    actions.update()
+    pack.after = { oil = "yyy" }
+
+    t.eq({ plugin = "oil", from = "zzz", to = "yyy" }, actions.update()[1])
+  end)
 end)
