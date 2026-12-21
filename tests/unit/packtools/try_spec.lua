@@ -25,4 +25,11 @@ t.describe("packtools try", function()
 
     t.eq({ "oil.nvim" }, try.stale({ ["oil.nvim"] = { src = "a", kept = true } }, plugins))
   end)
+
+  t.it("loads a kept plugin at each start until the plugin list has an entry for it", function()
+    local tried =
+      { ["oil.nvim"] = { src = "a", kept = true }, mini = { src = "b", kept = true }, flash = { src = "c" } }
+
+    t.eq({ "oil.nvim" }, try.kept(tried, { { src = "echasnovski/mini.nvim", name = "mini" } }))
+  end)
 end)

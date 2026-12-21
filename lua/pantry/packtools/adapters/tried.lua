@@ -50,6 +50,13 @@ M.forget_stale = function(plugins)
   if #gone > 0 then
     M.write(tried)
   end
+  for _, name in ipairs(try.kept(tried, plugins)) do
+    if vim.v.vim_did_init == 1 then
+      M.use_path(folder(name))
+    else
+      vim.opt.runtimepath:prepend(folder(name))
+    end
+  end
 end
 
 return M

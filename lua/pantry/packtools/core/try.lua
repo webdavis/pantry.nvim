@@ -37,6 +37,16 @@ M.stale = function(tried, plugins)
   return gone
 end
 
+M.kept = function(tried, plugins)
+  local listed, staying = listed_names(plugins), {}
+  for name, plugin in vim.spairs(tried) do
+    if plugin.kept and not listed[name] then
+      staying[#staying + 1] = name
+    end
+  end
+  return staying
+end
+
 M.try = function(ports)
   return function(written)
     local plan = M.plan(written)

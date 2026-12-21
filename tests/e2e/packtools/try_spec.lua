@@ -3,7 +3,7 @@ local repos = require("tests.helpers.packtools_repos")
 
 local config = [[
 vim.opt.runtimepath:prepend(%q)
-require("pantry.packtools").setup({ check_updates = false, plugins = {} })
+require("pantry.packtools").setup({ check_updates = false, plugins = { %s } })
 ]]
 
 local nvim = function(home, lua)
@@ -20,7 +20,7 @@ t.describe("packtools try for one Neovim", function()
     home = repos.home()
     repo = repos.repository(home, "first", { ["plugin/first.lua"] = { "vim.g.tried = true" } })
     folder = home .. "/data/nvim/packtools/try/first"
-    vim.fn.writefile(vim.split(config:format(vim.fn.getcwd(), repo), "\n"), home .. "/init.lua")
+    vim.fn.writefile(vim.split(config:format(vim.fn.getcwd(), ""), "\n"), home .. "/init.lua")
   end)
 
   t.after_each(function()
@@ -41,14 +41,19 @@ t.describe("packtools try for one Neovim", function()
     })
   end)
 
-  t.it("keeps a tried plugin past the next start and prints its entry", function()
+  t.it("keeps a tried plugin loading at each start until the list has it, then removes its copy", function()
     local both = "require('pantry.packtools').actions().try(%q) require('pantry.packtools').json('keep', 'first')"
     local kept = nvim(home, both:format(repo))
-    nvim(home, "")
+    local next_start = nvim(home, "io.stdout:write(tostring(vim.g.tried))")
+    local listed = ("{ src = %q, when = 'startup' }"):format(repo)
+    vim.fn.writefile(vim.split(config:format(vim.fn.getcwd(), listed), "\n"), home .. "/init.lua")
+    nvim(home, "require('pantry.packtools').json('restore')")
 
-    t.eq({ { { plugin = "first", entry = ("{ src = %q }"):format(repo) } }, 1 }, {
+    t.eq({ { { plugin = "first", entry = ("{ src = %q }"):format(repo) } }, "true", 0, "[]" }, {
       vim.json.decode(kept.stdout),
+      next_start.stdout,
       vim.fn.isdirectory(folder),
+      table.concat(vim.fn.readfile(home .. "/state/nvim/packtools/tried.json"), ""),
     })
   end)
 end)
