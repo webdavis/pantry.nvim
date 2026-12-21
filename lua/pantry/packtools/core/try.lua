@@ -70,6 +70,22 @@ M.shell = function(run)
   return table.concat(parts, " ")
 end
 
+M.try_clean = function(ports)
+  return function(written)
+    local plan = M.plan(written)
+    if plan.problem then
+      return { plan.problem }
+    end
+    local run = M.clean_run(ports.nvim, ports.install_command(plan.src), ports.temp_dir())
+    local row = { plugin = plan.name, command = M.shell(run) }
+    if ports.has_screen() then
+      ports.open_terminal(run)
+      row.opened = true
+    end
+    return { row }
+  end
+end
+
 M.try = function(ports)
   return function(written)
     local plan = M.plan(written)

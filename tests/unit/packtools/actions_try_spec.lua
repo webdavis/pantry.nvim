@@ -26,4 +26,15 @@ t.describe("packtools try actions", function()
   t.it("gives a problem row when asked to keep a plugin it did not try", function()
     t.eq({ { plugin = "oil.nvim", message = "was not tried" } }, make_sut({}).keep("oil.nvim"))
   end)
+
+  t.it("gives the clean run's command and opens it in a terminal only where a screen shows", function()
+    local shown, pack = make_sut({ screen = true })
+    local headless, quiet = make_sut({})
+
+    local opened = shown.try_clean("stevearc/oil.nvim")[1]
+    local printed = headless.try_clean("stevearc/oil.nvim")[1]
+
+    t.eq({ true, nil, 1, nil }, { opened.opened, printed.opened, #pack.terminals, quiet.terminals })
+    t.matches("^env 'XDG_CACHE_HOME=/tmp/t/cache' .* '%-%-clean'", printed.command)
+  end)
 end)

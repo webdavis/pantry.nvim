@@ -73,6 +73,19 @@ local make_sut = function(given)
     use_path = function(path)
       pack.on_path = vim.list_extend(pack.on_path or {}, { path })
     end,
+    nvim = "nvim",
+    install_command = function(src)
+      return "lua install(" .. src .. ")"
+    end,
+    temp_dir = function()
+      return "/tmp/t"
+    end,
+    has_screen = function()
+      return given.screen == true
+    end,
+    open_terminal = function(run)
+      pack.terminals = vim.list_extend(pack.terminals or {}, { run })
+    end,
     update_check = {
       read = function()
         return given.update_check or {}
