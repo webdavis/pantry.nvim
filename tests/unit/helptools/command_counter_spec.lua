@@ -13,9 +13,13 @@ local memory = function()
   return port
 end
 
+local plugin_command = function(name)
+  return name == "Oil"
+end
+
 t.describe("helptools command counter", function()
   t.it("counts each run of a command typed on the command line", function()
-    local counts = counter(memory())
+    local counts = counter(memory(), plugin_command)
 
     counts.ran("'<,'>Oil! --float")
     counts.ran("Oil")
@@ -23,9 +27,17 @@ t.describe("helptools command counter", function()
     t.eq({ Oil = 2 }, counts.counts())
   end)
 
+  t.it("leaves out a command that no plugin made", function()
+    local counts = counter(memory(), plugin_command)
+
+    counts.ran("Make")
+
+    t.eq({}, counts.counts())
+  end)
+
   t.it("writes the counts only when asked to save them", function()
     local port = memory()
-    local counts = counter(port)
+    local counts = counter(port, plugin_command)
 
     counts.ran("Oil")
     counts.ran("Oil")

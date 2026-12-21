@@ -1,4 +1,4 @@
-return function(port)
+return function(port, plugin_command)
   local counts
   local all = function()
     counts = counts or port.read() or {}
@@ -8,7 +8,7 @@ return function(port)
     counts = all,
     ran = function(line)
       local name = line:match("^[%s%d,;.$'<>%%+-]*(%u[%w]*)")
-      if name then
+      if name and plugin_command(name) then
         all()[name] = (all()[name] or 0) + 1
       end
     end,
