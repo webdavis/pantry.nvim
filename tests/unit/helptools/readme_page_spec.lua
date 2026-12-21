@@ -94,4 +94,10 @@ t.describe("helptools readme page", function()
 
     t.eq({ "lazy.nvim", "Some bold text.", "" }, vim.list_slice(page, 4))
   end)
+
+  t.it("drops HTML comments, also those over several lines", function()
+    local page = page_of("Intro.\n\n<!-- TOC -->\nKept.\n<!--\n\nhidden\n-->\nAlso kept.\n")
+
+    t.eq({ "Kept.", "Also kept.", "" }, vim.list_slice(page, 4))
+  end)
 end)
