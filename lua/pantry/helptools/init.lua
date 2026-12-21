@@ -64,6 +64,14 @@ M.build_all = function()
   return built
 end
 
+M.topics = function()
+  return require("pantry.helptools.core.topics")(require("pantry.helptools.adapters.help_folder").pages())
+end
+
+M.store = function()
+  return require("pantry.helptools.core.store")(require("pantry.helptools.adapters.state_file"))
+end
+
 M.setup = function()
   vim.api.nvim_create_autocmd("PackChanged", {
     group = vim.api.nvim_create_augroup("pantry.helptools", {}),
