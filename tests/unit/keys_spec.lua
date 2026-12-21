@@ -262,4 +262,15 @@ t.describe("a jar's key over the user's global key", function()
   t.it("gives back the user's language key", function()
     eq("p", given_back("l", "gy", "gy"))
   end)
+
+  t.it("gives back the user's insert and command-line key when the jar maps both", function()
+    vim.keymap.set("!", "gy", "p")
+    jar_over("!", "gy")
+    local found = { vim.fn.maparg("gy", "i"), vim.fn.maparg("gy", "c") }
+    for _, mode in ipairs({ "!", "i", "c" }) do
+      pcall(vim.keymap.del, mode, "gy")
+    end
+
+    eq({ "p", "p" }, found)
+  end)
 end)
