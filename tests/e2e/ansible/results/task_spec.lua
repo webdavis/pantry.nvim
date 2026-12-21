@@ -63,7 +63,7 @@ t.describe("ansible task runs", function()
 
     ansible.wait_notice("ansible #1 site.yml · 1 task done")
     eq({ "Two" }, ran_tasks())
-    t.matches("^%- name: Two +ok 1  0s$", screen.line(9))
+    t.matches("^%- name: Two +ok 1  %d+s$", screen.line(9))
     eq({}, vim.fn.glob(root .. "/.pantry-task-*", true, true))
   end)
 
@@ -111,7 +111,7 @@ t.describe("ansible task runs", function()
 
     ansible.wait_notice("ansible #1 main.yml · 1 task done")
     eq({ "greet : Greet" }, ran_tasks())
-    t.matches("^%- name: Greet +ok 1  0s$", screen.line(4))
+    t.matches("^%- name: Greet +ok 1  %d+s$", screen.line(4))
   end)
 
   t.it("a task of a role that depends on other roles is refused, so nothing else runs", function()

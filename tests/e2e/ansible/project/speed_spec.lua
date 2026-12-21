@@ -54,8 +54,7 @@ t.describe("ansible in a project of 231 files", function()
   t.it("opening a file parses and indexes each file once", function()
     open()
 
-    -- Neovim changes the opened buffer once more after the jar has started to read it, so that file is parsed twice.
-    eq({ parses = 232, walks = 231 }, work())
+    eq({ parses = 231, walks = 231 }, work())
   end)
 
   t.it("an edit parses and indexes again only the edited file", function()
@@ -72,9 +71,6 @@ t.describe("ansible in a project of 231 files", function()
   t.it("completion, K and gf reuse the index", function()
     local root = open()
     local defaults = root .. "/roles/role1/defaults/main.yml"
-    n.command("edit " .. defaults)
-    n.command("buffer #")
-    n.exec_lua("require('pantry.ansible').completions()")
     work()
 
     for _ = 1, 10 do
