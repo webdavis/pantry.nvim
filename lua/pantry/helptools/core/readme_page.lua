@@ -31,11 +31,12 @@ local converted = function(written, state, plugin)
     return (was_commenting or line ~= written) and {} or { "" }
   elseif text then
     return heading.lines(plugin, marks, text, state.taken)
-  elseif line:match("^%s*|") then
-    return { line }
   end
   local kept = inline(line, plugin, state.known)
-  return kept:match("%S") and wrap(kept) or {}
+  if not kept:match("%S") then
+    return {}
+  end
+  return line:match("^%s*|") and { kept } or wrap(kept)
 end
 
 local header_of = function(plugin, description)

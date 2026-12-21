@@ -212,12 +212,18 @@ t.describe("helptools readme page", function()
     t.eq({ "- " .. ("word "):rep(14) .. "word", "  " .. ("word "):rep(4) .. "word" }, vim.list_slice(page, 4, 5))
   end)
 
-  t.it("keeps a table row as it is written, however wide", function()
-    local row = "| `<CR>` | " .. ("word "):rep(20) .. "| [a](#b) |"
+  t.it("keeps a table row on one line, however wide", function()
+    local row = "| `<CR>` | " .. ("word "):rep(20) .. "|"
 
     local page = page_of("Intro.\n\n" .. row .. "\n")
 
     t.eq({ row, "" }, vim.list_slice(page, 4, 5))
+  end)
+
+  t.it("drops the README's markup in a table row", function()
+    local page = page_of("Intro.\n\n| [a](https://x.io) | **b** |\n")
+
+    t.eq("| a <https://x.io> | b |", page[4])
   end)
 
   t.it("ends with the modeline of a help file", function()
