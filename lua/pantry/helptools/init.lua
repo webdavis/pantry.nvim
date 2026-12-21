@@ -121,7 +121,21 @@ M.sidebar = function()
   )
 end
 
-M.setup = function()
+local offer_sidebar = function(opts)
+  vim.validate("pantry.helptools.sidebar.command", opts.command, "boolean", true)
+  vim.validate("pantry.helptools.sidebar.key", opts.key, "string", true)
+  if opts.command then
+    vim.api.nvim_create_user_command("HelptoolsSidebar", function()
+      M.sidebar()
+    end, { desc = "Open the helptools sidebar beside this help page" })
+  end
+  if opts.key and vim.fn.maparg(opts.key, "n") == "" then
+    vim.keymap.set("n", opts.key, M.sidebar, { desc = "Open the helptools sidebar" })
+  end
+end
+
+M.setup = function(opts)
+  offer_sidebar((opts or {}).sidebar or {})
   local group = vim.api.nvim_create_augroup("pantry.helptools", {})
   vim.api.nvim_create_autocmd("PackChanged", {
     group = group,
