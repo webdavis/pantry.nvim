@@ -2365,6 +2365,8 @@ hosts      pick a host of the inventory; <CR> opens an ssh terminal to it
 evaluate   ask for a host and show the value of the Jinja expression under
            the cursor, or of the selected text
 preview    ask for a host and render the template, as saved, beside it
+trust      after a question, let the jar run the programs of this project
+           until Neovim quits
 
 Before a run, the jar saves the changed files of the project. When one
 cannot be saved, the run does not start.
@@ -2476,11 +2478,24 @@ in the project gets no warning. A decrypted vault gets no warnings or
 completion, and `uses`, `outline`, `evaluate` and `preview` refuse to run in
 it.
 
-`gf`, `K`, the warnings and completion never run code of the project.
-`evaluate`, `preview` and `hosts` run Ansible, which runs the project's
-inventory scripts, plugins and lookups, and the play's roles when a role
-defines a name in the expression. So they ask before the first such run in
-a project, and again before the first that loads roles.
+A project outside `trusted_folders` runs none of its programs unasked: no
+`ansible-vault` or vault password script, no inventory script or plugin, and
+nothing from its `.venv`, `uv` or `ansible.cfg`. Only `run`, `dry-run`,
+`run-last` and `task` start its playbook, as you ask them to. Before the
+first other action that would run one, such as opening a vault, a `vault`
+action, `evaluate`, `preview`, `hosts` or a host picker, the jar asks once
+whether to run the project's programs. A yes lasts until Neovim quits, and
+so does the trust of a trusted folder the jar has used. A no leaves a vault
+as it is on disk, and vaults opened after it ask nothing more; every action
+you ask for, such as `:Ansible trust` or a `:write`, asks again. After a yes,
+`:edit` decrypts the vault. With no screen to ask on, as with `--headless`,
+or in a macro or `:normal`, the answer is no. Keys typed before the question
+never answer it. `gf`, `K`, the warnings,
+completion, `status()` and `:checkhealth pantry` never ask: in such a project
+`K` and `gf` decrypt nothing, `K` on a module uses only an `ansible-doc` on
+your `PATH` outside the project, and the health check names the project's
+Ansible without running it. `:Ansible trust` asks the question for the
+current project. In a trusted folder nothing asks.
 
 Queries never decrypt a vault: Ansible gets a dummy vault password and skips
 encrypted `group_vars` and `host_vars`. A value comes from a small playbook,
@@ -2519,5 +2534,9 @@ keys		Table of keys to actions, such as
 		Default: `{}`.
 command		A program name or a list of words that replaces
 		`ansible-playbook`. Default: none.
+trusted_folders	A list of folders, such as `{ "~/workspaces/mine" }`. A
+		project in one of them, or deeper, runs its programs with no
+		question. Paths compare after symlinks are resolved. Missing
+		folders are skipped. Default: `{}`.
 
  vim:tw=78:ts=8:ft=help:norl:

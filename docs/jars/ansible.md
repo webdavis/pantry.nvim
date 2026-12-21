@@ -47,6 +47,7 @@ run starts in the project folder.
 | `hosts`    | Pick a host of the inventory and open an ssh terminal to it               |
 | `evaluate` | Ask for a host and show the value of the Jinja here, or of the selection  |
 | `preview`  | Ask for a host and render this template, as saved, beside it              |
+| `trust`    | After a question, let the jar run this project's programs until Neovim quits |
 
 Before a run, the jar saves the changed files of the project. When a file cannot be saved, the run
 does not start, and a notice names the file.
@@ -101,10 +102,16 @@ encrypted, so a `vault_` variable used with an encrypted vault in the project ge
 decrypted vault gets no warnings or completion, and `uses`, `outline`, `evaluate` and `preview`
 refuse to run in it.
 
-`gf`, `K`, the warnings and completion never run code of the project. `evaluate`, `preview` and
-`hosts` run Ansible, which runs the project's inventory scripts, plugins and lookups, and, when a
-role defines a name in the expression, the play's roles. So they ask before the first such run in a
-project, and again before the first that loads roles.
+A project outside `trusted_folders` runs none of its programs unasked: no `ansible-vault` or vault
+password script, no inventory script or plugin, and nothing from its `.venv`, `uv` or `ansible.cfg`.
+Only `run`, `dry-run`, `run-last` and `task` start its playbook, as you ask them to. Before the first
+other action that would run one, such as opening a vault, a `vault` action, `evaluate`, `preview`,
+`hosts` or a host picker, the jar asks once whether to run the project's programs. A yes lasts until
+Neovim quits, and so does the trust of a trusted folder the jar has used. A no leaves a vault as it is
+on disk, and vaults opened after it ask nothing more; every action you ask for, such as
+`:Ansible trust` or a `:write`, asks again. After a yes, `:edit` decrypts the vault. With no screen to
+ask on, as with `--headless`, or in a macro or `:normal`, the answer is no. `gf`, `K`, the warnings, completion and `:checkhealth pantry`
+never ask. `:Ansible trust` asks for the current project. In a trusted folder nothing asks.
 
 The jar asks Ansible without a vault password. Ansible gets a dummy password and skips the encrypted
 files in `group_vars` and `host_vars`, so nothing is decrypted. A value comes from a small playbook,
