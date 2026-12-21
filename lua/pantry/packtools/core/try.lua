@@ -40,4 +40,13 @@ M.try = function(ports)
   end
 end
 
+M.keep = function(ports)
+  return function(name)
+    local tried = ports.tried.read()
+    tried[name].kept = true
+    ports.tried.write(tried)
+    return { { plugin = name, entry = M.entry(name, tried[name].src) } }
+  end
+end
+
 return M

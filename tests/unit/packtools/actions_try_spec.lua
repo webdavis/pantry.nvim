@@ -13,4 +13,13 @@ t.describe("packtools try actions", function()
       { ["oil.nvim"] = { src = "https://github.com/stevearc/oil.nvim" } },
     }, { rows, pack.on_path, state.tried })
   end)
+
+  t.it("keeps a tried plugin past the next start and gives the entry to paste", function()
+    local actions, _, state = make_sut({ tried = { ["oil.nvim"] = { src = "https://github.com/stevearc/oil.nvim" } } })
+
+    t.eq({
+      { { plugin = "oil.nvim", entry = '{ src = "https://github.com/stevearc/oil.nvim" }' } },
+      { ["oil.nvim"] = { src = "https://github.com/stevearc/oil.nvim", kept = true } },
+    }, { actions.keep("oil.nvim"), state.tried })
+  end)
 end)
