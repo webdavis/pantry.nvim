@@ -1,0 +1,39 @@
+local line_at = function(text, at)
+  return select(2, text:sub(1, at):gsub("\n", "")) + 1
+end
+
+local option = function(options, field)
+  local _, quoted = options:match(field .. "%s*=%s*([\"'])(.-)%1")
+  return quoted or options:match(field .. "%s*=%s*([^,}%s]+)")
+end
+
+local found_at = function(text, call, at)
+  local name, rest = call:match("^%(%s*[\"']([%w_]+)[\"']%s*,(.*)")
+  if not name then
+    return nil
+  end
+  local options = rest:match("(%b{})%s*,?%s*%)$") or ""
+  local range = option(options, "range")
+  return {
+    name = name,
+    desc = option(options, "desc"),
+    nargs = option(options, "nargs") or "0",
+    bang = option(options, "bang") == "true",
+    range = range ~= nil and range ~= "false" and range,
+    buffer = false,
+    line = line_at(text, at),
+  }
+end
+
+return function(text)
+  local found, skipped = {}, 0
+  for at, call in text:gmatch("()vim%.api%.nvim_create_user_command%s*(%b())") do
+    local command = found_at(text, call, at)
+    if command then
+      found[#found + 1] = command
+    else
+      skipped = skipped + 1
+    end
+  end
+  return found, skipped
+end
