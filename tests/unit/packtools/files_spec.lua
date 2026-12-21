@@ -30,4 +30,24 @@ t.describe("packtools files", function()
 
     t.eq({ ["pantry.nvim"] = true, mine = true }, early)
   end)
+
+  t.it("finds the folders of many pack plugins with one search of the pack path", function()
+    local site = vim.fn.tempname()
+    vim.fn.mkdir(site .. "/pack/core/opt/first", "p")
+    vim.fn.mkdir(site .. "/pack/core/opt/second", "p")
+    local packpath, globpath = vim.o.packpath, vim.fn.globpath
+    local searches = 0
+    t.finally(function()
+      vim.o.packpath, vim.fn.globpath = packpath, globpath
+    end)
+    vim.o.packpath = site
+    vim.fn.globpath = function(...)
+      searches = searches + 1
+      return globpath(...)
+    end
+
+    local found = { files.root({ name = "first" }), files.root({ name = "second" }) }
+
+    t.eq({ { site .. "/pack/core/opt/first", site .. "/pack/core/opt/second" }, 1 }, { found, searches })
+  end)
 end)
