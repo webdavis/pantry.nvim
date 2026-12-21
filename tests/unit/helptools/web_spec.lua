@@ -19,4 +19,8 @@ t.describe("helptools web", function()
       web("ssh://git@github.com/stevearc/oil.nvim"),
     })
   end)
+
+  t.it("gives no addresses without a GitHub remote", function()
+    t.eq({}, { web("https://gitlab.com/someone/plugin.git"), web(nil) })
+  end)
 end)
