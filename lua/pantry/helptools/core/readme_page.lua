@@ -48,13 +48,28 @@ local heading_of = function(plugin, marks, text, taken)
   return heading
 end
 
+local code_of = function(line, state)
+  local language = line:match("^%s*```%s*(%S*)")
+  if language then
+    state.fenced = not state.fenced
+    return { state.fenced and ">" .. language or "<" }
+  end
+  return { line == "" and "" or "    " .. line }
+end
+
 return function(readme)
   local lines = vim.split(readme.markdown, "\n", { plain = true })
   local page = { ("*%s.txt*  %s"):format(readme.plugin, description_of(lines)) }
-  local taken = {}
+  local state = { taken = {}, fenced = false }
   for _, line in ipairs(lines) do
     local marks, text = line:match("^(#+)%s+(.-)%s*$")
-    vim.list_extend(page, text and heading_of(readme.plugin, marks, text, taken) or { line })
+    if state.fenced or line:match("^%s*```") then
+      vim.list_extend(page, code_of(line, state))
+    elseif text then
+      vim.list_extend(page, heading_of(readme.plugin, marks, text, state.taken))
+    else
+      page[#page + 1] = line
+    end
   end
   return page
 end

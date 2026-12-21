@@ -63,4 +63,10 @@ t.describe("helptools readme page", function()
     local tag = "*oil.nvim-configure-the-file-explorer-to-show-hidden-files-and-folders*"
     t.eq({ (" "):rep(7) .. tag, text }, { page[2], page[3] })
   end)
+
+  t.it("turns a fenced code block into an indented help code block in its language", function()
+    local page = page_of("Intro.\n\n```lua\nlocal x = 1\n\n# not a heading\n```\n")
+
+    t.eq({ ">lua", "    local x = 1", "", "    # not a heading", "<" }, vim.list_slice(page, 4, 8))
+  end)
 end)
