@@ -1,0 +1,15 @@
+local t = require("test.testutil")
+
+local unused = require("pantry.helptools.core.unused")
+
+local DATA = {
+  commands = { { name = "Oil" }, { name = "OilSsh" } },
+  settings = { { path = "columns", default = {} }, { path = "float.padding", default = 2, yours = 4 } },
+  functions = { { name = "open" }, { name = "toggle_hidden" } },
+}
+
+t.describe("helptools unused", function()
+  t.it("lists the commands never run", function()
+    t.eq({ "OilSsh" }, unused(DATA, { Oil = 3 }, "").commands)
+  end)
+end)

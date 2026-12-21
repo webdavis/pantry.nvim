@@ -1,0 +1,17 @@
+local names = function(rows, field, keep)
+  local out = {}
+  for _, row in ipairs(rows or {}) do
+    if keep(row) then
+      out[#out + 1] = row[field]
+    end
+  end
+  return out
+end
+
+return function(data, counts)
+  return {
+    commands = names(data.commands, "name", function(row)
+      return not counts[row.name]
+    end),
+  }
+end
