@@ -63,8 +63,8 @@ t.describe("packtools cli adapter", function()
     t.eq({
       { false, false },
       {
-        '{"error":"update is not one of build, clean, health, list, log, pending, restore, times, undo"}',
-        '{"error":"nope is not one of build, clean, health, list, log, pending, restore, times, undo"}',
+        '{"error":"update is not one of build, check, clean, health, list, log, pending, restore, times, undo"}',
+        '{"error":"nope is not one of build, check, clean, health, list, log, pending, restore, times, undo"}',
       },
     }, { results, lines })
   end)
@@ -95,6 +95,20 @@ t.describe("packtools cli adapter", function()
     local ok = cli.print(undoing, "undo", write, "oil")
 
     t.eq({ true, { '[{"from":"ccc","plugin":"oil","restart":true,"to":"aaa"}]' } }, { ok, lines })
+  end)
+
+  t.it("checks the named plugin, prints its row and fails when it does not load", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local checking = {
+      check = function(names)
+        return { { plugin = names[1], message = "boom", undo = true } }
+      end,
+    }
+
+    local ok = cli.print(checking, "check", write, "oil")
+
+    t.eq({ false, { '[{"message":"boom","plugin":"oil","undo":true}]' } }, { ok, lines })
   end)
 
   t.it("says a change worked when its only message row is information", function()

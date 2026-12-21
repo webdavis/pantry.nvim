@@ -12,12 +12,29 @@ M.new = function(ports)
   local reading = report.new(ports, installed)
   local changing = changes.new(ports, installed)
   local building = rebuild.new(ports, installed)
+  local checking = require("pantry.packtools.core.check").new(ports)
   return {
     list = reading.list,
     times = reading.times,
     log = reading.log,
     pending = require("pantry.packtools.core.breaking").pending(ports),
-    update = changing.update,
+    check = checking,
+    update = function(wanted)
+      local rows = changing.update(wanted)
+      local moved = vim
+        .iter(rows)
+        :filter(function(row)
+          return row.to ~= nil
+        end)
+        :map(function(row)
+          return row.plugin
+        end)
+        :totable()
+      for _, row in ipairs(checking(moved)) do
+        rows[#rows + 1] = row.message and row or nil
+      end
+      return rows
+    end,
     undo = changing.undo,
     restore = changing.restore,
     clean = changing.clean,

@@ -8,13 +8,23 @@ M.print = function(actions, name, write, plugin)
     write(vim.json.encode(rows, { sort_keys = true }))
     return ok
   end
-  if name == "clean" or name == "build" or name == "undo" then
-    local rows = name == "clean" and actions.clean() or name == "undo" and actions.undo(plugin) or actions.build_due()
+  local changing = {
+    clean = actions.clean,
+    build = actions.build_due,
+    undo = function()
+      return actions.undo(plugin)
+    end,
+    check = function()
+      return actions.check({ plugin })
+    end,
+  }
+  if changing[name] then
+    local rows = changing[name]()
     write(vim.json.encode(rows, { sort_keys = true }))
     return require("pantry.packtools.core.worked")(rows)
   end
   if not readable[name] then
-    local known = "build, clean, health, list, log, pending, restore, times, undo"
+    local known = "build, check, clean, health, list, log, pending, restore, times, undo"
     write(vim.json.encode({ error = ("%s is not one of %s"):format(name, known) }))
     return false
   end
