@@ -24,8 +24,10 @@ M.diff = function(running, saved)
       rows[#rows + 1] = { plugin = name, change = "removed" }
     else
       for field in vim.spairs(vim.tbl_extend("force", {}, before[name], after[name])) do
-        if field ~= "name" and not vim.deep_equal(before[name][field], after[name][field]) then
-          rows[#rows + 1] = { plugin = name, field = field, from = before[name][field], to = after[name][field] }
+        local from, to = before[name][field], after[name][field]
+        local compared = field ~= "name" and type(from) ~= "function" and type(to) ~= "function"
+        if compared and not vim.deep_equal(from, to) then
+          rows[#rows + 1] = { plugin = name, field = field, from = from, to = to }
         end
       end
     end

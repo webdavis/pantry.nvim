@@ -32,4 +32,10 @@ t.describe("packtools list diff", function()
       { plugin = "oil.nvim", field = "when", from = "startup", to = "keys" },
     }, list_diff.diff({ oil }, { on_keys }))
   end)
+
+  t.it("never compares functions, which the saved list cannot carry", function()
+    local with_setup = vim.tbl_extend("force", oil, { setup = function() end })
+
+    t.eq({}, list_diff.diff({ with_setup }, { oil }))
+  end)
 end)
