@@ -55,7 +55,11 @@ return function(readme)
   local page = { header_of(readme.plugin, description_of(lines, readme.plugin, known)) }
   local state = { taken = {}, fenced = false, commenting = false, known = known }
   for _, line in ipairs(lines) do
-    vim.list_extend(page, converted(line, state, readme.plugin))
+    for _, kept in ipairs(converted(line, state, readme.plugin)) do
+      if kept ~= "" or page[#page] ~= "" or state.fenced then
+        page[#page + 1] = kept
+      end
+    end
   end
   page[#page + 1] = "vim:tw=78:ts=8:ft=help:norl:"
   return page

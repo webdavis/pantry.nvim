@@ -239,7 +239,6 @@ t.describe("helptools readme page", function()
       "",
       "https://user-images.githubusercontent.com/506791/209727111-6b4a11f4-634a-4efa-9461-80e9717cea94.mp4",
       "",
-      "",
       "- |oil.nvim-requirements|",
       "- |oil.nvim-installation|",
       "- Quick start",
@@ -249,7 +248,6 @@ t.describe("helptools readme page", function()
       "- Third-party extensions",
       "- API",
       "- FAQ",
-      "",
       "",
       ("="):rep(78),
       "Requirements                                           *oil.nvim-requirements*",
@@ -273,6 +271,12 @@ t.describe("helptools readme page", function()
       ">lua",
       "    {",
       "      'stevearc/oil.nvim',",
-    }, vim.list_slice(page, 1, 43))
+    }, vim.list_slice(page, 1, 41))
+  end)
+
+  t.it("never leaves two blank lines in a row outside code", function()
+    local page = page_of("Intro.\n\n<!-- dropped -->\n\nNext.\n\n```\na\n\n\nb\n```\n")
+
+    t.eq({ "Intro.", "", "Next.", "", ">", "    a", "", "", "    b", "<" }, vim.list_slice(page, 2, 11))
   end)
 end)
