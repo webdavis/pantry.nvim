@@ -35,4 +35,14 @@ t.describe("helptools command owners", function()
 
     t.eq(1, read.calls)
   end)
+
+  t.it("reads the commands again for a command made since", function()
+    local records = vim.deepcopy(RECORDS)
+    local owned = command_owners(reader(records), "/home/me/.config/nvim/")
+
+    owned("Oil")
+    records[#records + 1] = { name = "Flash", file = "/pack/flash.nvim/plugin/flash.lua" }
+
+    t.eq(true, owned("Flash"))
+  end)
 end)
