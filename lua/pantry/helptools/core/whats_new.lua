@@ -17,15 +17,22 @@ M.rebuilt = function(stored, lists)
 end
 
 M.new = function(stored)
+  local previous, current = stored and stored.previous, stored and stored.current
   local new = {}
   for kind in pairs(FIELDS) do
+    new[kind] = {}
+  end
+  if not (previous and current) then
+    return new
+  end
+  for kind in pairs(FIELDS) do
     local before = {}
-    for _, name in ipairs(stored.previous[kind]) do
+    for _, name in ipairs(previous[kind]) do
       before[name] = true
     end
     new[kind] = vim.tbl_filter(function(name)
       return not before[name]
-    end, stored.current[kind])
+    end, current[kind])
   end
   return new
 end

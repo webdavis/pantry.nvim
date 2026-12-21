@@ -19,4 +19,10 @@ t.describe("helptools what's new", function()
       whats_new.new(stored)
     )
   end)
+
+  t.it("lists nothing new before a page has been built twice", function()
+    local empty = { commands = {}, settings = {}, functions = {} }
+
+    t.eq({ empty, empty }, { whats_new.new(nil), whats_new.new(whats_new.rebuilt(nil, BEFORE)) })
+  end)
 end)
