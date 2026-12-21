@@ -20,4 +20,8 @@ t.describe("helptools plugin keys", function()
 
     t.eq({ open }, plugin_keys(keytools(true, { open, other }), "oil.nvim"))
   end)
+
+  t.it("gives no keys when keytools is missing or not set up", function()
+    t.eq({}, { plugin_keys(nil, "oil.nvim"), plugin_keys(keytools(false, {}), "oil.nvim") })
+  end)
 end)
