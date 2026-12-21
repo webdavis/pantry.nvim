@@ -8,6 +8,9 @@ M.pick = function(commits, now, days)
       return { rev = commit.rev }
     end
   end
+  local first = commits[#commits]
+  local days_left = math.ceil((first.date + days * day - now) / day)
+  return { message = ("%d new commits, the first qualifies in %d days"):format(#commits, days_left) }
 end
 
 return M

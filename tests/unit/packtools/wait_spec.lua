@@ -11,4 +11,11 @@ t.describe("packtools wait days", function()
 
     t.eq({ rev = "c2" }, wait.pick(commits, now, 3))
   end)
+
+  t.it("says how many new commits wait and in how many days the first one qualifies", function()
+    local commits =
+      { { rev = "c3", date = now - day }, { rev = "c2", date = now - day - 1 }, { rev = "c1", date = now - day - 2 } }
+
+    t.eq({ message = "3 new commits, the first qualifies in 2 days" }, wait.pick(commits, now, 3))
+  end)
 end)
