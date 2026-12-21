@@ -71,9 +71,6 @@ t.describe("ansible in a project of 231 files", function()
   t.it("completion, K and gf reuse the index", function()
     local root = open()
     local defaults = root .. "/roles/role1/defaults/main.yml"
-    n.command("edit " .. defaults)
-    n.command("buffer #")
-    n.exec_lua("require('pantry.ansible').completions()")
     work()
 
     for _ = 1, 10 do
