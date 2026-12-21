@@ -66,6 +66,9 @@ M.setup = function(opts)
   session.missing_locals = missing
   notice.problems(missing)
   jar.start(plugins)
+  if options.list_file then
+    require("pantry.packtools.adapters.list_watch").start(options.list_file, options.plugins or {})
+  end
   vim.api.nvim_create_autocmd("VimLeavePre", {
     group = vim.api.nvim_create_augroup("pantry.packtools.last_loaded", {}),
     callback = function()
@@ -80,6 +83,7 @@ M.disable = function()
   jar.stop()
   pcall(vim.api.nvim_del_augroup_by_name, "pantry.packtools.last_loaded")
   require("pantry.packtools.adapters.update_check").stop()
+  require("pantry.packtools.adapters.list_watch").stop()
   enabled = false
 end
 

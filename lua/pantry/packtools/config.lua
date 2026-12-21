@@ -7,6 +7,7 @@ end
 local known = {
   check_updates = daily_or_off,
   enabled = "boolean",
+  list_file = "string",
   plugins = "table",
   setup_dir = "string",
   setup_ignore = "table",
