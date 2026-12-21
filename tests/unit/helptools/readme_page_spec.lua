@@ -77,9 +77,15 @@ t.describe("helptools readme page", function()
   end)
 
   t.it("turns a link to a heading of the README into a help link to that heading's tag", function()
-    local page = page_of("Intro.\n\n- [Quick start](#quick-start)\n")
+    local page = page_of("Intro.\n\n- [Quick start](#quick-start)\n\n## Quick start\n")
 
     t.eq("- |oil.nvim-quick-start|", page[4])
+  end)
+
+  t.it("keeps only the text of a link to a heading the README does not have", function()
+    local page = page_of("Intro.\n\n- [Gone](#gone)\n\n## Quick start\n")
+
+    t.eq("- Gone", page[4])
   end)
 
   t.it("drops an image", function()

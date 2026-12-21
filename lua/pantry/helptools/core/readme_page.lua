@@ -29,14 +29,14 @@ local converted = function(written, state, plugin)
   elseif text then
     return heading.lines(plugin, marks, text, state.taken)
   end
-  local kept = inline(line, plugin)
+  local kept = inline(line, plugin, state.known)
   return kept:match("%S") and { kept } or {}
 end
 
 return function(readme)
   local lines = vim.split(readme.markdown, "\n", { plain = true })
   local page = { ("*%s.txt*  %s"):format(readme.plugin, description_of(lines)) }
-  local state = { taken = {}, fenced = false, commenting = false }
+  local state = { taken = {}, fenced = false, commenting = false, known = heading.tags(readme.plugin, lines) }
   for _, line in ipairs(lines) do
     vim.list_extend(page, converted(line, state, readme.plugin))
   end

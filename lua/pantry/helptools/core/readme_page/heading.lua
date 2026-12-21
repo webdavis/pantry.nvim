@@ -7,14 +7,32 @@ M.slug = function(text)
   return table.concat(words, "-")
 end
 
+local numbered = function(slug, taken)
+  taken[slug] = (taken[slug] or 0) + 1
+  return taken[slug] > 1 and slug .. "-" .. taken[slug] or slug
+end
+
+local is_title = function(plugin, text)
+  return text:lower() == plugin:lower()
+end
+
+M.tags = function(plugin, lines)
+  local taken, tags, fenced = {}, {}, false
+  for _, line in ipairs(lines) do
+    fenced = fenced ~= (line:match("^%s*```") ~= nil)
+    local text = not fenced and line:match("^#+%s+(.-)%s*$")
+    if text and not is_title(plugin, text) then
+      tags[numbered(M.slug(text), taken)] = true
+    end
+  end
+  return tags
+end
+
 local tagged = function(plugin, text, taken)
-  if text:lower() == plugin:lower() then
+  if is_title(plugin, text) then
     return { text }
   end
-  local slug = M.slug(text)
-  taken[slug] = (taken[slug] or 0) + 1
-  local suffix = taken[slug] > 1 and "-" .. taken[slug] or ""
-  local tag = ("*%s-%s%s*"):format(plugin, slug, suffix)
+  local tag = ("*%s-%s*"):format(plugin, numbered(M.slug(text), taken))
   local gap = width.columns - width.of(text) - width.of(tag)
   if gap < 1 then
     return { (" "):rep(width.columns - width.of(tag)) .. tag, text }
