@@ -40,4 +40,12 @@ t.describe("helptools commands", function()
 
     t.eq({ { "Run", "1", 2 } }, names_of(found))
   end)
+
+  t.it("reads a command whose name is a local string constant", function()
+    local text = 'local NAME = "Grep"\nvim.api.nvim_create_user_command(NAME, grep, {})\n'
+
+    local found = commands({ { path = "lua/grep.lua", text = text } })
+
+    t.eq({ { "Grep", "0", 2 } }, names_of(found))
+  end)
 end)

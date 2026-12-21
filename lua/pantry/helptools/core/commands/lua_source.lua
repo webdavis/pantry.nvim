@@ -7,8 +7,18 @@ local option = function(options, field)
   return quoted or options:match(field .. "%s*=%s*([^,}%s]+)")
 end
 
+local name_of = function(text, argument)
+  local _, quoted = argument:match("^([\"'])([%w_]+)%1$")
+  if quoted or not argument:match("^[%a_][%w_]*$") then
+    return quoted
+  end
+  local _, constant = text:match("local%s+" .. argument .. "%f[^%w_]%s*=%s*([\"'])([%w_]+)%1")
+  return constant
+end
+
 local found_at = function(text, call, at)
-  local name, rest = call:match("^%(%s*[\"']([%w_]+)[\"']%s*,(.*)")
+  local argument, rest = call:match("^%(%s*([^,]-)%s*,(.*)")
+  local name = argument and name_of(text, argument)
   if not name then
     return nil
   end
