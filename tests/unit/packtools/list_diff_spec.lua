@@ -45,4 +45,17 @@ t.describe("packtools list diff", function()
       list_diff.diff({}, { { dir = "/data/paired/pns/", when = "startup" } })
     )
   end)
+
+  t.it("writes every change in one notice that ends by asking for a restart", function()
+    t.eq(
+      'plugins.lua changed: oil.nvim added; flash removed; mini version v1 → none; hop keys none → { "s" }; '
+        .. "restart Neovim to apply",
+      list_diff.notice({
+        { plugin = "oil.nvim", change = "added" },
+        { plugin = "flash", change = "removed" },
+        { plugin = "mini", field = "version", from = "v1" },
+        { plugin = "hop", field = "keys", to = { "s" } },
+      }, "/home/me/lua/plugins.lua")
+    )
+  end)
 end)

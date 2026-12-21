@@ -36,4 +36,21 @@ M.diff = function(running, saved)
   return rows
 end
 
+local shown = function(value)
+  if value == nil then
+    return "none"
+  end
+  return type(value) == "string" and value or vim.inspect(value, { newline = " ", indent = "" })
+end
+
+M.notice = function(rows, file)
+  local parts = vim.tbl_map(function(row)
+    if row.change then
+      return row.plugin .. " " .. row.change
+    end
+    return ("%s %s %s → %s"):format(row.plugin, row.field, shown(row.from), shown(row.to))
+  end, rows)
+  return ("%s changed: %s; restart Neovim to apply"):format(vim.fs.basename(file), table.concat(parts, "; "))
+end
+
 return M
