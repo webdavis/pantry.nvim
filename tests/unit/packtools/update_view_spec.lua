@@ -106,3 +106,15 @@ t.describe("packtools update view progress", function()
     t.eq("fetching 3 of 10 plugins…", view.header(nil, {}, {}, { done = 3, total = 10 }))
   end)
 end)
+
+t.describe("packtools update view failures", function()
+  t.it("puts a plugin whose commits could not be read under could not check, never up to date", function()
+    local rows = view.rows(
+      { { plugin = "oil", message = "could not fetch: gone", failed = true } },
+      { { name = "oil" } },
+      {}
+    )
+
+    t.eq({ "could not check" }, titles(rows))
+  end)
+end)

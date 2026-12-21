@@ -17,7 +17,9 @@ local holds_of = function(list)
 end
 
 local part_of = function(row, holds, skipped)
-  if holds[row.plugin] then
+  if row.failed then
+    return "could not check"
+  elseif holds[row.plugin] then
     return "held"
   elseif skipped[row.plugin] then
     return "skipped"
@@ -30,6 +32,7 @@ end
 local PARTS = {
   { "breaking", "err", 1, "bolt" },
   { "updates", "info", 1, "up" },
+  { "could not check", "err", 1, "err" },
   { "held", "warn", 0.78, "lock" },
   { "skipped", "grey", 0.35, "dot" },
   { "no commits shown", "grey", 0.35, "dot" },
