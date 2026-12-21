@@ -1,6 +1,6 @@
 local stem = function(name)
   local lower = name:lower()
-  return (lower:gsub("^n?vim%-", ""):gsub("%.n?vim$", ""):gsub("%.lua$", ""))
+  return (lower:gsub("^n?vim%-", ""):gsub("%.n?vim$", ""):gsub("%.lua$", ""):gsub("%.", "-"))
 end
 
 return function(ports)

@@ -39,4 +39,8 @@ t.describe("packtools config check", function()
 
     t.eq({}, actions.config_check())
   end)
+
+  t.it("counts a dot and a hyphen in a name as the same", function()
+    t.eq({}, make_sut({ entries = { { name = "blink.cmp" } }, setup_files = { "blink-cmp" } }).config_check())
+  end)
 end)
