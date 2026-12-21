@@ -25,7 +25,9 @@ M.resolve = function(opts)
       known[name] == nil and "nothing, as packtools has no such option" or expected[name]
     )
   end
-  return opts or {}
+  local resolved = vim.tbl_extend("force", {}, opts or {})
+  resolved.plugins = resolved.plugins and require("pantry.packtools.core.dense")(resolved.plugins)
+  return resolved
 end
 
 return M
