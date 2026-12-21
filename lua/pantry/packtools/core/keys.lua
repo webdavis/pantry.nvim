@@ -2,7 +2,7 @@ local validate = require("pantry.validate")
 
 local M = {}
 
-local flags = { silent = true, nowait = true, expr = true }
+local flags = { "expr", "nowait", "silent" }
 
 local known = { [1] = true, [2] = true, desc = true, mode = true, silent = true, nowait = true, expr = true }
 
@@ -28,7 +28,7 @@ local wrong_in = function(written)
   if written.desc ~= nil and type(written.desc) ~= "string" then
     return "has a desc that is not text"
   end
-  for flag in vim.spairs(flags) do
+  for _, flag in ipairs(flags) do
     if written[flag] ~= nil and type(written[flag]) ~= "boolean" then
       return ("has a %s that is not true or false"):format(flag)
     end
