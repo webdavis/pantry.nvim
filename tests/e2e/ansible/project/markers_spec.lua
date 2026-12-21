@@ -67,10 +67,11 @@ t.describe("ansible reading a project", function()
     eq({}, project.marks(root))
   end)
 
-  t.it("evaluate runs the project's code only after a yes, and asks again for a value that needs the roles", function()
+  t.it("evaluate runs the project's code only after a yes, which also covers a value that needs the roles", function()
     ansible.needs_ansible()
     local root = project.trapped()
     project.tools(root)
+    ansible.ui()
     ansible.setup({ keys = { ["<leader>ae"] = "evaluate" } })
     n.command("edit " .. root .. "/site.yml")
     local ask = function()
@@ -96,16 +97,11 @@ t.describe("ansible reading a project", function()
     Helpers.type_keys("v", "e", "<Bslash>ae")
     ansible.wait_for("return vim.api.nvim_get_current_line():find('localhost', 1, true) ~= nil")
     Helpers.type_keys("<CR>")
-    local roles = ask()
-    Helpers.type_keys("y", "<CR>")
     ansible.wait_for("return #vim.api.nvim_get_proc_children(vim.fn.getpid()) == 0")
 
-    eq("This runs the project's inventory and plugins. Continue? [y/N] ", first)
+    eq(ansible.question(root), first)
     eq({}, refused)
-    eq(
-      "This runs the project's inventory and plugins, and loads the play's roles for the value. Continue? [y/N] ",
-      roles
-    )
+    eq("n", n.api.nvim_get_mode().mode)
     eq(
       { "MARK-filter", "MARK-inventory" },
       vim.tbl_filter(function(mark)

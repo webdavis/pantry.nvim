@@ -1,10 +1,17 @@
 local M = {}
 
-M.question = function(roles)
-  if roles then
-    return "This runs the project's inventory and plugins, and loads the play's roles for the value. Continue?"
-  end
-  return "This runs the project's inventory and plugins. Continue?"
+M.question = function(root)
+  return ("ansible: %s is not a trusted folder. Let the jar run its programs, inventory, plugins and vault password script?"):format(
+    root
+  )
+end
+
+M.already = function(root)
+  return ("ansible: the jar already runs the programs of %s."):format(root)
+end
+
+M.approved = function(root)
+  return ("ansible: the jar runs the programs of %s until Neovim quits."):format(root)
 end
 
 return M

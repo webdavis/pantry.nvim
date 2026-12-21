@@ -9,12 +9,26 @@ local because = function(problem)
     return "the two passwords differ"
   elseif problem.line_break then
     return "a vault password cannot contain a line break"
+  elseif problem.untrusted then
+    return "the folder is not trusted, so its ansible-vault did not run. :Ansible trust allows it"
   end
   return problem.reason
 end
 
 M.not_opened = function(name, problem)
   return ("ansible: %s stays encrypted: %s"):format(name, because(problem))
+end
+
+M.untrusted_file = function(name)
+  return ("ansible: %s stays encrypted, as its folder is not trusted. :Ansible trust lets the jar run its programs, then :edit decrypts it."):format(
+    name
+  )
+end
+
+M.untrusted_key = function(key)
+  return ("ansible: %s decrypts nothing, as the folder is not trusted. :Ansible trust lets the jar run its programs."):format(
+    key
+  )
 end
 
 M.not_saved = function(name, problem)

@@ -48,6 +48,7 @@ return require("pantry.ansible.run.part").new({
   idle = function()
     return vim.api.nvim_get_mode().mode == "n" and vim.fn.getchar(1) == 0
   end,
+  approved = require("pantry.ansible.trust").approved,
   runnable = function(path)
     local ran, process = pcall(vim.system, { path, "--version" })
     return ran and process:wait(30000).code == 0

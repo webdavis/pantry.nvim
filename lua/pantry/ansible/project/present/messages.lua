@@ -66,6 +66,12 @@ M.NO_YAML = "ansible: the yaml tree-sitter parser is missing, so the jar cannot 
 
 M.NO_ENVIRONMENT = "The project's environment does not exist yet. Run uv sync in the project, then ask again."
 
+M.untrusted = function(tool)
+  return ("No %s on your PATH, and the jar runs none of the project's programs until you trust it: :Ansible trust."):format(
+    tool
+  )
+end
+
 M.not_template = function(name)
   return ("ansible: %s is no Jinja template of the project"):format(name)
 end

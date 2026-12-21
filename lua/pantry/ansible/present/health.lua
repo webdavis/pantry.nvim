@@ -16,6 +16,14 @@ M.lines = function(facts)
         command
       ),
     }
+  elseif facts.unchecked then
+    lines[1] = {
+      "info",
+      ("%s runs %s. Its .venv/bin/ansible-playbook is not run to check it, as the folder is not trusted."):format(
+        facts.root,
+        command
+      ),
+    }
   elseif facts.managed and not facts.runnable then
     lines[1] = { "warn", BROKEN[facts.managed]:format(facts.root, command) }
   else

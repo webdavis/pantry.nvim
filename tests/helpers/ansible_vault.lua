@@ -174,7 +174,7 @@ M.editor_in = function(root)
     "-u",
     "scripts/minimal_init.lua",
     "-c",
-    "lua require('pantry').setup({ yamlect = {}, ansible = {} })",
+    ("lua require('pantry').setup({ yamlect = {}, ansible = { trusted_folders = { %q } } })"):format(root),
   }, { env = env })
   local channel
   vim.wait(10000, function()
@@ -270,8 +270,11 @@ end
 M.wait_notice = ansible.wait_notice
 M.wait_for = ansible.wait_for
 
+-- Every scratch project is in this folder. The vault tests trust it unless they set trusted_folders.
+M.SCRATCH = vim.fs.dirname(vim.fn.resolve(vim.fn.tempname()))
+
 M.setup = function(opts)
-  ansible.setup(opts)
+  ansible.setup(vim.tbl_extend("keep", opts or {}, { trusted_folders = { M.SCRATCH } }))
 end
 
 M.notices = ansible.notices

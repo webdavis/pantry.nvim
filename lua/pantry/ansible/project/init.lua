@@ -1,4 +1,6 @@
+local folders = require("pantry.folders")
 local here = vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))
+local trust = require("pantry.ansible.trust")
 local yaml = require("pantry.ansible.project.yaml")
 
 local ask = require("pantry.ansible.project.ask").new({
@@ -10,6 +12,15 @@ local ask = require("pantry.ansible.project.ask").new({
       uv_lock = vim.uv.fs_stat(vim.fs.joinpath(root, "uv.lock")) ~= nil,
       venv = vim.fn.isdirectory(vim.fs.joinpath(root, ".venv", "bin")) == 1,
     }
+  end,
+  approved = trust.approved,
+  own = function(tool, root)
+    local path = vim.fn.exepath(tool)
+    local real = path ~= "" and vim.uv.fs_realpath(path)
+    local inside = vim.uv.fs_realpath(root) or root
+    if real and not folders.is_under(path, inside) and not folders.is_under(real, inside) then
+      return { path }
+    end
   end,
 })
 
@@ -70,7 +81,7 @@ return require("pantry.ansible.project.part").new({
   root = function(path)
     return vim.fs.root(path, "ansible.cfg") or vim.fs.dirname(path)
   end,
-  trust = require("pantry.ansible.trust"),
+  trust = trust,
   notify = function(message, level)
     vim.notify(message, level)
   end,

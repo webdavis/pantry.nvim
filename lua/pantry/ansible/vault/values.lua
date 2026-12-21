@@ -45,6 +45,10 @@ M.new = function(deps)
     if not value then
       return false
     end
+    if not deps.approved(deps.root(buf)) then
+      deps.notify(words.untrusted_key("K"))
+      return true
+    end
     local plain = reveal(buf, value)
     if plain then
       deps.float.show(vim.split(plain, "\n", { plain = true }), deps.group())

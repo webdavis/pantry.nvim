@@ -24,7 +24,7 @@ local PLAYBOOK = ansible.playbook({
 
 local open = function(files, path, command)
   local root = ansible.project(files)
-  ansible.setup({ keys = { ["<leader>at"] = "task" }, command = command })
+  ansible.setup({ keys = { ["<leader>at"] = "task" }, command = command, trusted_folders = { root } })
   n.exec_lua([[
     require("pantry.ansible.run").runner.listen({ finished = function(run) _G.ansible_last_run = run end })
   ]])

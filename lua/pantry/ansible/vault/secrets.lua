@@ -23,7 +23,10 @@ M.new = function(deps)
     return password
   end
 
-  secrets.source = function(root, label, new)
+  secrets.source = function(root, label, new, automatic)
+    if not deps.allow(root, automatic) then
+      return nil, { untrusted = true }
+    end
     if deps.has_password_source(root) then
       return {}
     end

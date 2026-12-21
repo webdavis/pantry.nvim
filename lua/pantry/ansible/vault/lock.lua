@@ -7,6 +7,9 @@ M.new = function(deps)
   local lock = {}
 
   local run = function(root, args, password, input)
+    if not deps.allow(root) then
+      return nil, { untrusted = true }
+    end
     local result = deps.system(vim.list_extend(deps.program(root), args), {
       cwd = root,
       env = command.env(password),
@@ -18,8 +21,8 @@ M.new = function(deps)
     return nil, result.problem or command.problem(result.stderr or "")
   end
 
-  lock.open = function(root, label, cipher)
-    local source, missing = deps.secrets.source(root, label)
+  lock.open = function(root, label, cipher, automatic)
+    local source, missing = deps.secrets.source(root, label, nil, automatic)
     if not source then
       return nil, missing
     end
