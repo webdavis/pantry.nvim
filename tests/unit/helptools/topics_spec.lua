@@ -17,4 +17,12 @@ t.describe("helptools topics", function()
       { tag = "oil.nvim-options", plugin = "oil.nvim", section = "Options", file = "/help/doc/oil.nvim.txt", line = 3 },
     }, topics({ page }))
   end)
+
+  t.it("takes the section from the next line when the tag sits on a line of its own", function()
+    local text = "Configure the file explorer to show hidden files and folders"
+    local tag = "*oil.nvim-configure-the-file-explorer-to-show-hidden-files-and-folders*"
+    local page = { file = "/help/doc/oil.nvim.txt", lines = { (" "):rep(78 - #tag) .. tag, text } }
+
+    t.eq({ text, 1 }, { topics({ page })[1].section, topics({ page })[1].line })
+  end)
 end)

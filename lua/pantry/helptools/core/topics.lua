@@ -11,7 +11,7 @@ return function(pages)
         rows[#rows + 1] = {
           tag = tag,
           plugin = plugin_of(page.file),
-          section = section,
+          section = section ~= "" and section or vim.trim(page.lines[number + 1] or ""),
           file = page.file,
           line = number,
         }
