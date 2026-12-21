@@ -10,11 +10,7 @@ local KEYS = {
   { "q", "close" },
 }
 
-for name, link in pairs({ HelptoolsBar = "DiagnosticInfo", HelptoolsRule = "FloatBorder", HelptoolsTitle = "Title" }) do
-  api.nvim_set_hl(0, name, { link = link, default = true })
-end
-api.nvim_set_hl(0, "HelptoolsKey", { link = "Special", default = true })
-api.nvim_set_hl(0, "HelptoolsHere", { bold = true, default = true })
+require("pantry.helptools.adapters.highlights")()
 
 local pin_of = function(tag)
   local found = vim.fn.taglist("^" .. vim.fn.escape(tag, "\\.*[]~^$") .. "$")[1]
