@@ -4,7 +4,8 @@ local M = {}
 
 local name_of = function(plugin)
   local origin = type(plugin.src) == "string" and source.read(plugin.src)
-  return plugin.name or (origin and origin.name)
+  local folder = type(plugin.dir) == "string" and plugin.dir:match("([^/]+)/*$")
+  return plugin.name or (origin and origin.name) or folder
 end
 
 local by_name = function(list)

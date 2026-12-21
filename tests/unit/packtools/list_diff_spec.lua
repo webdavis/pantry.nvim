@@ -38,4 +38,11 @@ t.describe("packtools list diff", function()
 
     t.eq({}, list_diff.diff({ with_setup }, { oil }))
   end)
+
+  t.it("names a plugin from a local folder after the folder", function()
+    t.eq(
+      { { plugin = "pns", change = "added" } },
+      list_diff.diff({}, { { dir = "/data/paired/pns/", when = "startup" } })
+    )
+  end)
 end)
