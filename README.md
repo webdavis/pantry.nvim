@@ -24,6 +24,7 @@ rest never load.
 | [search](docs/jars/search.md)                 | See the match count at the end of the line. Turn on match numbers and a scrollbar. Lists matches for single-line searches.                    |
 | [sticky-context](docs/jars/sticky-context.md) | See the opening lines of scrolled blocks, plus facts such as function coverage and the last test result                                 |
 | [yamlect](docs/jars/yamlect.md)               | Name YAML files such as Ansible playbooks and GitHub Actions workflows so linters and language servers can tell them apart                    |
+| [keytools](docs/jars/keytools.md)             | Show the keys that can follow a prefix, every key you can press with `g?`, and check your mappings for clashes and missing descriptions        |
 | [packtools](docs/jars/packtools.md)           | Install your plugins with Neovim's vim.pack, load each one when it is needed, run build steps, and restore or clean from the command line     |
 | [ansible](docs/jars/ansible.md)               | Run playbooks and roles in a real terminal, watch the task and hosts in a run view, and edit vaults decrypted without plain text on disk    |
 | [helptools](docs/jars/helptools.md)           | Give every plugin a help page with its README, commands, settings and functions, built when it installs or updates                            |
