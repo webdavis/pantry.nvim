@@ -10,4 +10,18 @@ t.describe("packtools bisect refusals", function()
       {},
     }, { actions.bisect_start(), pack.reverts })
   end)
+
+  t.it("refuses to start a bisect while one is running", function()
+    local actions, pack = make_sut({
+      installed = { oil = { rev = "a2" } },
+      updates = { oil = { from = "a1", to = "a2" } },
+      last_update = { "oil" },
+      bisect = { moved = { "oil" }, suspects = { "oil" } },
+    })
+
+    t.eq({
+      { { plugin = "all plugins", message = "a bisect is running; finish it with bisect_reset" } },
+      {},
+    }, { actions.bisect_start(), pack.reverts })
+  end)
 end)

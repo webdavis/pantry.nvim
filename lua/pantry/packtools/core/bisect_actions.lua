@@ -38,8 +38,16 @@ return function(ports)
     return vim.list_extend({ { plugin = suspects[1], from = culprit.from, to = culprit.to, message = message } }, rows)
   end
 
+  local running = function()
+    return ports.bisect.read().moved
+      and { { plugin = "all plugins", message = "a bisect is running; finish it with bisect_reset" } }
+  end
+
   return {
     start = function()
+      if running() then
+        return running()
+      end
       local moved = ports.last_update.read()
       if #moved == 0 then
         return { { plugin = "all plugins", message = "no update to bisect" } }
