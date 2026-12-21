@@ -10,6 +10,9 @@ local ports = function(settings, overrides)
     commands = function()
       return { { name = "Oil" } }
     end,
+    author = function()
+      return nil
+    end,
     settings = function()
       return settings
     end,
@@ -84,5 +87,24 @@ t.describe("helptools page", function()
     local lines = page(ports({ { path = "format", default = long, type = "string" } }))("oil.nvim")
 
     t.eq({ "format =", '    "' .. long .. '"' }, tail_of(lines, #lines - 3, #lines - 2))
+  end)
+
+  t.it("links to the author's own help page in place of the README when the plugin ships one", function()
+    local lines = page(ports(nil, {
+      author = function()
+        return "oil.txt"
+      end,
+    }))("oil.nvim")
+
+    t.eq({
+      "*oil.nvim-reference.txt*  Commands and settings of |oil.txt|",
+      "",
+      ("="):rep(78),
+      "Commands" .. (" "):rep(51) .. "*oil.nvim-commands*",
+      "",
+      ":Oil",
+      "",
+      "vim:tw=78:ts=8:ft=help:norl:",
+    }, lines)
   end)
 end)

@@ -21,6 +21,9 @@ M.build = function(name, dir)
     commands = function()
       return plugin.commands(name, dir)
     end,
+    author = function()
+      return nil
+    end,
     settings = function()
       return plugin.settings(name, dir)
     end,

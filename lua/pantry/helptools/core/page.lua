@@ -30,13 +30,22 @@ local setting_lines = function(settings)
   return lines
 end
 
+local opening_of = function(ports, plugin)
+  local author = ports.author(plugin)
+  if author then
+    return { ("*%s-reference.txt*  Commands and settings of |%s|"):format(plugin, author) }
+  end
+  local lines = readme_page({ plugin = plugin, markdown = ports.readme(plugin) })
+  table.remove(lines)
+  if lines[#lines] == "" then
+    table.remove(lines)
+  end
+  return lines
+end
+
 return function(ports)
   return function(plugin)
-    local lines = readme_page({ plugin = plugin, markdown = ports.readme(plugin) })
-    local modeline = table.remove(lines)
-    if lines[#lines] == "" then
-      table.remove(lines)
-    end
+    local lines = opening_of(ports, plugin)
     local commands = ports.commands(plugin)
     if #commands > 0 then
       vim.list_extend(lines, section_of(plugin, "Commands", command_lines(commands), lines))
@@ -45,7 +54,7 @@ return function(ports)
     if settings then
       vim.list_extend(lines, section_of(plugin, "Settings", setting_lines(settings), lines))
     end
-    vim.list_extend(lines, { "", modeline })
+    vim.list_extend(lines, { "", "vim:tw=78:ts=8:ft=help:norl:" })
     return lines
   end
 end
