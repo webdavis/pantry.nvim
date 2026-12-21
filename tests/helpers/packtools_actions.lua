@@ -56,6 +56,11 @@ local make_sut = function(given)
     modules = function()
       return given.modules or {}
     end,
+    last_loaded = {
+      read = function()
+        return given.last_loaded or {}
+      end,
+    },
     bytes = function(path)
       return (given.bytes or {})[path] or 0
     end,

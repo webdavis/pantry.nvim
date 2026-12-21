@@ -59,11 +59,18 @@ M.setup = function(opts)
   local options = config.resolve(opts)
   session.wait_days = options.wait_days
   jar.start(options.plugins or {})
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = vim.api.nvim_create_augroup("pantry.packtools.last_loaded", {}),
+    callback = function()
+      require("pantry.packtools.adapters.last_loaded").remember(jar.records.slowest(), os.time())
+    end,
+  })
   enabled = true
 end
 
 M.disable = function()
   jar.stop()
+  pcall(vim.api.nvim_del_augroup_by_name, "pantry.packtools.last_loaded")
   enabled = false
 end
 
@@ -82,6 +89,7 @@ local actions_with = function(progress_ms)
     modules = require("pantry.packtools.adapters.load").modules,
     heads = require("pantry.packtools.adapters.heads"),
     bytes = require("pantry.packtools.adapters.bytes"),
+    last_loaded = require("pantry.packtools.adapters.last_loaded"),
     records = jar.records,
     entries = jar.entries,
     problems = jar.problems,

@@ -63,8 +63,8 @@ t.describe("packtools cli adapter", function()
     t.eq({
       { false, false },
       {
-        '{"error":"update is not one of build, check, clean, health, list, log, pending, restore, size, times, undo"}',
-        '{"error":"nope is not one of build, check, clean, health, list, log, pending, restore, size, times, undo"}',
+        '{"error":"update is not one of build, check, clean, health, list, log, pending, restore, size, times, undo, unused"}',
+        '{"error":"nope is not one of build, check, clean, health, list, log, pending, restore, size, times, undo, unused"}',
       },
     }, { results, lines })
   end)

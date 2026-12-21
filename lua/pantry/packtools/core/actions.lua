@@ -19,6 +19,7 @@ M.new = function(ports)
     log = reading.log,
     pending = require("pantry.packtools.core.breaking").pending(ports),
     size = require("pantry.packtools.core.size")(ports),
+    unused = require("pantry.packtools.core.unused")(ports),
     check = checking,
     update = function(wanted)
       local rows = changing.update(wanted)
