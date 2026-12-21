@@ -81,6 +81,7 @@ local actions_with = function(progress_ms)
     load = require("pantry.packtools.adapters.load").load,
     modules = require("pantry.packtools.adapters.load").modules,
     heads = require("pantry.packtools.adapters.heads"),
+    bytes = require("pantry.packtools.adapters.bytes"),
     records = jar.records,
     entries = jar.entries,
     problems = jar.problems,

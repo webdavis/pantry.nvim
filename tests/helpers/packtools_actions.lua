@@ -56,6 +56,9 @@ local make_sut = function(given)
     modules = function()
       return given.modules or {}
     end,
+    bytes = function(path)
+      return (given.bytes or {})[path] or 0
+    end,
     wait_days = given.wait_days,
     now = function()
       return given.now
