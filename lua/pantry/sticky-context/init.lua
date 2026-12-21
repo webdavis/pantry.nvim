@@ -17,11 +17,6 @@ local views = require("pantry.sticky-context.core.views")
 local Memory = require("pantry.sticky-context.read.memory")
 local Git = require("pantry.sticky-context.read.git")
 local Idle = require("pantry.sticky-context.read.idle")
-local ReportFiles = require("pantry.sticky-context.read.report_files")
-local TestReports = require("pantry.sticky-context.read.test_reports")
-local Nextest = require("pantry.sticky-context.read.nextest")
-local Ctrf = require("pantry.sticky-context.read.ctrf")
-local Junit = require("pantry.sticky-context.read.junit")
 local defer = require("pantry.defer")(vim.defer_fn)
 
 local M = {}
@@ -45,7 +40,7 @@ local config = defaults
 local augroup
 local dials
 local coverage
-local test_reports
+local test_reports, new_test_reports
 local keymaps = keys.new()
 local Draw = require("pantry.sticky-context.draw")
 local draw = Draw.new()
@@ -238,7 +233,9 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
     if coverage then
       coverage.forget(win)
     end
-    test_reports.forget(win)
+    if test_reports then
+      test_reports.forget(win)
+    end
     related.forget(win)
     return nil
   end
@@ -271,13 +268,14 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   if test_row then
     local modified = vim.bo[buf].modified
     local revision = table.concat({ buf, vim.api.nvim_buf_get_changedtick(buf), modified and 1 or 0 }, ":")
+    test_reports = test_reports or new_test_reports()
     local found = test_reports.get(win, test, revision, cursor[1] .. ":" .. cursor[2])
     if found then
       values.test_result = found.result
       values.test_code_time = found.code_time
       values.test_code_changed = modified
     end
-  else
+  elseif test_reports then
     test_reports.forget(win)
   end
   if node and facts.is_current_function(chain, subject) then
@@ -386,47 +384,49 @@ refresh_visible = function()
   search_dirty = false
 end
 
-test_reports = TestReports.new({
-  idle = Idle.new,
-  files = ReportFiles.new({
-    fs = vim.uv,
-    schedule = vim.schedule,
-    readers = {
-      json = Ctrf.new({ decode = vim.json.decode }),
-      xml = Junit.new({ char = vim.fn.nr2char }),
-    },
-  }),
-  nextest = Nextest.new({
-    decode = vim.json.decode,
+new_test_reports = function()
+  return require("pantry.sticky-context.read.test_reports").new({
+    idle = Idle.new,
+    files = require("pantry.sticky-context.read.report_files").new({
+      fs = vim.uv,
+      schedule = vim.schedule,
+      readers = {
+        json = require("pantry.sticky-context.read.ctrf").new({ decode = vim.json.decode }),
+        xml = require("pantry.sticky-context.read.junit").new({ char = vim.fn.nr2char }),
+      },
+    }),
+    nextest = require("pantry.sticky-context.read.nextest").new({
+      decode = vim.json.decode,
+      relative = vim.fs.relpath,
+      manifest = function(file)
+        if vim.fn.executable("cargo") == 1 then
+          return vim.fs.find("Cargo.toml", { path = vim.fs.dirname(file), upward = true })[1]
+        end
+      end,
+      run = function(argv, done)
+        local opts = { text = true, timeout = 1500, cwd = vim.fs.dirname(argv[#argv]) }
+        return run_process(argv, opts, function(result)
+          done(result.code == 0 and result.stdout or nil)
+        end)
+      end,
+    }),
+    project = function(file)
+      local cwd = vim.fn.getcwd()
+      return vim.fs.root(file, { { ".pwe", ".git" } }) or (vim.fs.relpath(cwd, file) and cwd) or vim.fs.dirname(file)
+    end,
     relative = vim.fs.relpath,
-    manifest = function(file)
-      if vim.fn.executable("cargo") == 1 then
-        return vim.fs.find("Cargo.toml", { path = vim.fs.dirname(file), upward = true })[1]
+    defer = defer,
+    changed = function(win)
+      if augroup then
+        if win then
+          refresh(win)
+        else
+          refresh_visible()
+        end
       end
     end,
-    run = function(argv, done)
-      local opts = { text = true, timeout = 1500, cwd = vim.fs.dirname(argv[#argv]) }
-      return run_process(argv, opts, function(result)
-        done(result.code == 0 and result.stdout or nil)
-      end)
-    end,
-  }),
-  project = function(file)
-    local cwd = vim.fn.getcwd()
-    return vim.fs.root(file, { { ".pwe", ".git" } }) or (vim.fs.relpath(cwd, file) and cwd) or vim.fs.dirname(file)
-  end,
-  relative = vim.fs.relpath,
-  defer = defer,
-  changed = function(win)
-    if augroup then
-      if win then
-        refresh(win)
-      else
-        refresh_visible()
-      end
-    end
-  end,
-})
+  })
+end
 
 local stop_report_check
 reports_after_rest = function()
@@ -439,7 +439,9 @@ reports_after_rest = function()
       return
     end
     stop_report_check = nil
-    test_reports.check()
+    if test_reports then
+      test_reports.check()
+    end
     if coverage then
       coverage.check()
     end
@@ -608,7 +610,9 @@ M.enable = function()
       if coverage then
         coverage.forget(win)
       end
-      test_reports.forget(win)
+      if test_reports then
+        test_reports.forget(win)
+      end
       related.forget(win)
       draw.hide(win)
     end,
@@ -644,7 +648,9 @@ M.disable = function()
     stop_report_check = nil
   end
   git.clear()
-  test_reports.clear()
+  if test_reports then
+    test_reports.clear()
+  end
   related.clear()
   draw.hide_all()
   draw.clear_highlights()

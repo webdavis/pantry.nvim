@@ -26,4 +26,10 @@ t.describe("sticky-context first use", function()
 
     t.eq(false, is_loaded("pantry.sticky-context.read.lsp_editor"))
   end)
+
+  t.it("setup loads no test report reader before a test is pinned", function()
+    n.api.nvim_input("j")
+
+    t.eq(false, is_loaded("pantry.sticky-context.read.test_reports"))
+  end)
 end)
