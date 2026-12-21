@@ -16,6 +16,12 @@ local make_sut = function(groups, buffers)
     settle = function(entry, buffer)
       seen.settled[#seen.settled + 1] = { entry.name, buffer }
     end,
+    settle_after = function(entry, buffer)
+      seen.watched = { entry.name, buffer, loaded = seen.loaded }
+      return function()
+        seen.finished = { entry.name, buffer, loaded = seen.loaded }
+      end
+    end,
   }
   return require("pantry.packtools.core.catchup").new(ports), seen
 end
@@ -60,5 +66,15 @@ t.describe("packtools catchup", function()
     catchup.around({ name = "oil" }, function() end)
 
     t.eq(0, seen.group_reads)
+  end)
+
+  t.it("watches the buffer a trigger fired in from before the load and settles it once the load is done", function()
+    local catchup, seen = make_sut({ "Old" }, {})
+
+    catchup.around({ name = "rustaceanvim" }, function()
+      seen.loaded = true
+    end, { event = "FileType", buf = 4 })
+
+    t.eq({ { "rustaceanvim", 4 }, { "rustaceanvim", 4, loaded = true } }, { seen.watched, seen.finished })
   end)
 end)

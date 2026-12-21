@@ -4,8 +4,16 @@ local M = {}
 
 local file_events = { "BufReadPre", "BufReadPost", "FileType" }
 
-local settle_patterns =
-  { "ftplugin/%s.{vim,lua}", "ftplugin/%s_*.{vim,lua}", "ftplugin/%s/*.{vim,lua}", "indent/%s.{vim,lua}" }
+local settle_patterns = {
+  "ftplugin/%s.{vim,lua}",
+  "ftplugin/%s_*.{vim,lua}",
+  "ftplugin/%s/*.{vim,lua}",
+  "indent/%s.{vim,lua}",
+  "after/ftplugin/%s.{vim,lua}",
+  "after/ftplugin/%s_*.{vim,lua}",
+  "after/ftplugin/%s/*.{vim,lua}",
+  "after/indent/%s.{vim,lua}",
+}
 
 M.groups = function()
   local names, seen = {}, {}
@@ -46,6 +54,26 @@ M.settle = function(entry, buffer)
       end
     end
   end)
+end
+
+-- A buffer whose FileType event fires after the load has had Neovim source the plugin's file type plugins already,
+-- when Neovim loads file type plugins at all.
+M.settle_after = function(entry, buffer)
+  local typed = false
+  local id = vim.api.nvim_create_autocmd("FileType", {
+    buffer = buffer,
+    callback = function()
+      typed = true
+    end,
+  })
+  return function()
+    vim.schedule(function()
+      pcall(vim.api.nvim_del_autocmd, id)
+      if vim.api.nvim_buf_is_valid(buffer) and not (typed and vim.g.did_load_ftplugin == 1) then
+        M.settle(entry, buffer)
+      end
+    end)
+  end
 end
 
 return M
