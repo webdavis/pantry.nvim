@@ -83,6 +83,7 @@ M.load = jar.load
 local actions_with = function(progress_ms)
   return require("pantry.packtools.core.actions").new({
     pack = vim.pack,
+    locals = require("pantry.packtools.adapters.locals"),
     update_check = require("pantry.packtools.adapters.update_check"),
     session = session,
     wait_days = session.wait_days,

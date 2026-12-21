@@ -27,13 +27,14 @@ M.new = function(ports, plugins)
       by_name, order = plugins.installed()
     end
     local done = loaded()
-    local rows = {}
+    local rows, chosen = {}, ports.locals.read()
     for _, entry in ipairs(ports.entries()) do
       local plugin = by_name[entry.name]
       local row =
         { name = entry.name, when = when_of(entry.when), loaded = done[entry.name] == true, hold = entry.hold }
       if entry.dir then
         row.state, row.source = "local", entry.dir
+        row["local"] = chosen[entry.name] == entry.dir and entry.dir or nil
       elseif plugin and ports.exists(plugin.path) then
         row.state, row.source, row.version = "installed", entry.src, plugin.rev
       else

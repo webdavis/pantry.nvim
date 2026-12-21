@@ -21,4 +21,13 @@ t.describe("packtools local copy actions", function()
 
     t.eq({ { { plugin = "oil.nvim" } }, { flash = "/code/flash" } }, { actions.use_remote("oil.nvim"), state.locals })
   end)
+
+  t.it("lists a plugin loading from its chosen local folder with that folder", function()
+    local actions = make_sut({
+      entries = { { name = "oil.nvim", dir = "/code/oil", when = "startup" } },
+      locals = { ["oil.nvim"] = "/code/oil" },
+    })
+
+    t.eq("/code/oil", actions.list()[1]["local"])
+  end)
 end)
