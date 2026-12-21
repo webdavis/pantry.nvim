@@ -1,40 +1,7 @@
 local M = {}
 
-local fake_pack = function(installed)
-  local pack = { calls = {}, after = {}, reverts = {} }
-  pack.get = function(names, opts)
-    pack.calls[#pack.calls + 1] = { "get", names, opts }
-    local found = {}
-    for name, plugin in vim.spairs(installed) do
-      found[#found + 1] = {
-        active = plugin.active or false,
-        path = "/pack/" .. name,
-        rev = plugin.lock,
-        spec = { name = name, src = plugin.src },
-      }
-    end
-    return found
-  end
-  pack.update = function(names, opts)
-    pack.calls[#pack.calls + 1] = { "update", names, opts }
-    for name, rev in pairs(pack.after) do
-      installed[name].rev = rev
-    end
-    if pack.fail then
-      error(pack.fail, 0)
-    end
-  end
-  pack.del = function(names, opts)
-    pack.calls[#pack.calls + 1] = { "del", names, opts }
-    for _, name in ipairs(names) do
-      installed[name] = nil
-    end
-    if pack.fail then
-      error(pack.fail, 0)
-    end
-  end
-  return pack
-end
+local fake_pack = require("tests.helpers.packtools_fake_pack")
+local stored = require("tests.helpers.packtools_stored")
 
 local make_sut = function(given)
   given = given or {}
@@ -44,26 +11,20 @@ local make_sut = function(given)
   end
   local installed = given.installed or {}
   local pack = fake_pack(installed)
-  local state = { updates = given.updates or {}, locals = given.locals or {}, tried = given.tried or {} }
+  local state = {
+    updates = given.updates or {},
+    locals = given.locals or {},
+    tried = given.tried or {},
+    last_update = given.last_update or {},
+    bisect = given.bisect or {},
+  }
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
-    session = {},
-    locals = {
-      read = function()
-        return vim.deepcopy(state.locals)
-      end,
-      write = function(chosen)
-        state.locals = chosen
-      end,
-    },
-    tried = {
-      read = function()
-        return vim.deepcopy(state.tried)
-      end,
-      write = function(tried)
-        state.tried = tried
-      end,
-    },
+    session = given.session or {},
+    last_update = stored(state, "last_update"),
+    bisect = stored(state, "bisect"),
+    locals = stored(state, "locals"),
+    tried = stored(state, "tried"),
     clone = function(_, name)
       if given.clone_fails then
         error(given.clone_fails, 0)
@@ -122,15 +83,11 @@ local make_sut = function(given)
     commits = function()
       return given.commits or {}
     end,
-    updates = {
-      read = function()
-        return state.updates
-      end,
-      write = function(updates)
-        state.updates = updates
-      end,
-    },
+    updates = stored(state, "updates"),
     revert = function(name, rev)
+      if (given.revert_fails or {})[name] then
+        error(given.revert_fails[name], 0)
+      end
       pack.reverts[#pack.reverts + 1] = { name, rev }
       installed[name].rev = rev
     end,

@@ -33,14 +33,7 @@ M.new = function(ports, plugins)
   end
 
   local waiting = function()
-    local unfinished = ports.session.unfinished
-    return unfinished
-      and {
-        {
-          plugin = unfinished.plugin,
-          message = ("restart Neovim to finish %s %s"):format(unfinished.doing, unfinished.plugin),
-        },
-      }
+    return require("pantry.packtools.core.waiting")(ports.session)
   end
 
   changes.update = function(wanted)

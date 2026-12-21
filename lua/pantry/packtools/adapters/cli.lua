@@ -18,6 +18,10 @@ M.print = function(actions, name, write, plugin, dir)
     return ok
   end
   local changing = {
+    bisect_bad = actions.bisect_bad,
+    bisect_good = actions.bisect_good,
+    bisect_reset = actions.bisect_reset,
+    bisect_start = actions.bisect_start,
     clean = actions.clean,
     build = actions.build_due,
     undo = function()
@@ -46,7 +50,7 @@ M.print = function(actions, name, write, plugin, dir)
   end
   if not readable[name] then
     local known =
-      "build, check, clean, config_check, health, keep, list, log, pending, restore, size, times, try_clean, undo, unused, use_local, use_remote"
+      "bisect_bad, bisect_good, bisect_reset, bisect_start, build, check, clean, config_check, health, keep, list, log, pending, restore, size, times, try_clean, undo, unused, use_local, use_remote"
     write(vim.json.encode({ error = ("%s is not one of %s"):format(name, known) }))
     return false
   end

@@ -13,7 +13,12 @@ M.new = function(ports)
   local changing = changes.new(ports, installed)
   local building = rebuild.new(ports, installed)
   local checking = require("pantry.packtools.core.check").new(ports)
+  local bisecting = require("pantry.packtools.core.bisect_actions")(ports)
   return {
+    bisect_start = bisecting.start,
+    bisect_good = bisecting.good,
+    bisect_bad = bisecting.bad,
+    bisect_reset = bisecting.reset,
     list = reading.list,
     times = reading.times,
     log = reading.log,
@@ -40,7 +45,7 @@ M.new = function(ports)
       return ports.update_check.read().count or 0
     end,
     check = checking,
-    update = function(wanted)
+    update = bisecting.blocked(function(wanted)
       local rows = changing.update(wanted)
       local moved = vim
         .iter(rows)
@@ -51,14 +56,18 @@ M.new = function(ports)
           return row.plugin
         end)
         :totable()
+      if #moved > 0 then
+        table.sort(moved)
+        ports.last_update.write(moved)
+      end
       for _, row in ipairs(checking(moved)) do
         rows[#rows + 1] = row.message and row or nil
       end
       return rows
-    end,
-    undo = changing.undo,
-    restore = changing.restore,
-    clean = changing.clean,
+    end),
+    undo = bisecting.blocked(changing.undo),
+    restore = bisecting.blocked(changing.restore),
+    clean = bisecting.blocked(changing.clean),
     health = health.new(ports, reading, installed).health,
     builds = building.builds,
     build = building.build,
