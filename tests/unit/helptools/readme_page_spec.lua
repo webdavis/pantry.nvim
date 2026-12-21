@@ -18,4 +18,10 @@ t.describe("helptools readme page", function()
 
     t.eq("*oil.nvim.txt*  oil.nvim", page[1])
   end)
+
+  t.it("turns a heading into a help heading with a tag of its lowercase words at the right edge", function()
+    local page = page_of("Intro.\n\n### Quick Start, again!\n")
+
+    t.eq(true, vim.tbl_contains(page, "Quick Start, again!" .. (" "):rep(31) .. "*oil.nvim-quick-start-again*"))
+  end)
 end)
