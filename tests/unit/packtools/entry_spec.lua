@@ -61,4 +61,12 @@ t.describe("packtools entry", function()
 
     t.eq({ true, {} }, { checked[1].version == range, checked[2] })
   end)
+
+  t.it("keeps the reason a plugin is held at its version", function()
+    local entry = make_sut()
+
+    local checked = { entry.check({ src = "folke/flash.nvim", version = "abc1234", hold = "until the fix ships" }, 3) }
+
+    t.eq({ "until the fix ships", {} }, { checked[1].hold, checked[2] })
+  end)
 end)
