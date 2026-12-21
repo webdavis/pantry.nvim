@@ -103,6 +103,9 @@ M.new = function(ports, plugins)
   end
 
   changes.clean = function()
+    if waiting() then
+      return waiting()
+    end
     if #ports.problems() > 0 then
       return { { plugin = "all plugins", message = "the plugin list has problems, so nothing was cleaned" } }
     end

@@ -53,4 +53,11 @@ t.describe("packtools undo action", function()
     t.eq(blocked, actions.restore())
     t.eq({}, pack.calls)
   end)
+
+  t.it("refuses to clean until Neovim restarts after an undo", function()
+    local actions, pack = undone()
+
+    t.eq(blocked, actions.clean())
+    t.eq({}, pack.calls)
+  end)
 end)
