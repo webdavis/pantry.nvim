@@ -157,6 +157,15 @@ t.describe("packtools window", function()
     t.eq({ { "pending" }, { "update", { "oil" } } }, calls)
   end)
 
+  t.it("keeps the cursor on the plugin it was on when skipping moves its row", function()
+    state = fetched(fake_actions({ pending = PENDING, list = LIST }))
+
+    cursor_on(state, "oil")
+    press("s")
+
+    t.eq("oil", state.plugin().name)
+  end)
+
   t.it("applies all the updates except the held and the skipped ones", function()
     local actions, calls = fake_actions({ pending = PENDING, list = LIST })
     state = fetched(actions)

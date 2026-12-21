@@ -86,9 +86,15 @@ M.open = function(actions, keys)
     lines[#lines + 1] = rule()
     vim.list_extend(lines, keys)
     paint(frame_buf, lines)
+    local was = state.drawn == state.view and (state.plugin() or {}).name
     local drawn, acting = draw.lines(rows, inner)
-    state.rows = acting
+    state.rows, state.drawn = acting, state.view
     paint(body_buf, drawn)
+    for i, row in ipairs(acting) do
+      if was and row.name == was and (state.plugin() or {}).name ~= was then
+        vim.api.nvim_win_set_cursor(body, { i, 0 })
+      end
+    end
   end
 
   state.plugin = function()
