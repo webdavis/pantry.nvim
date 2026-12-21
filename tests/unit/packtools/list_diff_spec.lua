@@ -75,4 +75,8 @@ t.describe("packtools list diff", function()
 
     t.eq({ { src = oil.src, version = tostring(range) } }, list_diff.readable(list))
   end)
+
+  t.it("says the saved list could not be read, and why", function()
+    t.eq("could not read plugins.lua: boom", list_diff.unreadable("/home/me/lua/plugins.lua", "boom"))
+  end)
 end)

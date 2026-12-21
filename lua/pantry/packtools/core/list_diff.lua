@@ -72,4 +72,8 @@ M.readable = function(list)
   return kept
 end
 
+M.unreadable = function(file, failure)
+  return ("could not read %s: %s"):format(vim.fs.basename(file), failure)
+end
+
 return M
