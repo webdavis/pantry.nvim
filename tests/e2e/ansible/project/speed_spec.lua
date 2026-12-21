@@ -3,110 +3,96 @@ local Helpers = require("tests.helpers")
 local ansible = require("tests.helpers.ansible")
 local project = require("tests.helpers.ansible_project")
 local n = Helpers.n
+local eq = t.eq
 
--- The bound is three times what the jar aims for, so a busy machine does not fail the test, while reading the whole
--- project again, which took 200 ms and more, does.
-local BUSY_MS = 150
+local WARNING = "- debug: msg={{ nowhere }}"
 
--- Gives the longest time the editor was busy, in milliseconds, while run went and for settle_ms after.
-local busiest = function(run, settle_ms)
-  return n.exec_lua(
-    [[
-    local run, settle = ...
-    local longest, last, ticking = 0, vim.uv.hrtime(), true
-    local tick
-    tick = function()
-      local now = vim.uv.hrtime()
-      longest, last = math.max(longest, (now - last) / 1e6), now
-      if ticking then
-        vim.defer_fn(tick, 1)
+-- Counts from now on each time a file is parsed and each time the index of one file is built.
+local count_work = function()
+  n.exec_lua([[
+    _G.work = { parses = 0, walks = 0 }
+    local count = function(module, name, key)
+      local original = module[name]
+      module[name] = function(...)
+        _G.work[key] = _G.work[key] + 1
+        return original(...)
       end
     end
-    tick()
-    loadstring(run)()
-    vim.wait(settle, function() return false end, 1)
-    ticking = false
-    tick()
-    return longest
-  ]],
-    run,
-    settle_ms or 0
-  )
+    count(require("pantry.ansible.project.yaml"), "read", "parses")
+    count(require("pantry.ansible.project.core.index"), "part", "walks")
+  ]])
 end
 
-local least = function(times, measure)
-  local found = math.huge
-  for _ = 1, times do
-    found = math.min(found, measure())
-  end
-  return found
+-- Gives the work counted since the last call.
+local work = function()
+  return n.exec_lua([[
+    local done = _G.work
+    _G.work = { parses = 0, walks = 0 }
+    return done
+  ]])
 end
 
-local below = function(bound, ms)
-  if ms >= bound then
-    error(("took %d ms, more than %d ms"):format(ms, bound), 2)
-  end
+local warned = function(count)
+  ansible.wait_for("return #vim.diagnostic.get(0) == arg", count)
+end
+
+-- Opens the first task file of a project of 231 files with one warning in it, and waits for the warning.
+local open = function()
+  local root = project.large()
+  local first = root .. "/roles/role1/tasks/t1.yml"
+  vim.fn.writefile(vim.list_extend({ WARNING }, vim.fn.readfile(first)), first)
+  ansible.setup()
+  count_work()
+  n.command("edit " .. first)
+  warned(1)
+  return root
 end
 
 t.describe("ansible in a project of 231 files", function()
   Helpers.new_child()
 
-  t.it("gf on a role answers quickly", function()
-    local root = project.large()
-    ansible.setup()
-    local site = root .. "/site.yml"
-    n.command("edit " .. site)
-    n.fn.cursor(4, 7)
-    n.feed("gf")
+  t.it("opening a file parses and indexes each file once", function()
+    open()
 
-    local ms = least(3, function()
-      n.command("edit " .. site)
-      n.fn.cursor(4, 7)
-      return busiest("vim.api.nvim_feedkeys('gf', 'mx', false)")
-    end)
-
-    below(BUSY_MS, ms)
+    -- Neovim changes the opened buffer once more after the jar has started to read it, so that file is parsed twice.
+    eq({ parses = 232, walks = 231 }, work())
   end)
 
-  t.it("opening a file and editing it keep the editor busy only briefly", function()
-    ansible.setup()
-    local opening = least(3, function()
-      local first = project.large() .. "/roles/role1/tasks/t1.yml"
-      vim.fn.writefile(vim.list_extend({ "- debug: msg={{ nowhere }}" }, vim.fn.readfile(first)), first)
-      return busiest(([[
-        vim.cmd.edit(%q)
-        vim.wait(10000, function() return #vim.diagnostic.get(0) > 0 end, 1)
-      ]]):format(first))
-    end)
-    local editing = least(3, function()
-      return busiest(
-        [[
-        vim.api.nvim_buf_set_lines(0, 0, 0, false, { "- debug: msg={{ nowhere }}" })
-        vim.api.nvim_exec_autocmds("TextChanged", { buffer = 0 })
-      ]],
-        600
-      )
-    end)
+  t.it("an edit parses and indexes again only the edited file", function()
+    open()
+    work()
 
-    below(BUSY_MS, opening)
-    below(BUSY_MS, editing)
+    n.api.nvim_buf_set_lines(0, 0, 0, false, { WARNING })
+    n.exec_lua("vim.api.nvim_exec_autocmds('TextChanged', { buffer = 0 })")
+    warned(2)
+
+    eq({ parses = 1, walks = 1 }, work())
   end)
 
-  t.it("completion after an edit answers quickly", function()
-    local root = project.large()
-    ansible.setup()
-    n.command("edit " .. root .. "/roles/role1/tasks/t1.yml")
-    n.fn.cursor(6, 12)
-    n.exec_lua("vim.wait(10000, function() return require('pantry.ansible').completions() ~= nil end, 10)")
+  t.it("completion, K and gf reuse the index", function()
+    local root = open()
+    local defaults = root .. "/roles/role1/defaults/main.yml"
+    n.command("edit " .. defaults)
+    n.command("buffer #")
+    n.exec_lua("require('pantry.ansible').completions()")
+    work()
 
-    local ms = least(3, function()
-      return busiest([[
-        vim.api.nvim_buf_set_lines(0, 0, 0, false, { "- debug: msg=x" })
-        vim.api.nvim_win_set_cursor(0, { 7, 12 })
-        require("pantry.ansible").completions()
-      ]])
-    end)
+    for _ = 1, 10 do
+      n.fn.cursor(7, 12)
+      eq(true, n.exec_lua("return require('pantry.ansible').completions() ~= nil"))
+    end
+    n.fn.cursor(4, 16)
+    n.exec_lua("vim.api.nvim_feedkeys('K', 'mx', false)")
+    eq(
+      true,
+      n.exec_lua([[return vim.iter(vim.api.nvim_list_wins()):any(function(win)
+        return vim.api.nvim_win_get_config(win).relative ~= ""
+      end)]])
+    )
+    n.fn.cursor(4, 16)
+    n.exec_lua("vim.api.nvim_feedkeys('gf', 'mx', false)")
+    eq(defaults, n.api.nvim_buf_get_name(0))
 
-    below(BUSY_MS, ms)
+    eq({ parses = 0, walks = 0 }, work())
   end)
 end)
