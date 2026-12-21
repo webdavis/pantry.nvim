@@ -86,4 +86,26 @@ t.describe("helptools build", function()
     local lines = vim.fn.readfile(path)
     t.eq({ "open()", "    Open it." }, vim.list_slice(lines, #lines - 3, #lines - 2))
   end)
+
+  t.it("lists the functions a loaded plugin's module has while it runs", function()
+    local dir = vim.fs.joinpath(vim.fn.tempname(), "livefn.nvim")
+    vim.fn.mkdir(dir .. "/lua/livefn", "p")
+    vim.fn.mkdir(dir .. "/plugin", "p")
+    vim.fn.writefile({ "# livefn.nvim" }, dir .. "/README.md")
+    vim.fn.writefile(
+      { "local M = {}", 'M["gen" .. "erated"] = function() end', "return M" },
+      dir .. "/lua/livefn/init.lua"
+    )
+    vim.fn.writefile({ 'require("livefn")' }, dir .. "/plugin/livefn.lua")
+    vim.opt.rtp:append(dir)
+    vim.cmd.source(dir .. "/plugin/livefn.lua")
+
+    local path = helptools.build("livefn.nvim", dir)
+
+    vim.opt.rtp:remove(dir)
+    package.loaded.livefn = nil
+    vim.fn.delete(vim.fs.dirname(dir), "rf")
+    local lines = vim.fn.readfile(path)
+    t.eq("generated()", lines[#lines - 2])
+  end)
 end)

@@ -20,8 +20,10 @@ M.author_tag = function(dir)
 end
 
 local loaded = function(dir)
+  local real = (vim.uv.fs_realpath(dir) or dir) .. "/"
   return vim.iter(vim.fn.getscriptinfo()):any(function(script)
-    return vim.startswith(vim.fs.normalize(script.name), dir .. "/")
+    local name = vim.fs.normalize(script.name)
+    return vim.startswith(name, dir .. "/") or vim.startswith(name, real)
   end)
 end
 
