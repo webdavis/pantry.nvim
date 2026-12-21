@@ -25,4 +25,19 @@ M.stale = function(tried)
   return gone
 end
 
+M.try = function(ports)
+  return function(written)
+    local plan = M.plan(written)
+    if plan.problem then
+      return { plan.problem }
+    end
+    local path = ports.clone(plan.src, plan.name)
+    ports.use_path(path)
+    local tried = ports.tried.read()
+    tried[plan.name] = { src = plan.src }
+    ports.tried.write(tried)
+    return { { plugin = plan.name, path = path, message = "loaded for this Neovim only", info = true } }
+  end
+end
+
 return M
