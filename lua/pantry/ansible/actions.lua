@@ -1,0 +1,27 @@
+-- Setup checks and maps the keys from this table, so that it loads none of the parts that run the actions.
+return {
+  run = { desc = "Run the playbook or role" },
+  ["dry-run"] = { desc = "Dry run the playbook or role with --check --diff" },
+  ["run-last"] = { desc = "Repeat the last run of the project" },
+  stop = { desc = "Stop the current run" },
+  view = { desc = "Show or hide the run view" },
+  runs = { desc = "Show the run view on its list of runs" },
+  trust = { desc = "Let the jar run the programs of this project until Neovim quits" },
+  ["vault edit"] = { desc = "Edit the inline !vault value under the cursor" },
+  ["vault encrypt-value"] = { desc = "Encrypt the plain value under the cursor as an inline !vault value" },
+  ["vault diff"] = { desc = "Show what changed in this vault since the last commit, decrypted" },
+  ["vault encrypt"] = { desc = "Encrypt this plain file as a vault" },
+  ["vault decrypt"] = { desc = "Write this vault as plain text, after a question" },
+  ["vault rekey"] = { desc = "Encrypt this vault with a new password" },
+  failures = { desc = "List the failed tasks of the run in the quickfix window" },
+  options = { desc = "Choose the hosts, tags, extra vars, verbosity and dry run of a run" },
+  task = {
+    desc = "Run only the task under the cursor or the selected tasks, on hosts you choose",
+    modes = { "n", "x" },
+  },
+  evaluate = { desc = "Evaluate the Jinja expression here for a host", modes = { "n", "x" } },
+  uses = { desc = "List the uses of the role, handler, variable or template here" },
+  outline = { desc = "Show the tasks the playbook runs, across its static imports" },
+  hosts = { desc = "Pick a host of the inventory and open an ssh terminal to it" },
+  preview = { desc = "Render this template for a host, beside it" },
+}

@@ -51,7 +51,6 @@ return require("pantry.ansible.project.part").new({
     write_file = leftovers.write,
     remove = leftovers.remove,
   }),
-  sweep = leftovers.sweep,
   float = require("pantry.ansible.project.float").new(),
   list = require("pantry.ansible.project.listview").new(),
   beside = require("pantry.ansible.project.beside").new(),

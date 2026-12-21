@@ -438,7 +438,6 @@ M.new = function(deps)
 
   part.setup = function(config)
     keys = config.keys or {}
-    deps.sweep()
     group = vim.api.nvim_create_augroup("pantry.ansible.project", {})
     vim.api.nvim_create_autocmd("VimLeavePre", { group = group, callback = deps.ask.stop })
     vim.api.nvim_create_autocmd("BufWritePost", {
