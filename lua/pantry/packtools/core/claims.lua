@@ -3,19 +3,32 @@ local M = {}
 local fields = {
   {
     field = "keys",
-    slots = function(key)
-      return vim.tbl_map(function(mode)
-        return { id = mode .. " " .. key.lhs, said = ("key %s in mode %s"):format(key.lhs, mode), part = mode }
-      end, key.mode)
+    parts = function(key)
+      return key.mode
+    end,
+    id = function(key, mode)
+      return mode .. " " .. key.lhs
+    end,
+    said = function(key, mode)
+      return ("key %s in mode %s"):format(key.lhs, mode)
     end,
     kept = function(key, parts)
-      return #parts > 0 and vim.tbl_extend("force", key, { mode = parts }) or nil
+      if #parts > 0 then
+        key.mode = parts
+        return key
+      end
     end,
   },
   {
     field = "cmds",
-    slots = function(name)
-      return { { id = name, said = "command " .. name, part = name } }
+    parts = function(name)
+      return { name }
+    end,
+    id = function(name)
+      return name
+    end,
+    said = function(name)
+      return "command " .. name
     end,
     kept = function(_, parts)
       return parts[1]
@@ -23,16 +36,17 @@ local fields = {
   },
 }
 
-local unclaimed = function(entry, field, slots, owners, problems)
+local unclaimed = function(entry, claim, item, owners, problems)
   local parts = {}
-  for _, slot in ipairs(slots) do
-    local owner = owners[slot.id]
+  for _, part in ipairs(claim.parts(item)) do
+    local id = claim.id(item, part)
+    local owner = owners[id]
     if owner then
-      local message = ("%s is already taken by %s"):format(slot.said, owner)
-      problems[#problems + 1] = { plugin = entry.name, field = field, message = message }
+      local message = ("%s is already taken by %s"):format(claim.said(item, part), owner)
+      problems[#problems + 1] = { plugin = entry.name, field = claim.field, message = message }
     else
-      owners[slot.id] = entry.name
-      parts[#parts + 1] = slot.part
+      owners[id] = entry.name
+      parts[#parts + 1] = part
     end
   end
   return parts
@@ -47,7 +61,7 @@ M.settle = function(entries)
       if entry[field] then
         local kept = {}
         for _, item in ipairs(entry[field]) do
-          kept[#kept + 1] = claim.kept(item, unclaimed(entry, field, claim.slots(item), owners, problems))
+          kept[#kept + 1] = claim.kept(item, unclaimed(entry, claim, item, owners, problems))
         end
         entry[field] = kept
       end
