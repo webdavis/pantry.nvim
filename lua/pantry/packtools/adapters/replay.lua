@@ -4,8 +4,16 @@ local M = {}
 
 local file_events = { "BufReadPre", "BufReadPost", "FileType" }
 
-local settle_patterns =
-  { "ftplugin/%s.{vim,lua}", "ftplugin/%s_*.{vim,lua}", "ftplugin/%s/*.{vim,lua}", "indent/%s.{vim,lua}" }
+local settle_patterns = {
+  "ftplugin/%s.{vim,lua}",
+  "ftplugin/%s_*.{vim,lua}",
+  "ftplugin/%s/*.{vim,lua}",
+  "indent/%s.{vim,lua}",
+  "after/ftplugin/%s.{vim,lua}",
+  "after/ftplugin/%s_*.{vim,lua}",
+  "after/ftplugin/%s/*.{vim,lua}",
+  "after/indent/%s.{vim,lua}",
+}
 
 M.groups = function()
   local names, seen = {}, {}

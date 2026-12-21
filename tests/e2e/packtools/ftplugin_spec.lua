@@ -52,4 +52,22 @@ t.describe("packtools file type plugins of a plugin a buffer wakes", function()
       ]])
     )
   end)
+
+  t.it("runs the plugin's after ftplugin too, once, after its ftplugin", function()
+    local repo = repos.repository(home, "fooplug", {
+      ["ftplugin/foo.lua"] = { "vim.b.order = (vim.b.order or '') .. 'ftplugin '" },
+      ["after/ftplugin/foo.lua"] = { "vim.b.order = (vim.b.order or '') .. 'after '" },
+    })
+    n.exec_lua(
+      [[require("pantry.packtools").setup({ plugins = { { src = ..., when = { event = "FileType", pattern = "foo" } } } })]],
+      repo
+    )
+
+    n.command("edit " .. vim.fn.fnameescape(home .. "/main.foo"))
+
+    t.eq(
+      "ftplugin after ",
+      n.exec_lua("vim.wait(2000, function() return vim.b.order ~= nil end) vim.wait(200) return vim.b.order")
+    )
+  end)
 end)
