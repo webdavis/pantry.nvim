@@ -59,7 +59,7 @@ end
 
 local inline_of = function(line, plugin)
   return (
-    line:gsub("%[([^%]]*)%]%(([^)]*)%)", function(text, address)
+    line:gsub(" ?!%b[]%b()", ""):gsub("%[([^%]]*)%]%(([^)]*)%)", function(text, address)
       local anchor = address:match("^#(.+)")
       return anchor and ("|%s-%s|"):format(plugin, slug_of(anchor)) or ("%s <%s>"):format(text, address)
     end)

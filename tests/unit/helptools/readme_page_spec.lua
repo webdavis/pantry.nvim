@@ -81,4 +81,10 @@ t.describe("helptools readme page", function()
 
     t.eq("- |oil.nvim-quick-start|", page[4])
   end)
+
+  t.it("drops an image", function()
+    local page = page_of("Intro.\n\nSee ![screenshot](shot.png) here.\n")
+
+    t.eq("See here.", page[4])
+  end)
 end)
