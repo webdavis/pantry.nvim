@@ -9,7 +9,12 @@ local fetch = function(state, actions)
   end
   state.fetching = true
   coroutine.wrap(function()
-    local ok, rows = pcall(actions.pending)
+    local ok, rows = pcall(actions.pending, nil, function(done, total)
+      state.progress = { done = done, total = total }
+      if state.name() == "update" and not state.pending then
+        state.render()
+      end
+    end)
     if not ok then
       vim.notify("packtools: could not fetch the new commits: " .. tostring(rows), vim.log.levels.ERROR)
     end
@@ -46,7 +51,7 @@ return function(actions)
       end,
       show = function(state)
         local list = actions.list()
-        local args = { state.pending, list, state.skipped }
+        local args = { state.pending, list, state.skipped, state.progress }
         return update_view.rows(unpack(args)), update_view.header(unpack(args)), update_view.legend
       end,
     },

@@ -117,9 +117,10 @@ M.apply_all = function(pending, list, skipped)
   return names
 end
 
-M.header = function(pending, list, skipped)
+M.header = function(pending, list, skipped, progress)
   if not pending then
-    return "fetching the new commits…"
+    return progress and ("fetching %d of %d plugins…"):format(progress.done, progress.total)
+      or "fetching the new commits…"
   end
   local holds, count = holds_of(list), {}
   for _, row in ipairs(pending) do

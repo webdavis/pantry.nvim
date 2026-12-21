@@ -46,10 +46,13 @@ local commits_of = function(path, version)
   return commits
 end
 
-return function(wanted)
+return function(wanted, progress)
   local found, plugins = {}, vim.pack.get(wanted, { info = false })
-  for _, plugin in ipairs(plugins) do
+  for i, plugin in ipairs(plugins) do
     found[plugin.spec.name] = commits_of(plugin.path, plugin.spec.version)
+    if progress then
+      progress(i, #plugins)
+    end
   end
   return found
 end

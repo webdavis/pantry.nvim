@@ -17,9 +17,9 @@ M.of = function(commits)
 end
 
 M.pending = function(ports)
-  return function(wanted)
+  return function(wanted, progress)
     local rows = {}
-    for name, commits in vim.spairs(ports.commits(wanted)) do
+    for name, commits in vim.spairs(ports.commits(wanted, progress)) do
       if type(commits) == "table" and #commits > 0 then
         local log = vim.tbl_map(function(commit)
           return { rev = commit.rev, subject = commit.subject }
