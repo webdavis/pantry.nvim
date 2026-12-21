@@ -1,3 +1,4 @@
+local save = require("pantry.ansible.vault.core.save")
 local text = require("pantry.ansible.vault.core.text")
 local words = require("pantry.ansible.vault.present.notices")
 
@@ -33,11 +34,17 @@ M.new = function(deps)
     local plain = written_text(event)
     local own = event.event == "BufWriteCmd"
       and vim.fn.resolve(target) == vim.fn.resolve(vim.api.nvim_buf_get_name(event.buf))
-    if own and vault.hash == deps.hash(plain) and stamp(target) == vault.stamp then
+    local decided = save.decide({
+      own_file = own,
+      read_file = vim.fn.resolve(target) == vault.file,
+      same_text = vault.hash == deps.hash(plain),
+      same_stamp = stamp(target) == vault.stamp,
+      bang = vim.v.cmdbang == 1,
+    })
+    if decided == "skip" then
       vim.bo[event.buf].modified = false
       return
-    end
-    if own and vim.v.cmdbang == 0 and vim.fn.resolve(target) == vault.file and stamp(target) ~= vault.stamp then
+    elseif decided == "changed" then
       local said = stamp(target) == vault.partial and words.holds_part or words.changed_on_disk
       deps.notify(said(vim.fs.basename(target)))
       return
