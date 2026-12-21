@@ -27,6 +27,8 @@ local built_names = function(built)
 end
 
 t.describe("helptools build_all", function()
+  require("tests.helpers.helptools_data")()
+
   local root
 
   t.before_each(function()

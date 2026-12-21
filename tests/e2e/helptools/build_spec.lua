@@ -3,6 +3,8 @@ local t = require("test.testutil")
 local helptools = require("pantry.helptools")
 
 t.describe("helptools build", function()
+  require("tests.helpers.helptools_data")()
+
   t.it("writes a plugin's page into its own help folder and makes its tags known", function()
     local dir = vim.fs.joinpath(vim.fn.tempname(), "fakeplug")
     vim.fn.mkdir(dir .. "/plugin", "p")
