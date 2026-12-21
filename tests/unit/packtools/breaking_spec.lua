@@ -13,4 +13,8 @@ t.describe("packtools breaking updates", function()
       breaking.of(commits)
     )
   end)
+
+  t.it("flags a scoped type with a bang before the colon", function()
+    t.eq(true, breaking.of({ { rev = "c1", subject = "refactor(api)!: rename", body = "" } }).breaking)
+  end)
 end)
