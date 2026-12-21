@@ -11,7 +11,7 @@ local readable = {
   unused = true,
 }
 
-M.print = function(actions, name, write, plugin)
+M.print = function(actions, name, write, plugin, dir)
   if name == "restore" then
     local rows, ok = actions.bootstrap()
     write(vim.json.encode(rows, { sort_keys = true }))
@@ -26,6 +26,12 @@ M.print = function(actions, name, write, plugin)
     check = function()
       return actions.check({ plugin })
     end,
+    use_local = function()
+      return actions.use_local(plugin, dir)
+    end,
+    use_remote = function()
+      return actions.use_remote(plugin)
+    end,
   }
   if changing[name] then
     local rows = changing[name]()
@@ -33,7 +39,8 @@ M.print = function(actions, name, write, plugin)
     return require("pantry.packtools.core.worked")(rows)
   end
   if not readable[name] then
-    local known = "build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused"
+    local known =
+      "build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused, use_local, use_remote"
     write(vim.json.encode({ error = ("%s is not one of %s"):format(name, known) }))
     return false
   end
