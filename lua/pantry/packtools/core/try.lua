@@ -15,4 +15,14 @@ M.entry = function(name, src)
   return ("{ src = %q%s }"):format(src, named)
 end
 
+M.stale = function(tried)
+  local gone = {}
+  for name, plugin in vim.spairs(tried) do
+    if not plugin.kept then
+      gone[#gone + 1] = name
+    end
+  end
+  return gone
+end
+
 return M

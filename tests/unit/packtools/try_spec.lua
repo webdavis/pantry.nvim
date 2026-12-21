@@ -15,4 +15,8 @@ t.describe("packtools try", function()
       try.entry("oil.nvim", "https://x.org/oil"),
     })
   end)
+
+  t.it("forgets at the next start every tried plugin that was not kept", function()
+    t.eq({ "flash" }, try.stale({ oil = { src = "a", kept = true }, flash = { src = "b" } }))
+  end)
 end)
