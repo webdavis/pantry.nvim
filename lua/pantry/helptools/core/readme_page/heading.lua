@@ -9,7 +9,7 @@ end
 
 local numbered = function(slug, taken)
   taken[slug] = (taken[slug] or 0) + 1
-  return taken[slug] > 1 and slug .. "-" .. taken[slug] or slug
+  return taken[slug] > 1 and slug .. "-" .. taken[slug] - 1 or slug
 end
 
 local is_title = function(plugin, text)

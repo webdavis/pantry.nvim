@@ -102,7 +102,7 @@ t.describe("helptools readme page", function()
     t.eq(true, vim.tbl_contains(page, "Quick Start, again!" .. (" "):rep(31) .. "*oil.nvim-quick-start-again*"))
   end)
 
-  t.it("numbers a tag that an earlier heading already took", function()
+  t.it("numbers a tag that an earlier heading already took from 1, as GitHub does", function()
     local page = page_of("### Setup\n\n### Setup\n\n### Setup\n")
 
     local tags = vim
@@ -111,7 +111,7 @@ t.describe("helptools readme page", function()
         return line:match("(%*oil%.nvim%-.*%*)$")
       end)
       :totable()
-    t.eq({ "*oil.nvim-setup*", "*oil.nvim-setup-2*", "*oil.nvim-setup-3*" }, tags)
+    t.eq({ "*oil.nvim-setup*", "*oil.nvim-setup-1*", "*oil.nvim-setup-2*" }, tags)
   end)
 
   t.it("draws a rule above a level 1 or 2 heading and none above a deeper one", function()
