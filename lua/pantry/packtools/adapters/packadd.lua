@@ -4,6 +4,9 @@ local sourcing = require("pantry.packtools.core.sourcing")
 local M = {}
 
 local source_all = function(root, folder)
+  if not vim.uv.fs_stat(root .. "/" .. folder) then
+    return {}
+  end
   local sourced = vim.fn.globpath(root, folder .. "/**/*.{vim,lua}", false, true)
   for _, file in ipairs(sourced) do
     vim.cmd.source(vim.fn.fnameescape(file))
