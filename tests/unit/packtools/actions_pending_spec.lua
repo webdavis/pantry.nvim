@@ -52,3 +52,11 @@ t.describe("packtools pending log", function()
     t.eq({ { rev = "c2", subject = "fix: b" }, { rev = "c1", subject = "feat: a" } }, actions.pending()[1].log)
   end)
 end)
+
+t.describe("packtools pending failures", function()
+  t.it("says when a plugin's new commits could not be read, so it never looks up to date", function()
+    local actions = make_sut({ installed = { oil = { rev = "aaa" } }, commits = { oil = "could not fetch: gone" } })
+
+    t.eq({ { plugin = "oil", message = "could not fetch: gone", failed = true } }, actions.pending())
+  end)
+end)

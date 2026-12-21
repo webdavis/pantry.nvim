@@ -24,8 +24,11 @@ end
 M.apply = function(ports, changed, wanted)
   local rows, young, unwaited = {}, {}, {}
   for name, commits in vim.spairs(ports.commits(wanted)) do
-    local picked = commits and M.pick(commits, ports.now(), ports.wait_days)
-    if not commits then
+    local failed = type(commits) == "string"
+    local picked = commits and not failed and M.pick(commits, ports.now(), ports.wait_days)
+    if failed then
+      young[#young + 1] = { plugin = name, message = commits }
+    elseif not commits then
       unwaited[#unwaited + 1] = name
     elseif picked and picked.rev then
       for _, row in

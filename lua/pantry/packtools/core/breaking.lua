@@ -20,11 +20,14 @@ M.pending = function(ports)
   return function(wanted)
     local rows = {}
     for name, commits in vim.spairs(ports.commits(wanted)) do
-      if commits and #commits > 0 then
+      if type(commits) == "table" and #commits > 0 then
         local log = vim.tbl_map(function(commit)
           return { rev = commit.rev, subject = commit.subject }
         end, commits)
         rows[#rows + 1] = vim.tbl_extend("error", { plugin = name, commits = #commits, log = log }, M.of(commits))
+      end
+      if type(commits) == "string" then
+        rows[#rows + 1] = { plugin = name, message = commits, failed = true }
       end
       if commits == false then
         rows[#rows + 1] = { plugin = name, message = "version ranges and tags show no new commits", info = true }
