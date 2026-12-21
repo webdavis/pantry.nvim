@@ -109,6 +109,17 @@ M.settings = function(name, dir)
   return require("pantry.helptools.core.yours")(rows, current or {})
 end
 
+M.config_text = function()
+  local folder = vim.fn.stdpath("config")
+  local files = vim.fn.globpath(folder, "**/*.{lua,vim}", false, true)
+  return table.concat(
+    vim.tbl_map(function(path)
+      return table.concat(vim.fn.readfile(path), "\n")
+    end, files),
+    "\n"
+  )
+end
+
 M.remote = function(dir)
   local run = vim.system({ "git", "-C", dir, "remote", "get-url", "origin" }, { text = true }):wait()
   return run.code == 0 and vim.trim(run.stdout) or nil

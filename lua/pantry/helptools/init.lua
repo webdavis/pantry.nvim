@@ -72,19 +72,33 @@ M.search = function(query)
   return require("pantry.helptools.core.search")(require("pantry.helptools.adapters.help_folder").pages(), query)
 end
 
+local counted
+local counter = function()
+  if not counted then
+    local file = require("pantry.helptools.adapters.state_file")("commands.json")
+    local config = vim.fs.normalize(vim.fn.stdpath("config")) .. "/"
+    local commands = require("pantry.helptools.adapters.live_commands")
+    local owned = require("pantry.helptools.core.command_owners")(commands, config)
+    counted = require("pantry.helptools.core.command_counter")(file, owned)
+  end
+  return counted
+end
+
 M.plugin = function(name)
   local dir = plugin_dir(name)
   if not dir then
     return nil
   end
   local plugin = require("pantry.helptools.adapters.plugin")
-  return {
+  local data = {
     commands = plugin.commands(name, dir),
     settings = plugin.settings(name, dir),
     functions = plugin.functions(name, dir),
     web = require("pantry.helptools.core.web")(plugin.remote(dir)),
     keys = require("pantry.helptools.core.plugin_keys")(package.loaded["pantry.keytools"], name),
   }
+  data.unused = require("pantry.helptools.core.unused")(data, counter().counts(), plugin.config_text())
+  return data
 end
 
 M.store = function()
@@ -92,12 +106,27 @@ M.store = function()
 end
 
 M.setup = function()
+  local group = vim.api.nvim_create_augroup("pantry.helptools", {})
   vim.api.nvim_create_autocmd("PackChanged", {
-    group = vim.api.nvim_create_augroup("pantry.helptools", {}),
+    group = group,
     callback = function(event)
       if event.data.kind == "install" or event.data.kind == "update" then
         M.build(event.data.spec.name, event.data.path)
       end
+    end,
+  })
+  vim.api.nvim_create_autocmd("CmdlineLeave", {
+    group = group,
+    callback = function()
+      if vim.v.event.cmdtype == ":" and not vim.v.event.abort then
+        counter().ran(vim.fn.getcmdline())
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = group,
+    callback = function()
+      counter().save()
     end,
   })
 end
