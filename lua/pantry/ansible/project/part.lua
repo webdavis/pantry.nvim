@@ -22,7 +22,6 @@ M.new = function(deps)
   local attached = {}
   local chosen = {}
   local terminals = {}
-  local trusted = {}
   local keys = {}
   local pick_host
 
@@ -48,11 +47,7 @@ M.new = function(deps)
   end
 
   local trust = function(root, roles, go)
-    if trusted[root] == "roles" or trusted[root] == (roles and "roles" or "plain") then
-      return go()
-    end
-    if deps.confirm(messages.trust(roles)) then
-      trusted[root] = roles and "roles" or "plain"
+    if deps.trust.allow(root, roles) then
       go()
     end
   end
@@ -486,7 +481,7 @@ M.new = function(deps)
     for _, job in ipairs(terminals) do
       vim.fn.jobstop(job)
     end
-    terminals, chosen, trusted, keys = {}, {}, {}, {}
+    terminals, chosen, keys = {}, {}, {}
   end
 
   part.health = function(report)

@@ -70,10 +70,7 @@ return require("pantry.ansible.project.part").new({
   root = function(path)
     return vim.fs.root(path, "ansible.cfg") or vim.fs.dirname(path)
   end,
-  confirm = function(question)
-    local asked, answer = pcall(vim.fn.input, question .. " [y/N] ")
-    return asked and answer:lower():match("^y") ~= nil
-  end,
+  trust = require("pantry.ansible.trust"),
   notify = function(message, level)
     vim.notify(message, level)
   end,

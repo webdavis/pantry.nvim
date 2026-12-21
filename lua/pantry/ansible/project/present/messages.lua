@@ -64,13 +64,6 @@ M.IN_VAULT = "ansible: this action reads no decrypted vault"
 
 M.NO_YAML = "ansible: the yaml tree-sitter parser is missing, so the jar cannot read the project"
 
-M.trust = function(roles)
-  if roles then
-    return "This runs the project's inventory and plugins, and loads the play's roles for the value. Continue?"
-  end
-  return "This runs the project's inventory and plugins. Continue?"
-end
-
 M.NO_ENVIRONMENT = "The project's environment does not exist yet. Run uv sync in the project, then ask again."
 
 M.not_template = function(name)
