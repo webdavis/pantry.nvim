@@ -29,7 +29,7 @@ local VAULT = {
   "30393234353566363230366632623738323831383961653838633534363161633563",
 }
 
-local scratch = function(cfg)
+local scratch = function(cfg, trusted)
   local root = ansible.project({
     ["ansible.cfg"] = cfg or { "[defaults]", "inventory = inventory.ini", "vault_password_file = scratch-pw.txt" },
     ["scratch-pw.txt"] = { "scratch-pw" },
@@ -44,7 +44,7 @@ local scratch = function(cfg)
     },
   })
   project.tools(root)
-  ansible.setup({ keys = { ["<leader>ae"] = "evaluate" } })
+  ansible.setup({ keys = { ["<leader>ae"] = "evaluate" }, trusted_folders = trusted and { root } or nil })
   n.command("edit " .. root .. "/site.yml")
   return root
 end
@@ -222,5 +222,17 @@ t.describe("ansible evaluate", function()
     eq({ true, "n" }, { n.exec_lua("return vim.b.pantry_ansible_vault"), n.api.nvim_get_mode().mode })
     eq({}, v.files_holding(v.MARKER, { root }))
     eq({}, v.leaks())
+  end)
+
+  t.it("in a trusted folder, evaluate runs the project without a question", function()
+    ansible.needs_ansible()
+    scratch(nil, true)
+    n.fn.cursor(5, 24)
+
+    Helpers.type_keys("<Bslash>ae")
+    ansible.wait_for("return vim.api.nvim_get_current_line():find('localhost', 1, true) ~= nil")
+    Helpers.type_keys("<CR>")
+
+    float_has("**{{ port + 1 }}**\nValue for localhost: `81`")
   end)
 end)
