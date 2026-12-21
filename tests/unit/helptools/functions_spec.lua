@@ -36,4 +36,12 @@ t.describe("helptools functions", function()
 
     t.eq({ { name = "open" } }, functions(text))
   end)
+
+  t.it("lists the functions a loaded module has, with notes from its source where written", function()
+    local text = "local M = {}\n---Open a folder.\nfunction M.open() end\nreturn M\n"
+
+    local rows = functions(text, { "toggle", "open", "_cache" })
+
+    t.eq({ { name = "open", note = "Open a folder." }, { name = "toggle" } }, rows)
+  end)
 end)

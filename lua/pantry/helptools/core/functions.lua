@@ -1,4 +1,4 @@
-return function(text)
+local from_source = function(text)
   local module = text:match("\nreturn%s+([%a_][%w_]*)%s*$") or "M"
   local rows, note, commenting = {}, nil, false
   for line in (text .. "\n"):gmatch("(.-)\n") do
@@ -18,4 +18,22 @@ return function(text)
     end
   end
   return rows
+end
+
+return function(text, live)
+  local rows = from_source(text)
+  if not live then
+    return rows
+  end
+  local notes = {}
+  for _, row in ipairs(rows) do
+    notes[row.name] = row.note
+  end
+  local names = vim.tbl_filter(function(name)
+    return not name:match("^_")
+  end, live)
+  table.sort(names)
+  return vim.tbl_map(function(name)
+    return { name = name, note = notes[name] }
+  end, names)
 end
