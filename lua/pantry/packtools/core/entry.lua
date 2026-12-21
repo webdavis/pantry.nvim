@@ -70,6 +70,14 @@ local version_of = function(written, found)
   found[#found + 1] = { field = "version", message = "must be text or a version range" }
 end
 
+local hold_of = function(written, found)
+  local hold = typed(written, "hold", "string", found)
+  if hold == nil or written.version ~= nil then
+    return hold
+  end
+  found[#found + 1] = { field = "hold", message = "needs a version to hold the plugin at" }
+end
+
 local build_of = function(written, found)
   local build = written.build
   if build == nil or type(build) == "string" or type(build) == "function" or validate.argv(build) then
@@ -104,7 +112,7 @@ local normal_of = function(written, origin, name, found)
     src = origin.src,
     dir = origin.dir,
     version = version_of(written, found),
-    hold = typed(written, "hold", "string", found),
+    hold = hold_of(written, found),
     when = loads,
     setup = typed(written, "setup", "function", found),
     wake = typed(written, "wake", "boolean", found) ~= false,
