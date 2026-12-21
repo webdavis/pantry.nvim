@@ -89,5 +89,14 @@ return function(view)
   local from = #rows
   outline_rows(rows, view, here, current)
   empty(rows, from, "no headings")
+  if view.legend then
+    while #rows < view.height - #view.legend - 1 do
+      rows[#rows + 1] = { chunks = {} }
+    end
+    rows[#rows + 1] = { chunks = { { ("─"):rep(view.width), "HelptoolsRule" } } }
+    for _, chunks in ipairs(view.legend) do
+      rows[#rows + 1] = { chunks = chunks }
+    end
+  end
   return rows
 end

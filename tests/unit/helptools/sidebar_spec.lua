@@ -79,4 +79,18 @@ t.describe("helptools sidebar", function()
       texts(sidebar({ page = "p", sections = long, pins = {}, line = 2, width = 21 }))[8]
     )
   end)
+
+  t.it("puts the legend under a rule at the foot of the pane", function()
+    local rows = texts(sidebar({
+      page = "p",
+      sections = {},
+      pins = {},
+      line = 1,
+      width = 12,
+      height = 10,
+      legend = { { { "g?" }, { " all keys" } } },
+    }))
+
+    t.eq({ 10, ("─"):rep(12), "g? all keys" }, { #rows, rows[9], rows[10] })
+  end)
 end)
