@@ -110,6 +110,16 @@ t.describe("helptools sidebar window", function()
     t.eq({ {}, "  no pins" }, { helptools.store().pins(), pane_text(pane)[4] })
   end)
 
+  t.it("leaves the page most of a narrow screen", function()
+    local columns = vim.o.columns
+    vim.o.columns = 60
+    local pane = helptools.sidebar()
+    local width = vim.api.nvim_win_get_width(pane)
+    vim.o.columns = columns
+
+    t.eq(24, width)
+  end)
+
   t.it("closes with the page", function()
     local pane = helptools.sidebar()
     vim.cmd("botright new")

@@ -115,7 +115,11 @@ end
 return function(store)
   local state = { store = store, page = api.nvim_get_current_win(), buf = api.nvim_create_buf(false, true) }
   vim.bo[state.buf].filetype = "helptools-sidebar"
-  state.pane = api.nvim_open_win(state.buf, false, { split = "right", win = state.page, width = WIDTH })
+  state.pane = api.nvim_open_win(
+    state.buf,
+    false,
+    { split = "right", win = state.page, width = math.min(WIDTH, math.floor(vim.o.columns * 0.4)) }
+  )
   for option, value in pairs({
     number = false,
     relativenumber = false,
