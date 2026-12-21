@@ -115,6 +115,9 @@ M.store = function()
 end
 
 M.sidebar = function()
+  if vim.bo.buftype ~= "help" then
+    return vim.notify("helptools: the sidebar opens beside a help page", vim.log.levels.WARN)
+  end
   return require("pantry.helptools.adapters.sidebar_window")(
     M.store(),
     require("pantry.helptools.adapters.sidebar_ports")

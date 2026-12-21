@@ -29,4 +29,11 @@ t.describe("helptools sidebar setup", function()
 
     t.eq("mine", vim.fn.maparg("<F7>", "n", false, true).desc)
   end)
+
+  t.it("opens no sidebar outside a help page", function()
+    vim.cmd("enew")
+    local wins = #vim.api.nvim_tabpage_list_wins(0)
+
+    t.eq({ nil, wins }, { helptools.sidebar(), #vim.api.nvim_tabpage_list_wins(0) })
+  end)
 end)
