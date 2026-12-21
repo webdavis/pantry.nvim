@@ -22,6 +22,12 @@ M.diff = function(running, saved)
       rows[#rows + 1] = { plugin = name, change = "added" }
     elseif not after[name] then
       rows[#rows + 1] = { plugin = name, change = "removed" }
+    else
+      for _, field in ipairs({ "src" }) do
+        if not vim.deep_equal(before[name][field], after[name][field]) then
+          rows[#rows + 1] = { plugin = name, field = field, from = before[name][field], to = after[name][field] }
+        end
+      end
     end
   end
   return rows

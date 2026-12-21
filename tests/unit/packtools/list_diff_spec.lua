@@ -11,4 +11,10 @@ t.describe("packtools list diff", function()
   t.it("names a plugin only in the running list as removed", function()
     t.eq({ { plugin = "oil.nvim", change = "removed" } }, list_diff.diff({ oil }, {}))
   end)
+
+  t.it("names a changed source with its old and new address", function()
+    local fork = vim.tbl_extend("force", oil, { src = "https://github.com/fork/oil.nvim" })
+
+    t.eq({ { plugin = "oil.nvim", field = "src", from = oil.src, to = fork.src } }, list_diff.diff({ oil }, { fork }))
+  end)
 end)
