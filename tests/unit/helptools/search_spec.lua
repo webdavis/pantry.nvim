@@ -25,4 +25,13 @@ t.describe("helptools search", function()
       },
     }, search({ PAGE }, "hidden"))
   end)
+
+  t.it("finds the query whatever its case", function()
+    t.eq(
+      { 5 },
+      vim.tbl_map(function(row)
+        return row.line
+      end, search({ PAGE }, "HIDDEN"))
+    )
+  end)
 end)
