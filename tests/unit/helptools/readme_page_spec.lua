@@ -54,4 +54,13 @@ t.describe("helptools readme page", function()
 
     t.eq({ ("="):rep(78), "oil.nvim" }, { page[2], page[3] })
   end)
+
+  t.it("puts the tag right-aligned on the line above a heading too long to share a line with it", function()
+    local text = "Configure the file explorer to show hidden files and folders"
+
+    local page = page_of("### " .. text .. "\n")
+
+    local tag = "*oil.nvim-configure-the-file-explorer-to-show-hidden-files-and-folders*"
+    t.eq({ (" "):rep(7) .. tag, text }, { page[2], page[3] })
+  end)
 end)

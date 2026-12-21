@@ -27,19 +27,25 @@ end
 
 local tagged = function(plugin, text, taken)
   if text:lower() == plugin:lower() then
-    return text
+    return { text }
   end
   local slug = slug_of(text)
   taken[slug] = (taken[slug] or 0) + 1
   local suffix = taken[slug] > 1 and "-" .. taken[slug] or ""
   local tag = ("*%s-%s%s*"):format(plugin, slug, suffix)
   local gap = WIDTH - width_of(text) - width_of(tag)
-  return text .. (" "):rep(gap) .. tag
+  if gap < 1 then
+    return { (" "):rep(WIDTH - width_of(tag)) .. tag, text }
+  end
+  return { text .. (" "):rep(gap) .. tag }
 end
 
 local heading_of = function(plugin, marks, text, taken)
   local heading = tagged(plugin, text, taken)
-  return #marks <= 2 and { ("="):rep(WIDTH), heading } or { heading }
+  if #marks <= 2 then
+    table.insert(heading, 1, ("="):rep(WIDTH))
+  end
+  return heading
 end
 
 return function(readme)
