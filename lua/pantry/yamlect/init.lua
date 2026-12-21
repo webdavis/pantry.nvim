@@ -121,7 +121,11 @@ M.setup = function(opts)
   local current
   local schemas = schema_lsp.new({
     api = vim.api,
-    lsp = vim.lsp,
+    lsp = setmetatable({}, {
+      __index = function(_, key)
+        return vim.lsp[key]
+      end,
+    }),
     schedule = vim.schedule,
     uri_from_bufnr = vim.uri_from_bufnr,
     empty_dict = vim.empty_dict,
