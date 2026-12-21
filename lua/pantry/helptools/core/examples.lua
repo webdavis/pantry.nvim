@@ -17,12 +17,17 @@ local blocks = function(lines)
   return found
 end
 
+local options_of = function(value)
+  local spec = type(value[1]) == "string" or value.src ~= nil or value.dir ~= nil
+  return spec and type(value.opts) == "table" and value.opts or value
+end
+
 return function(lines, settings)
   return vim.tbl_map(function(block)
     local value = example_value(table.concat(block.lines, "\n"))
     if not value then
       return { line = block.line, runnable = false }
     end
-    return { line = block.line, runnable = true, rows = example_diff(value, settings) }
+    return { line = block.line, runnable = true, rows = example_diff(options_of(value), settings) }
   end, blocks(lines))
 end

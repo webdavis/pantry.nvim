@@ -22,4 +22,21 @@ t.describe("helptools examples", function()
       { line = 5, runnable = true, rows = { { path = "float.padding", example = 4, default = 2 } } },
     }, examples(lines, SETTINGS))
   end)
+
+  t.it("compares the opts of a plugin spec as the settings", function()
+    local lines = {
+      "With lazy.nvim: >lua",
+      '    { "stevearc/oil.nvim", opts = { float = { padding = 4 } } }',
+      "<",
+      "With a source: >lua",
+      '    { src = "https://github.com/stevearc/oil.nvim", opts = { float = { padding = 4 } } }',
+      "<",
+    }
+    local rows = { { path = "float.padding", example = 4, default = 2 } }
+
+    t.eq(
+      { { line = 2, runnable = true, rows = rows }, { line = 5, runnable = true, rows = rows } },
+      examples(lines, SETTINGS)
+    )
+  end)
 end)
