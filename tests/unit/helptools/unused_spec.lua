@@ -12,4 +12,8 @@ t.describe("helptools unused", function()
   t.it("lists the commands never run", function()
     t.eq({ "OilSsh" }, unused(DATA, { Oil = 3 }, "").commands)
   end)
+
+  t.it("lists the settings the user leaves at their default", function()
+    t.eq({ "columns" }, unused(DATA, {}, "").settings)
+  end)
 end)

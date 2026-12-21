@@ -13,5 +13,8 @@ return function(data, counts)
     commands = names(data.commands, "name", function(row)
       return not counts[row.name]
     end),
+    settings = names(data.settings, "path", function(row)
+      return row.yours == nil
+    end),
   }
 end
