@@ -211,4 +211,12 @@ t.describe("a jar's key over the user's global key", function()
   t.it("gives back the user's key when the jar spells it in another case", function()
     eq("p", given_back("n", "<C-A>", "<c-a>"))
   end)
+
+  t.it("gives back the user's key when the jar names it with <leader>", function()
+    vim.g.mapleader = ","
+    local back = given_back("n", ",q", "<leader>q")
+    vim.g.mapleader = nil
+
+    eq("p", back)
+  end)
 end)
