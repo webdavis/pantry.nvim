@@ -1,6 +1,18 @@
 local t = require("test.testutil")
 local make_sut = require("tests.helpers.packtools_actions").make_sut
 
+local updated = function(extra)
+  return vim.tbl_extend("force", {
+    installed = { flash = { rev = "b2" }, mini = { rev = "c2" }, oil = { rev = "a2" } },
+    updates = {
+      flash = { from = "b1", to = "b2" },
+      mini = { from = "c1", to = "c2" },
+      oil = { from = "a1", to = "a2" },
+    },
+    last_update = { "flash", "mini", "oil" },
+  }, extra or {})
+end
+
 t.describe("packtools bisect actions", function()
   t.it("remembers which plugins the last update moved together", function()
     local actions, pack, state =
@@ -10,5 +22,28 @@ t.describe("packtools bisect actions", function()
     actions.update()
 
     t.eq({ "mini", "oil" }, state.last_update)
+  end)
+
+  t.it("starts by holding back the first half of the last update until a restart", function()
+    local actions, pack, state = make_sut(updated())
+
+    local rows = actions.bisect_start()
+
+    t.eq({
+      {
+        { plugin = "flash", from = "b2", to = "b1", restart = true },
+        { plugin = "mini", from = "c2", to = "c1", restart = true },
+      },
+      { { "flash", "b1" }, { "mini", "c1" } },
+      { moved = { "flash", "mini", "oil" }, suspects = { "flash", "mini", "oil" } },
+      { "restart Neovim to finish bisecting mini" },
+    }, {
+      rows,
+      pack.reverts,
+      state.bisect,
+      vim.tbl_map(function(row)
+        return row.message
+      end, actions.update()),
+    })
   end)
 end)

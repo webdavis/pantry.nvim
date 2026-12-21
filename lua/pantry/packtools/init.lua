@@ -109,6 +109,7 @@ local actions_with = function(progress_ms)
     now = os.time,
     updates = require("pantry.packtools.adapters.updates"),
     last_update = require("pantry.packtools.adapters.state_file")("last_update"),
+    bisect = require("pantry.packtools.adapters.state_file")("bisect"),
     revert = require("pantry.packtools.adapters.revert"),
     load = require("pantry.packtools.adapters.load").load,
     modules = require("pantry.packtools.adapters.load").modules,

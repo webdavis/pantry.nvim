@@ -13,7 +13,9 @@ M.new = function(ports)
   local changing = changes.new(ports, installed)
   local building = rebuild.new(ports, installed)
   local checking = require("pantry.packtools.core.check").new(ports)
+  local bisecting = require("pantry.packtools.core.bisect_actions")(ports)
   return {
+    bisect_start = bisecting.start,
     list = reading.list,
     times = reading.times,
     log = reading.log,
