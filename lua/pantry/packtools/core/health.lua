@@ -39,6 +39,10 @@ M.new = function(ports, report, plugins)
         rows[#rows + 1] =
           { plugin = entry.name, field = "src", message = ("installs from %s, as the lock file says"):format(src) }
       end
+      if entry.hold then
+        local message = ("is held at %s: %s"):format(tostring(entry.version), entry.hold)
+        rows[#rows + 1] = { plugin = entry.name, field = "hold", message = message, info = true }
+      end
     end
     return rows
   end

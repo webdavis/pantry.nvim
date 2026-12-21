@@ -71,4 +71,13 @@ t.describe("packtools health action", function()
       },
     }, actions.health())
   end)
+
+  t.it("lists a held plugin with its reason as information, not as a problem", function()
+    local held = vim.tbl_extend("force", oil, { version = "abc1234", hold = "until the fix ships" })
+    local actions = make_sut({ entries = { held }, installed = { oil = { rev = "abc1234", lock = "abc1234" } } })
+
+    t.eq({
+      { plugin = "oil", field = "hold", message = "is held at abc1234: until the fix ships", info = true },
+    }, actions.health())
+  end)
 end)
