@@ -87,18 +87,49 @@ t.describe("keytools jar prefixes", function()
     t.eq({ "", "keytools prefix" }, { vim.fn.maparg("z", "n"), vim.fn.maparg("g", "n", false, true).desc })
   end)
 
-  t.it("makes a key a prefix one tick after a mapping that starts with it is added", function()
+  t.it("makes a key a prefix once the changes after a mapping that starts with it is added settle", function()
     local keytools = make_sut()
     keytools.setup({ menu = true })
-    vim.api.nvim_exec_autocmds("SafeState", {})
+    next_tick()
 
     vim.keymap.set("n", "Qx", "x")
     vim.api.nvim_exec_autocmds("User", { pattern = "LatePlugin" })
-    next_tick()
+    local at_once = vim.fn.maparg("Q", "n", false, true).desc
+    vim.wait(1000, function()
+      return vim.fn.maparg("Q", "n", false, true).desc ~= nil
+    end)
     local desc = vim.fn.maparg("Q", "n", false, true).desc
     vim.keymap.del("n", "Qx")
 
-    t.eq("keytools prefix", desc)
+    t.eq({ nil, "keytools prefix" }, { at_once, desc })
+  end)
+
+  t.it("works the prefix keys out once after 41 plugins load one per tick", function()
+    local keytools = make_sut()
+    local prefix = require("pantry.keytools.adapters.prefix")
+    local update, updates = prefix.update, 0
+    t.finally(function()
+      prefix.update = update
+    end)
+    keytools.setup({ menu = true })
+    next_tick()
+    prefix.update = function(...)
+      updates = updates + 1
+      return update(...)
+    end
+
+    for _ = 1, 41 do
+      vim.api.nvim_exec_autocmds("User", { pattern = "LatePlugin" })
+      next_tick()
+    end
+    vim.wait(1000, function()
+      return updates > 0
+    end)
+    vim.wait(100, function()
+      return false
+    end)
+
+    t.eq(1, updates)
   end)
 
   t.it("works the prefix keys out again at once on refresh, dropping a key nothing follows any more", function()

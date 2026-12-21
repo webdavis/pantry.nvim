@@ -73,7 +73,7 @@ M.start = function(options, counts, records)
     prefix.update(prefix_menu.prefixes())
   end
   M.refresh = refresh
-  changes.watch(refresh)
+  changes.watch(prefix_menu.forget, refresh)
   -- The prefix keys are installed before any key typed after setup is handled, because typed keys queue behind this.
   vim.schedule(function()
     if M.refresh == refresh then
