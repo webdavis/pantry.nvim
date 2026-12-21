@@ -1,9 +1,9 @@
 local entry = function(line)
-  return line:match("^:%u") or line:match("^%S+ = ") or line:match("^[%w_.:]+%(%)$")
+  return line:match("^:%u") or line:match("^%s*%S+%s+= ") or line:match("^[%w_.:]+%(.*%)$")
 end
 
 local group_of = function(section, line, number)
-  local name, last = line:match("^([^.= ]+)%."), section.groups[#section.groups]
+  local name, last = line:match("^%s*([^.= ]+)%."), section.groups[#section.groups]
   if name and last and last.name == name then
     last.count, last.last = last.count + 1, number
   elseif name then

@@ -48,4 +48,20 @@ t.describe("helptools outline", function()
     t.eq({ "Settings" }, { outline.at(sections, 11).title })
     t.eq(nil, outline.at(sections, 1))
   end)
+
+  t.it("counts aligned settings written under their parent, and groups them by that parent", function()
+    local sections = outline({
+      "*p.txt*",
+      heading("Settings", "*p-settings*"),
+      "keymaps     = {}",
+      "",
+      "float",
+      '  float.border  = "rounded"',
+      "  float.padding = 2",
+      "open(dir, opts)",
+      "toggle(…)",
+    })
+
+    t.eq({ 5, { { name = "float", line = 6, last = 7, count = 2 } } }, { sections[1].count, sections[1].groups })
+  end)
 end)
