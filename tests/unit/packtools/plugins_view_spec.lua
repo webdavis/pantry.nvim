@@ -47,4 +47,11 @@ t.describe("packtools plugins view", function()
       end, view.legend)
     )
   end)
+
+  t.it("wraps the legend onto more lines with every key label whole when it does not fit", function()
+    t.eq(
+      { "u update   K log", "q close" },
+      view.legend_lines({ { "u", "update" }, { "K", "log" }, { "q", "close" } }, 16)
+    )
+  end)
 end)
