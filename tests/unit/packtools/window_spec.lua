@@ -27,6 +27,13 @@ local fake_actions = function(given)
     update = record("update", given.updated or {}),
     undo = record("undo", {}),
     clean = record("clean", {}),
+    times = function()
+      return given.times or {}
+    end,
+    size = function()
+      given.measured = true
+      return given.size or {}
+    end,
     log = function()
       return {}
     end,
@@ -86,6 +93,23 @@ t.describe("packtools window", function()
     state.close()
     -- Neovim never reaches SafeState in this runner, so matchparen's one-shot autocmds would stay waiting.
     vim.api.nvim_exec_autocmds("SafeState", {})
+  end)
+
+  t.it("opens before it measures the plugins on disk, then shows their sizes and load times", function()
+    local given = {
+      list = { { name = "oil", when = "startup", loaded = true } },
+      times = { { plugin = "oil", ms = 2 } },
+      size = { { plugin = "oil", bytes = 1048576 }, { plugin = "total", bytes = 1048576 } },
+    }
+    state = open(fake_actions(given))
+    local opened = given.measured == true
+
+    vim.wait(1000, function()
+      return given.measured == true
+    end)
+    local frame = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(state.frame), 0, 1, false)[1]
+
+    t.eq({ false, " 1 plugins  ·  1.0M on disk  ·  startup 2.0 ms" }, { opened, frame })
   end)
 
   t.it("shows the health problems in the health view and changes nothing on the way", function()

@@ -24,9 +24,19 @@ return function(actions)
   return {
     {
       name = "plugins",
-      show = function()
-        local list = actions.list()
-        return plugins_view.rows(list), plugins_view.header(list), plugins_view.legend
+      show = function(state)
+        -- Walking every plugin folder takes a moment, so sizes come after the window first shows.
+        if not state.sizes then
+          state.sizes = {}
+          vim.schedule(function()
+            state.sizes = actions.size()
+            if state.name() == "plugins" then
+              state.render()
+            end
+          end)
+        end
+        local list, measures = actions.list(), plugins_view.measures(actions.times(), state.sizes)
+        return plugins_view.rows(list, measures), plugins_view.header(list, measures), plugins_view.legend
       end,
     },
     {

@@ -59,7 +59,7 @@ M.open = function(actions, keys)
   local body = float(body_buf, { row = top + 3, col = left + 2, width = inner, height = H - 4, zindex = 51 }, true)
   vim.wo[body].cursorline, vim.wo[body].wrap, vim.wo[frame].wrap = true, false, false
   local views = window_views(actions)
-  local state = { view = 1, rows = {}, body = body, skipped = {} }
+  local state = { view = 1, rows = {}, body = body, frame = frame, skipped = {} }
   local rule = function()
     local text = " " .. ("─"):rep(inner)
     return { text = text, marks = { { 1, #text, "FloatBorder" } } }
