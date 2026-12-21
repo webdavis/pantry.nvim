@@ -31,4 +31,25 @@ t.describe("packtools file type plugins of a plugin a buffer wakes", function()
 
     t.eq(1, n.exec_lua("vim.wait(2000, function() return vim.b.ftplugin ~= nil end) return vim.b.ftplugin"))
   end)
+
+  t.it("runs it once when the plugin wakes before the file type is set and Neovim sources it too", function()
+    local repo = repos.repository(home, "fooplug", { ["ftplugin/foo.lua"] = counted("ftplugin") })
+    n.exec_lua(
+      [[require("pantry.packtools").setup({ plugins = { { src = ..., when = { event = "BufReadPre", pattern = "*.foo" } } } })]],
+      repo
+    )
+    n.command("filetype plugin on")
+    vim.fn.writefile({}, home .. "/main.foo")
+
+    n.command("edit " .. vim.fn.fnameescape(home .. "/main.foo"))
+
+    t.eq(
+      { 1, true },
+      n.exec_lua([[
+        vim.wait(2000, function() return vim.b.ftplugin ~= nil end)
+        vim.wait(200)
+        return { vim.b.ftplugin, #vim.api.nvim_get_autocmds({ group = "filetypeplugin" }) > 0 }
+      ]])
+    )
+  end)
 end)
