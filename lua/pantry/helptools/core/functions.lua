@@ -4,7 +4,7 @@ return function(text)
   for line in (text .. "\n"):gmatch("(.-)\n") do
     local name = line:match("^function%s+" .. module .. "%.([%a_][%w_]*)%s*%(")
       or line:match("^" .. module .. "%.([%a_][%w_]*)%s*=%s*function%f[^%w_]")
-    if name then
+    if name and not name:match("^_") then
       rows[#rows + 1] = { name = name, note = note }
     end
     local doc = line:match("^%-%-%-%s*(.-)%s*$")

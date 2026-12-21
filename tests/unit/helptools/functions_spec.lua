@@ -29,4 +29,11 @@ t.describe("helptools functions", function()
 
     t.eq({ { name = "toggle", note = "Toggle hidden files." }, { name = "plain" } }, functions(text))
   end)
+
+  t.it("leaves out private functions and functions of other tables", function()
+    local text =
+      "local M = {}\nlocal H = {}\nfunction M._cache() end\nfunction H.open() end\nfunction M.open() end\nreturn M\n"
+
+    t.eq({ { name = "open" } }, functions(text))
+  end)
 end)
