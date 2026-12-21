@@ -78,6 +78,7 @@ local actions_with = function(progress_ms)
     now = os.time,
     updates = require("pantry.packtools.adapters.updates"),
     revert = require("pantry.packtools.adapters.revert"),
+    load = require("pantry.packtools.adapters.load"),
     heads = require("pantry.packtools.adapters.heads"),
     records = jar.records,
     entries = jar.entries,
