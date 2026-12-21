@@ -1,0 +1,22 @@
+local plugin_of = function(file)
+  return (file:match("([^/]+)%.txt$") or file):gsub("%-reference$", "")
+end
+
+return function(pages)
+  local rows = {}
+  for _, page in ipairs(pages) do
+    for number, line in ipairs(page.lines) do
+      local section, tag = line:match("^(.-)%s+%*([^*%s|]+)%*$")
+      if tag then
+        rows[#rows + 1] = {
+          tag = tag,
+          plugin = plugin_of(page.file),
+          section = section,
+          file = page.file,
+          line = number,
+        }
+      end
+    end
+  end
+  return rows
+end

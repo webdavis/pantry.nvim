@@ -1,0 +1,20 @@
+local t = require("test.testutil")
+
+local topics = require("pantry.helptools.core.topics")
+
+local heading = function(text, tag)
+  return text .. (" "):rep(78 - #text - #tag) .. tag
+end
+
+t.describe("helptools topics", function()
+  t.it("gives each heading tag with its plugin, section, file and line", function()
+    local page = {
+      file = "/help/doc/oil.nvim.txt",
+      lines = { "", ("="):rep(78), heading("Options", "*oil.nvim-options*"), "", "text" },
+    }
+
+    t.eq({
+      { tag = "oil.nvim-options", plugin = "oil.nvim", section = "Options", file = "/help/doc/oil.nvim.txt", line = 3 },
+    }, topics({ page }))
+  end)
+end)
