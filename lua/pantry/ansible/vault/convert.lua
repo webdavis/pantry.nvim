@@ -9,13 +9,8 @@ M.new = function(deps)
     return vim.fs.basename(vim.api.nvim_buf_get_name(buf))
   end
 
-  local seal_into = function(buf, root, label, source, plain, failed)
-    local cipher, problem = deps.lock.seal(root, label, source, plain)
-    local saved = cipher ~= nil
-    if saved then
-      saved, problem = deps.replace(vim.api.nvim_buf_get_name(buf), cipher)
-      problem = problem and { reason = problem }
-    end
+  local seal_into = function(buf, vault, plain, failed)
+    local saved, problem = deps.files.seal_into(vim.api.nvim_buf_get_name(buf), vault, plain)
     if not saved then
       deps.notify(failed(name_of(buf), problem))
     end
@@ -42,7 +37,7 @@ M.new = function(deps)
       return
     end
     local plain = deps.files.whole_text(buf)
-    if seal_into(buf, root, label, source, plain, words.not_saved) then
+    if seal_into(buf, { root = root, label = label, source = source }, plain, words.not_saved) then
       deps.forget_undo(path)
       deps.files.adopt(buf, { root = root, label = label, source = source }, plain)
       vim.bo[buf].modified = false
@@ -72,7 +67,7 @@ M.new = function(deps)
       return
     end
     local source = { password = password }
-    if seal_into(buf, vault.root, vault.label, source, plain, words.not_rekeyed) then
+    if seal_into(buf, { root = vault.root, label = vault.label, source = source }, plain, words.not_rekeyed) then
       local from_source = vault.source.password == nil
       deps.secrets.remember(vault.root, vault.label, password)
       deps.files.adopt(buf, { root = vault.root, label = vault.label, source = source }, plain)

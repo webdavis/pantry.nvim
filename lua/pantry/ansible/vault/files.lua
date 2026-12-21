@@ -8,10 +8,6 @@ M.new = function(deps)
   local open, excluded, reading = {}, {}, {}
   local group
 
-  local name_of = function(path)
-    return vim.fs.basename(path)
-  end
-
   local whole_text = function(buf)
     local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
     return text.join(lines, vim.bo[buf].eol or vim.bo[buf].fixeol)
@@ -43,17 +39,12 @@ M.new = function(deps)
     end
     if own and vim.v.cmdbang == 0 and vim.fn.resolve(target) == vault.file and stamp(target) ~= vault.stamp then
       local said = stamp(target) == vault.partial and words.holds_part or words.changed_on_disk
-      deps.notify(said(name_of(target)))
+      deps.notify(said(vim.fs.basename(target)))
       return
     end
-    local cipher, problem = deps.lock.seal(vault.root, vault.label, vault.source, plain)
-    local saved = cipher ~= nil
-    if saved then
-      saved, problem = deps.replace(target, cipher)
-      problem = problem and { reason = problem }
-    end
+    local saved, problem = files.seal_into(target, vault, plain)
     if not saved then
-      deps.notify(words.not_saved(name_of(target), problem))
+      deps.notify(words.not_saved(vim.fs.basename(target), problem))
       return
     end
     if own then
@@ -179,7 +170,7 @@ M.new = function(deps)
     local plain, source = deps.lock.open(root, label, whole_text(buf))
     if not plain then
       files.release(buf)
-      deps.notify(words.not_opened(name_of(path), source))
+      deps.notify(words.not_opened(vim.fs.basename(path), source))
       return
     end
     show(buf, plain)
@@ -216,6 +207,15 @@ M.new = function(deps)
   end
 
   files.whole_text = whole_text
+
+  files.seal_into = function(path, vault, plain)
+    local cipher, problem = deps.lock.seal(vault.root, vault.label, vault.source, plain)
+    if not cipher then
+      return false, problem
+    end
+    local saved, failed = deps.replace(path, cipher)
+    return saved == true, failed and { reason = failed }
+  end
 
   files.changed = function(buf)
     local vault = open[buf]
@@ -278,7 +278,7 @@ M.new = function(deps)
     for buf in pairs(open) do
       if vim.api.nvim_buf_is_loaded(buf) then
         if vim.bo[buf].modified then
-          dropped[#dropped + 1] = name_of(vim.api.nvim_buf_get_name(buf))
+          dropped[#dropped + 1] = vim.fs.basename(vim.api.nvim_buf_get_name(buf))
         end
         close(buf)
       end
