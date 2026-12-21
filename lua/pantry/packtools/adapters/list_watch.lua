@@ -12,7 +12,8 @@ local told = function(file, running)
     if not ok or saved.error then
       line = list_diff.unreadable(file, ok and saved.error or done.stderr)
     else
-      line = list_diff.notice(list_diff.diff(list_diff.readable(running), saved), file)
+      local before = vim.json.decode(vim.json.encode(list_diff.readable(running)))
+      line = list_diff.notice(list_diff.diff(before, saved), file)
     end
     if line then
       vim.schedule(function()

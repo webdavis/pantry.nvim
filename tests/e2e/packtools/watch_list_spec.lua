@@ -58,6 +58,18 @@ t.describe("packtools watching the plugin list file", function()
     }, { notes(5000), n.exec_lua("return vim.pack.get()") })
   end)
 
+  t.it("finds no change in a key table that holds a function", function()
+    vim.fn.mkdir(home .. "/c", "p")
+    local c = ("{ dir = %q, when = { event = 'User', pattern = 'Never' }, keys = { { '-', function() end, desc = 'c' } } }"):format(
+      home .. "/c"
+    )
+    watch({ "return { " .. c .. " }" })
+
+    save(file, { "return { " .. c .. ", { src = 'https://github.com/x/a.nvim' } }" })
+
+    t.eq({ "packtools: plugins.lua changed: a.nvim added; restart Neovim to apply" }, notes(5000))
+  end)
+
   t.it("stops watching once packtools is disabled", function()
     watch({ "return {}" })
     n.exec_lua("require('pantry.packtools').disable()")
