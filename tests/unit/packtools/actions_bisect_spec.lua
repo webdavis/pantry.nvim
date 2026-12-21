@@ -117,4 +117,19 @@ t.describe("packtools bisect actions", function()
       {},
     }, { actions.bisect_bad(), state.bisect })
   end)
+
+  t.it("returns every held-back plugin to its updated revision and ends the bisect on reset", function()
+    local actions, _, state = make_sut(updated({
+      installed = { flash = { rev = "b1" }, mini = { rev = "c1" }, oil = { rev = "a2" } },
+      bisect = { moved = { "flash", "mini", "oil" }, suspects = { "flash", "mini", "oil" } },
+    }))
+
+    t.eq({
+      {
+        { plugin = "flash", from = "b1", to = "b2", restart = true },
+        { plugin = "mini", from = "c1", to = "c2", restart = true },
+      },
+      {},
+    }, { actions.bisect_reset(), state.bisect })
+  end)
 end)

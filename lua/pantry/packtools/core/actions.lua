@@ -18,6 +18,7 @@ M.new = function(ports)
     bisect_start = bisecting.start,
     bisect_good = bisecting.good,
     bisect_bad = bisecting.bad,
+    bisect_reset = bisecting.reset,
     list = reading.list,
     times = reading.times,
     log = reading.log,

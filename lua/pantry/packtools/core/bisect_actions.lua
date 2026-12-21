@@ -44,6 +44,11 @@ return function(ports)
       ports.bisect.write({ moved = moved, suspects = moved })
       return move(moved, {}, bisect.rolled(moved))
     end,
+    reset = function()
+      local state = ports.bisect.read()
+      ports.bisect.write({})
+      return move(state.moved, bisect.rolled(state.suspects), {})
+    end,
     good = function()
       return answer("good")
     end,
