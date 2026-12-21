@@ -1,3 +1,8 @@
+local stem = function(name)
+  local lower = name:lower()
+  return (lower:gsub("^n?vim%-", ""):gsub("%.n?vim$", ""):gsub("%.lua$", ""))
+end
+
 return function(ports)
   return function()
     local files = ports.setup_files()
@@ -6,17 +11,17 @@ return function(ports)
     end
     local has_file = {}
     for _, name in ipairs(files) do
-      has_file[name] = true
+      has_file[stem(name)] = true
     end
     local rows, listed = {}, {}
     for _, entry in ipairs(ports.entries()) do
-      listed[entry.name] = true
-      if not entry.setup and not has_file[entry.name] then
+      listed[stem(entry.name)] = true
+      if not entry.setup and not has_file[stem(entry.name)] then
         rows[#rows + 1] = { plugin = entry.name, message = "has no setup hook or setup file" }
       end
     end
     for _, name in ipairs(files) do
-      if not listed[name] then
+      if not listed[stem(name)] then
         rows[#rows + 1] = { plugin = name, message = "has a setup file but is not in the plugin list" }
       end
     end

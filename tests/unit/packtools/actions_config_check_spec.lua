@@ -25,4 +25,18 @@ t.describe("packtools config check", function()
   t.it("reports nothing when the config gives no setup folder", function()
     t.eq({}, make_sut({ entries = { { name = "mini" } } }).config_check())
   end)
+
+  t.it("matches a setup file to a plugin without its nvim and vim prefixes and suffixes, ignoring case", function()
+    local actions = make_sut({
+      entries = {
+        { name = "lualine.nvim" },
+        { name = "nvim-treesitter" },
+        { name = "vim-Fugitive" },
+        { name = "oil.lua" },
+      },
+      setup_files = { "lualine", "nvim-treesitter", "fugitive", "Oil" },
+    })
+
+    t.eq({}, actions.config_check())
+  end)
 end)
