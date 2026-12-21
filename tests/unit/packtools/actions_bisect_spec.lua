@@ -102,4 +102,19 @@ t.describe("packtools bisect actions", function()
       {},
     }, { actions.bisect_bad(), state.bisect })
   end)
+
+  t.it("says no plugin of the last update brought the problem when none is left, and ends the bisect", function()
+    local actions, _, state = make_sut(updated({
+      installed = { flash = { rev = "b2" }, mini = { rev = "c2" }, oil = { rev = "a1" } },
+      bisect = { moved = { "flash", "mini", "oil" }, suspects = { "oil" } },
+    }))
+
+    t.eq({
+      {
+        { plugin = "all plugins", message = "none of the last update's plugins brought the problem" },
+        { plugin = "oil", from = "a1", to = "a2", restart = true },
+      },
+      {},
+    }, { actions.bisect_bad(), state.bisect })
+  end)
 end)

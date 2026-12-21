@@ -24,11 +24,15 @@ return function(ports)
     local state = ports.bisect.read()
     local suspects = bisect.narrow(state.suspects, kind)
     local rows = move(state.moved, bisect.rolled(state.suspects), bisect.rolled(suspects))
-    if #suspects ~= 1 then
+    if #suspects > 1 then
       ports.bisect.write({ moved = state.moved, suspects = suspects })
       return rows
     end
     ports.bisect.write({})
+    if #suspects == 0 then
+      local message = "none of the last update's plugins brought the problem"
+      return vim.list_extend({ { plugin = "all plugins", message = message } }, rows)
+    end
     local culprit = records(suspects)[suspects[1]]
     local message = "this update brought the problem; kept at its old revision"
     return vim.list_extend({ { plugin = suspects[1], from = culprit.from, to = culprit.to, message = message } }, rows)
