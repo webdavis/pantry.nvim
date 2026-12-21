@@ -8,4 +8,8 @@ M.count = function(rows)
   return count
 end
 
+M.due = function(last, now, mode)
+  return now - last >= 86400
+end
+
 return M

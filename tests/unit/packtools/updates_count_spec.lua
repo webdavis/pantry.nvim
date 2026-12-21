@@ -13,4 +13,11 @@ t.describe("packtools updates count", function()
 
     t.eq(2, updates_count.count(rows))
   end)
+
+  t.it("checks again only once a day has passed since the last check", function()
+    t.eq(
+      { false, true },
+      { updates_count.due(10 * day, 11 * day - 1, "daily"), updates_count.due(10 * day, 11 * day, "daily") }
+    )
+  end)
 end)
