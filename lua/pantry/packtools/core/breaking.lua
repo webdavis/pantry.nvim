@@ -1,7 +1,9 @@
 local M = {}
 
 local breaks = function(commit)
-  return commit.subject:match("^%a+!:") or commit.subject:match("^%a+%b()!:")
+  return commit.subject:match("^%a+!:")
+    or commit.subject:match("^%a+%b()!:")
+    or ("\n" .. commit.body):find("\nBREAKING CHANGE:")
 end
 
 M.of = function(commits)

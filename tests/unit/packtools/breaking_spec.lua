@@ -17,4 +17,10 @@ t.describe("packtools breaking updates", function()
   t.it("flags a scoped type with a bang before the colon", function()
     t.eq(true, breaking.of({ { rev = "c1", subject = "refactor(api)!: rename", body = "" } }).breaking)
   end)
+
+  t.it("flags a commit whose body has a BREAKING CHANGE footer", function()
+    local commit = { rev = "c1", subject = "feat: new api", body = "Longer text.\n\nBREAKING CHANGE: setup() is gone" }
+
+    t.eq(true, breaking.of({ commit }).breaking)
+  end)
 end)
