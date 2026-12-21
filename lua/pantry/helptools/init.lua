@@ -68,6 +68,10 @@ M.topics = function()
   return require("pantry.helptools.core.topics")(require("pantry.helptools.adapters.help_folder").pages())
 end
 
+M.search = function(query)
+  return require("pantry.helptools.core.search")(require("pantry.helptools.adapters.help_folder").pages(), query)
+end
+
 M.store = function()
   return require("pantry.helptools.core.store")(require("pantry.helptools.adapters.state_file"))
 end
