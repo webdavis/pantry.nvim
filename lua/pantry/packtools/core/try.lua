@@ -76,10 +76,13 @@ M.try_clean = function(ports)
     if plan.problem then
       return { plan.problem }
     end
-    local run = M.clean_run(ports.nvim, ports.install_command(plan.src), ports.temp_dir())
+    local tmp = ports.temp_dir()
+    local run = M.clean_run(ports.nvim, ports.install_command(plan.src), tmp)
     local row = { plugin = plan.name, command = M.shell(run) }
     if ports.has_screen() then
-      ports.open_terminal(run)
+      ports.open_terminal(run, function()
+        ports.remove_dir(tmp)
+      end)
       row.opened = true
     end
     return { row }

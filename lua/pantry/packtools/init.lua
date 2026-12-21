@@ -96,6 +96,7 @@ local actions_with = function(progress_ms)
     temp_dir = require("pantry.packtools.adapters.clean_run").temp_dir,
     has_screen = require("pantry.packtools.adapters.clean_run").has_screen,
     open_terminal = require("pantry.packtools.adapters.clean_run").open_terminal,
+    remove_dir = require("pantry.packtools.adapters.clean_run").remove_dir,
     install_command = require("pantry.packtools.adapters.clean_run").install_command,
     update_check = require("pantry.packtools.adapters.update_check"),
     session = session,

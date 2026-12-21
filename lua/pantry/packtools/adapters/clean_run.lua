@@ -9,8 +9,11 @@ return {
   has_screen = function()
     return #vim.api.nvim_list_uis() > 0
   end,
-  open_terminal = function(run)
+  open_terminal = function(run, closed)
     vim.cmd("botright split | enew")
-    vim.fn.jobstart(run.argv, { term = true, env = run.env })
+    vim.fn.jobstart(run.argv, { term = true, env = run.env, on_exit = closed })
+  end,
+  remove_dir = function(path)
+    vim.fn.delete(path, "rf")
   end,
 }

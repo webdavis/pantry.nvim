@@ -83,8 +83,12 @@ local make_sut = function(given)
     has_screen = function()
       return given.screen == true
     end,
-    open_terminal = function(run)
+    open_terminal = function(run, closed)
       pack.terminals = vim.list_extend(pack.terminals or {}, { run })
+      pack.close_terminal = closed
+    end,
+    remove_dir = function(path)
+      pack.removed = vim.list_extend(pack.removed or {}, { path })
     end,
     update_check = {
       read = function()

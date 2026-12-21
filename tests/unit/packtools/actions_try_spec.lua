@@ -37,4 +37,14 @@ t.describe("packtools try actions", function()
     t.eq({ true, nil, 1, nil }, { opened.opened, printed.opened, #pack.terminals, quiet.terminals })
     t.matches("^env 'XDG_CACHE_HOME=/tmp/t/cache' .* '%-%-clean'", printed.command)
   end)
+
+  t.it("removes the clean run's temp folder once its terminal closes, not before", function()
+    local actions, pack = make_sut({ screen = true })
+    actions.try_clean("stevearc/oil.nvim")
+    local before = pack.removed
+
+    pack.close_terminal()
+
+    t.eq({ nil, { "/tmp/t" } }, { before, pack.removed })
+  end)
 end)
