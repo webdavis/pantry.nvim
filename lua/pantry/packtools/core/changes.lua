@@ -30,7 +30,15 @@ M.new = function(ports, plugins)
     return failed(rows, ok, failure)
   end
 
+  local waiting = function()
+    local name = ports.session.undone
+    return name and { { plugin = name, message = ("restart Neovim to finish undoing %s"):format(name) } }
+  end
+
   changes.update = function(wanted)
+    if waiting() then
+      return waiting()
+    end
     local rows = changed(function()
       ports.pack.update(wanted, { force = true })
     end)
@@ -55,6 +63,7 @@ M.new = function(ports, plugins)
     end)
     for _, row in ipairs(rows) do
       row.restart = row.to and true or nil
+      ports.session.undone = row.to and name or ports.session.undone
     end
     updates[name] = nil
     ports.updates.write(updates)

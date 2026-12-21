@@ -47,6 +47,7 @@ local make_sut = function(given)
   local state = { updates = given.updates or {} }
   local actions = require("pantry.packtools.core.actions").new({
     pack = pack,
+    session = {},
     updates = {
       read = function()
         return state.updates

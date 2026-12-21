@@ -9,6 +9,7 @@ local pack = require("pantry.packtools.adapters.pack")
 local packadd = require("pantry.packtools.adapters.packadd")
 local replay = require("pantry.packtools.adapters.replay")
 local searcher = require("pantry.packtools.adapters.searcher")
+local session = {}
 
 local M = {}
 
@@ -70,6 +71,7 @@ M.load = jar.load
 local actions_with = function(progress_ms)
   return require("pantry.packtools.core.actions").new({
     pack = vim.pack,
+    session = session,
     updates = require("pantry.packtools.adapters.updates"),
     revert = require("pantry.packtools.adapters.revert"),
     heads = require("pantry.packtools.adapters.heads"),

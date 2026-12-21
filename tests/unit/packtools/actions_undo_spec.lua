@@ -30,4 +30,20 @@ t.describe("packtools undo action", function()
     t.eq({ { plugin = "oil", message = "has no update to undo" } }, actions.undo("oil"))
     t.eq({}, pack.reverts)
   end)
+
+  local undone = function()
+    local actions, pack =
+      make_sut({ installed = { oil = { rev = "ccc" } }, updates = { oil = { from = "aaa", to = "ccc" } } })
+    actions.undo("oil")
+    pack.calls = {}
+    return actions, pack
+  end
+  local blocked = { { plugin = "oil", message = "restart Neovim to finish undoing oil" } }
+
+  t.it("refuses to update until Neovim restarts after an undo", function()
+    local actions, pack = undone()
+
+    t.eq(blocked, actions.update({ "oil" }))
+    t.eq({}, pack.calls)
+  end)
 end)
