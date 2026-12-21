@@ -2,6 +2,7 @@ local api = vim.api
 local outline = require("pantry.helptools.core.outline")
 local paint = require("pantry.helptools.adapters.sidebar_paint")
 local WIDTH = 36
+local opened = {}
 
 local row_under = function(state)
   return state.rows[api.nvim_win_get_cursor(state.pane)[1]] or {}
@@ -70,9 +71,17 @@ local follow = function(state)
     pattern = { tostring(state.page), tostring(state.pane) },
     callback = function()
       api.nvim_del_augroup_by_id(group)
+      for _, restore in pairs(state.restore) do
+        restore()
+      end
+      opened[state.page], opened[state.pane] = nil, nil
       vim.schedule(function()
-        if api.nvim_win_is_valid(state.pane) and #api.nvim_tabpage_list_wins(0) > 1 then
+        if not api.nvim_win_is_valid(state.pane) then
+          return
+        elseif #api.nvim_list_wins() > 1 then
           api.nvim_win_close(state.pane, true)
+        else
+          api.nvim_win_set_buf(state.pane, api.nvim_create_buf(true, false))
         end
       end)
     end,
@@ -80,8 +89,18 @@ local follow = function(state)
 end
 
 return function(store, ports)
-  local state =
-    { store = store, ports = ports, page = api.nvim_get_current_win(), buf = api.nvim_create_buf(false, true) }
+  local open = opened[api.nvim_get_current_win()]
+  if open then
+    api.nvim_set_current_win(open.pane)
+    return open.pane
+  end
+  local state = {
+    store = store,
+    ports = ports,
+    restore = {},
+    page = api.nvim_get_current_win(),
+    buf = api.nvim_create_buf(false, true),
+  }
   vim.bo[state.buf].filetype = "helptools-sidebar"
   state.pane = api.nvim_open_win(
     state.buf,
@@ -97,6 +116,7 @@ return function(store, ports)
   }) do
     vim.wo[state.pane][option] = value
   end
+  opened[state.page], opened[state.pane] = state, state
   paint(state)
   keys(state)
   follow(state)

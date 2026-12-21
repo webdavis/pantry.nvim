@@ -55,13 +55,22 @@ local open = function(page, tag)
   return win
 end
 
--- Maps K on the page so it peeks at a |link|; anywhere else K stays Vim's own.
+-- Maps K on the page so it peeks at a |link|; anywhere else K stays the page's own.
+-- Returns the function that puts the page's own K back.
 return function(buf)
   local win
+  local own = vim.api.nvim_buf_call(buf, function()
+    return vim.fn.maparg("K", "n", false, true)
+  end)
+  own = own.lhs and own or nil
   vim.keymap.set("n", "K", function()
     local cursor = api.nvim_win_get_cursor(0)
     local tag = peek.link_at(api.nvim_get_current_line(), cursor[2])
-    if not tag then
+    if not tag and own and own.callback then
+      return own.callback()
+    elseif not tag and own then
+      return api.nvim_feedkeys(vim.keycode(own.rhs), own.noremap == 1 and "n" or "m", false)
+    elseif not tag then
       return vim.cmd("normal! " .. vim.v.count1 .. "K")
     end
     if win and api.nvim_win_is_valid(win) then
@@ -69,4 +78,15 @@ return function(buf)
     end
     win = open(api.nvim_get_current_win(), tag)
   end, { buffer = buf, desc = "Peek at the link under the cursor" })
+  return function()
+    if not api.nvim_buf_is_valid(buf) then
+      return
+    end
+    pcall(vim.keymap.del, "n", "K", { buffer = buf })
+    if own and own.buffer == 1 then
+      api.nvim_buf_call(buf, function()
+        vim.fn.mapset(own)
+      end)
+    end
+  end
 end

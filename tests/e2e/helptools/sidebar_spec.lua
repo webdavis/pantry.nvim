@@ -179,6 +179,32 @@ t.describe("helptools sidebar window", function()
     t.eq({ 3, 2 }, { wins, #vim.api.nvim_tabpage_list_wins(0) })
   end)
 
+  t.it("keeps the page's own K off a link, and gives it back when the sidebar closes", function()
+    vim.keymap.set("n", "K", function()
+      vim.g.own_k = (vim.g.own_k or 0) + 1
+    end, { buffer = 0, desc = "own K" })
+    local pane = helptools.sidebar()
+    vim.api.nvim_win_set_cursor(page, { 1, 0 })
+    vim.api.nvim_feedkeys("K", "x", false)
+    vim.api.nvim_win_close(pane, true)
+    vim.wait(100, function()
+      return vim.fn.maparg("K", "n", false, true).desc == "own K"
+    end)
+
+    t.eq({ 1, "own K" }, { vim.g.own_k, vim.fn.maparg("K", "n", false, true).desc })
+    vim.g.own_k = nil
+  end)
+
+  t.it("takes its K off the page when the sidebar closes", function()
+    local pane = helptools.sidebar()
+    vim.api.nvim_win_close(pane, true)
+    vim.wait(100, function()
+      return vim.fn.maparg("K", "n") == ""
+    end)
+
+    t.eq("", vim.fn.maparg("K", "n"))
+  end)
+
   t.it("closes with the page", function()
     local pane = helptools.sidebar()
     vim.cmd("botright new")
