@@ -7,19 +7,25 @@ t.describe("packtools local copy actions", function()
 
     local rows = actions.use_local("oil.nvim", "/code/oil")
 
-    t.eq(
-      { { { plugin = "oil.nvim", ["local"] = "/code/oil" } }, { flash = "/code/flash", ["oil.nvim"] = "/code/oil" } },
-      {
-        rows,
-        state.locals,
-      }
-    )
+    t.eq({ "/code/oil", { flash = "/code/flash", ["oil.nvim"] = "/code/oil" } }, { rows[1]["local"], state.locals })
   end)
 
   t.it("forgets a plugin's local folder so it loads from vim.pack again", function()
     local actions, _, state = make_sut({ locals = { flash = "/code/flash", ["oil.nvim"] = "/code/oil" } })
 
-    t.eq({ { { plugin = "oil.nvim" } }, { flash = "/code/flash" } }, { actions.use_remote("oil.nvim"), state.locals })
+    actions.use_remote("oil.nvim")
+
+    t.eq({ flash = "/code/flash" }, state.locals)
+  end)
+
+  t.it("says a switch takes effect when Neovim restarts, as information", function()
+    local actions = make_sut({})
+    local later = { message = "takes effect when Neovim restarts", info = true }
+
+    t.eq({
+      { vim.tbl_extend("force", { plugin = "oil.nvim", ["local"] = "/code/oil" }, later) },
+      { vim.tbl_extend("force", { plugin = "oil.nvim" }, later) },
+    }, { actions.use_local("oil.nvim", "/code/oil"), actions.use_remote("oil.nvim") })
   end)
 
   t.it("lists a plugin loading from its chosen local folder with that folder", function()

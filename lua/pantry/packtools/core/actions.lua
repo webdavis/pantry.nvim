@@ -25,13 +25,13 @@ M.new = function(ports)
       local chosen = ports.locals.read()
       chosen[name] = dir
       ports.locals.write(chosen)
-      return { { plugin = name, ["local"] = dir } }
+      return { { plugin = name, ["local"] = dir, message = "takes effect when Neovim restarts", info = true } }
     end,
     use_remote = function(name)
       local chosen = ports.locals.read()
       chosen[name] = nil
       ports.locals.write(chosen)
-      return { { plugin = name } }
+      return { { plugin = name, message = "takes effect when Neovim restarts", info = true } }
     end,
     updates_count = function()
       return ports.update_check.read().count or 0
