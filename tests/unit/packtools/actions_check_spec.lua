@@ -15,4 +15,18 @@ t.describe("packtools check action", function()
       { plugin = "flash", message = "E5113: lua/flash.lua:3: boom", undo = true },
     }, actions.check({ "oil", "flash" }))
   end)
+
+  t.it("checks only the plugins an update moved and adds their rows", function()
+    local actions, pack = make_sut({
+      installed = { oil = { rev = "aaa" }, flash = { rev = "bbb" } },
+      loads = { oil = { code = 1, stderr = "boom" } },
+    })
+    pack.after = { oil = "ccc" }
+
+    t.eq({
+      { plugin = "oil", from = "aaa", to = "ccc" },
+      { plugin = "oil", message = "boom", undo = true },
+    }, actions.update({ "oil", "flash" }))
+    t.eq({ "oil" }, pack.loaded)
+  end)
 end)
