@@ -9,7 +9,6 @@ local keys = require("pantry.keys")
 local lines = require("pantry.sticky-context.core.lines")
 local pins = require("pantry.sticky-context.core.pins")
 local placing = require("pantry.sticky-context.present.placing")
-local Source = require("pantry.sticky-context.read.source")
 local Breakpoints = require("pantry.sticky-context.read.breakpoints")
 local SearchMatches = require("pantry.sticky-context.read.search_matches")
 local wording = require("pantry.sticky-context.present.wording")
@@ -121,13 +120,18 @@ local history_of = function(win, buf, scope, cursor)
   }, ("%d:%d"):format(cursor[1], cursor[2]), buf, tick)
 end
 
-local values_of = Source.new({
-  tree = blocks.tree,
-  text_of = vim.treesitter.get_node_text,
-  diagnostics = function(buf)
-    return vim.diagnostic.get(buf, { enabled = true })
-  end,
-})
+local source
+local values_of = function(...)
+  source = source
+    or require("pantry.sticky-context.read.source").new({
+      tree = blocks.tree,
+      text_of = vim.treesitter.get_node_text,
+      diagnostics = function(buf)
+        return vim.diagnostic.get(buf, { enabled = true })
+      end,
+    })
+  return source(...)
+end
 
 local last_pattern, last_case, last_magic, last_overlaps
 local search_dirty = false
