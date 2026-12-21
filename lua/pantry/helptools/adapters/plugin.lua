@@ -72,11 +72,7 @@ M.functions = function(name, dir)
   return require("pantry.helptools.core.functions")(text, names)
 end
 
-M.settings = function(name, dir)
-  local way = require("pantry.helptools.core.defaults_ways")[name]
-  if not way then
-    return nil
-  end
+local default_rows = function(way, dir)
   local defaults = require("pantry.helptools.adapters.defaults")
   if way.way == "fresh" then
     return defaults.fresh_rows(dir, way.main, way.module)
@@ -92,6 +88,25 @@ M.settings = function(name, dir)
     return sections
   end)
   return ok and require("pantry.helptools.core.settings")(values) or nil
+end
+
+M.settings = function(name, dir)
+  local way = require("pantry.helptools.core.defaults_ways")[name]
+  local rows = way and default_rows(way, dir)
+  local live = rows and package.loaded[way.main or main_of(name)] and pcall(require, way.module)
+  if not live then
+    return rows
+  end
+  local current = require(way.module)
+  if way.way == "schema" then
+    current = current.config
+  elseif way.way == "sections" then
+    current = vim.iter(way.sections):fold({}, function(all, section)
+      all[section] = current[section]
+      return all
+    end)
+  end
+  return require("pantry.helptools.core.yours")(rows, current or {})
 end
 
 M.remote = function(dir)
