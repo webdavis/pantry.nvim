@@ -23,4 +23,13 @@ t.describe("helptools store", function()
 
     t.eq({ "oil.nvim-options", "gitsigns.nvim-settings" }, store.pins())
   end)
+
+  t.it("keeps one pin when a topic is pinned twice", function()
+    local store = new_store(memory())
+
+    store.pin("oil.nvim-options")
+    store.pin("oil.nvim-options")
+
+    t.eq({ "oil.nvim-options" }, store.pins())
+  end)
 end)

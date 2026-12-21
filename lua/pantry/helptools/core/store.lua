@@ -13,7 +13,9 @@ return function(port)
   return {
     pin = function(tag)
       change(function(current)
-        table.insert(current.pins, tag)
+        if not vim.tbl_contains(current.pins, tag) then
+          table.insert(current.pins, tag)
+        end
       end)
     end,
     pins = function()
