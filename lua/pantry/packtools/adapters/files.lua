@@ -15,8 +15,12 @@ M.root = function(entry)
   if entry.dir then
     return entry.dir
   end
-  pack_roots[vim.o.packpath] = pack_roots[vim.o.packpath] or pack_folders()
-  return pack_roots[vim.o.packpath][entry.name]
+  local known = pack_roots[vim.o.packpath]
+  if not (known and known[entry.name]) then
+    known = pack_folders()
+    pack_roots[vim.o.packpath] = known
+  end
+  return known[entry.name]
 end
 
 M.exists = function(path)

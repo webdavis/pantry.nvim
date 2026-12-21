@@ -50,4 +50,18 @@ t.describe("packtools files", function()
 
     t.eq({ { site .. "/pack/core/opt/first", site .. "/pack/core/opt/second" }, 1 }, { found, searches })
   end)
+
+  t.it("finds a pack plugin installed after an earlier search", function()
+    local site = vim.fn.tempname()
+    vim.fn.mkdir(site .. "/pack/core/opt/early", "p")
+    local packpath = vim.o.packpath
+    t.finally(function()
+      vim.o.packpath = packpath
+    end)
+    vim.o.packpath = site
+    files.root({ name = "early" })
+    vim.fn.mkdir(site .. "/pack/core/opt/late", "p")
+
+    t.eq(site .. "/pack/core/opt/late", files.root({ name = "late" }))
+  end)
 end)
