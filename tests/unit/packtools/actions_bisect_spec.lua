@@ -43,7 +43,7 @@ t.describe("packtools bisect actions", function()
       state.bisect,
       vim.tbl_map(function(row)
         return row.message
-      end, actions.update()),
+      end, actions.bisect_reset()),
     })
   end)
 

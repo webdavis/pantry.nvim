@@ -45,7 +45,7 @@ M.new = function(ports)
       return ports.update_check.read().count or 0
     end,
     check = checking,
-    update = function(wanted)
+    update = bisecting.blocked(function(wanted)
       local rows = changing.update(wanted)
       local moved = vim
         .iter(rows)
@@ -64,10 +64,10 @@ M.new = function(ports)
         rows[#rows + 1] = row.message and row or nil
       end
       return rows
-    end,
-    undo = changing.undo,
-    restore = changing.restore,
-    clean = changing.clean,
+    end),
+    undo = bisecting.blocked(changing.undo),
+    restore = bisecting.blocked(changing.restore),
+    clean = bisecting.blocked(changing.clean),
     health = health.new(ports, reading, installed).health,
     builds = building.builds,
     build = building.build,

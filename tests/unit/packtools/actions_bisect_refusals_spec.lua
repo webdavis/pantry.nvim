@@ -47,4 +47,18 @@ t.describe("packtools bisect refusals", function()
       { fresh.bisect_start(), ongoing.bisect_good(), ongoing.bisect_bad(), ongoing.bisect_reset(), pack.reverts }
     )
   end)
+
+  t.it("refuses update, undo, restore and clean while a bisect is running", function()
+    local actions, pack = make_sut({
+      installed = { oil = { rev = "a2" } },
+      updates = { oil = { from = "a1", to = "a2" } },
+      bisect = { moved = { "oil" }, suspects = { "oil" } },
+    })
+    local refused = { { plugin = "all plugins", message = "a bisect is running; finish it with bisect_reset" } }
+
+    t.eq(
+      { refused, refused, refused, refused, {}, {} },
+      { actions.update(), actions.undo("oil"), actions.restore(), actions.clean(), pack.calls, pack.reverts }
+    )
+  end)
 end)

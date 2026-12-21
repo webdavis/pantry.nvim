@@ -60,6 +60,11 @@ return function(ports)
   end
 
   return {
+    blocked = function(run)
+      return function(...)
+        return running() or run(...)
+      end
+    end,
     start = settled(ports.session, function()
       if running() then
         return running()
