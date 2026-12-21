@@ -33,12 +33,17 @@ local buildable = function(path, skip)
   local code = vim.uv.fs_stat(vim.fs.joinpath(path, "lua")) or vim.uv.fs_stat(vim.fs.joinpath(path, "plugin"))
   return code ~= nil
     and not vim.startswith(path, vim.env.VIMRUNTIME)
-    and not vim.tbl_contains(skip, path)
+    and not vim.tbl_contains(skip, vim.uv.fs_realpath(path) or path)
     and plugin.readme_path(path) ~= nil
 end
 
 M.build_all = function()
-  local skip = { vim.fn.stdpath("config"), require("pantry.helptools.adapters.help_folder").path() }
+  local repo = vim.fs.root(vim.fn.getcwd(), ".git")
+  local skip = {
+    vim.fn.stdpath("config"),
+    require("pantry.helptools.adapters.help_folder").path(),
+    repo and vim.uv.fs_realpath(repo),
+  }
   local built = {}
   for _, path in ipairs(vim.api.nvim_list_runtime_paths()) do
     if buildable(path, skip) then

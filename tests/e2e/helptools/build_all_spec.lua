@@ -66,4 +66,16 @@ t.describe("helptools build_all", function()
 
     t.eq({}, built_names(helptools.build_all()))
   end)
+
+  t.it("skips the repository Neovim was opened in, where the plugin is being written", function()
+    local dir = plugin_at(root, "fake-dev")
+    vim.fn.mkdir(dir .. "/.git", "p")
+    local cwd = vim.fn.getcwd()
+    vim.fn.chdir(dir .. "/plugin")
+
+    local built = helptools.build_all()
+
+    vim.fn.chdir(cwd)
+    t.eq({}, built_names(built))
+  end)
 end)
