@@ -34,4 +34,8 @@ t.describe("packtools plugins view", function()
 
     t.eq({ "not loaded this session", 0.35 }, { rows[1].section, rows[1].alpha })
   end)
+
+  t.it("counts the plugins in the header", function()
+    t.eq("2 plugins", view.header({ {}, {} }))
+  end)
 end)

@@ -73,4 +73,8 @@ M.rows = function(list)
   return rows
 end
 
+M.header = function(list)
+  return #list .. " plugins"
+end
+
 return M
