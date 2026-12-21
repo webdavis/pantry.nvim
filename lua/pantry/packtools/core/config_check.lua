@@ -20,8 +20,15 @@ return function(ports)
         rows[#rows + 1] = { plugin = entry.name, message = "has no setup hook or setup file", info = true }
       end
     end
+    local owned = function(file)
+      for plugin in pairs(listed) do
+        if file == plugin or vim.startswith(file, plugin .. "-") then
+          return true
+        end
+      end
+    end
     for _, name in ipairs(files) do
-      if not listed[stem(name)] then
+      if not owned(stem(name)) then
         rows[#rows + 1] = { plugin = name, message = "has a setup file but is not in the plugin list" }
       end
     end

@@ -43,4 +43,10 @@ t.describe("packtools config check", function()
   t.it("counts a dot and a hyphen in a name as the same", function()
     t.eq({}, make_sut({ entries = { { name = "blink.cmp" } }, setup_files = { "blink-cmp" } }).config_check())
   end)
+
+  t.it("gives a setup file that extends a plugin's name with a hyphen to that plugin", function()
+    local actions = make_sut({ entries = { { name = "mini.ai" } }, setup_files = { "mini-ai", "mini-ai-labels" } })
+
+    t.eq({}, actions.config_check())
+  end)
 end)
