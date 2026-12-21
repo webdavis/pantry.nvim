@@ -247,4 +247,15 @@ t.describe("a jar's key over the user's global key", function()
 
     eq({ "p", "p" }, found)
   end)
+
+  t.it("gives back the user's visual and select key when the jar maps both", function()
+    vim.keymap.set("v", "gy", "p")
+    jar_over("v", "gy")
+    local found = { vim.fn.maparg("gy", "x"), vim.fn.maparg("gy", "s") }
+    for _, mode in ipairs({ "v", "x", "s" }) do
+      pcall(vim.keymap.del, mode, "gy")
+    end
+
+    eq({ "p", "p" }, found)
+  end)
 end)
