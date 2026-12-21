@@ -34,4 +34,8 @@ t.describe("helptools search", function()
       end, search({ PAGE }, "HIDDEN"))
     )
   end)
+
+  t.it("reads the query as plain text, not as a pattern", function()
+    t.eq({ {}, {} }, { search({ PAGE }, "view.options"), search({ PAGE }, "%") })
+  end)
 end)
