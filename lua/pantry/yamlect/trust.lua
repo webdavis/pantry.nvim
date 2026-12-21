@@ -1,3 +1,4 @@
+local folders = require("pantry.folders")
 local project_path = require("pantry.yamlect.project_path")
 
 local M = {}
@@ -33,10 +34,10 @@ local function read_entries(read)
 end
 
 M.new = function(opts)
-  local folders = {}
+  local trusted_folders = {}
   for _, folder in ipairs(opts.trusted_folders or {}) do
     if vim.startswith(folder, "/") or folder:match("^%a:/") then
-      folders[#folders + 1] = folder
+      trusted_folders[#trusted_folders + 1] = folder
     end
   end
 
@@ -59,12 +60,8 @@ M.new = function(opts)
       if entry == denied then
         return "denied"
       end
-      if vim.fs.basename(path) == project_path.name then
-        for _, folder in ipairs(folders) do
-          if project_path.is_under(path, folder) then
-            return "trusted"
-          end
-        end
+      if vim.fs.basename(path) == project_path.name and folders.holds(trusted_folders, path) then
+        return "trusted"
       end
       if entry and entry == vim.fn.sha256(text) then
         return "trusted"
