@@ -12,4 +12,13 @@ t.describe("helptools settings", function()
       { path = "view_options.sort.natural", default = "yes", type = "string" },
     }, rows)
   end)
+
+  t.it("keeps a list, an empty table included, as one value", function()
+    local rows = settings({ columns = { "icon", "size" }, extra = {} })
+
+    t.eq({
+      { path = "columns", default = { "icon", "size" }, type = "list" },
+      { path = "extra", default = {}, type = "list" },
+    }, rows)
+  end)
 end)

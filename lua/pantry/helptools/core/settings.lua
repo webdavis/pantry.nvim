@@ -1,11 +1,11 @@
 local flatten
 flatten = function(value, path, rows)
-  if type(value) == "table" then
+  if type(value) == "table" and not vim.islist(value) then
     for key, inner in pairs(value) do
       flatten(inner, path and path .. "." .. tostring(key) or tostring(key), rows)
     end
   else
-    rows[#rows + 1] = { path = path, default = value, type = type(value) }
+    rows[#rows + 1] = { path = path, default = value, type = vim.islist(value) and "list" or type(value) }
   end
   return rows
 end
