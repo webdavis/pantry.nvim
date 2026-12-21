@@ -58,12 +58,21 @@ local jar = loading.new({
 M.setup = function(opts)
   local options = config.resolve(opts)
   session.wait_days = options.wait_days
+  session.setup_dir = options.setup_dir
+  session.setup_ignore = options.setup_ignore
   jar.start(options.plugins or {})
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = vim.api.nvim_create_augroup("pantry.packtools.last_loaded", {}),
+    callback = function()
+      require("pantry.packtools.adapters.last_loaded").remember(jar.records.slowest(), os.time())
+    end,
+  })
   enabled = true
 end
 
 M.disable = function()
   jar.stop()
+  pcall(vim.api.nvim_del_augroup_by_name, "pantry.packtools.last_loaded")
   enabled = false
 end
 
@@ -74,6 +83,10 @@ local actions_with = function(progress_ms)
     pack = vim.pack,
     session = session,
     wait_days = session.wait_days,
+    setup_files = function()
+      return require("pantry.packtools.adapters.setup_files")(session.setup_dir)
+    end,
+    setup_ignore = session.setup_ignore,
     commits = require("pantry.packtools.adapters.commits"),
     now = os.time,
     updates = require("pantry.packtools.adapters.updates"),
@@ -81,6 +94,8 @@ local actions_with = function(progress_ms)
     load = require("pantry.packtools.adapters.load").load,
     modules = require("pantry.packtools.adapters.load").modules,
     heads = require("pantry.packtools.adapters.heads"),
+    bytes = require("pantry.packtools.adapters.bytes"),
+    last_loaded = require("pantry.packtools.adapters.last_loaded"),
     records = jar.records,
     entries = jar.entries,
     problems = jar.problems,
@@ -104,7 +119,7 @@ end
 
 M.json = function(name, opts)
   local cli = require("pantry.packtools.adapters.cli")
-  local plugin = type(opts) == "string" and opts or nil
+  local plugin = type(opts) ~= "table" and opts or nil
   local seconds = type(opts) == "table" and opts.progress_seconds or nil
   cli.exit(cli.print(actions_with(seconds and seconds * 1000), name, cli.stdout, plugin))
 end

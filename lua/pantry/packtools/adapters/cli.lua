@@ -1,6 +1,15 @@
 local M = {}
 
-local readable = { health = true, list = true, log = true, pending = true, times = true }
+local readable = {
+  config_check = true,
+  health = true,
+  list = true,
+  log = true,
+  pending = true,
+  size = true,
+  times = true,
+  unused = true,
+}
 
 M.print = function(actions, name, write, plugin)
   if name == "restore" then
@@ -24,11 +33,11 @@ M.print = function(actions, name, write, plugin)
     return require("pantry.packtools.core.worked")(rows)
   end
   if not readable[name] then
-    local known = "build, check, clean, health, list, log, pending, restore, times, undo"
+    local known = "build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused"
     write(vim.json.encode({ error = ("%s is not one of %s"):format(name, known) }))
     return false
   end
-  write(vim.json.encode(actions[name](), { sort_keys = true }))
+  write(vim.json.encode(actions[name](plugin), { sort_keys = true }))
   return true
 end
 

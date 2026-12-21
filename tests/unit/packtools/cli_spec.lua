@@ -30,6 +30,33 @@ t.describe("packtools cli adapter", function()
     t.eq({ true, { '[{"ms":1.5,"plugin":"oil","why":"startup"}]' } }, { ok, lines })
   end)
 
+  t.it("passes the number of days to the unused report", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local reports = {
+      unused = function(days)
+        return { { plugin = "oil", days = days } }
+      end,
+    }
+
+    t.eq({ true, { '[{"days":7,"plugin":"oil"}]' } }, { cli.print(reports, "unused", write, 7), lines })
+  end)
+
+  t.it("prints the config check's rows and says it worked", function()
+    local cli = make_sut()
+    local lines, write = writer()
+    local reports = {
+      config_check = function()
+        return { { plugin = "mini", message = "has no setup hook or setup file" } }
+      end,
+    }
+
+    t.eq(
+      { true, { '[{"message":"has no setup hook or setup file","plugin":"mini"}]' } },
+      { cli.print(reports, "config_check", write), lines }
+    )
+  end)
+
   t.it("prints the pending updates as one line of JSON and says it worked", function()
     local cli = make_sut()
     local lines, write = writer()
@@ -63,8 +90,8 @@ t.describe("packtools cli adapter", function()
     t.eq({
       { false, false },
       {
-        '{"error":"update is not one of build, check, clean, health, list, log, pending, restore, times, undo"}',
-        '{"error":"nope is not one of build, check, clean, health, list, log, pending, restore, times, undo"}',
+        '{"error":"update is not one of build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused"}',
+        '{"error":"nope is not one of build, check, clean, config_check, health, list, log, pending, restore, size, times, undo, unused"}',
       },
     }, { results, lines })
   end)
