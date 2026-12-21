@@ -142,6 +142,24 @@ M.setup = function()
       counter().save()
     end,
   })
+  local tint = vim.api.nvim_create_namespace("pantry.helptools.values")
+  vim.api.nvim_create_autocmd("BufWinEnter", {
+    group = group,
+    pattern = vim.fs.joinpath(require("pantry.helptools.adapters.help_folder").path(), "doc", "*.txt"),
+    callback = function(event)
+      vim.api.nvim_buf_clear_namespace(event.buf, tint, 0, -1)
+      local lines = vim.api.nvim_buf_get_lines(event.buf, 0, -1, false)
+      for _, mark in ipairs(require("pantry.helptools.core.value_marks")(lines)) do
+        vim.api.nvim_buf_set_extmark(
+          event.buf,
+          tint,
+          mark.line - 1,
+          mark.from,
+          { end_col = mark.to, hl_group = mark.group }
+        )
+      end
+    end,
+  })
 end
 
 return M
