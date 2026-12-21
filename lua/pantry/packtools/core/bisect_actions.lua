@@ -41,6 +41,9 @@ return function(ports)
   return {
     start = function()
       local moved = ports.last_update.read()
+      if #moved == 0 then
+        return { { plugin = "all plugins", message = "no update to bisect" } }
+      end
       ports.bisect.write({ moved = moved, suspects = moved })
       return move(moved, {}, bisect.rolled(moved))
     end,
