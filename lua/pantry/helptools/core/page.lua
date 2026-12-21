@@ -30,7 +30,10 @@ return function(ports)
     if lines[#lines] == "" then
       table.remove(lines)
     end
-    vim.list_extend(lines, section_of(plugin, "Commands", command_lines(ports.commands(plugin))))
+    local commands = ports.commands(plugin)
+    if #commands > 0 then
+      vim.list_extend(lines, section_of(plugin, "Commands", command_lines(commands)))
+    end
     local settings = ports.settings(plugin)
     if settings then
       vim.list_extend(lines, section_of(plugin, "Settings", setting_lines(settings)))

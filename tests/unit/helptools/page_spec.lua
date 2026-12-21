@@ -2,8 +2,8 @@ local t = require("test.testutil")
 
 local page = require("pantry.helptools.core.page")
 
-local ports = function(settings)
-  return {
+local ports = function(settings, overrides)
+  return vim.tbl_extend("force", {
     readme = function()
       return "# oil.nvim\n\nA file explorer.\n"
     end,
@@ -13,7 +13,7 @@ local ports = function(settings)
     settings = function()
       return settings
     end,
-  }
+  }, overrides or {})
 end
 
 local tail_of = function(lines, from)
@@ -50,5 +50,15 @@ t.describe("helptools page", function()
     local lines = page(ports(nil))("oil.nvim")
 
     t.eq({ ":Oil", "", "vim:tw=78:ts=8:ft=help:norl:" }, tail_of(lines, #lines - 2))
+  end)
+
+  t.it("has no commands section for a plugin without commands", function()
+    local lines = page(ports(nil, {
+      commands = function()
+        return {}
+      end,
+    }))("oil.nvim")
+
+    t.eq({ "A file explorer.", "", "vim:tw=78:ts=8:ft=help:norl:" }, tail_of(lines, #lines - 2))
   end)
 end)
