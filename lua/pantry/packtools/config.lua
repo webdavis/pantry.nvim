@@ -1,6 +1,6 @@
 local M = {}
 
-local known = { enabled = "boolean", plugins = "table", wait_days = "number" }
+local known = { enabled = "boolean", plugins = "table", setup_dir = "string", wait_days = "number" }
 
 M.resolve = function(opts)
   vim.validate("pantry.packtools", opts, "table", true)
