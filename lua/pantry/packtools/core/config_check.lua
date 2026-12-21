@@ -17,7 +17,7 @@ return function(ports)
     for _, entry in ipairs(ports.entries()) do
       listed[stem(entry.name)] = true
       if not entry.setup and not has_file[stem(entry.name)] then
-        rows[#rows + 1] = { plugin = entry.name, message = "has no setup hook or setup file" }
+        rows[#rows + 1] = { plugin = entry.name, message = "has no setup hook or setup file", info = true }
       end
     end
     for _, name in ipairs(files) do

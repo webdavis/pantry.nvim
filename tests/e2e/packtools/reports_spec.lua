@@ -65,7 +65,7 @@ t.describe("packtools reports from the command line", function()
     local checked = nvim(home, "require('pantry.packtools').json('config_check')")
 
     t.eq({
-      { plugin = vim.fs.basename(home), message = "has no setup hook or setup file" },
+      { plugin = vim.fs.basename(home), message = "has no setup hook or setup file", info = true },
       { plugin = "gone", message = "has a setup file but is not in the plugin list" },
     }, vim.json.decode(checked.stdout))
   end)

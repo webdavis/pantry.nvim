@@ -10,7 +10,7 @@ t.describe("packtools config check", function()
       setup_files = { "flash" },
     })
 
-    t.eq({ { plugin = "mini", message = "has no setup hook or setup file" } }, actions.config_check())
+    t.eq({ { plugin = "mini", message = "has no setup hook or setup file", info = true } }, actions.config_check())
   end)
 
   t.it("names setup files for plugins that are not in the list", function()
