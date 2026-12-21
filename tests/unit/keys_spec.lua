@@ -281,4 +281,23 @@ t.describe("a jar's key over the user's global key", function()
   t.it("gives back the user's <SNR> key", function()
     eq("p", given_back("n", "<SNR>1_probe", "<SNR>1_probe"))
   end)
+
+  t.it("gives back every field of the user's Lua key", function()
+    vim.api.nvim_set_keymap("n", "gy", "", {
+      callback = function()
+        return "x"
+      end,
+      expr = true,
+      silent = true,
+      nowait = true,
+      desc = "mine",
+      replace_keycodes = true,
+    })
+    local before = vim.fn.maparg("gy", "n", false, true)
+    jar_over("n", "gy")
+    local after = vim.fn.maparg("gy", "n", false, true)
+    pcall(vim.keymap.del, "n", "gy")
+
+    eq(before, after)
+  end)
 end)
