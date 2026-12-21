@@ -223,4 +223,8 @@ t.describe("a jar's key over the user's global key", function()
   t.it("gives back the user's key that starts with <lt>", function()
     eq("p", given_back("n", "<lt>q", "<lt>q"))
   end)
+
+  t.it("gives back the user's key with a | when the jar writes it as <Bar>", function()
+    eq("p", given_back("n", "q|q", "q<Bar>q"))
+  end)
 end)
