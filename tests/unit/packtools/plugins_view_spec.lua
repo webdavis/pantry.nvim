@@ -73,3 +73,12 @@ t.describe("packtools view icons", function()
     t.eq({ "err", "err", 1 }, rows[2].icon)
   end)
 end)
+
+t.describe("packtools view columns", function()
+  t.it("keeps two spaces after a long name and shows a revision by its first seven characters", function()
+    local name = ("n"):rep(40)
+    local row = view.rows({ { name = name, version = ("a"):rep(40), when = "startup", loaded = true } })[2]
+
+    t.eq({ name .. "  ", "aaaaaaa  " }, { row.chunks[1][1], row.chunks[2][1] })
+  end)
+end)

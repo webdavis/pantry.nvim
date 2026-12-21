@@ -42,7 +42,7 @@ local sections = {
 }
 
 local pad = function(text, width)
-  return text .. (" "):rep(math.max(0, width - #text))
+  return text .. (" "):rep(math.max(2, width - #text))
 end
 
 local row_of = function(plugin, section)
@@ -53,7 +53,7 @@ local row_of = function(plugin, section)
     icon = { section.icon, section.colour, section.alpha },
     chunks = {
       { pad(plugin.name, 30), "text", section.alpha },
-      { pad(plugin.version or "", 9), "faint", section.alpha },
+      { pad(tostring(plugin.version or ""):gsub("^(%x%x%x%x%x%x%x)%x+$", "%1"), 9), "faint", section.alpha },
       { detail, section.colour, section.alpha },
     },
   }

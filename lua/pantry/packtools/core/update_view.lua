@@ -1,7 +1,7 @@
 local M = {}
 
 local pad = function(text, width)
-  return text .. (" "):rep(math.max(0, width - #text))
+  return text .. (" "):rep(math.max(2, width - #text))
 end
 
 local counted = function(count, word)
