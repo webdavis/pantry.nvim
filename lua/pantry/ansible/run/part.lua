@@ -41,6 +41,9 @@ M.new = function(deps)
   end
 
   part.api.status = function(width)
+    if view and view.showing() then
+      return ""
+    end
     return status.text(runs, selected, deps.now(), width)
   end
 
