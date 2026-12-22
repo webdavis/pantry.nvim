@@ -36,11 +36,14 @@ t.describe("packtools moment", function()
     t.eq(1, runs)
   end)
 
-  t.it("waits for the first SafeState while a screen starts up, and runs once", function()
+  t.it("ignores SafeState during a startup prompt and runs once after VimEnter", function()
+    local startup = { screen = true }
     local count = counter()
 
-    moment.arm(count.run, probe({ screen = true }))
+    moment.arm(count.run, probe(startup))
+    vim.api.nvim_exec_autocmds("SafeState", {})
     local before = count.runs
+    startup.started = true
     vim.api.nvim_exec_autocmds("SafeState", {})
     vim.api.nvim_exec_autocmds("SafeState", {})
 
@@ -58,8 +61,10 @@ t.describe("packtools moment", function()
   t.it("keeps only the latest wait when it is armed twice", function()
     local first, second = counter(), counter()
 
-    moment.arm(first.run, probe({ screen = true }))
-    moment.arm(second.run, probe({ screen = true }))
+    local startup = { screen = true }
+    moment.arm(first.run, probe(startup))
+    moment.arm(second.run, probe(startup))
+    startup.started = true
     vim.api.nvim_exec_autocmds("SafeState", {})
 
     t.eq({ 0, 1 }, { first.runs, second.runs })
