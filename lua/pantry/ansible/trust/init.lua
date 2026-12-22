@@ -14,6 +14,8 @@ return require("pantry.ansible.trust.part").new({
       end
     until key == 0
     local asked, answer = pcall(vim.fn.input, { prompt = question .. " [y/N] ", cancelreturn = "" })
+    -- The answered question stays on the command line, and a message after it, such as quickfix's, needs Press ENTER.
+    vim.cmd.redraw()
     return asked and answer:lower():match("^y") ~= nil
   end,
   display = function(path)

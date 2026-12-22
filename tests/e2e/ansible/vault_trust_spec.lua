@@ -233,7 +233,7 @@ t.describe("ansible vault in a folder that is not trusted", function()
     })
   end)
 
-  t.it("quickfix navigation into a vault asks, and a yes decrypts it", function()
+  t.it("quickfix navigation into a vault asks, and a yes decrypts it with no Press ENTER prompt", function()
     v.needs_ansible()
     local root = marked({ ["vault.yml"] = v.VAULTS.default })
     ansible.ui()
@@ -244,7 +244,7 @@ t.describe("ansible vault in a folder that is not trusted", function()
     answer(root, "y")
     v.wait_decrypted(root .. "/vault.yml")
 
-    eq({ v.SECRETS.default, { "MARK-ran" } }, { v.lines(), marks(root) })
+    eq({ "n", v.SECRETS.default, { "MARK-ran" } }, { n.api.nvim_get_mode().mode, v.lines(), marks(root) })
   end)
 
   t.it(":argdo over two vaults asks once, and a no leaves both as on disk", function()
