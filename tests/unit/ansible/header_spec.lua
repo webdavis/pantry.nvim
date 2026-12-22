@@ -153,20 +153,9 @@ t.describe("ansible run view header", function()
     )
   end)
 
-  t.it("the legend names the keys of the focused pane and drops rerun, stop, then normal, when narrow", function()
-    local legends = {
-      text.plain(header.legend(80, "output")),
-      text.plain(header.legend(48, "output")),
-      text.plain(header.legend(41, "list")),
-      text.plain(header.legend(39, "output")),
-    }
-
-    eq({
-      " i type   <C-\\><C-n> normal   tab runs   x stop   r rerun   q hide ",
-      " i type   <C-\\><C-n> normal   tab runs   q hide ",
-      " j/k pick   tab output   x stop   q hide ",
-      " i type   tab runs   q hide ",
-    }, legends)
-    eq({ "i", "PantryAnsibleKey" }, header.legend(80, "output")[2])
+  t.it("the short footer fits both panes on a phone and identifies the destination", function()
+    eq(" Tab runs   ? keys   q hide ", text.plain(header.legend(39, "output")))
+    eq(" j/k pick   Tab output   ? keys   q hide ", text.plain(header.legend(41, "list")))
+    eq(" Tab output   ? back   q hide ", text.plain(header.legend(39, "list", true)))
   end)
 end)

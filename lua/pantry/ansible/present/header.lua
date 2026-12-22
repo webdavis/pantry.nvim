@@ -120,32 +120,21 @@ M.lines = function(run, now, width)
   }
 end
 
-local LEGEND = {
-  output = {
-    { "i", "type" },
-    { "<C-\\><C-n>", "normal" },
-    { "tab", "runs" },
-    { "x", "stop" },
-    { "r", "rerun" },
-    { "q", "hide" },
-  },
-  list = { { "j/k", "pick" }, { "tab", "output" }, { "x", "stop" }, { "r", "rerun" }, { "q", "hide" } },
-}
-local DROPPED_FIRST = { r = 1, x = 2, ["<C-\\><C-n>"] = 3 }
-
--- The keys of the focused pane as chunks for the frame's footer, without rerun, stop, then normal when they do not fit.
-M.legend = function(width, pane)
-  local items = LEGEND[pane]
-  for drop = 1, 3 do
-    local chunks = style.legend(items, "FloatFooter")
-    if text.width(text.plain(chunks)) <= width then
-      return chunks
-    end
-    items = vim.tbl_filter(function(item)
-      return DROPPED_FIRST[item[1]] ~= drop
-    end, items)
+M.legend = function(width, pane, help)
+  local list = pane == "list"
+  local keys = { { "Tab", list and "output" or "runs" }, { "?", help and "back" or "keys" }, { "q", "hide" } }
+  if list and width >= 41 then
+    table.insert(keys, 1, { "j/k", "pick" })
   end
-  return text.clip_chunks(style.legend(items, "FloatFooter"), width)
+  return text.clip_chunks(style.legend(keys, "FloatFooter"), width)
+end
+
+M.help = function(pane, run)
+  local navigation = pane == "list" and { { "j/k", "pick" }, { "Enter", "output" } }
+    or run.result and { { "j/k", "scroll" }, { "/", "find" } }
+    or { { "i", "type" }, { "<C-\\><C-n>", "normal" } }
+  local action = run.result and { "r", "rerun" } or { "x", "stop" }
+  return { style.legend(navigation, style.DIM), style.legend({ action }, style.DIM) }
 end
 
 return M

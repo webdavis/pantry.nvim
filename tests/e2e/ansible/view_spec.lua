@@ -82,12 +82,26 @@ t.describe("ansible run view", function()
     eq({ "╭", "═" }, { rounded.border[1], double.border[2] })
     eq(" ansible · #1 site.yml ", rounded.title[1][1])
     t.matches(
-      "i type.*q hide",
+      "Tab runs.*%? keys.*q hide",
       table.concat(vim.tbl_map(function(chunk)
         return chunk[1]
       end, rounded.footer))
     )
-    eq({ "i", "PantryAnsibleKey" }, rounded.footer[2])
+    eq({ "Tab", "PantryAnsibleKey" }, rounded.footer[2])
+  end)
+
+  t.it("? shows input and stop keys without leaving the terminal and toggles back", function()
+    start_slow_run()
+    n.command("Ansible view")
+    local output = n.api.nvim_get_current_win()
+
+    Helpers.type_keys("?")
+    local help = floats()["pantry-ansible-header"].first
+    Helpers.type_keys("?")
+
+    t.matches("i type", help)
+    eq(output, n.api.nvim_get_current_win())
+    t.matches("^starting", floats()["pantry-ansible-header"].first)
   end)
 
   t.it("each buffer of the view has a name of its own, is not listed and is opaque", function()

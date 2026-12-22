@@ -49,6 +49,7 @@ end
 
 M.new = function(deps)
   local view = {}
+  local help = false
   local wins, bufs, placed, shown, front, back, timer, group, ordered
 
   local is_open = function()
@@ -64,7 +65,7 @@ M.new = function(deps)
     local config = frame.config(
       { row = outer.row, col = outer.col, width = outer.width - 2, height = outer.height - 2 },
       shown and header.title(shown) or nil,
-      header.legend(outer.width - 4, front)
+      header.legend(outer.width - 2, front, help)
     )
     config.focusable = false
     return config
@@ -93,7 +94,7 @@ M.new = function(deps)
     end
     ordered = ledger.order(deps.runs())
     vim.api.nvim_win_set_config(wins.frame, frame_config())
-    frame.paint(bufs.head, header.lines(shown, deps.now(), placed.head.width))
+    frame.paint(bufs.head, help and header.help(front, shown) or header.lines(shown, deps.now(), placed.head.width))
     frame.paint(bufs.list, list.lines(ordered, placed.list.width, deps.now(), shown, front == "list"))
     for index, run in ipairs(ordered) do
       if run == shown then
@@ -106,7 +107,7 @@ M.new = function(deps)
   end
 
   local focus = function(pane_name)
-    front = pane_name
+    front, help = pane_name, false
     place()
     view.refresh()
     vim.api.nvim_set_current_win(wins[pane_name])
@@ -123,6 +124,10 @@ M.new = function(deps)
     end
     vim.b[buf].pantry_ansible_view = true
     keys.q = view.hide
+    keys["?"] = function()
+      help = not help
+      view.refresh()
+    end
     keys.x = function()
       deps.stop(shown)
     end
@@ -207,8 +212,15 @@ M.new = function(deps)
       group = group,
       callback = function()
         vim.schedule(function()
-          if is_open() and not is_ours(vim.api.nvim_get_current_win()) then
+          if not is_open() then
+            return
+          end
+          local win = vim.api.nvim_get_current_win()
+          if not is_ours(win) then
             view.hide(true)
+          elseif win ~= wins[front] then
+            front, help = win == wins.list and "list" or "output", false
+            view.refresh()
           end
         end)
       end,
