@@ -27,19 +27,26 @@ end
 t.describe("ansible outline", function()
   Helpers.new_child()
 
-  t.it("the outline key lists the plan in a float with a pinned title and legend", function()
+  t.it("the outline key lists the plan in a framed float with its title and legend in the border", function()
     open_outline()
 
     local lines = n.api.nvim_buf_get_lines(0, 0, -1, false)
 
     eq(
-      { "  Configure", "  Add users", "  Last" },
+      { " Configure", "   Add users", "   Last" },
       vim.tbl_map(function(line)
-        return line:match("^(.-)%s%s%s") or line
+        return line:match("^(%s*%S.-)%s%s%s") or line
       end, lines)
     )
-    t.matches("users%.yml:1  $", lines[2])
-    eq("  Outline   site.yml", n.api.nvim_get_option_value("winbar", { win = 0 }))
+    t.matches("users%.yml:1 $", lines[2])
+    local config = n.api.nvim_win_get_config(0)
+    eq({ " Outline · site.yml ", "ansible://outline" }, { config.title[1][1], n.api.nvim_buf_get_name(0) })
+    t.matches(
+      "Enter source",
+      table.concat(vim.tbl_map(function(chunk)
+        return chunk[1]
+      end, config.footer))
+    )
   end)
 
   t.it("Enter goes to the task's file and line, and closes the outline", function()

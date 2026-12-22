@@ -84,12 +84,16 @@ t.describe("ansible outline", function()
 
     local wide, narrow = view.view("site.yml", rows, 60), view.view("site.yml", rows, 43)
 
+    local plain = function(body)
+      return vim.tbl_map(require("pantry.ansible.present.text").plain, body)
+    end
     eq({
-      "  Configure",
-      "  Gathering Facts                                automatic  ",
-      "  Recover  (rescue)                            site.yml:13  ",
-    }, wide.body)
-    eq({ " Configure", " Gathering Facts  (automatic)", " Recover  (rescue)" }, narrow.body)
+      " Configure",
+      "   Gathering Facts                                automatic ",
+      "   Recover  (rescue)                            site.yml:13 ",
+    }, plain(wide.body))
+    eq({ " Configure", "   Gathering Facts  (automatic)", "   Recover  (rescue)" }, plain(narrow.body))
+    eq({ " Configure", "PantryAnsibleHeading" }, wide.body[1][1])
     eq(rows[3], narrow.rows[3])
   end)
 end)

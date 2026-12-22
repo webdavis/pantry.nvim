@@ -31,7 +31,7 @@ t.describe("ansible hosts", function()
     local listed = n.api.nvim_buf_get_lines(0, 0, -1, false)
     Helpers.type_keys("<CR>")
 
-    eq({ "  bob     admin", "  mouse   admin" }, listed)
+    eq({ " bob     admin", " mouse   admin" }, listed)
     ansible.wait_for("return vim.api.nvim_get_mode().mode == 'c'")
     eq(ansible.question(root), n.fn.getcmdprompt())
     Helpers.type_keys("y", "<CR>")

@@ -254,7 +254,7 @@ M.new = function(deps)
     local row = cursor()
     local context = idx and evaluate.context(idx, path, row) or { dir = root }
     local braced = evaluate.braced(vim.trim(expression))
-    pick_host(root, idx, "pick", function(host)
+    pick_host(root, idx, "evaluate", function(host)
       local query = query_for(idx, context, host, braced)
       trust(root, function()
         local lines = answer(function(done)
@@ -326,6 +326,7 @@ M.new = function(deps)
     run = reading(function(idx, path)
       local rows = outline.rows(idx, path)
       deps.list.open({
+        kind = "outline",
         view = function(width)
           return outline_view.view(vim.fs.basename(path), rows, width)
         end,
@@ -353,6 +354,7 @@ M.new = function(deps)
         answer = { ok = true, value = offered }
       end
       deps.list.open({
+        kind = "hosts",
         token = token,
         cursor = position,
         view = function(width)
@@ -417,7 +419,7 @@ M.new = function(deps)
       for _, use in ipairs(idx.uses) do
         names[use.name] = names[use.name] or use.path == path
       end
-      pick_host(root, idx, "pick", function(host)
+      pick_host(root, idx, "preview", function(host)
         local query = {
           context = context,
           host = host,

@@ -1,3 +1,4 @@
+local style = require("pantry.ansible.present.style")
 local text = require("pantry.ansible.present.text")
 
 local M = {}
@@ -26,24 +27,30 @@ local location = function(row)
   return ""
 end
 
+-- Plays as headings with their tasks indented under them, each task's place on the right when there is room.
 M.view = function(name, rows, width)
   local wide = width >= WIDE
-  local pad = wide and "  " or " "
-  local view = { title = pad .. "Outline   " .. name, body = {}, rows = {} }
+  local view = { title = (" Outline · %s "):format(name), body = {}, rows = {} }
   for index, row in ipairs(rows) do
-    if row.kind == "play" and index > 1 then
-      view.body[#view.body + 1] = ""
+    local line
+    if row.kind == "play" then
+      if index > 1 then
+        view.body[#view.body + 1] = ""
+      end
+      line = text.clip_chunks({ { " " .. row.text, style.HEADING } }, width)
+    else
+      local left = { { "   " .. labelled(row, wide), row.kind == "automatic" and style.DIM or nil } }
+      line = wide and text.row(left, { { location(row) .. " ", style.DIM } }, width) or text.clip_chunks(left, width)
     end
-    local left = pad .. labelled(row, wide)
-    local line = wide and row.kind ~= "play" and text.spread(left, location(row) .. "  ", width)
-      or text.clip(left, width)
     view.body[#view.body + 1] = line
     view.rows[#view.body] = row
   end
   if #rows == 0 then
-    view.body[1] = pad .. "No tasks."
+    view.body[1] = { { " No tasks.", style.DIM } }
   end
-  view.legend = wide and "  j/k select   / find   Enter source   q close" or " j/k move  / find  Enter source  q close"
+  local keys = wide and { { "j/k", "select" }, { "/", "find" }, { "Enter", "source" }, { "q", "close" } }
+    or { { "j/k", "move" }, { "/", "find" }, { "Enter", "source" }, { "q", "close" } }
+  view.legend = style.legend(keys, "FloatFooter")
   return view
 end
 

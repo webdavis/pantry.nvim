@@ -1,13 +1,25 @@
-local placement = require("pantry.ansible.project.core.placement")
+local frame = require("pantry.ansible.frame")
+local layout = require("pantry.ansible.core.layout")
+local text = require("pantry.ansible.present.text")
 
 local M = {}
 
-local scratch = function(lines)
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  vim.bo[buf].modifiable = false
-  return buf
+local MAX_WIDTH = 100
+
+local editor = function()
+  return { columns = vim.o.columns, lines = vim.o.lines }
+end
+
+local plain = function(row)
+  return type(row) == "string" and row or text.plain(row)
+end
+
+local fitted = function(view)
+  local width = math.max(text.width(view.title), text.width(plain(view.legend))) + 2
+  for _, line in ipairs(view.body) do
+    width = math.max(width, text.width(plain(line)) + 1)
+  end
+  return layout.card(editor(), width, #view.body)
 end
 
 M.new = function()
@@ -22,9 +34,7 @@ M.new = function()
     shown = nil
     local inside = vim.api.nvim_get_current_win() == closing.win
     pcall(vim.api.nvim_del_augroup_by_id, closing.group)
-    for _, win in ipairs({ closing.win, closing.legend }) do
-      pcall(vim.api.nvim_win_close, win, true)
-    end
+    pcall(vim.api.nvim_win_close, closing.win, true)
     if inside and vim.api.nvim_win_is_valid(closing.back) then
       vim.api.nvim_set_current_win(closing.back)
     end
@@ -36,37 +46,15 @@ M.new = function()
 
   list.open = function(spec)
     list.close()
-    local probe = placement.place(vim.o.columns, vim.o.lines, 0)
-    local view = spec.view(probe.width)
-    local place = placement.place(vim.o.columns, vim.o.lines, #view.body)
+    local view = spec.view(layout.card(editor(), MAX_WIDTH, 1).width)
     local back = vim.api.nvim_get_current_win()
-    local body = scratch(view.body)
-    local win = vim.api.nvim_open_win(body, true, {
-      relative = "editor",
-      row = place.row,
-      col = place.col,
-      width = place.width,
-      height = place.height - 1,
-      style = "minimal",
-      border = "none",
-      zindex = 50,
-    })
-    vim.wo[win].winbar = view.title:gsub("%%", "%%%%")
+    local body = frame.buffer("ansible://" .. spec.kind, "pantry-ansible-" .. spec.kind)
+    frame.paint(body, view.body)
+    local win = vim.api.nvim_open_win(body, true, frame.config(fitted(view), view.title, view.legend))
+    frame.opaque(win)
     vim.wo[win].cursorline = true
     vim.wo[win].wrap = false
-    local legend = vim.api.nvim_open_win(scratch({ view.legend }), false, {
-      relative = "editor",
-      row = place.row + place.height - 1,
-      col = place.col,
-      width = place.width,
-      height = 1,
-      style = "minimal",
-      border = "none",
-      zindex = 50,
-      focusable = false,
-    })
-    vim.wo[legend].winhighlight = "Normal:Comment"
-    shown = { win = win, legend = legend, back = back, token = spec.token }
+    shown = { win = win, back = back, token = spec.token }
     shown.group = vim.api.nvim_create_augroup("pantry.ansible.list", {})
     vim.api.nvim_create_autocmd({ "WinLeave", "VimResized" }, {
       group = shown.group,

@@ -2,7 +2,14 @@ local t = require("test.testutil")
 local hosts = require("pantry.ansible.project.present.hosts")
 local inventory = require("pantry.ansible.project.core.inventory")
 local ssh = require("pantry.ansible.project.core.ssh")
+local text = require("pantry.ansible.present.text")
 local eq = t.eq
+
+local plain = function(lines)
+  return vim.tbl_map(function(line)
+    return type(line) == "string" and line or text.plain(line)
+  end, lines)
+end
 
 local ANSWER = {
   ok = true,
@@ -10,23 +17,27 @@ local ANSWER = {
 }
 
 t.describe("ansible host picker", function()
-  t.it("a wide picker shows each host with its groups, a narrow one only the hosts", function()
-    local wide, narrow = hosts.view(ANSWER, 76, "ssh"), hosts.view(ANSWER, 43, "pick")
+  t.it("a wide picker shows each host with its groups, a narrow one only the hosts, and both say what for", function()
+    local wide, narrow = hosts.view(ANSWER, 76, "ssh"), hosts.view(ANSWER, 43, "evaluate")
 
-    eq({ "  Hosts   2 hosts", { "  bob     admin", "  mouse   admin, web" }, { "bob", "mouse" } }, {
+    eq({ " Hosts to open ssh to · 2 hosts ", { " bob     admin", " mouse   admin, web" }, { "bob", "mouse" } }, {
       wide.title,
-      wide.body,
+      plain(wide.body),
       wide.rows,
     })
-    eq({ { " bob", " mouse" }, " j/k move  / find  Enter use  q" }, { narrow.body, narrow.legend })
+    eq({ { " bob", " mouse" }, " j/k move   / find   Enter evaluate   q close " }, {
+      plain(narrow.body),
+      text.plain(narrow.legend),
+    })
+    eq(" Hosts to render for · 2 hosts ", hosts.view(ANSWER, 76, "preview").title)
   end)
 
   t.it("while the inventory is read, and when it cannot be, the picker says so and offers no host", function()
     local reading = hosts.view(nil, 76, "ssh")
     local failed = hosts.view({ ok = false, problem = "Unable to parse inventory" }, 76, "ssh")
 
-    eq({ { "  Reading the inventory…" }, {} }, { reading.body, reading.rows })
-    eq({ "  Ansible could not read the inventory:", "  Unable to parse inventory" }, failed.body)
+    eq({ { " Reading the inventory…" }, {} }, { plain(reading.body), reading.rows })
+    eq({ " Ansible could not read the inventory:", " Unable to parse inventory" }, plain(failed.body))
   end)
 
   t.it("the picker starts on a host the play targets, and offers localhost when the inventory has no hosts", function()
