@@ -143,12 +143,20 @@ t.describe("ansible vault values", function()
           local buf = vim.api.nvim_win_get_buf(win)
           return {
             config.border[1], config.title[1][1], vim.api.nvim_buf_get_name(buf), vim.bo[buf].filetype,
-            vim.wo[win].winblend,
+            vim.wo[win].winblend, config.width, config.title[1][2],
           }
         end
       end
     ]])
-    eq({ "╭", " db_password ", "ansible://vault-value", "pantry-ansible-vault-value", 0 }, float)
+    eq({
+      "╭",
+      " db_password ",
+      "ansible://vault-value",
+      "pantry-ansible-vault-value",
+      0,
+      #v.SECRETS.inline + 2,
+      "PantryAnsibleHeading",
+    }, float)
   end)
 
   t.it("the value float closes when the cursor moves", function()

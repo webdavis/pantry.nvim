@@ -20,6 +20,8 @@ t.describe("ansible hover float", function()
       end, vim.api.nvim_list_wins())
       return {
         count = #floats,
+        title = vim.api.nvim_win_get_config(floats[1]).title,
+        width = vim.api.nvim_win_get_width(floats[1]),
         lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(floats[1]), 0, -1, false),
         height = vim.api.nvim_win_get_height(floats[1]),
       }
@@ -27,6 +29,8 @@ t.describe("ansible hover float", function()
 
     eq({
       count = 1,
+      title = { { " Ansible ", "PantryAnsibleHeading" } },
+      width = #"Final value for localhost: `hello`" + 2,
       lines = { "Final value for localhost: `hello`", "and a second, longer line" },
       height = 2,
     }, found)

@@ -53,6 +53,11 @@ M.opaque = function(win)
   vim.wo[win].winblend = 0
 end
 
+M.inset = function(win)
+  vim.wo[win].foldcolumn = "1"
+  vim.wo[win].winhighlight = "FoldColumn:NormalFloat"
+end
+
 -- Writes rows into a buffer. A row is a string, or a list of chunks { text, highlight group or nil }.
 M.paint = function(buf, rows)
   local lines, marks = {}, {}

@@ -1,5 +1,7 @@
 local frame = require("pantry.ansible.frame")
 
+local style = require("pantry.ansible.present.style")
+
 local M = {}
 
 local max_width = function()
@@ -19,6 +21,7 @@ M.new = function()
       focus_id = "pantry.ansible.hover",
       focus = focus,
       border = frame.border(),
+      title = { { " Ansible ", style.HEADING } },
       max_width = max_width(),
       max_height = max_height(),
     })
@@ -27,6 +30,8 @@ M.new = function()
     end
     frame.name(buf, "ansible://hover")
     frame.opaque(win)
+    frame.inset(win)
+    vim.api.nvim_win_set_width(win, math.min(vim.api.nvim_win_get_width(win) + 2, max_width()))
     current = { win = win, at = vim.api.nvim_win_get_cursor(0) }
     return current
   end
@@ -52,7 +57,7 @@ M.new = function()
       width = math.max(width, vim.fn.strdisplaywidth(line))
     end
     vim.api.nvim_win_set_config(shown.win, {
-      width = math.min(width, max_width()),
+      width = math.min(width + 2, max_width()),
       height = math.min(#lines, max_height()),
     })
   end

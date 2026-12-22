@@ -1,5 +1,6 @@
 local frame = require("pantry.ansible.frame")
 local scratch = require("pantry.ansible.vault.scratch")
+local style = require("pantry.ansible.present.style")
 local words = require("pantry.ansible.vault.present.notices")
 
 local M = {}
@@ -47,14 +48,15 @@ M.new = function(deps)
       relative = "cursor",
       row = 1,
       col = 0,
-      width = math.min(width, math.max(vim.o.columns - 4, 1)),
+      width = math.min(width + 2, math.max(vim.o.columns - 4, 1)),
       height = 1,
       style = "minimal",
       border = frame.border(),
-      title = title and { { " " .. title .. " ", "FloatTitle" } } or nil,
+      title = title and { { " " .. title .. " ", style.HEADING } } or nil,
       focusable = false,
     })
     frame.opaque(win)
+    frame.inset(win)
     vim.wo[win].wrap = true
     vim.api.nvim_win_set_height(win, math.min(vim.api.nvim_win_text_height(win, {}).all, math.max(vim.o.lines - 4, 1)))
     shown[win] = true
@@ -92,8 +94,8 @@ M.new = function(deps)
       width = width,
       height = math.min(math.max(#lines, 3), math.max(vim.o.lines - 6, 1)),
       border = frame.border(),
-      title = " " .. name .. " ",
-      footer = " :w saves  q closes ",
+      title = { { " " .. name .. " ", style.HEADING } },
+      footer = style.legend({ { ":w", "save" }, { "q", "close" } }),
     })
     frame.opaque(win)
     shown[win] = true
