@@ -128,6 +128,29 @@ t.describe("ansible vault values", function()
     )
   end)
 
+  t.it("the value float is framed, named after its key and opaque", function()
+    v.needs_ansible()
+    open_vars()
+    n.api.nvim_win_set_cursor(0, { 4, 4 })
+
+    Helpers.type_keys("K")
+    v.wait_float()
+
+    local float = n.exec_lua([[
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        local config = vim.api.nvim_win_get_config(win)
+        if config.relative ~= "" then
+          local buf = vim.api.nvim_win_get_buf(win)
+          return {
+            config.border[1], config.title[1][1], vim.api.nvim_buf_get_name(buf), vim.bo[buf].filetype,
+            vim.wo[win].winblend,
+          }
+        end
+      end
+    ]])
+    eq({ "╭", " db_password ", "ansible://vault-value", "pantry-ansible-vault-value", 0 }, float)
+  end)
+
   t.it("the value float closes when the cursor moves", function()
     v.needs_ansible()
     open_vars()

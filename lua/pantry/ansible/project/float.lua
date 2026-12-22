@@ -1,3 +1,5 @@
+local frame = require("pantry.ansible.frame")
+
 local M = {}
 
 local max_width = function()
@@ -13,15 +15,18 @@ M.new = function()
   local current
 
   local open = function(lines, focus)
-    local _, win = vim.lsp.util.open_floating_preview(lines, "markdown", {
+    local buf, win = vim.lsp.util.open_floating_preview(lines, "markdown", {
       focus_id = "pantry.ansible.hover",
       focus = focus,
+      border = frame.border(),
       max_width = max_width(),
       max_height = max_height(),
     })
     if current and current.win == win then
       return current
     end
+    frame.name(buf, "ansible://hover")
+    frame.opaque(win)
     current = { win = win, at = vim.api.nvim_win_get_cursor(0) }
     return current
   end

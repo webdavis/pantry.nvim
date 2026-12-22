@@ -51,7 +51,7 @@ M.new = function(deps)
     end
     local plain = reveal(buf, value)
     if plain then
-      deps.float.show(vim.split(plain, "\n", { plain = true }), deps.group())
+      deps.float.show(vim.split(plain, "\n", { plain = true }), deps.group(), value.key)
     end
     return true
   end

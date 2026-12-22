@@ -70,7 +70,7 @@ M.new = function(deps)
     end
     local path, row, root = locate(buf, name)
     if path then
-      deps.float.show({ words.defined_in(name, vim.fs.relpath(root, path) or path, row) }, deps.group())
+      deps.float.show({ words.defined_in(name, vim.fs.relpath(root, path) or path, row) }, deps.group(), name)
     end
     return true
   end

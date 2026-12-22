@@ -1,3 +1,4 @@
+local frame = require("pantry.ansible.frame")
 local scratch = require("pantry.ansible.vault.scratch")
 local words = require("pantry.ansible.vault.present.notices")
 
@@ -27,16 +28,18 @@ M.new = function(deps)
     end
   end
 
-  float.show = function(lines, group)
+  float.show = function(lines, group, title)
     float.close_all()
     local source = vim.api.nvim_get_current_buf()
     local buf = track(scratch.new(function()
       deps.notify(words.value_not_written())
     end))
+    frame.name(buf, "ansible://vault-value")
+    vim.bo[buf].filetype = "pantry-ansible-vault-value"
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     vim.bo[buf].modified = false
     vim.bo[buf].modifiable = false
-    local width = 1
+    local width = title and vim.fn.strdisplaywidth(title) + 2 or 1
     for _, line in ipairs(lines) do
       width = math.max(width, vim.fn.strdisplaywidth(line))
     end
@@ -47,8 +50,11 @@ M.new = function(deps)
       width = math.min(width, math.max(vim.o.columns - 4, 1)),
       height = 1,
       style = "minimal",
+      border = frame.border(),
+      title = title and { { " " .. title .. " ", "FloatTitle" } } or nil,
       focusable = false,
     })
+    frame.opaque(win)
     vim.wo[win].wrap = true
     vim.api.nvim_win_set_height(win, math.min(vim.api.nvim_win_text_height(win, {}).all, math.max(vim.o.lines - 4, 1)))
     shown[win] = true
@@ -85,9 +91,11 @@ M.new = function(deps)
       col = math.floor((vim.o.columns - width) / 2),
       width = width,
       height = math.min(math.max(#lines, 3), math.max(vim.o.lines - 6, 1)),
+      border = frame.border(),
       title = " " .. name .. " ",
       footer = " :w saves  q closes ",
     })
+    frame.opaque(win)
     shown[win] = true
     vim.keymap.set("n", "q", function()
       close(win)
