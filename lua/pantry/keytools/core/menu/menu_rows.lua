@@ -9,6 +9,16 @@ local with = function(keys, key)
 end
 
 local UNTYPABLE = { ["<Plug>"] = true, ["<SNR>"] = true }
+local USED_KEYS_BEFORE_GROUPING = 3
+
+local settled = function(rows)
+  local used = vim.tbl_filter(function(row)
+    return (row.uses or 0) > 0
+  end, rows)
+  return #used >= USED_KEYS_BEFORE_GROUPING and vim.iter(used):any(function(row)
+    return row.group == "most"
+  end)
+end
 
 M.of = function(keys, entries, follow, usage, row_order, parts)
   local function reached(below_keys, entry, found)
@@ -50,7 +60,13 @@ M.of = function(keys, entries, follow, usage, row_order, parts)
   local typable = vim.tbl_filter(function(entry)
     return #keys > 0 or not UNTYPABLE[entry.key]
   end, entries)
-  return order.rows(vim.tbl_map(row, typable), row_order)
+  local rows = vim.tbl_map(row, typable)
+  if not settled(rows) then
+    for _, shown in ipairs(rows) do
+      shown.group = nil
+    end
+  end
+  return order.rows(rows, row_order)
 end
 
 return M
