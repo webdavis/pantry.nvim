@@ -32,10 +32,7 @@ return require("pantry.ansible.run.part").new({
     vim.notify(message, level)
   end,
   confirm = function(question)
-    vim.cmd.echohl("Question")
-    local asked, answer = pcall(vim.fn.input, question .. " [y/N] ")
-    vim.cmd.echohl("None")
-    return asked and answer:lower():match("^y") ~= nil
+    return require("pantry.ansible.frame").confirm(question, "Stop run", "Changes already made will remain")
   end,
   ask = function(prompt, done)
     vim.ui.input({ prompt = prompt }, done)

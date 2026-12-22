@@ -56,7 +56,17 @@ t.describe("ansible host pickers in a folder that is not trusted", function()
     n.command("Ansible options")
 
     Helpers.type_keys("h")
+    ansible.wait_for("return vim.fn.getcmdtype() == '@'")
+    local scope = n.exec_lua([[
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        local config = vim.api.nvim_win_get_config(win)
+        if config.title and config.title[1][1] == " Project trust " then
+          return { config.focusable, vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, 1, false)[1] }
+        end
+      end
+    ]])
     local asked = answer("n")
+    eq({ false, " Allow until Neovim quits" }, scope)
     picker_shows("Could not read the inventory: its folder")
 
     eq({ ansible.question(root), {} }, { asked, project.marks(root) })

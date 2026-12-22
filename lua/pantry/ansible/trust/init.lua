@@ -13,8 +13,7 @@ return require("pantry.ansible.trust.part").new({
         return false
       end
     until key == 0
-    local asked, answer = pcall(vim.fn.input, { prompt = question .. " [y/N] ", cancelreturn = "" })
-    return asked and answer:lower():match("^y") ~= nil
+    return require("pantry.ansible.frame").confirm(question, "Project trust", "Allow until Neovim quits")
   end,
   display = function(path)
     return vim.fn.fnamemodify(path, ":~")

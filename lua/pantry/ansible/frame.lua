@@ -85,4 +85,27 @@ M.paint = function(buf, rows)
   end
 end
 
+M.confirm = function(question, title, effect)
+  local keys = style.legend({ { "y", "yes" }, { "Enter", "default: no" } })
+  local width = math.min(vim.o.columns - 2, math.max(text.width(effect), text.width(text.plain(keys))) + 2)
+  local config = M.config({
+    row = math.max(0, vim.o.lines - 9),
+    col = math.floor((vim.o.columns - width - 2) / 2),
+    width = width,
+    height = 1,
+  }, " " .. title .. " ", keys)
+  config.focusable, config.zindex, config.noautocmd = false, 80, true
+  local buf = M.buffer("ansible://question", "pantry-ansible-question")
+  M.paint(buf, { { { " " .. effect, style.CHANGED } } })
+  local win = vim.api.nvim_open_win(buf, false, config)
+  M.opaque(win)
+  vim.cmd.echohl("Question")
+  local asked, answer = pcall(vim.fn.input, { prompt = question .. " [y/N] ", cancelreturn = "" })
+  vim.cmd.echohl("None")
+  if vim.api.nvim_win_is_valid(win) then
+    vim.api.nvim_win_close(win, true)
+  end
+  return asked and answer:lower():match("^y") ~= nil
+end
+
 return M
