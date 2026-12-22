@@ -143,10 +143,12 @@ These features need the yaml tree-sitter parser. `:checkhealth pantry` says when
 
 ## The run view
 
-The run view is one float over the editor. At the top, three lines show the run number, the
-playbook, the mode, the time, the play, the task as `12/40` and the hosts of that task. The live
-terminal is in the middle. The bottom line lists the keys. The list of runs is on the left, newest
-first.
+The run view is one bordered float over most of the editor. It takes your `'winborder'`, or rounded
+when you have none. Its title names the run and its footer lists the keys of the focused pane. The
+live terminal takes the left side. Above it, two lines give how the run goes and its time, then the
+task as `12/40` with the counts of that task's hosts, or the recap of each host once the run ends.
+The list of runs is a sidebar on the right, newest first, with the run you see marked. Each run takes
+two lines: its number and playbook, then where it is and its time.
 
 | Key                  | Where       | What it does                                  |
 | -------------------- | ----------- | --------------------------------------------- |
@@ -159,10 +161,12 @@ first.
 | `x`                  | both        | Stop the picked run, after a question         |
 | `q`                  | both        | Hide the view                                 |
 
+A run's terminal starts as wide as the output pane, so Ansible's banners fit it. Ansible reads its
+width once, when the run starts.
 Ansible draws its banners at least 79 columns wide, so they wrap in an output pane under 80 columns.
 
-When the editor is narrower than 60 columns, the list folds away and `l` swaps the list and the
-output. Your view key also hides the view from inside it. Hiding the view never stops a run. The
+When the view is narrower than 70 columns inside, the list folds away and `Tab` or `l` swaps the list
+and the output. Your view key also hides the view from inside it. Hiding the view never stops a run. The
 view opens by itself only when a run that you just started asks for a password before its first
 play, and you typed nothing since the launch. Otherwise you get a notice. `r` on a run that is still
 going starts nothing.
@@ -175,15 +179,16 @@ when you quit Neovim is stopped. A second `setup()` keeps the runs that are goin
 
 ## Results
 
-When a run ends, each task's name line shows how it went, after the source text. For example:
+When a run ends, each task's name line shows how it went, right-aligned after the source text and
+after any other text at the end of the line, such as a linter's. For example:
 `failed 1 · changed 1 · ok 1  72s`. The time is that of the slowest host. A narrow window shows
 short marks instead: `!` failed, `x` unreachable, `?` failed but ignored, `+` changed, `=` ok and
 `-` skipped, such as `!1 +1 =1 72s`. When even the marks do not fit after the source, that line
 shows nothing. The jar never moves or covers your text. A dry run says `would change`.
 
 These badges belong to one run: the last one you started, or the one you picked in the list of
-runs. A new run clears them. A change to the file clears the badges of that file. A file saved
-after the run started gets no badges.
+runs. A new run clears them. They show while a file's text is the text that ran, so a change hides
+them and undoing it brings them back. A file saved after the run started gets no badges.
 
 `K` on a task with badges opens a card. It lists each host with its result, its time and the first
 line of its message. `j` and `k` pick a host, `Enter` shows its whole message and the error output,
@@ -317,6 +322,26 @@ A decrypted vault also works differently from a plain file in these ways:
 - A second Neovim opens the vault with no swap file warning.
 - An autocommand that writes without `nested`, such as `autocmd FocusLost * wall`, fails with
   `E676` on a decrypted vault.
+
+## Colours
+
+The jar links its highlight groups to standard groups, so any colour scheme colours them. Set a group
+yourself to change it; the jar's link gives way to yours.
+
+| Group                   | Links to          | Colours                                         |
+| ----------------------- | ----------------- | ----------------------------------------------- |
+| `PantryAnsibleOk`       | `DiagnosticOk`    | `ok`, `done` and their counts                   |
+| `PantryAnsibleChanged`  | `DiagnosticWarn`  | `changed`, `would change`, `stopped`, questions |
+| `PantryAnsibleFailed`   | `DiagnosticError` | `failed`, `unreachable`                         |
+| `PantryAnsibleSkipped`  | `Comment`         | `skipped`, ignored failures, lost runs          |
+| `PantryAnsibleRunning`  | `DiagnosticInfo`  | runs that are going                             |
+| `PantryAnsibleHeading`  | `Title`           | the `Runs` heading, plays in the outline        |
+| `PantryAnsibleKey`      | `Special`         | keys in the footers                             |
+| `PantryAnsibleSelected` | `CursorLine`      | the run the view shows                          |
+| `PantryAnsibleDim`      | `Comment`         | times, paths and other quiet text               |
+
+Every float of the jar has a buffer named `ansible://…` with a file type `pantry-ansible-…`, such as
+`ansible://run/3` and `pantry-ansible-output` for a run's terminal, so a statusline can name it.
 
 ## Notices
 
