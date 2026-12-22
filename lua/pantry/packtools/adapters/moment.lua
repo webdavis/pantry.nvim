@@ -19,9 +19,8 @@ local at_once = function(run)
   run()
 end
 
--- The first SafeState comes just before the first screen is drawn, so the screen is drawn first. nested lets
--- the loads fire ColorScheme and FileType. With a screen, each turn of the event loop loads one plugin, so keys
--- typed meanwhile are handled between two loads.
+-- A trust prompt can reach SafeState before VimEnter. Wait for startup to finish
+-- and draw the first screen before scheduling the late plugins.
 M.arm = function(run, probe)
   probe = probe or real
   M.stop()
@@ -32,8 +31,11 @@ M.arm = function(run, probe)
   vim.api.nvim_create_autocmd("SafeState", {
     group = group,
     nested = true,
-    once = true,
-    callback = function()
+    callback = function(event)
+      if not probe.started() then
+        return
+      end
+      vim.api.nvim_del_autocmd(event.id)
       vim.cmd.redraw()
       run(vim.schedule)
     end,
