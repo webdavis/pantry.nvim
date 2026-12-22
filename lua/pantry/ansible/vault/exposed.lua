@@ -15,11 +15,13 @@ M.new = function(deps)
       and not vim.b[buf].pantry_ansible_vault
       and deps.project(path) ~= nil
       and exposed.warns(name, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
-    local found = {}
     if warns then
-      found[1] = { lnum = 0, col = 0, severity = vim.diagnostic.severity.WARN, message = words.not_encrypted(name) }
+      vim.diagnostic.set(namespace, buf, {
+        { lnum = 0, col = 0, severity = vim.diagnostic.severity.WARN, message = words.not_encrypted(name) },
+      })
+    elseif #vim.diagnostic.get(buf, { namespace = namespace }) > 0 then
+      vim.diagnostic.reset(namespace, buf)
     end
-    vim.diagnostic.set(namespace, buf, found)
   end
 
   warning.check = check

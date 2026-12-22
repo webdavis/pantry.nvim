@@ -55,4 +55,26 @@ t.describe("ansible vault named but not encrypted", function()
 
     eq({ {}, {} }, { saved, warnings() })
   end)
+
+  t.it("opening a file without the warning or the quickfix list changes no diagnostics", function()
+    local root = v.project({ ["group_vars/all/vars.yml"] = { "---", "db_user: app" } })
+    local file = n.fn.tempname() .. ".yml"
+    n.fn.writefile({ "---", "db_user: app" }, file)
+    v.setup()
+    n.command("edit " .. root .. "/group_vars/all/vars.yml")
+    n.exec_lua([[
+      _G.changed = {}
+      vim.api.nvim_create_autocmd("DiagnosticChanged", {
+        callback = function(event)
+          table.insert(_G.changed, vim.api.nvim_buf_get_name(event.buf))
+        end,
+      })
+    ]])
+
+    n.command("edit " .. file)
+    n.fn.setqflist({ { filename = file, lnum = 2 } })
+    n.command("copen")
+
+    eq({}, n.exec_lua("return _G.changed"))
+  end)
 end)
