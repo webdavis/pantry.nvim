@@ -43,7 +43,7 @@ M.attach = function(opts)
     on_line = function(_, win, buf, row)
       local view = views[win]
       local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
-      local found = measure(line, view.limit, opts.near, view.tabstop)
+      local found = line and measure(line, view.limit, opts.near, view.tabstop)
       if found then
         draw(buf, row, found, view)
       end

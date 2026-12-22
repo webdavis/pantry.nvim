@@ -51,6 +51,21 @@ t.describe("linelimit draw", function()
     eq("│", screen.cell(1, 21))
   end)
 
+  t.it("a redraw before startup loads the file draws nothing and raises nothing", function()
+    local result = vim
+      .system({
+        vim.v.progpath,
+        "--clean",
+        "--headless",
+        "--cmd",
+        "set rtp^=. textwidth=20 | lua require('pantry.linelimit').setup(); vim.cmd.redraw()",
+        "tests/e2e/linelimit/draw_spec.lua",
+        "+qa!",
+      })
+      :wait(10000)
+    eq({ 0, "" }, { result.code, result.stderr })
+  end)
+
   t.it("near sets how close a line must be to get the mark", function()
     show({ ("a"):rep(15) }, [[require("pantry.linelimit").setup({ near = 3 })]])
     eq(" ", screen.cell(1, 21))
