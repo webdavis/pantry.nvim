@@ -67,10 +67,11 @@ end
 
 M.go = function(win, pattern, steps, allows)
   local buf = vim.api.nvim_win_get_buf(win)
-  return vim.api.nvim_win_call(win, function()
+  -- Older Neovims return only the first value of nvim_win_call, so the wrap is kept out here.
+  local match, wrapped = nil, nil
+  vim.api.nvim_win_call(win, function()
     local view = vim.fn.winsaveview()
     local next_hit, edges = searcher(pattern), edges_of(buf)
-    local match, wrapped = nil, nil
     local from = cursor_of(win)
     for _ = 1, math.abs(steps) do
       local hit, lap = M.seek(next_hit, from, steps < 0, vim.o.wrapscan, allows, edges)
@@ -84,8 +85,8 @@ M.go = function(win, pattern, steps, allows)
     if match then
       land(win, match)
     end
-    return match, wrapped
   end)
+  return match, wrapped
 end
 
 M.new = function(prepare, wrap, scope)
