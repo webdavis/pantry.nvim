@@ -32,7 +32,9 @@ return require("pantry.ansible.run.part").new({
     vim.notify(message, level)
   end,
   confirm = function(question)
+    vim.cmd.echohl("Question")
     local asked, answer = pcall(vim.fn.input, question .. " [y/N] ")
+    vim.cmd.echohl("None")
     return asked and answer:lower():match("^y") ~= nil
   end,
   ask = function(prompt, done)
