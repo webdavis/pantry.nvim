@@ -72,8 +72,8 @@ t.describe("keytools popup adapter colours", function()
       vim.api.nvim_set_hl(0, "KeytoolsKey", { fg = 0x000064 })
       vim.api.nvim_exec_autocmds("ColorScheme", {})
 
-      t.eq({ 0xe6e6e6, 0xb3b3b3, 0x464646 }, before)
-      t.eq(0x000046, fg("KeytoolsKeyNever"))
+      t.eq({ 0xf0f0f0, 0xd1d1d1, 0x525252 }, before)
+      t.eq(0x000052, fg("KeytoolsKeyNever"))
       for _, name in ipairs({ "KeytoolsNormal", "KeytoolsKey", "KeytoolsGroup" }) do
         vim.api.nvim_set_hl(0, name, {})
       end
@@ -81,7 +81,7 @@ t.describe("keytools popup adapter colours", function()
   )
 
   t.it(
-    "titles in the text colour, bold and italic, and the not-used-yet title mixed to 80% and the nothing-here title to 55% toward the background",
+    "titles in the text colour, bold and italic, and the not-used-yet title mixed to 90% and the nothing-here title to 55% toward the background",
     function()
       local popup = make_sut()
       local float = vim.api.nvim_get_hl(0, { name = "NormalFloat" })
@@ -101,7 +101,7 @@ t.describe("keytools popup adapter colours", function()
 
       t.eq({
         { fg = 0xffffff, bold = true, italic = true },
-        { fg = 0xcccccc, bold = true, italic = true },
+        { fg = 0xe6e6e6, bold = true, italic = true },
         { fg = 0x8c8c8c, bold = true, italic = true },
       }, titles)
     end
@@ -120,7 +120,7 @@ t.describe("keytools popup adapter colours", function()
     vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
     vim.api.nvim_set_hl(0, "KeytoolsTaken", {})
 
-    t.eq({ 0xe6e6e6, 0xb3b3b3, 0x595959 }, faded)
+    t.eq({ 0xf0f0f0, 0xd1d1d1, 0x595959 }, faded)
   end)
 
   t.it("fades the text from Normal's colour when the float colour has no text colour", function()
@@ -139,6 +139,6 @@ t.describe("keytools popup adapter colours", function()
     vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
     vim.api.nvim_set_hl(0, "KeytoolsText", {})
 
-    t.eq(0x8c8c8c, faded)
+    t.eq(0xa4a4a4, faded)
   end)
 end)

@@ -11,7 +11,7 @@ end
 
 t.describe("keytools popup layout sections", function()
   t.it(
-    "splits the rows into most, rarely and never used, each later section after a blank row and a dashed title, its colours at 90% and 70%",
+    "splits the rows into most, rarely and never used, each later section after a blank row and a dashed title, its colours at 94% and 82%",
     function()
       local layout = make_sut()
 
