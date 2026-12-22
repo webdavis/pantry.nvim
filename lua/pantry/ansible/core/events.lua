@@ -45,7 +45,7 @@ fold.result = function(state, event)
     }
   end
   if (event.status == "failed" and not event.ignored) or event.status == "unreachable" then
-    state.failed[event.host] = true
+    state.failed[event.host] = task and task.name or true
   end
 end
 

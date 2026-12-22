@@ -18,7 +18,7 @@ end
 
 local state = function(run)
   if run.result then
-    return { words.outcome(run), style.result(run.result) }
+    return { run.result == "done" and "done" or words.outcome(run), style.result(run.result) }
   elseif run.stopping then
     return { "stopping", style.CHANGED }
   elseif run.waiting then
@@ -43,7 +43,7 @@ local first_row = function(run)
     )
   end
   if live.play then
-    vim.list_extend(chunks, { GAP, { live.play } })
+    vim.list_extend(chunks, { GAP, { live.play, style.DIM } })
   end
   return chunks
 end
@@ -61,45 +61,59 @@ local counted = function(counts, names)
   return chunks
 end
 
--- Each host's outcome on the left and the counts on the right, or only the counts when the hosts do not fit.
-local recap = function(summary, width)
-  local names = vim.tbl_keys(summary.hosts or {})
-  table.sort(names)
-  local chunks = {}
-  for _, name in ipairs(names) do
-    local outcome = summary.hosts[name]
-    vim.list_extend(chunks, { { #chunks > 0 and "   " or "" }, { name .. " " }, { outcome, style.status(outcome) } })
+local recap = function(live)
+  local summary = live.summary
+  local trouble = summary.failed + summary.unreachable > 0
+  local names = {}
+  for name, outcome in pairs(summary.hosts) do
+    if not trouble or outcome ~= "ok" then
+      names[#names + 1] = name
+    end
   end
+  table.sort(names)
   local counts = counted(summary, { "ok", "failed", "unreachable" })
-  if text.width(text.plain(chunks)) + text.width(text.plain(counts)) + 2 > width then
-    return counts, {}
+  if not names[1] then
+    return { { "No hosts", style.DIM } }, counts
+  end
+  local first = names[1]
+  local chunks = { { first, trouble and style.FAILED or style.HEADING } }
+  if #names > 1 then
+    chunks[#chunks + 1] = { " +" .. (#names - 1), style.DIM }
+  end
+  local task = live.failed[first]
+  if trouble and type(task) == "string" then
+    vim.list_extend(chunks, { GAP, { task, style.HEADING } })
   end
   return chunks, counts
 end
 
-local second_row = function(run, width)
+local second_row = function(run)
   local live = run.state
   local task = live and events.task(live)
   if run.result then
     if live and live.summary then
-      return recap(live.summary, width)
+      return recap(live)
+    end
+    if not live then
+      return {}, {}
     end
     return { { run.terminal_only and "Terminal only" or "No recap", style.DIM } }, {}
   elseif run.waiting then
     return { { "Waiting for a password" } }, {}
   elseif task then
     local step = words.step(live, task)
-    local left = step and { { step .. "  ", style.DIM }, { task.name } } or { { task.name } }
+    local name = { task.name, style.HEADING }
+    local left = step and { { step .. "  ", style.DIM }, name } or { name }
     return left, counted(events.counts(live), COUNTS)
   elseif run.terminal_only then
     return { { "Terminal only", style.DIM } }, {}
   end
-  return {}, {}
+  return { { "Waiting for the first task", style.DIM } }, {}
 end
 
 -- Two styled lines: how the run goes, with its time on the right, then its task and that task's hosts, or the recap.
 M.lines = function(run, now, width)
-  local left, right = second_row(run, width)
+  local left, right = second_row(run)
   return {
     text.row(first_row(run), { { words.elapsed(run, now), style.DIM } }, width),
     text.row(left, right, width),

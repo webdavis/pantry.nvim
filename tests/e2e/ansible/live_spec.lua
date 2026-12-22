@@ -61,7 +61,7 @@ t.describe("ansible live lines", function()
     ansible.wait_notice("ansible #1 site.yml failed  1 failed  00:")
 
     t.matches("^failed · exit 2%s+00:%d%d$", head()[1])
-    t.matches("^localhost failed%s+1 failed$", head()[2])
+    t.matches("^localhost  ·  Break%s+1 failed$", head()[2])
   end)
 
   t.it("without the callback the view says terminal only and the run still ends with a notice", function()

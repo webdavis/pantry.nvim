@@ -48,7 +48,7 @@ t.describe("ansible run view header", function()
   end)
 
   t.it("a run that just started says starting, with its time on the right", function()
-    eq({ "starting                      02:14", "" }, plain(make_run(), 1134, 35))
+    eq({ "starting                      02:14", "Waiting for the first task" }, plain(make_run(), 1134, 35))
   end)
 
   t.it("an ended run keeps its own time and says how it ended, in the colour of the end", function()
@@ -89,7 +89,7 @@ t.describe("ansible run view header", function()
       }, vim.tbl_map(text.plain, lines))
       eq(
         { { "1 running", "PantryAnsibleRunning" }, { "1 changed", "PantryAnsibleChanged" } },
-        vim.list_slice(groups(lines[2]), 2)
+        vim.list_slice(groups(lines[2]), 3)
       )
     end
   )
@@ -127,9 +127,11 @@ t.describe("ansible run view header", function()
     eq({ "running   00:01", "Terminal only" }, plain(make_run({ terminal_only = true }), 1001, 15))
   end)
 
-  t.it("an ended run shows the recap of each host instead of its last task, or says no recap", function()
+  t.it("the recap keeps the failing host and task in sight after later tasks", function()
     local recap = live({
       { event = "task", id = "a", name = "Reload web", counted = true },
+      { event = "result", task = "a", host = "beta", status = "failed" },
+      { event = "task", id = "b", name = "Later", counted = true },
       {
         event = "stats",
         hosts = { beta = { failures = 1, unreachable = 0 }, alpha = { failures = 0, unreachable = 0 } },
@@ -139,10 +141,10 @@ t.describe("ansible run view header", function()
 
     local lines = header.lines(make_run(vim.tbl_extend("force", ended, { state = recap })), 2000, 50)
 
-    eq("alpha ok   beta failed              1 ok  1 failed", text.plain(lines[2]))
-    eq({ "beta ", "failed", "PantryAnsibleFailed" }, { lines[2][5][1], lines[2][6][1], lines[2][6][2] })
+    eq("beta  ·  Reload web                 1 ok  1 failed", text.plain(lines[2]))
+    eq({ "beta", "PantryAnsibleFailed" }, lines[2][1])
     eq(
-      "1 ok  1 failed",
+      "beta  ·  Relo…  1 ok  1 failed",
       text.plain(header.lines(make_run(vim.tbl_extend("force", ended, { state = recap })), 2000, 30)[2])
     )
     eq(
