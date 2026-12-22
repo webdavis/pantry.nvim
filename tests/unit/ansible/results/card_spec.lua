@@ -50,7 +50,9 @@ t.describe("ansible result card", function()
   end)
 
   t.it("a narrow card puts the selected host's message under the hosts, wrapped", function()
-    local lines = lines_of(make_card(), 43, false)
+    local rows, legend = card.lines(make_card(), 41, false)
+    local lines = plain(rows)
+    eq(" Enter detail   d diff   q close ", text.plain(legend))
 
     eq({ " Could not get lock", " /var/lib/dpkg/lock-frontend" }, { lines[7], lines[8] })
     eq(" › bob        failed        72s", lines[3])

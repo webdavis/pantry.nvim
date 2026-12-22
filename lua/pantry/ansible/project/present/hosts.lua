@@ -16,7 +16,7 @@ M.view = function(answer, width, purpose)
   local wide = width >= WIDE
   local words = PURPOSES[purpose]
   local keys = wide and { { "j/k", "select" }, { "/", "find" }, { "Enter", words.enter }, { "q", "close" } }
-    or { { "j/k", "move" }, { "/", "find" }, { "Enter", words.enter }, { "q", "close" } }
+    or { { "/", "find" }, { "Enter", words.enter }, { "q", "close" } }
   local view = { body = {}, rows = {}, legend = style.legend(keys), title = " " .. words.title .. " " }
   if not answer then
     view.body[1] = { { " Reading the inventory…", style.DIM } }

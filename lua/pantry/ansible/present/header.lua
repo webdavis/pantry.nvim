@@ -133,7 +133,7 @@ M.help = function(pane, run)
     or run.result and { { "j/k", "scroll" }, { "/", "find" } }
     or { { "i", "type" }, { "<C-\\><C-n>", "normal" } }
   local action = run.result and { "r", "rerun" } or { "x", "stop" }
-  return { style.legend(navigation, style.DIM), style.legend({ action }, style.DIM) }
+  return { style.legend(navigation), style.legend({ action }) }
 end
 
 return M

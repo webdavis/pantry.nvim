@@ -51,7 +51,7 @@ M.lines = function(form, width, wide)
   end
   local run = { "R", form.options.check and "dry run" or "run" }
   local keys = wide and { { "j/k", "select" }, { "Enter", "edit" }, run, { "q", "cancel" } }
-    or { { "j/k", "move" }, { "Enter", "edit" }, run, { "q", "close" } }
+    or { { "Enter", "edit" }, run, { "q", "close" } }
   return lines, style.legend(keys), (" Run options · %s "):format(form.source)
 end
 

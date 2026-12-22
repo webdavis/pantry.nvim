@@ -75,10 +75,6 @@ local row = function(card, index, result, wide)
   return chunks
 end
 
-local legend = function(items)
-  return style.legend(items)
-end
-
 -- The card's lines, the keys for its footer and its title.
 M.lines = function(card, width, wide)
   local lines = head(card, width)
@@ -96,7 +92,11 @@ M.lines = function(card, width, wide)
       lines[#lines] = lines[#lines] .. "…"
     end
   end
-  return lines, legend({ { "j/k", "host" }, { "Enter", "detail" }, { "d", "diff" }, { "q", "close" } }), title(card)
+  local keys = { { "Enter", "detail" }, { "d", "diff" }, { "q", "close" } }
+  if wide then
+    table.insert(keys, 1, { "j/k", "host" })
+  end
+  return lines, style.legend(keys), title(card)
 end
 
 M.detail = function(card, width)
@@ -113,7 +113,7 @@ M.detail = function(card, width)
       lines[#lines + 1] = " " .. part
     end
   end
-  return lines, legend({ { "d", "diff" }, { "q", "back" } }), title(card)
+  return lines, style.legend({ { "d", "diff" }, { "q", "back" } }), title(card)
 end
 
 M.no_diff = function(result)

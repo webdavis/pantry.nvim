@@ -36,12 +36,11 @@ M.result = function(result)
 end
 
 -- Keys and their words, such as { "q", "hide" }, as chunks for a footer.
-M.legend = function(items, text_group)
-  text_group = text_group or M.DIM
-  local chunks = { { " ", text_group } }
+M.legend = function(items, gap)
+  local chunks = { { " ", M.DIM } }
   for index, item in ipairs(items) do
     chunks[#chunks + 1] = { item[1], M.KEY }
-    chunks[#chunks + 1] = { " " .. item[2] .. (index < #items and "   " or " "), text_group }
+    chunks[#chunks + 1] = { " " .. item[2] .. (index < #items and (gap or "   ") or " "), M.DIM }
   end
   return chunks
 end

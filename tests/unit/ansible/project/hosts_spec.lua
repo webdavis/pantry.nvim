@@ -25,7 +25,7 @@ t.describe("ansible host picker", function()
       plain(wide.body),
       wide.rows,
     })
-    eq({ { " bob", " mouse" }, " j/k move   / find   Enter evaluate   q close " }, {
+    eq({ { " bob", " mouse" }, " / find   Enter evaluate   q close " }, {
       plain(narrow.body),
       text.plain(narrow.legend),
     })
