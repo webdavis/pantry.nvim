@@ -146,9 +146,12 @@ These features need the yaml tree-sitter parser. `:checkhealth pantry` says when
 The run view is one bordered float over most of the editor. It takes your `'winborder'`, or rounded
 when you have none. Its title names the run and its footer lists the keys of the focused pane. The
 live terminal takes the left side. Above it, two lines give how the run goes and its time, then the
-task as `12/40` with the counts of that task's hosts, or the recap of each host once the run ends.
-The list of runs is a sidebar on the right, newest first, with the run you see marked. Each run takes
-two lines: its number and playbook, then where it is and its time.
+task as `12/40` with the counts of that task's hosts. When the run ends, the counts cover the whole
+run. On failure the header names an affected host and the task that failed, when known. `+3` after
+a name means three more hosts.
+
+The sidebar on the right lists runs newest first. `›` marks the run in view. Each run takes two
+lines: its number and playbook, then where it is and its time.
 
 | Key                  | Where       | What it does                                  |
 | -------------------- | ----------- | --------------------------------------------- |
@@ -156,6 +159,7 @@ two lines: its number and playbook, then where it is and its time.
 | `Ctrl-\` `Ctrl-n`    | output      | Stop typing                                   |
 | `j`, `k`, mouse      | list        | Pick a run and show its output                |
 | `Tab`                | both        | Go between the list and the output            |
+| `?`                  | both        | Show more keys or return to the run summary   |
 | `l`, `Enter`         | list        | Go to the output                              |
 | `r`                  | both        | Run the picked run again, as a new run        |
 | `x`                  | both        | Stop the picked run, after a question         |
@@ -335,9 +339,9 @@ yourself to change it; the jar's link gives way to yours.
 | `PantryAnsibleFailed`   | `DiagnosticError` | `failed`, `unreachable`                         |
 | `PantryAnsibleSkipped`  | `Comment`         | `skipped`, ignored failures, lost runs          |
 | `PantryAnsibleRunning`  | `DiagnosticInfo`  | runs that are going                             |
-| `PantryAnsibleHeading`  | `Title`           | the `Runs` heading, plays in the outline        |
+| `PantryAnsibleHeading`  | `Title`           | float titles, current task and outline plays    |
 | `PantryAnsibleKey`      | `Special`         | keys in the footers                             |
-| `PantryAnsibleSelected` | `CursorLine`      | the run the view shows                          |
+| `PantryAnsibleSelected` | `Special`         | the `›` beside the selection                    |
 | `PantryAnsibleDim`      | `Comment`         | times, paths and other quiet text               |
 
 Every float of the jar has a buffer named `ansible://…` with a file type `pantry-ansible-…`, such as
@@ -354,7 +358,7 @@ shows the run.
 `require("pantry.ansible").status(width)` returns one string for your statusline, such as
 `ansible #7 site.yml  12/40 Install fail2ban`. Give a width under 40 for the short form, such as
 `#7 12/40 Install fail2ban`. With two runs going, it adds `+1`. During a dry run, the segment says
-`dry run`. It is empty five seconds after the last run ends.
+`dry run`. It is empty while the run view is open and five seconds after the last run ends.
 
 ```lua
 vim.o.statusline = "%f %= %{v:lua.require'pantry.ansible'.status()}"
