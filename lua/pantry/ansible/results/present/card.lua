@@ -63,7 +63,8 @@ local row = function(card, index, result, wide)
   local time = badge.time(result.duration) or ""
   local word = status(result, card.check)
   local chunks = {
-    { (index == card.selected and "> " or "  ") .. pad(result.host, HOST_WIDTH) .. " " },
+    style.marker(index == card.selected),
+    { pad(result.host, HOST_WIDTH) .. " ", index == card.selected and style.HEADING or nil },
     { word, style.status(result.status) },
     { (" "):rep(STATUS_WIDTH - text.width(word) + TIME_WIDTH - text.width(time)) .. time, style.DIM },
   }

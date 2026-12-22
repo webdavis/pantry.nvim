@@ -39,6 +39,14 @@ t.describe("ansible outline", function()
       end, lines)
     )
     t.matches("users%.yml:1 $", lines[2])
+    Helpers.type_keys("j")
+    eq(
+      { 1, " ›" },
+      n.exec_lua([[
+      local mark = vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true, type = "sign" })[1]
+      return mark and { mark[2], mark[4].sign_text }
+    ]])
+    )
     local config = n.api.nvim_win_get_config(0)
     eq({ " Outline · site.yml ", "ansible://outline" }, { config.title[1][1], n.api.nvim_buf_get_name(0) })
     t.matches(

@@ -78,7 +78,7 @@ t.describe("ansible remembered options", function()
 
     n.command("Ansible options")
 
-    eq({ "  t Tags        db", "  v Verbosity   -vv" }, { float_line(4), float_line(6) })
+    eq({ "   t Tags        db", "   v Verbosity   -vv" }, { float_line(4), float_line(6) })
   end)
 
   t.it("a run that needs an extra var value not kept since a restart opens the options screen", function()
@@ -126,7 +126,7 @@ t.describe("ansible remembered options", function()
 
     n.command("Ansible dry-run")
 
-    t.matches("^  d Dry run +on", float_line(7))
+    t.matches("^   d Dry run +on", float_line(7))
   end)
 
   t.it("a dry run remembered on the options screen leaves a plain run a real run", function()

@@ -23,9 +23,9 @@ M.lines = function(picker, width, wide)
     local marked = vim.tbl_contains(picker.marked, host.name)
     local groups = wide and table.concat(host.groups, " ") or ""
     lines[#lines + 1] = text.clip_chunks({
-      { index == picker.selected and "> " or "  " },
+      style.marker(index == picker.selected),
       { marked and "[x] " or "[ ] ", marked and style.OK or nil },
-      { host.name .. (" "):rep(14 - text.width(host.name)) },
+      { host.name .. (" "):rep(14 - text.width(host.name)), index == picker.selected and style.HEADING or nil },
       { groups, style.DIM },
     }, width)
   end

@@ -43,7 +43,7 @@ t.describe("ansible result card", function()
     local lines = float_lines()
     local config = n.api.nvim_win_get_config(0)
     eq(" site.yml:9", lines[1])
-    t.matches("^> localhost  failed +%ds   The command exited with a non%-zero", lines[3])
+    t.matches("^ › localhost  failed +%ds   The command exited with a non%-zero", lines[3])
     eq({ "╭", " #1 site.yml · Break " }, { config.border[1], config.title[1][1] })
     t.matches(
       "j/k host.*q close",
@@ -69,7 +69,7 @@ t.describe("ansible result card", function()
 
     eq({ " The command exited with a non-zero return code.", " first problem" }, { float_lines()[5], float_lines()[6] })
     Helpers.type_keys("q")
-    t.matches("^> localhost", float_lines()[3])
+    t.matches("^ › localhost", float_lines()[3])
   end)
 
   t.it("q closes the card and gives the cursor back to the file", function()

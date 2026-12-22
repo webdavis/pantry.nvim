@@ -57,11 +57,11 @@ t.describe("ansible options", function()
     eq({
       " Whole playbook",
       "",
-      "> h Hosts       the play's hosts",
-      "  t Tags        all",
-      "  e Extra vars  none",
-      "  v Verbosity   normal",
-      "  d Dry run     off",
+      " › h Hosts       the play's hosts",
+      "   t Tags        all",
+      "   e Extra vars  none",
+      "   v Verbosity   normal",
+      "   d Dry run     off",
     }, float_lines())
     local config = n.api.nvim_win_get_config(0)
     eq(" Run options · site.yml ", config.title[1][1])
@@ -89,7 +89,7 @@ t.describe("ansible options", function()
     open(command)
 
     Helpers.type_keys("d")
-    eq("> d Dry run     on · --check --diff, predicts changes only", float_lines()[7])
+    eq(" › d Dry run     on · --check --diff, predicts changes only", float_lines()[7])
     Helpers.type_keys("R")
 
     ansible.wait_notice("ansible #1 site.yml dry run done")
@@ -103,12 +103,12 @@ t.describe("ansible options", function()
     n.exec_lua([[vim.wait(60000, function()
       return vim.api.nvim_buf_get_lines(0, 0, 1, false)[1]:find("localhost") ~= nil
     end, 50)]])
-    eq("> [ ] localhost     local", float_lines()[1])
+    eq(" › [ ] localhost     local", float_lines()[1])
     Helpers.type_keys("<Space>")
     eq(" Hosts for site.yml · 1 of 1 marked ", n.api.nvim_win_get_config(0).title[1][1])
     Helpers.type_keys("<CR>")
 
-    eq("> h Hosts       localhost", float_lines()[3])
+    eq(" › h Hosts       localhost", float_lines()[3])
   end)
 
   t.it("an extra vars file that does not exist keeps the screen open and starts nothing", function()
@@ -116,7 +116,7 @@ t.describe("ansible options", function()
 
     Helpers.type_keys("e", "@missing.yml<CR>", "R")
 
-    eq("> e Extra vars  @missing.yml", float_lines()[5])
+    eq(" › e Extra vars  @missing.yml", float_lines()[5])
     eq({ "ansible: the extra vars file missing.yml does not exist." }, ansible.notices())
   end)
 

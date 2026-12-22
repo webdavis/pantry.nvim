@@ -43,9 +43,10 @@ M.lines = function(form, width, wide)
   for index, field in ipairs(M.FIELDS) do
     local label = LABELS[field]
     lines[#lines + 1] = text.clip_chunks({
-      { index == form.selected and "> " or "  " },
+      style.marker(index == form.selected),
       { M.KEYS[field], style.KEY },
-      { " " .. label .. (" "):rep(12 - #label) .. VALUES[field](form) },
+      { " " .. label .. (" "):rep(12 - #label), index == form.selected and style.HEADING or nil },
+      { VALUES[field](form) },
     }, width)
   end
   local run = { "R", form.options.check and "dry run" or "run" }

@@ -40,11 +40,11 @@ t.describe("ansible result card", function()
     eq({
       " roles/security/tasks/fail2ban.yml:2",
       "",
-      "> bob        failed        72s   Could not get lock /var/lib/dpkg/lock-frontend",
-      "  mouse      changed       61s",
-      "  yoshimo    ok             1s",
+      " › bob        failed        72s   Could not get lock /var/lib/dpkg/lock-frontend",
+      "   mouse      changed       61s",
+      "   yoshimo    ok             1s",
     }, plain(lines))
-    eq({ "changed", "PantryAnsibleChanged" }, lines[4][2])
+    eq({ "changed", "PantryAnsibleChanged" }, lines[4][3])
     eq(" j/k host   Enter detail   d diff   q close ", text.plain(legend))
     eq(" #7 site.yml · Install fail2ban ", title)
   end)
@@ -53,13 +53,13 @@ t.describe("ansible result card", function()
     local lines = lines_of(make_card(), 43, false)
 
     eq({ " Could not get lock", " /var/lib/dpkg/lock-frontend" }, { lines[7], lines[8] })
-    eq("> bob        failed        72s", lines[3])
+    eq(" › bob        failed        72s", lines[3])
   end)
 
   t.it("a dry run says would change", function()
     local lines = lines_of(make_card({ check = true }), 76, true)
 
-    eq("  mouse      would change  61s", lines[4])
+    eq("   mouse      would change  61s", lines[4])
   end)
 
   t.it("the detail shows the whole message with the error output, without control sequences", function()
