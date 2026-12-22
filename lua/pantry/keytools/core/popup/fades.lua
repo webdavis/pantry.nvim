@@ -1,4 +1,4 @@
 return {
-  rows = { Rarely = 78, Never = 35, Nothing = 35 },
-  titles = { Never = 55, Nothing = 55 },
+  rows = { Rarely = 90, Never = 70, Nothing = 35 },
+  titles = { Never = 80, Nothing = 55 },
 }

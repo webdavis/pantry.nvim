@@ -79,7 +79,7 @@ t.describe("keytools popup adapter", function()
       vim.api.nvim_set_hl(0, name, {})
     end
 
-    t.eq({ 0xc7c7c7, 0x595959 }, faded)
+    t.eq({ 0xe6e6e6, 0xb3b3b3 }, faded)
   end)
 
   t.it("is never taller, border included, than nine tenths of the editor", function()
