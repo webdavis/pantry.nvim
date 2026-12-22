@@ -14,4 +14,8 @@ M.names = function(path)
   return { "ansible-vault://HEAD:" .. path, "ansible-vault://" .. path }
 end
 
+M.labels = function(path)
+  return { "HEAD · " .. path, "working copy · " .. path }
+end
+
 return M

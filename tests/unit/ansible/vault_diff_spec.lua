@@ -22,4 +22,11 @@ t.describe("ansible vault diff", function()
       diff.names("group_vars/all/vault.yml")
     )
   end)
+
+  t.it("labels the committed side HEAD and the other side the working copy", function()
+    eq(
+      { "HEAD · group_vars/all/vault.yml", "working copy · group_vars/all/vault.yml" },
+      diff.labels("group_vars/all/vault.yml")
+    )
+  end)
 end)

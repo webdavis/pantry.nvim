@@ -120,6 +120,36 @@ t.describe("ansible vault diff", function()
     eq({ {}, {} }, { v.files_holding(v.MARKER, v.child_places(root)), v.leaks() })
   end)
 
+  t.it("diff mode goes on in the two panes only, and a bar says which pane is the commit", function()
+    v.needs_ansible()
+    open_changed(160)
+    -- Stands in for the message windows that Neovim's ui2 keeps in every tab.
+    n.exec_lua([[
+      vim.api.nvim_create_autocmd("TabNewEntered", {
+        once = true,
+        callback = function()
+          local buf = vim.api.nvim_create_buf(false, true)
+          _G.message_win = vim.api.nvim_open_win(buf, false, { relative = "editor", row = 0, col = 0, width = 5, height = 1, hide = true })
+        end,
+      })
+    ]])
+
+    n.command("Ansible vault diff")
+
+    local panes = n.exec_lua([[
+      local found = {}
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        found[#found + 1] = { vim.wo[win].diff, vim.wo[win].winbar }
+      end
+      return found
+    ]])
+    eq({
+      { true, "HEAD · group_vars/all/vault.yml" },
+      { true, "working copy · group_vars/all/vault.yml" },
+      { false, "" },
+    }, panes)
+  end)
+
   t.it("gf and K in a vault diff echo none of its text", function()
     v.needs_ansible()
     open_changed(160)

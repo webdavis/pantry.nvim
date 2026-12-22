@@ -74,16 +74,20 @@ M.new = function(deps)
       deps.notify(problem)
       return
     end
-    local names = layout.names(vim.fs.relpath(root, path) or vim.fs.basename(path))
+    local relative = vim.fs.relpath(root, path) or vim.fs.basename(path)
+    local names, labels = layout.names(relative), layout.labels(relative)
     local left = scratch(names[1], before)
     local right = scratch(names[2], vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     vim.cmd("tab sbuffer " .. left)
+    local wins = { vim.api.nvim_get_current_win() }
     vim.cmd({
       cmd = "sbuffer",
       args = { tostring(right) },
       mods = { split = "belowright", vertical = layout.split(vim.o.columns) == "vertical" },
     })
-    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    wins[2] = vim.api.nvim_get_current_win()
+    for index, win in ipairs(wins) do
+      vim.wo[win].winbar = labels[index]:gsub("%%", "%%%%")
       vim.api.nvim_win_call(win, vim.cmd.diffthis)
     end
   end
