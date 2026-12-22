@@ -56,7 +56,11 @@ M.open = function(actions, keys)
   vim.bo[frame_buf].bufhidden, vim.bo[body_buf].bufhidden = "wipe", "wipe"
   local frame =
     float(frame_buf, { row = top, col = left, width = W, height = H, border = "rounded", focusable = false })
-  local body = float(body_buf, { row = top + 3, col = left + 2, width = inner, height = H - 4, zindex = 51 }, true)
+  local body = float(
+    body_buf,
+    { row = top + 3, col = left + 2, width = inner, height = H - 4, zindex = 51, border = "none" },
+    true
+  )
   vim.wo[body].cursorline, vim.wo[body].wrap, vim.wo[frame].wrap = true, false, false
   local views = window_views(actions)
   local state = { view = 1, rows = {}, body = body, frame = frame, width = inner, skipped = {} }

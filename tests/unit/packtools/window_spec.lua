@@ -95,6 +95,18 @@ t.describe("packtools window", function()
     vim.api.nvim_exec_autocmds("SafeState", {})
   end)
 
+  t.it("keeps the list border off the legend when floats default to rounded borders", function()
+    local previous = vim.o.winborder
+    vim.o.winborder = "rounded"
+    state = open(fake_actions({ list = LIST }))
+    vim.o.winborder = previous
+
+    for _ = 1, 3 do
+      t.eq("none", vim.api.nvim_win_get_config(state.body).border)
+      press("]v")
+    end
+  end)
+
   t.it("opens before it measures the plugins on disk, then shows their sizes and load times", function()
     local given = {
       list = { { name = "oil", when = "startup", loaded = true } },
