@@ -5,44 +5,35 @@ local M = {}
 
 M.new = function(deps)
   local badges = {}
-  local paths, ticks, check = {}, {}, false
+  local paths, seen, check = {}, {}, false
 
+  -- A buffer shows the badges while its text is the text that ran, whatever touched it since it loaded.
   local lines_of = function(buf)
-    local path = deps.path(buf)
-    local lines = paths[path]
-    if not lines then
+    local found = paths[deps.path(buf)]
+    if not found then
       return nil
     end
     local tick = deps.tick(buf)
-    if ticks[buf] == nil and not deps.modified(buf) then
-      ticks[buf] = tick
+    if not seen[buf] or seen[buf].tick ~= tick then
+      seen[buf] = { tick = tick, same = deps.digest(buf) == found.digest }
     end
-    if ticks[buf] ~= tick then
-      paths[path], ticks[buf] = nil, nil
-      return nil
-    end
-    return lines
+    return seen[buf].same and found.lines or nil
   end
 
   badges.clear = function()
     if next(paths) then
-      paths, ticks = {}, {}
+      paths, seen = {}, {}
       deps.marks.redraw()
     end
   end
 
   badges.publish = function(run)
-    paths, ticks, check = {}, {}, run.mode == "check"
+    paths, seen, check = {}, {}, run.mode == "check"
     for path, lines in pairs(results.collect(run)) do
       local real = deps.resolve(path)
       local same = run.snapshot and deps.stamp(real) == run.snapshot[path]
       if same or (not run.snapshot and deps.mtime(real) <= run.started) then
-        paths[real] = lines
-      end
-    end
-    for _, buf in ipairs(deps.buffers()) do
-      if paths[deps.path(buf)] then
-        ticks[buf] = deps.modified(buf) and false or deps.tick(buf)
+        paths[real] = { lines = lines, digest = deps.file_digest(real) }
       end
     end
     deps.marks.redraw()
@@ -59,7 +50,7 @@ M.new = function(deps)
         return lines_of(buf) ~= nil
       end,
       badge = function(buf, line, room)
-        local entry = paths[deps.path(buf)][line]
+        local entry = paths[deps.path(buf)].lines[line]
         if entry then
           return badge.fit(entry, check, room), entry.counts.failed or entry.counts.unreachable
         end
@@ -69,7 +60,7 @@ M.new = function(deps)
 
   badges.stop = function()
     deps.marks.stop()
-    paths, ticks = {}, {}
+    paths, seen = {}, {}
   end
 
   return badges

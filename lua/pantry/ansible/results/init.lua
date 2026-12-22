@@ -38,8 +38,18 @@ return require("pantry.ansible.results.part").new({
     end,
     resolve = vim.fn.resolve,
     tick = vim.api.nvim_buf_get_changedtick,
-    modified = function(buf)
-      return vim.bo[buf].modified
+    digest = function(buf)
+      return vim.fn.sha256(table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n"))
+    end,
+    file_digest = function(path)
+      local readable, lines = pcall(vim.fn.readfile, path)
+      if not readable then
+        return nil
+      end
+      for index, line in ipairs(lines) do
+        lines[index] = line:gsub("\r$", "")
+      end
+      return vim.fn.sha256(table.concat(lines, "\n"))
     end,
     mtime = function(path)
       local stat = vim.uv.fs_stat(path)
@@ -48,9 +58,6 @@ return require("pantry.ansible.results.part").new({
     stamp = function(path)
       local stat = vim.uv.fs_stat(path)
       return stat and ("%d.%09d"):format(stat.mtime.sec, stat.mtime.nsec) or ""
-    end,
-    buffers = function()
-      return vim.tbl_filter(vim.api.nvim_buf_is_loaded, vim.api.nvim_list_bufs())
     end,
   }),
   card = require("pantry.ansible.results.card").new({

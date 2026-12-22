@@ -60,6 +60,28 @@ t.describe("ansible result badges", function()
     eq("- name: Break", screen.line(9))
   end)
 
+  t.it("a file opened again after the run gets its badges, even when a plugin touches it as it loads", function()
+    local command = ansible.needs_ansible()
+    local root = open(command)
+    run("ansible #1 site.yml failed")
+    n.command("enew | bwipeout #")
+    -- Draws the file once, then changes it the way a plugin can while it loads, without marking it modified.
+    n.exec_lua([[
+      vim.api.nvim_create_autocmd("BufReadPost", {
+        once = true,
+        callback = function(event)
+          vim.cmd.redraw()
+          vim.api.nvim_buf_set_lines(event.buf, 0, 1, false, vim.api.nvim_buf_get_lines(event.buf, 0, 1, false))
+          vim.bo[event.buf].modified = false
+        end,
+      })
+    ]])
+
+    n.command("edit " .. root .. "/site.yml")
+
+    t.matches("^%- name: Break +failed 1  %d+s$", screen.line(8))
+  end)
+
   t.it("a new run of the playbook clears the badges of the last one", function()
     local command = ansible.needs_ansible()
     open(command)
