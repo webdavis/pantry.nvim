@@ -18,12 +18,14 @@ M.start = function(lookup)
     end,
     on_line = function(_, win, buf, row)
       local space = room(win, buf, row)
-      local badge, failed = lookup.badge(buf, row + 1, space)
+      local badge = lookup.badge(buf, row + 1, space)
       if badge then
-        local pad = (" "):rep(space - vim.fn.strdisplaywidth(badge))
+        -- Right-aligned after other text at the end of the line. A higher priority lays it out after that text, so
+        -- neither hides the other.
         vim.api.nvim_buf_set_extmark(buf, namespace, row, 0, {
-          virt_text = { { pad }, { badge, failed and "DiagnosticError" or "Comment" } },
-          virt_text_pos = "eol",
+          virt_text = badge,
+          virt_text_pos = "eol_right_align",
+          priority = 10000,
           hl_mode = "combine",
           ephemeral = true,
         })

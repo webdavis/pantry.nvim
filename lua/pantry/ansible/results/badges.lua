@@ -52,7 +52,7 @@ M.new = function(deps)
       badge = function(buf, line, room)
         local entry = paths[deps.path(buf)].lines[line]
         if entry then
-          return badge.fit(entry, check, room), entry.counts.failed or entry.counts.unreachable
+          return badge.fit(entry, check, room)
         end
       end,
     })

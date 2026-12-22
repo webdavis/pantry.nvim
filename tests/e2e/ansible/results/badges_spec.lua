@@ -50,6 +50,19 @@ t.describe("ansible result badges", function()
     t.matches("^%- name: Wait a momen│", screen.line(6))
   end)
 
+  t.it("a badge keeps to the right, past another plugin's text at the end of the line", function()
+    local command = ansible.needs_ansible()
+    open(command)
+    n.exec_lua([[
+      local ns = vim.api.nvim_create_namespace("lint")
+      vim.api.nvim_buf_set_extmark(0, ns, 7, 0, { virt_text = { { "lint: no-changed-when" } } })
+    ]])
+
+    run("ansible #1 site.yml failed")
+
+    t.matches("^%- name: Break lint: no%-changed%-when +failed 1  %d+s$", screen.line(8))
+  end)
+
   t.it("a change to the file clears its badges", function()
     local command = ansible.needs_ansible()
     open(command)

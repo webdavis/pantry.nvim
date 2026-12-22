@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 local badge = require("pantry.ansible.results.present.badge")
 local results = require("pantry.ansible.results.core.results")
+local text = require("pantry.ansible.present.text")
 local eq = t.eq
 
 local host = function(status, duration, fields)
@@ -46,8 +47,19 @@ t.describe("ansible result badges", function()
 
     eq(
       { "failed 1 · changed 1 · ok 1  72s", "!1 +1 =1 72s", nil },
-      { badge.fit(entry, false, 40), badge.fit(entry, false, 20), badge.fit(entry, false, 8) }
+      { text.plain(badge.fit(entry, false, 40)), text.plain(badge.fit(entry, false, 20)), badge.fit(entry, false, 8) }
     )
+  end)
+
+  t.it("each count is in the colour of its outcome, and the time is dim", function()
+    local fitted = badge.fit(entry_of(run_of({ a = install })), true, 60)
+
+    eq({
+      { "failed 1", "PantryAnsibleFailed" },
+      { "would change 1", "PantryAnsibleChanged" },
+      { "ok 1", "PantryAnsibleOk" },
+      { "  72s", "PantryAnsibleDim" },
+    }, { fitted[1], fitted[3], fitted[5], fitted[6] })
   end)
 
   t.it("an ignored failure is not counted as a failure", function()

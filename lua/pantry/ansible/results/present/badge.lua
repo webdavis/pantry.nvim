@@ -1,4 +1,5 @@
 local results = require("pantry.ansible.results.core.results")
+local style = require("pantry.ansible.present.style")
 local text = require("pantry.ansible.present.text")
 local words = require("pantry.ansible.present.run")
 
@@ -16,36 +17,40 @@ M.time = function(seconds)
   return seconds < 100 and ("%ds"):format(seconds) or words.clock(seconds)
 end
 
-local joined = function(parts, gap, time, time_gap)
-  local line = table.concat(parts, gap)
-  return time and line .. time_gap .. time or line
+-- The badge as chunks, each count in the colour of its outcome.
+local chunks = function(entry, check, short)
+  local found = {}
+  for _, status in ipairs(results.ORDER) do
+    local count = entry.counts[status]
+    if count then
+      local word = short and MARKS[status] .. count
+        or ("%s %d"):format((check and CHECK_WORDS or WORDS)[status] or status, count)
+      if #found > 0 then
+        found[#found + 1] = { short and " " or " · ", style.DIM }
+      end
+      found[#found + 1] = { word, style.status(status) }
+    end
+  end
+  local time = M.time(entry.slowest)
+  if time then
+    found[#found + 1] = { (short and " " or "  ") .. time, style.DIM }
+  end
+  return found
 end
 
 M.wide = function(entry, check)
-  local parts = {}
-  for _, status in ipairs(results.ORDER) do
-    if entry.counts[status] then
-      local word = (check and CHECK_WORDS or WORDS)[status] or status
-      parts[#parts + 1] = ("%s %d"):format(word, entry.counts[status])
-    end
-  end
-  return joined(parts, " · ", M.time(entry.slowest), "  ")
+  return text.plain(chunks(entry, check, false))
 end
 
 M.compact = function(entry)
-  local parts = {}
-  for _, status in ipairs(results.ORDER) do
-    if entry.counts[status] then
-      parts[#parts + 1] = MARKS[status] .. entry.counts[status]
-    end
-  end
-  return joined(parts, " ", M.time(entry.slowest), " ")
+  return text.plain(chunks(entry, false, true))
 end
 
 M.fit = function(entry, check, room)
-  for _, line in ipairs({ M.wide(entry, check), M.compact(entry) }) do
-    if text.width(line) <= room then
-      return line
+  for _, short in ipairs({ false, true }) do
+    local found = chunks(entry, check, short)
+    if text.width(text.plain(found)) <= room then
+      return found
     end
   end
 end
