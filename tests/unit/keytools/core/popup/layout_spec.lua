@@ -109,8 +109,8 @@ t.describe("keytools popup layout", function()
       { { " " }, { "a", "KeytoolsKey" }, { "  A ", "KeytoolsIconAdd" }, { "Add", "KeytoolsText" } },
       {},
       { { " " }, { "── ", "KeytoolsRule" }, { "rarely used", "KeytoolsTitle" }, { " ──", "KeytoolsRule" } },
-      { { " " }, { "b", "KeytoolsKey78" }, { "  B ", "KeytoolsText78" }, { "Blame", "KeytoolsText78" } },
-      { { " " }, { "c", "KeytoolsKey78" }, { "    ", "KeytoolsText78" }, { "Commit", "KeytoolsText78" } },
+      { { " " }, { "b", "KeytoolsKeyRarely" }, { "  B ", "KeytoolsTextRarely" }, { "Blame", "KeytoolsTextRarely" } },
+      { { " " }, { "c", "KeytoolsKeyRarely" }, { "    ", "KeytoolsTextRarely" }, { "Commit", "KeytoolsTextRarely" } },
     }, { unpack(shown.rows, 3, 7) })
   end)
 end)

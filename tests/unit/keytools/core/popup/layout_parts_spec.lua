@@ -28,7 +28,7 @@ t.describe("keytools popup layout parts", function()
       { { " " }, { "K", "KeytoolsKey" }, { "  Hover", "KeytoolsText" } },
       {},
       title("yours"),
-      { { " " }, { "a", "KeytoolsKey35" }, { "  Add", "KeytoolsText35" } },
+      { { " " }, { "a", "KeytoolsKeyNever" }, { "  Add", "KeytoolsTextNever" } },
       {},
       title("neovim"),
       { { " " }, { "x", "KeytoolsKey" }, { "  Cut", "KeytoolsText" } },

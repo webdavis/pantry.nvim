@@ -1,4 +1,5 @@
-local mix = require("pantry.keytools.core.popup").mix
+local popup = require("pantry.keytools.core.popup")
+local mix, fades = popup.mix, popup.fades
 
 local M = {}
 
@@ -6,7 +7,6 @@ local namespace = vim.api.nvim_create_namespace("pantry.keytools.popup")
 local buffer, window
 
 local BACKGROUND = 0x14161b
-local STRENGTHS = { 78, 35 }
 local own_fades = function()
   return { KeytoolsKey = true, KeytoolsText = true, KeytoolsGroup = true, KeytoolsTaken = true }
 end
@@ -42,15 +42,17 @@ local colours = function()
   set("KeytoolsLegendKey", { fg = border })
   local background = vim.api.nvim_get_hl(0, { name = "KeytoolsNormal", link = false }).bg or BACKGROUND
   local title = vim.api.nvim_get_hl(0, { name = "KeytoolsTitle", link = false })
-  vim.api.nvim_set_hl(0, "KeytoolsTitle55", {
-    fg = title.fg and mix(title.fg, background, 55),
-    bold = title.bold,
-    italic = title.italic,
-  })
+  for suffix, strength in pairs(fades.titles) do
+    vim.api.nvim_set_hl(0, "KeytoolsTitle" .. suffix, {
+      fg = title.fg and mix(title.fg, background, strength),
+      bold = title.bold,
+      italic = title.italic,
+    })
+  end
   for base in pairs(faded) do
     local colour = fg(base)
-    for _, strength in ipairs(STRENGTHS) do
-      vim.api.nvim_set_hl(0, base .. strength, { fg = colour and mix(colour, background, strength) })
+    for suffix, strength in pairs(fades.rows) do
+      vim.api.nvim_set_hl(0, base .. suffix, { fg = colour and mix(colour, background, strength) })
     end
   end
 end
@@ -58,8 +60,8 @@ end
 local fade_too = function(rows)
   for _, row in ipairs(rows) do
     for _, chunk in ipairs(row) do
-      for _, strength in ipairs(STRENGTHS) do
-        local base = chunk[2] and chunk[2]:match("^(.+)" .. strength .. "$")
+      for suffix in pairs(fades.rows) do
+        local base = chunk[2] and chunk[2]:match("^(.+)" .. suffix .. "$")
         if base then
           faded[base] = true
         end

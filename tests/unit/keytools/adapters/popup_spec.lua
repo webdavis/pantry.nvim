@@ -68,14 +68,14 @@ t.describe("keytools popup adapter", function()
     vim.api.nvim_set_hl(0, "KeytoolsIconTest", { fg = 0xffffff })
 
     popup.show({
-      rows = { { { "a", "KeytoolsIconTest78" }, { "b", "KeytoolsIconTest35" } } },
+      rows = { { { "a", "KeytoolsIconTestRarely" }, { "b", "KeytoolsIconTestNever" } } },
       width = 30,
     })
     local faded = {
-      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTest78" }).fg,
-      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTest35" }).fg,
+      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTestRarely" }).fg,
+      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTestNever" }).fg,
     }
-    for _, name in ipairs({ "KeytoolsNormal", "KeytoolsIconTest", "KeytoolsIconTest78", "KeytoolsIconTest35" }) do
+    for _, name in ipairs({ "KeytoolsNormal", "KeytoolsIconTest", "KeytoolsIconTestRarely", "KeytoolsIconTestNever" }) do
       vim.api.nvim_set_hl(0, name, {})
     end
 

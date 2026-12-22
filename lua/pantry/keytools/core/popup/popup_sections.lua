@@ -1,3 +1,4 @@
+local strengths = require("pantry.keytools.core.popup.fades")
 local row_fit = require("pantry.keytools.core.popup.row_fit")
 
 local M = {}
@@ -39,9 +40,9 @@ end
 
 local sections = {
   { group = "most" },
-  { group = "rarely", title = "rarely used", strength = "78" },
-  { group = "never", title = "not used yet", faint = true, strength = "35" },
-  { group = "nothing", title = "nothing here", faint = true, strength = "35" },
+  { group = "rarely", title = "rarely used", strength = "Rarely" },
+  { group = "never", title = "not used yet", strength = "Never" },
+  { group = "nothing", title = "nothing here", strength = "Nothing" },
 }
 
 local group_of = function(row)
@@ -53,7 +54,7 @@ local parts = {
   { group = "yours", title = "yours", by_use = true },
   { group = "neovim", title = "neovim", by_use = true },
 }
-local FADES = { most = "", rarely = "78", never = "35" }
+local FADES = { most = "", rarely = "Rarely", never = "Never" }
 
 local value_of = function(row, desc_width, strength, look)
   local value = type(row.value) == "number" and row.value .. " lines" or row.value
@@ -85,7 +86,7 @@ local section_rows = function(rows, section, widths, look, fades)
     local title = {
       { " " },
       { "── ", "KeytoolsRule" },
-      { section.title, section.faint and "KeytoolsTitle55" or "KeytoolsTitle" },
+      { section.title, "KeytoolsTitle" .. (strengths.titles[section.strength] and section.strength or "") },
       { " ──", "KeytoolsRule" },
     }
     table.insert(shown, 1, title)
