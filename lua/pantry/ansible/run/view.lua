@@ -8,8 +8,8 @@ local M = {}
 
 local NO_OUTPUT = { "", "No output is kept for this run." }
 local SHARE = { width = 0.95, height = 0.8 }
-local RULE = { "", "", "", "", "", "─", "", "" }
-local SEPARATOR = { "", "", "", "", "", "", "", "│" }
+local RULE = { "", "", "", "", "", { "─", "WinSeparator" }, "", "" }
+local SEPARATOR = { "", "", "", "", "", "", "", { "│", "WinSeparator" } }
 local TAIL = 200
 
 local editor = function()
@@ -64,7 +64,7 @@ M.new = function(deps)
     local outer = placed.frame
     local config = frame.config(
       { row = outer.row, col = outer.col, width = outer.width - 2, height = outer.height - 2 },
-      shown and header.title(shown) or nil,
+      shown and header.title(shown, outer.width - 4) or nil,
       header.legend(outer.width - 2, front, help)
     )
     config.focusable = false

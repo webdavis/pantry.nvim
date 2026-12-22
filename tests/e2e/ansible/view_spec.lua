@@ -80,7 +80,8 @@ t.describe("ansible run view", function()
 
     local double = floats()["pantry-ansible-view"].config
     eq({ "╭", "═" }, { rounded.border[1], double.border[2] })
-    eq(" ansible · #1 site.yml ", rounded.title[1][1])
+    eq({ " Ansible · #1 site.yml ", "PantryAnsibleHeading" }, rounded.title[1])
+    eq("left", rounded.title_pos)
     t.matches(
       "Tab runs.*%? keys.*q hide",
       table.concat(vim.tbl_map(function(chunk)

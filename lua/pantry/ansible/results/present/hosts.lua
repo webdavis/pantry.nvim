@@ -32,7 +32,7 @@ M.lines = function(picker, width, wide)
   local keys = wide
       and { { "j/k", "select" }, { "Space", "mark" }, { "/", "filter" }, { "Enter", "use" }, { "q", "cancel" } }
     or { { "j/k", "move" }, { "Space", "mark" }, { "/", "filter" }, { "Enter", "use" }, { "q", "close" } }
-  return lines, style.legend(keys, "FloatFooter"), title .. " "
+  return lines, style.legend(keys), title .. " "
 end
 
 M.filter_prompt = "Filter hosts and groups: "

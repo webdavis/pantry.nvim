@@ -1,3 +1,6 @@
+local style = require("pantry.ansible.present.style")
+local text = require("pantry.ansible.present.text")
+
 local M = {}
 
 local namespace = vim.api.nvim_create_namespace("pantry.ansible.frame")
@@ -10,7 +13,6 @@ M.border = function()
   if border == "" or border == "none" then
     return "rounded"
   end
-  return border:find(",", 1, true) and vim.split(border, ",", { plain = true }) or border
 end
 
 M.name = function(buf, name)
@@ -38,8 +40,8 @@ M.config = function(rect, title, footer)
     height = rect.height,
     style = "minimal",
     border = M.border(),
-    title = title and { { title, "FloatTitle" } } or nil,
-    title_pos = title and "center" or nil,
+    title = title and { { text.clip(title, rect.width), style.HEADING } } or nil,
+    title_pos = title and "left" or nil,
     footer = footer,
     footer_pos = footer and "left" or nil,
     zindex = 60,

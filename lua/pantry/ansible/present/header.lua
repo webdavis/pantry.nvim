@@ -8,12 +8,11 @@ local M = {}
 local COUNTS = { "running", "ok", "changed", "failed", "skipped", "unreachable" }
 local GAP = { "  ·  ", style.DIM }
 
-M.title = function(run)
-  local parts = { "ansible", ("#%d %s"):format(run.id, run.name) }
-  if run.mode == "check" then
-    parts[#parts + 1] = "dry run"
-  end
-  return " " .. table.concat(parts, " · ") .. " "
+M.title = function(run, width)
+  local prefix = (" Ansible · #%d "):format(run.id)
+  local suffix = run.mode == "check" and " · dry run " or " "
+  local name = width and text.clip(run.name, width - text.width(prefix .. suffix)) or run.name
+  return prefix .. name .. suffix
 end
 
 local state = function(run)
@@ -126,7 +125,7 @@ M.legend = function(width, pane, help)
   if list and width >= 41 then
     table.insert(keys, 1, { "j/k", "pick" })
   end
-  return text.clip_chunks(style.legend(keys, "FloatFooter"), width)
+  return text.clip_chunks(style.legend(keys), width)
 end
 
 M.help = function(pane, run)

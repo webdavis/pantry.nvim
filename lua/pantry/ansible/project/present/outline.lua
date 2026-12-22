@@ -50,7 +50,7 @@ M.view = function(name, rows, width)
   end
   local keys = wide and { { "j/k", "select" }, { "/", "find" }, { "Enter", "source" }, { "q", "close" } }
     or { { "j/k", "move" }, { "/", "find" }, { "Enter", "source" }, { "q", "close" } }
-  view.legend = style.legend(keys, "FloatFooter")
+  view.legend = style.legend(keys)
   return view
 end
 

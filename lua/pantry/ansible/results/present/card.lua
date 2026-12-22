@@ -75,7 +75,7 @@ local row = function(card, index, result, wide)
 end
 
 local legend = function(items)
-  return style.legend(items, "FloatFooter")
+  return style.legend(items)
 end
 
 -- The card's lines, the keys for its footer and its title.

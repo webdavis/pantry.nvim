@@ -42,9 +42,15 @@ end
 t.describe("ansible run view header", function()
   t.it("the title names the run and its mode", function()
     eq(
-      { " ansible · #7 site.yml ", " ansible · #7 site.yml · dry run " },
+      { " Ansible · #7 site.yml ", " Ansible · #7 site.yml · dry run " },
       { header.title(make_run()), header.title(make_run({ mode = "check" })) }
     )
+  end)
+
+  t.it("the dry run label survives a long playbook name", function()
+    local run = make_run({ mode = "check", name = "deploy-the-whole-homelab-with-every-role.yml" })
+
+    eq(" Ansible · #7 deploy-the-who… · dry run ", header.title(run, 40))
   end)
 
   t.it("a run that just started says starting, with its time on the right", function()
