@@ -79,7 +79,7 @@ t.describe("ansible events", function()
     eq({ "bob", "yoshimo" }, events.failed_hosts(state))
   end)
 
-  t.it("the recap counts hosts: failed, unreachable, or ok when neither", function()
+  t.it("the recap counts hosts and names each one's outcome: failed, unreachable, or ok when neither", function()
     local state = fold({
       {
         event = "stats",
@@ -92,7 +92,12 @@ t.describe("ansible events", function()
       },
     })
 
-    eq({ ok = 2, failed = 1, unreachable = 1 }, state.summary)
+    eq({
+      ok = 2,
+      failed = 1,
+      unreachable = 1,
+      hosts = { bob = "failed", mouse = "ok", yoshimo = "ok", pi = "unreachable" },
+    }, state.summary)
   end)
 
   t.it("a result keeps its time, message and diff for the task", function()

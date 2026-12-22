@@ -17,7 +17,7 @@ local output = function()
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       local config = vim.api.nvim_win_get_config(win)
       local buf = vim.api.nvim_win_get_buf(win)
-      if config.relative ~= "" and config.focusable and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1]:find("active") == nil then
+      if config.relative ~= "" and vim.bo[buf].filetype == "pantry-ansible-output" then
         return vim.tbl_filter(function(line) return line ~= "" end, vim.api.nvim_buf_get_lines(buf, 0, -1, false))[1]
       end
     end
@@ -62,8 +62,8 @@ t.describe("ansible run view keys", function()
     n.command("Ansible runs")
     local list = n.exec_lua("return vim.api.nvim_win_get_position(0)")
 
-    n.api.nvim_input_mouse("left", "press", "", 0, list[1] + 2, list[2] + 2)
-    n.api.nvim_input_mouse("left", "release", "", 0, list[1] + 2, list[2] + 2)
+    n.api.nvim_input_mouse("left", "press", "", 0, list[1] + 4, list[2] + 2)
+    n.api.nvim_input_mouse("left", "release", "", 0, list[1] + 4, list[2] + 2)
 
     eq("output of a.yml", output())
   end)
@@ -97,7 +97,7 @@ t.describe("ansible run view keys", function()
 
     Helpers.type_keys("j", "k", "j")
 
-    eq("  No output is kept for this run.", output())
+    eq("No output is kept for this run.", output())
   end)
 
   t.it("a run that ends while you type in it keeps its output", function()

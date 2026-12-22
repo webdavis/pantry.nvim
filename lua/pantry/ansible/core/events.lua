@@ -50,10 +50,11 @@ fold.result = function(state, event)
 end
 
 fold.stats = function(state, event)
-  local summary = { ok = 0, failed = 0, unreachable = 0 }
-  for _, counts in pairs(event.hosts) do
+  local summary = { ok = 0, failed = 0, unreachable = 0, hosts = {} }
+  for host, counts in pairs(event.hosts) do
     local outcome = counts.unreachable > 0 and "unreachable" or counts.failures > 0 and "failed" or "ok"
     summary[outcome] = summary[outcome] + 1
+    summary.hosts[host] = outcome
   end
   state.summary = summary
 end

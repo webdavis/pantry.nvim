@@ -16,8 +16,7 @@ local head = function()
   return n.exec_lua([[
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       local buf = vim.api.nvim_win_get_buf(win)
-      local first = vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1]
-      if vim.api.nvim_win_get_config(win).relative ~= "" and first:match("^  #") then
+      if vim.bo[buf].filetype == "pantry-ansible-header" then
         return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
       end
     end
@@ -52,17 +51,17 @@ t.describe("ansible live lines", function()
     wait_for_head("1 running")
 
     local lines = head()
-    t.matches("Scratch play$", lines[1])
-    eq({ "  2/2  Wait", "  1 running  0 ok  0 changed  0 failed  0 skipped" }, { lines[2], lines[3] })
+    t.matches("^running  ·  Scratch play%s+00:%d%d$", lines[1])
+    t.matches("^2/2  Wait%s+1 running$", lines[2])
   end)
 
-  t.it("a failed host shows in the top lines and the notice counts it from the recap", function()
+  t.it("a failed run says how it ended in the top lines, with the recap, and the notice counts it", function()
     open(ansible.playbook({ "- name: Break", "  fail:", "    msg: broken" }), { command = ansible.needs_ansible() })
 
     ansible.wait_notice("ansible #1 site.yml failed  1 failed  00:")
 
-    eq({ "  1/1  Break", "  1 failed" }, { head()[2], head()[3] })
-    t.matches("failed · exit 2$", head()[1])
+    t.matches("^failed · exit 2%s+00:%d%d$", head()[1])
+    t.matches("^localhost failed%s+1 failed$", head()[2])
   end)
 
   t.it("without the callback the view says terminal only and the run still ends with a notice", function()
@@ -70,6 +69,6 @@ t.describe("ansible live lines", function()
 
     ansible.wait_notice("ansible #1 site.yml done · exit 0")
 
-    eq("  Terminal only", head()[2])
+    eq("Terminal only", head()[2])
   end)
 end)

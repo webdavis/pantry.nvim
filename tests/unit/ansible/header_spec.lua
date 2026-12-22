@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 local events = require("pantry.ansible.core.events")
 local header = require("pantry.ansible.present.header")
+local text = require("pantry.ansible.present.text")
 local eq = t.eq
 
 local make_run = function(fields)
@@ -24,79 +25,91 @@ local at_task_12 = function(extra)
   return vim.list_extend(list, extra)
 end
 
-t.describe("ansible run view header", function()
-  t.it("a run that just started shows its number, playbook, mode and time, then Starting", function()
-    local lines = header.lines(make_run(), 1134, 60)
+local plain = function(run, now, width)
+  return vim.tbl_map(text.plain, header.lines(run, now, width))
+end
 
-    eq({ "  #7  site.yml  run  02:14", "  Starting", "" }, lines)
+local groups = function(chunks)
+  local found = {}
+  for _, chunk in ipairs(chunks) do
+    if chunk[2] and vim.trim(chunk[1]) ~= "" then
+      found[#found + 1] = { vim.trim(chunk[1]), chunk[2] }
+    end
+  end
+  return found
+end
+
+t.describe("ansible run view header", function()
+  t.it("the title names the run and its mode", function()
+    eq(
+      { " ansible · #7 site.yml ", " ansible · #7 site.yml · dry run " },
+      { header.title(make_run()), header.title(make_run({ mode = "check" })) }
+    )
   end)
 
-  t.it("an ended run keeps its own time and says how it ended on the right", function()
+  t.it("a run that just started says starting, with its time on the right", function()
+    eq({ "starting                      02:14", "" }, plain(make_run(), 1134, 35))
+  end)
+
+  t.it("an ended run keeps its own time and says how it ended, in the colour of the end", function()
     local run = make_run({ mode = "check", result = "failed", exit = 2, duration = 61 })
 
-    local lines = header.lines(run, 5000, 50)
+    local lines = header.lines(run, 5000, 30)
 
-    eq("  #7  site.yml  dry run  01:01     failed · exit 2", lines[1])
+    eq("failed · exit 2          01:01", text.plain(lines[1]))
+    eq({ { "failed · exit 2", "PantryAnsibleFailed" }, { "01:01", "PantryAnsibleDim" } }, groups(lines[1]))
   end)
 
-  t.it("a run being stopped says stopping until it ends", function()
-    local lines = header.lines(make_run({ stopping = true }), 1001, 46)
-
-    eq("  #7  site.yml  run  00:01            stopping", lines[1])
-  end)
-
-  t.it("a run that waits for a password says input needed", function()
-    local lines = header.lines(make_run({ waiting = true }), 1001, 60)
-
+  t.it("a run being stopped says stopping, and one that waits for a password says input needed", function()
     eq({
-      "  #7  site.yml  run  00:01                      input needed",
-      "  Waiting for a password",
-      "",
-    }, lines)
-  end)
-
-  t.it("a narrow view uses single spaces and drops what does not fit on the right", function()
-    local lines = header.lines(make_run({ waiting = true }), 1001, 30)
-
-    eq({ " #7 site.yml run 00:01", " Waiting for a password", "" }, lines)
-  end)
-
-  t.it("a live run shows its play, task n of m and the hosts of that task", function()
-    local list = at_task_12({
-      { event = "running", task = "t", host = "bob" },
-      { event = "running", task = "t", host = "mouse" },
-      { event = "running", task = "t", host = "yoshimo" },
-      { event = "result", task = "t", host = "mouse", status = "changed" },
-      { event = "result", task = "t", host = "yoshimo", status = "ok" },
+      "stopping       00:01",
+      "input needed   00:01",
+      "Waiting for a password",
+    }, {
+      plain(make_run({ stopping = true }), 1001, 20)[1],
+      plain(make_run({ waiting = true }), 1001, 20)[1],
+      plain(make_run({ waiting = true }), 1001, 30)[2],
     })
-
-    local lines = header.lines(make_run({ state = live(list) }), 1134, 76)
-
-    eq({
-      "  #7  site.yml  run  02:14                                 Configure Homelab",
-      "  12/40  security : Install fail2ban",
-      "  1 running  1 ok  1 changed  0 failed  0 skipped",
-    }, lines)
   end)
 
-  t.it("a narrow view drops the play and the counts that are zero", function()
-    local list = at_task_12({ { event = "running", task = "t", host = "bob" } })
+  t.it(
+    "a live run shows its play, then task n of m and only the counts of that task's hosts that are not zero",
+    function()
+      local list = at_task_12({
+        { event = "running", task = "t", host = "bob" },
+        { event = "running", task = "t", host = "mouse" },
+        { event = "result", task = "t", host = "mouse", status = "changed" },
+      })
 
-    local lines = header.lines(make_run({ state = live(list) }), 1134, 43)
+      local lines = header.lines(make_run({ state = live(list) }), 1134, 70)
 
-    eq({ " #7 site.yml run 02:14", " 12/40 security : Install fail2ban", " 1 running" }, lines)
-  end)
+      eq({
+        "running  ·  Configure Homelab                                    02:14",
+        "12/40  security : Install fail2ban                1 running  1 changed",
+      }, vim.tbl_map(text.plain, lines))
+      eq(
+        { { "1 running", "PantryAnsibleRunning" }, { "1 changed", "PantryAnsibleChanged" } },
+        vim.list_slice(groups(lines[2]), 2)
+      )
+    end
+  )
 
-  t.it("a host that failed earlier comes first in the counts line, so it is never clipped", function()
+  t.it("a host that failed in an earlier task shows on the first line, apart from the task's counts", function()
     local list = {
       { event = "task", id = "a", name = "Install", counted = true },
       { event = "result", task = "a", host = "bob", status = "failed" },
       { event = "task", id = "b", name = "Copy", counted = true },
     }
 
-    local lines = header.lines(make_run({ state = live(list) }), 1001, 60)
+    local lines = plain(make_run({ state = live(list) }), 1001, 50)
 
-    eq("  !1 failed  0 running  0 ok  0 changed  0 failed  0 skipped", lines[3])
+    eq({ "running  ·  1 host failed                    00:01", "task 2  Copy" }, lines)
+  end)
+
+  t.it("a narrow header clips the task before it drops the counts", function()
+    local list = at_task_12({ { event = "running", task = "t", host = "bob" } })
+
+    eq("12/40  security : Instal…  1 running", plain(make_run({ state = live(list) }), 1134, 36)[2])
   end)
 
   t.it("a task past the plan shows its number only, and a task outside the count shows its name only", function()
@@ -104,46 +117,54 @@ t.describe("ansible run view header", function()
     past = events.fold(past, { event = "task", id = "b", name = "Included", counted = true })
     local facts = live({ { event = "task", id = "a", name = "Gathering Facts", counted = false } })
 
-    local lines = {
-      header.lines(make_run({ state = past }), 1001, 60)[2],
-      header.lines(make_run({ state = facts }), 1001, 60)[2],
-    }
-
-    eq({ "  task 2  Included", "  Gathering Facts" }, lines)
+    eq({ "task 2  Included", "Gathering Facts" }, {
+      plain(make_run({ state = past }), 1001, 60)[2],
+      plain(make_run({ state = facts }), 1001, 60)[2],
+    })
   end)
 
-  t.it("without the callback the view says terminal only", function()
-    local lines = header.lines(make_run({ terminal_only = true }), 1001, 60)
-
-    eq({ "  Terminal only", "" }, { lines[2], lines[3] })
+  t.it("without the callback the header says running, then terminal only", function()
+    eq({ "running   00:01", "Terminal only" }, plain(make_run({ terminal_only = true }), 1001, 15))
   end)
 
-  t.it("an ended run counts its hosts from the recap, or says no recap", function()
+  t.it("an ended run shows the recap of each host instead of its last task, or says no recap", function()
     local recap = live({
-      { event = "start" },
-      { event = "stats", hosts = { bob = { failures = 1, unreachable = 0 }, pi = { failures = 0, unreachable = 0 } } },
+      { event = "task", id = "a", name = "Reload web", counted = true },
+      {
+        event = "stats",
+        hosts = { beta = { failures = 1, unreachable = 0 }, alpha = { failures = 0, unreachable = 0 } },
+      },
     })
     local ended = { result = "failed", exit = 2, duration = 5 }
 
-    local lines = {
-      header.lines(make_run(vim.tbl_extend("force", ended, { state = recap })), 2000, 60)[3],
-      header.lines(make_run(vim.tbl_extend("force", ended, { state = live({ { event = "start" } }) })), 2000, 60)[3],
-    }
+    local lines = header.lines(make_run(vim.tbl_extend("force", ended, { state = recap })), 2000, 50)
 
-    eq({ "  1 ok  1 failed", "  no recap" }, lines)
+    eq("alpha ok   beta failed              1 ok  1 failed", text.plain(lines[2]))
+    eq({ "beta ", "failed", "PantryAnsibleFailed" }, { lines[2][5][1], lines[2][6][1], lines[2][6][2] })
+    eq(
+      "1 ok  1 failed",
+      text.plain(header.lines(make_run(vim.tbl_extend("force", ended, { state = recap })), 2000, 30)[2])
+    )
+    eq(
+      "No recap",
+      plain(make_run(vim.tbl_extend("force", ended, { state = live({ { event = "start" } }) })), 2000, 50)[2]
+    )
   end)
 
-  t.it("the legend names the keys of the focused pane and drops rerun, then stop, when narrow", function()
+  t.it("the legend names the keys of the focused pane and drops rerun, stop, then normal, when narrow", function()
     local legends = {
-      header.legend(64, "output", true),
-      header.legend(43, "output", false),
-      header.legend(43, "list", false),
+      text.plain(header.legend(80, "output")),
+      text.plain(header.legend(48, "output")),
+      text.plain(header.legend(41, "list")),
+      text.plain(header.legend(39, "output")),
     }
 
     eq({
-      "  i type  ^\\^N normal  tab runs  x stop  r rerun  q hide",
-      " i type  ^\\^N normal  l runs  q hide",
-      " j/k pick  l output  x stop  q hide",
+      " i type   <C-\\><C-n> normal   tab runs   x stop   r rerun   q hide ",
+      " i type   <C-\\><C-n> normal   tab runs   q hide ",
+      " j/k pick   tab output   x stop   q hide ",
+      " i type   tab runs   q hide ",
     }, legends)
+    eq({ "i", "PantryAnsibleKey" }, header.legend(80, "output")[2])
   end)
 end)

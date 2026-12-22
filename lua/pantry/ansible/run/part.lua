@@ -185,6 +185,8 @@ M.new = function(deps)
     local argv = vim.list_extend(launch.argv(program(spec.root), run.playbook, spec.mode), spec.args or {})
     local term, problem = deps.terminal.start(argv, {
       cwd = spec.root,
+      size = deps.view.size(),
+      name = ("ansible://run/%d"):format(id),
       env = listen(run),
       on_exit = function(code)
         exited(run, code)

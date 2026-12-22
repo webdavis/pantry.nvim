@@ -13,7 +13,7 @@ local panes = function()
       local config = vim.api.nvim_win_get_config(win)
       if config.relative ~= "" and config.focusable then
         local buf = vim.api.nvim_win_get_buf(win)
-        local name = vim.bo[buf].buftype == "terminal" and "output" or "list"
+        local name = vim.bo[buf].filetype == "pantry-ansible-runs" and "list" or "output"
         found[name] = {
           hidden = config.hide,
           current = win == vim.api.nvim_get_current_win(),
@@ -50,7 +50,18 @@ t.describe("ansible list of runs", function()
     Helpers.type_keys("j")
 
     local after = panes()
-    eq({ " 2 active  0 finished", " #2 b.yml       starting", " #1 a.yml       starting" }, before.list.lines)
+    eq(
+      {
+        " Runs  2 going · 0 done ",
+        "▌#2 b.yml",
+        "▌  starting       00:00 ",
+        " #1 a.yml",
+        "   starting       00:00 ",
+      },
+      vim.tbl_map(function(line)
+        return (line:gsub("%d%d:%d%d", "00:00"))
+      end, before.list.lines)
+    )
     eq({ true, "output of b.yml" }, { before.list.current, before.output.lines[1] })
     eq("output of a.yml", after.output.lines[1])
   end)
@@ -78,6 +89,6 @@ t.describe("ansible list of runs", function()
 
     Helpers.type_keys("r")
 
-    t.matches("^ #2 a%.yml", panes().list.lines[2])
+    t.matches("^▌#2 a%.yml", panes().list.lines[2])
   end)
 end)

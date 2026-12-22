@@ -1,91 +1,137 @@
 local events = require("pantry.ansible.core.events")
+local style = require("pantry.ansible.present.style")
 local text = require("pantry.ansible.present.text")
 local words = require("pantry.ansible.present.run")
 
 local M = {}
 
-local NARROW = 44
 local COUNTS = { "running", "ok", "changed", "failed", "skipped", "unreachable" }
-local SHOWN_AT_ZERO = { running = true, ok = true, changed = true, failed = true, skipped = true }
+local GAP = { "  ·  ", style.DIM }
 
-local state = function(run, narrow)
+M.title = function(run)
+  local parts = { "ansible", ("#%d %s"):format(run.id, run.name) }
+  if run.mode == "check" then
+    parts[#parts + 1] = "dry run"
+  end
+  return " " .. table.concat(parts, " · ") .. " "
+end
+
+local state = function(run)
   if run.result then
-    return words.outcome(run)
+    return { words.outcome(run), style.result(run.result) }
   elseif run.stopping then
-    return "stopping"
+    return { "stopping", style.CHANGED }
   elseif run.waiting then
-    return "input needed"
+    return { "input needed", style.CHANGED }
+  elseif run.terminal_only or (run.state and events.task(run.state)) then
+    return { "running", style.RUNNING }
   end
-  return not narrow and run.state and run.state.play or ""
+  return { "starting", style.RUNNING }
 end
 
-local progress = function(run, gap)
-  local task = run.state and events.task(run.state)
-  if run.waiting then
-    return "Waiting for a password"
-  elseif task then
-    return words.task(run.state, task, gap)
-  elseif run.terminal_only then
-    return "Terminal only"
-  end
-  return "Starting"
-end
-
-local listed = function(counts, names, narrow)
-  local parts = {}
-  for _, name in ipairs(names) do
-    if counts[name] > 0 or (SHOWN_AT_ZERO[name] and not narrow) then
-      parts[#parts + 1] = ("%d %s"):format(counts[name], name)
-    end
-  end
-  return parts
-end
-
-local hosts = function(run, narrow)
+local first_row = function(run)
+  local chunks = { state(run) }
   local live = run.state
-  if not live or not live.callback then
-    return {}
-  elseif run.result then
-    return { live.summary and words.summary(live.summary) or "no recap" }
+  if run.result or not live then
+    return chunks
   end
   local failed = #events.failed_hosts(live)
-  local flag = failed > 0 and { ("!%d failed"):format(failed) } or {}
-  return vim.list_extend(flag, listed(events.counts(live), COUNTS, narrow))
+  if failed > 0 then
+    vim.list_extend(
+      chunks,
+      { GAP, { ("%d %s failed"):format(failed, failed == 1 and "host" or "hosts"), style.FAILED } }
+    )
+  end
+  if live.play then
+    vim.list_extend(chunks, { GAP, { live.play } })
+  end
+  return chunks
 end
 
+local counted = function(counts, names)
+  local chunks = {}
+  for _, name in ipairs(names) do
+    if (counts[name] or 0) > 0 then
+      vim.list_extend(
+        chunks,
+        { { #chunks > 0 and "  " or "" }, { ("%d %s"):format(counts[name], name), style.status(name) } }
+      )
+    end
+  end
+  return chunks
+end
+
+-- Each host's outcome on the left and the counts on the right, or only the counts when the hosts do not fit.
+local recap = function(summary, width)
+  local names = vim.tbl_keys(summary.hosts or {})
+  table.sort(names)
+  local chunks = {}
+  for _, name in ipairs(names) do
+    local outcome = summary.hosts[name]
+    vim.list_extend(chunks, { { #chunks > 0 and "   " or "" }, { name .. " " }, { outcome, style.status(outcome) } })
+  end
+  local counts = counted(summary, { "ok", "failed", "unreachable" })
+  if text.width(text.plain(chunks)) + text.width(text.plain(counts)) + 2 > width then
+    return counts, {}
+  end
+  return chunks, counts
+end
+
+local second_row = function(run, width)
+  local live = run.state
+  local task = live and events.task(live)
+  if run.result then
+    if live and live.summary then
+      return recap(live.summary, width)
+    end
+    return { { run.terminal_only and "Terminal only" or "No recap", style.DIM } }, {}
+  elseif run.waiting then
+    return { { "Waiting for a password" } }, {}
+  elseif task then
+    local step = words.step(live, task)
+    local left = step and { { step .. "  ", style.DIM }, { task.name } } or { { task.name } }
+    return left, counted(events.counts(live), COUNTS)
+  elseif run.terminal_only then
+    return { { "Terminal only", style.DIM } }, {}
+  end
+  return {}, {}
+end
+
+-- Two styled lines: how the run goes, with its time on the right, then its task and that task's hosts, or the recap.
 M.lines = function(run, now, width)
-  local narrow = width < NARROW
-  local indent, gap = narrow and " " or "  ", narrow and " " or "  "
-  local left = indent .. table.concat({ "#" .. run.id, run.name, words.mode(run), words.elapsed(run, now) }, gap)
-  local counts = hosts(run, narrow)
+  local left, right = second_row(run, width)
   return {
-    text.spread(left, state(run, narrow), width),
-    text.clip(indent .. progress(run, gap), width),
-    #counts > 0 and text.clip(indent .. table.concat(counts, "  "), width) or "",
+    text.row(first_row(run), { { words.elapsed(run, now), style.DIM } }, width),
+    text.row(left, right, width),
   }
 end
 
 local LEGEND = {
-  output = { "i type", "^\\^N normal", "%s runs", "x stop", "r rerun", "q hide" },
-  list = { "j/k pick", "%s output", "x stop", "r rerun", "q hide" },
+  output = {
+    { "i", "type" },
+    { "<C-\\><C-n>", "normal" },
+    { "tab", "runs" },
+    { "x", "stop" },
+    { "r", "rerun" },
+    { "q", "hide" },
+  },
+  list = { { "j/k", "pick" }, { "tab", "output" }, { "x", "stop" }, { "r", "rerun" }, { "q", "hide" } },
 }
-local DROPPED_FIRST = { ["r rerun"] = 1, ["x stop"] = 2 }
+local DROPPED_FIRST = { r = 1, x = 2, ["<C-\\><C-n>"] = 3 }
 
-M.legend = function(width, pane, wide)
-  local narrow = width < NARROW
-  local indent = narrow and " " or "  "
-  local items = vim.tbl_map(function(item)
-    return item:format(wide and "tab" or "l")
-  end, LEGEND[pane])
-  for drop = 1, 2 do
-    local line = indent .. table.concat(items, "  ")
-    if text.width(line) <= width then
-      return line
+-- The keys of the focused pane as chunks for the frame's footer, without rerun, stop, then normal when they do not fit.
+M.legend = function(width, pane)
+  local items = LEGEND[pane]
+  for drop = 1, 3 do
+    local chunks = style.legend(items, "FloatFooter")
+    if text.width(text.plain(chunks)) <= width then
+      return chunks
     end
     items = vim.tbl_filter(function(item)
-      return DROPPED_FIRST[item] ~= drop
+      return DROPPED_FIRST[item[1]] ~= drop
     end, items)
   end
-  return text.clip(indent .. table.concat(items, "  "), width)
+  return text.clip_chunks(style.legend(items, "FloatFooter"), width)
 end
+
 return M

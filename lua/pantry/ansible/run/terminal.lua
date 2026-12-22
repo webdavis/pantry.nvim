@@ -1,9 +1,35 @@
+local frame = require("pantry.ansible.frame")
+
 local M = {}
 
+-- Renaming a terminal keeps its term:// name in a new unlisted buffer, which nothing needs.
+local rename = function(buf, name)
+  local old = vim.api.nvim_buf_get_name(buf)
+  frame.name(buf, name)
+  for _, other in ipairs(vim.api.nvim_list_bufs()) do
+    if other ~= buf and vim.api.nvim_buf_get_name(other) == old and not vim.api.nvim_buf_is_loaded(other) then
+      vim.api.nvim_buf_delete(other, { force = true })
+    end
+  end
+end
+
+-- The program starts in a hidden window of the size it will be shown at, since Ansible reads its width once.
 M.start = function(argv, opts)
   local buf = vim.api.nvim_create_buf(false, true)
-  local started, job = pcall(vim.api.nvim_buf_call, buf, function()
-    return vim.fn.jobstart(argv, {
+  local win = vim.api.nvim_open_win(buf, false, {
+    relative = "editor",
+    row = 0,
+    col = 0,
+    width = opts.size.width,
+    height = opts.size.height,
+    style = "minimal",
+    border = "none",
+    hide = true,
+    focusable = false,
+  })
+  local started, job = pcall(vim.api.nvim_win_call, win, function()
+    -- The builtin, since a plugin that wraps vim.fn.jobstart would take the run's terminal over.
+    return vim.call("jobstart", argv, {
       term = true,
       cwd = opts.cwd,
       env = opts.env,
@@ -15,11 +41,14 @@ M.start = function(argv, opts)
       end,
     })
   end)
+  vim.api.nvim_win_close(win, true)
   if not started or job <= 0 then
     vim.api.nvim_buf_delete(buf, { force = true })
     return nil, ("could not start %s"):format(argv[1])
   end
   vim.bo[buf].bufhidden = "hide"
+  rename(buf, opts.name)
+  vim.bo[buf].filetype = "pantry-ansible-output"
   vim.api.nvim_buf_attach(buf, false, {
     on_lines = function(_, _, _, first, _, last)
       opts.on_output(vim.api.nvim_buf_get_lines(buf, first, last, false))

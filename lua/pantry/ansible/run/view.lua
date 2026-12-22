@@ -1,27 +1,23 @@
+local frame = require("pantry.ansible.frame")
 local header = require("pantry.ansible.present.header")
 local layout = require("pantry.ansible.core.layout")
 local ledger = require("pantry.ansible.core.ledger")
 local list = require("pantry.ansible.present.list")
+local style = require("pantry.ansible.present.style")
 
 local M = {}
 
-local NO_OUTPUT = { "", "  No output is kept for this run." }
+local NO_OUTPUT = { "", "No output is kept for this run." }
+local SHARE = { width = 0.9, height = 0.8 }
+local RULE = { "", "", "", "", "", "─", "", "" }
+local SEPARATOR = { "", "", "", "", "", "", "", "│" }
+local TAIL = 200
 
-local scratch = function(lines)
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = lines and "hide" or "wipe"
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines or {})
-  vim.bo[buf].modifiable = false
-  return buf
+local editor = function()
+  return { columns = vim.o.columns, lines = vim.o.lines }
 end
 
-local paint = function(buf, lines)
-  vim.bo[buf].modifiable = true
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  vim.bo[buf].modifiable = false
-end
-
-local config = function(rect, hidden)
+local pane = function(rect, border, hidden)
   return {
     relative = "editor",
     row = rect.row,
@@ -29,10 +25,27 @@ local config = function(rect, hidden)
     width = rect.width,
     height = rect.height,
     style = "minimal",
-    border = "none",
-    zindex = 60,
+    border = border or "none",
+    zindex = 61,
     hide = hidden,
   }
+end
+
+-- The last line with text, since a terminal pads its screen with blank lines.
+local last_text = function(buf)
+  local count = vim.api.nvim_buf_line_count(buf)
+  local first = math.max(0, count - TAIL)
+  local lines = vim.api.nvim_buf_get_lines(buf, first, count, false)
+  for index = #lines, 1, -1 do
+    if lines[index]:match("%S") then
+      return first + index
+    end
+  end
+  return count
+end
+
+M.size = function()
+  return layout.view(editor(), SHARE).output
 end
 
 M.new = function(deps)
@@ -47,13 +60,32 @@ M.new = function(deps)
     return vim.tbl_contains(vim.tbl_values(wins), win)
   end
 
+  local frame_config = function()
+    local outer = placed.frame
+    local config = frame.config(
+      { row = outer.row, col = outer.col, width = outer.width - 2, height = outer.height - 2 },
+      shown and header.title(shown) or nil,
+      header.legend(outer.width - 4, front)
+    )
+    config.focusable = false
+    return config
+  end
+
   local place = function()
-    placed = layout.place({ columns = vim.o.columns, lines = vim.o.lines })
-    for name, win in pairs(wins) do
-      local folded = not placed.wide
-        and ((name == "list" and front ~= "list") or (name == "output" and front == "list"))
-      vim.api.nvim_win_set_config(win, config(placed[name], folded))
-    end
+    placed = layout.view(editor(), SHARE)
+    vim.api.nvim_win_set_config(wins.frame, frame_config())
+    vim.api.nvim_win_set_config(wins.head, pane(placed.head, RULE))
+    vim.api.nvim_win_set_config(wins.output, pane(placed.output, nil, not placed.side and front == "list"))
+    vim.api.nvim_win_set_config(
+      wins.list,
+      pane(placed.list, placed.side and SEPARATOR or nil, not placed.side and front ~= "list")
+    )
+  end
+
+  -- The cursor of the list sits on the run's number.
+  local put = function(line)
+    local text = vim.api.nvim_buf_get_lines(bufs.list, line - 1, line, false)[1] or ""
+    vim.api.nvim_win_set_cursor(wins.list, { line, math.max(0, (text:find("#", 1, true) or 1) - 1) })
   end
 
   view.refresh = function()
@@ -61,21 +93,27 @@ M.new = function(deps)
       return
     end
     ordered = ledger.order(deps.runs())
-    paint(bufs.head, header.lines(shown, deps.now(), placed.head.width))
-    paint(bufs.legend, { header.legend(placed.legend.width, front, placed.wide) })
-    paint(bufs.list, list.lines(ordered, placed.list.width))
+    vim.api.nvim_win_set_config(wins.frame, frame_config())
+    frame.paint(bufs.head, header.lines(shown, deps.now(), placed.head.width))
+    frame.paint(bufs.list, list.lines(ordered, placed.list.width, deps.now(), shown))
     for index, run in ipairs(ordered) do
       if run == shown then
-        vim.api.nvim_win_set_cursor(wins.list, { index + 1, 0 })
+        local line = list.line_of(index)
+        for row = line, line + 1 do
+          vim.api.nvim_buf_set_extmark(bufs.list, frame.namespace, row - 1, 0, { line_hl_group = style.SELECTED })
+        end
+        if vim.api.nvim_win_get_cursor(wins.list)[1] ~= line + 1 or vim.api.nvim_get_current_win() ~= wins.list then
+          put(line)
+        end
       end
     end
   end
 
-  local focus = function(pane)
-    front = pane
+  local focus = function(pane_name)
+    front = pane_name
     place()
     view.refresh()
-    vim.api.nvim_set_current_win(wins[pane])
+    vim.api.nvim_set_current_win(wins[pane_name])
     vim.cmd.stopinsert()
   end
 
@@ -107,7 +145,7 @@ M.new = function(deps)
   local output_keys = function()
     return {
       l = function()
-        if placed.wide then
+        if placed.side then
           vim.cmd.normal({ "l", bang = true })
         else
           swap()
@@ -123,26 +161,49 @@ M.new = function(deps)
     map_keys(buf, output_keys())
     if vim.api.nvim_win_get_buf(wins.output) ~= buf then
       vim.api.nvim_win_set_buf(wins.output, buf)
-      vim.api.nvim_win_set_cursor(wins.output, { vim.api.nvim_buf_line_count(buf), 0 })
+      frame.opaque(wins.output)
+      -- A run that is going keeps the cursor on the last line, so the window follows its output. One that ended or
+      -- waits for a password puts it on its last words.
+      local still = run.result or run.waiting
+      vim.api.nvim_win_set_cursor(wins.output, { still and last_text(buf) or vim.api.nvim_buf_line_count(buf), 0 })
     end
     view.refresh()
   end
 
+  local step = function(by)
+    return function()
+      local index = math.max(1, math.min(#ordered, (list.run_at(vim.api.nvim_win_get_cursor(wins.list)[1]) or 0) + by))
+      if ordered[index] then
+        put(list.line_of(index))
+      end
+    end
+  end
+
   local open = function()
     back = vim.api.nvim_get_current_win()
-    placed = layout.place({ columns = vim.o.columns, lines = vim.o.lines })
-    bufs = { head = scratch(), legend = scratch(), list = scratch(), empty = scratch(NO_OUTPUT) }
+    placed = layout.view(editor(), SHARE)
+    bufs = {
+      frame = frame.buffer("ansible://view", "pantry-ansible-view"),
+      head = frame.buffer("ansible://view/header", "pantry-ansible-header"),
+      list = frame.buffer("ansible://runs", "pantry-ansible-runs"),
+      empty = frame.buffer("ansible://view/no-output", "pantry-ansible-output", "hide"),
+    }
+    frame.paint(bufs.empty, NO_OUTPUT)
     wins = {}
-    for _, name in ipairs({ "head", "legend" }) do
-      local win_config = config(placed[name])
-      win_config.focusable = false
-      wins[name] = vim.api.nvim_open_win(bufs[name], false, win_config)
+    wins.frame = vim.api.nvim_open_win(bufs.frame, false, frame_config())
+    local head = pane(placed.head, RULE)
+    head.focusable = false
+    wins.head = vim.api.nvim_open_win(bufs.head, false, head)
+    wins.list = vim.api.nvim_open_win(bufs.list, false, pane(placed.list, placed.side and SEPARATOR or nil))
+    wins.output = vim.api.nvim_open_win(bufs.empty, false, pane(placed.output))
+    for _, win in pairs(wins) do
+      frame.opaque(win)
     end
-    wins.list = vim.api.nvim_open_win(bufs.list, false, config(placed.list))
-    wins.output = vim.api.nvim_open_win(bufs.empty, false, config(placed.output))
-    vim.wo[wins.list].cursorline = true
     vim.wo[wins.list].wrap = false
-    map_keys(bufs.list, { ["<CR>"] = swap, l = swap })
+    map_keys(
+      bufs.list,
+      { ["<CR>"] = swap, l = swap, j = step(1), k = step(-1), ["<Down>"] = step(1), ["<Up>"] = step(-1) }
+    )
     map_keys(bufs.empty, output_keys())
     group = vim.api.nvim_create_augroup("pantry.ansible.view", {})
     vim.api.nvim_create_autocmd("WinEnter", {
@@ -169,7 +230,7 @@ M.new = function(deps)
       group = group,
       buffer = bufs.list,
       callback = function()
-        local run = ordered[vim.api.nvim_win_get_cursor(wins.list)[1] - 1]
+        local run = ordered[list.run_at(vim.api.nvim_win_get_cursor(wins.list)[1]) or 0]
         if run and run ~= shown then
           select(run)
         end
@@ -186,14 +247,14 @@ M.new = function(deps)
     timer:start(1000, 1000, vim.schedule_wrap(view.refresh))
   end
 
-  view.show = function(run, pane)
-    pane = pane or "output"
+  view.show = function(run, pane_name)
+    pane_name = pane_name or "output"
     if not is_open() then
-      front = pane
+      front = pane_name
       open()
     end
     select(run)
-    focus(pane)
+    focus(pane_name)
   end
 
   view.hide = function(stay)

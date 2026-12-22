@@ -28,6 +28,7 @@ local list_and_output = function()
         end, vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)))
       end
     end
+    lines = vim.tbl_map(function(line) return (line:gsub("%d%d:%d%d", "00:00")) end, lines)
     table.sort(lines)
     return lines
   ]])
@@ -46,9 +47,10 @@ t.describe("ansible saved runs", function()
     restart(root, { "true" })
 
     eq({
-      "  No output is kept for this run.",
-      " #1 site.yml  check done",
-      " 0 active  1 finished",
+      " Runs            1 done ",
+      "No output is kept for this run.",
+      "▌  done           00:00 ",
+      "▌#1 site.yml    dry run ",
     }, list_and_output())
   end)
 
@@ -74,6 +76,6 @@ t.describe("ansible saved runs", function()
 
     restart(root, { "true" })
 
-    eq(" #1 site.yml     stopped", list_and_output()[2])
+    eq("▌  stopped        00:00 ", list_and_output()[3])
   end)
 end)
