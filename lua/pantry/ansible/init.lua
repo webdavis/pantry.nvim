@@ -33,6 +33,7 @@ return require("pantry.ansible.jar").new({
   end,
   parts = function()
     return {
+      require("pantry.ansible.highlights"),
       require("pantry.ansible.trust"),
       require("pantry.ansible.run"),
       require("pantry.ansible.vault"),
