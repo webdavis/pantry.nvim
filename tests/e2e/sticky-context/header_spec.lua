@@ -477,6 +477,20 @@ t.describe("sticky-context header", function()
     eq("7 M.run = function(items)  1 warning  11 lines", screen.line(1))
   end)
 
+  t.it("takes the header away when a diagnostic change finds the cursor outside every block", function()
+    open_source()
+    scroll_to(6, 10)
+
+    n.exec_lua([[
+      vim.fn.winrestview({ topline = 12, lnum = 13 })
+      local namespace = vim.api.nvim_create_namespace("test")
+      vim.diagnostic.set(namespace, 0, { { lnum = 12, col = 0, message = "bad", severity = vim.diagnostic.severity.ERROR } })
+    ]])
+
+    eq("", n.api.nvim_get_vvar("errmsg"))
+    eq({}, header_lines())
+  end)
+
   t.it("shows facts for the pinned function when two functions open on one line", function()
     n.api.nvim_buf_set_lines(0, 0, -1, false, {
       "local a = function() end; local b = function()",

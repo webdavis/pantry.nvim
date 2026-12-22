@@ -521,8 +521,9 @@ M.enable = function()
   vim.api.nvim_create_autocmd(buffer_changes, {
     group = id,
     callback = function(event)
+      -- Refreshing one window can close a header float that is later in the list.
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-        if vim.api.nvim_win_get_buf(win) == event.buf then
+        if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == event.buf then
           refresh(win)
         end
       end
