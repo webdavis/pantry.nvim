@@ -159,6 +159,22 @@ t.describe("ansible run view header", function()
     )
   end)
 
+  t.it("successful hosts fit by name or collapse to the first and a count", function()
+    local hosts = { alpha = { failures = 0, unreachable = 0 } }
+    local summary = function()
+      local state = live({ { event = "stats", hosts = hosts } })
+      return plain(make_run({ result = "done", state = state }), 1000, 39)[2]
+    end
+
+    eq("alpha                              1 ok", summary())
+    hosts.beta, hosts.gamma = hosts.alpha, hosts.alpha
+    eq("alpha, beta, gamma                 3 ok", summary())
+    for i = 4, 40 do
+      hosts["web" .. i] = hosts.alpha
+    end
+    eq("alpha +39                         40 ok", summary())
+  end)
+
   t.it("the short footer fits both panes on a phone and identifies the destination", function()
     eq(" Tab runs   ? keys   q hide ", text.plain(header.legend(39, "output")))
     eq(" j/k pick   Tab output   ? keys   q hide ", text.plain(header.legend(41, "list")))

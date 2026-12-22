@@ -60,7 +60,7 @@ local counted = function(counts, names)
   return chunks
 end
 
-local recap = function(live)
+local recap = function(live, width)
   local summary = live.summary
   local trouble = summary.failed + summary.unreachable > 0
   local names = {}
@@ -74,6 +74,12 @@ local recap = function(live)
   if not names[1] then
     return { { "No hosts", style.DIM } }, counts
   end
+  if not trouble and #names * 3 <= width then
+    local hosts = table.concat(names, ", ")
+    if text.width(hosts) + text.width(text.plain(counts)) + 2 <= width then
+      return { { hosts, style.HEADING } }, counts
+    end
+  end
   local first = names[1]
   local chunks = { { first, trouble and style.FAILED or style.HEADING } }
   if #names > 1 then
@@ -86,12 +92,12 @@ local recap = function(live)
   return chunks, counts
 end
 
-local second_row = function(run)
+local second_row = function(run, width)
   local live = run.state
   local task = live and events.task(live)
   if run.result then
     if live and live.summary then
-      return recap(live)
+      return recap(live, width)
     end
     if not live then
       return {}, {}
@@ -112,7 +118,7 @@ end
 
 -- Two styled lines: how the run goes, with its time on the right, then its task and that task's hosts, or the recap.
 M.lines = function(run, now, width)
-  local left, right = second_row(run)
+  local left, right = second_row(run, width)
   return {
     text.row(first_row(run), { { words.elapsed(run, now), style.DIM } }, width),
     text.row(left, right, width),
