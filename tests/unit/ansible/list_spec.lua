@@ -17,16 +17,16 @@ local at_task = function(number, plan)
 end
 
 t.describe("ansible list of runs", function()
-  t.it("the heading counts the runs going and done, then a blank line", function()
+  t.it("the heading shows position in history, then a blank line", function()
     local going = { make_run(3), make_run(2, { result = "done", exit = 0, duration = 4 }) }
     local done = { make_run(2, { result = "done", exit = 0, duration = 4 }) }
 
     eq({
-      { " Runs      1 going · 1 done ", "" },
-      { " Runs                1 done ", "" },
+      { " Runs                   1/2 ", "" },
+      { " Runs                   1/1 ", "" },
     }, {
-      vim.tbl_map(text.plain, vim.list_slice(list.lines(going, 28, 1010), 1, 2)),
-      vim.tbl_map(text.plain, vim.list_slice(list.lines(done, 28, 1010), 1, 2)),
+      vim.tbl_map(text.plain, vim.list_slice(list.lines(going, 28, 1010, going[1]), 1, 2)),
+      vim.tbl_map(text.plain, vim.list_slice(list.lines(done, 28, 1010, done[1]), 1, 2)),
     })
   end)
 
@@ -43,17 +43,17 @@ t.describe("ansible list of runs", function()
     local lines = vim.tbl_map(text.plain, vim.list_slice(list.lines(runs, 24, 1010, runs[1]), 3))
 
     eq({
-      "▌#9 site.yml",
-      "▌  running 12/40  00:10 ",
-      " #8 site.yml",
+      " › #9 site.yml",
+      "   running 12/40  00:10 ",
+      "   #8 site.yml",
       "   password       00:10 ",
-      " #7 site.yml",
+      "   #7 site.yml",
       "   stopping       00:10 ",
-      " #6 site.yml    dry run ",
+      "   #6 site.yml  dry run ",
       "   done           01:01 ",
-      " #5 site.yml",
+      "   #5 site.yml",
       "   failed         00:05 ",
-      " #4 a-very-lo…  dry run ",
+      "   #4 a-very-…  dry run ",
       "   starting       00:10 ",
     }, lines)
   end)
@@ -61,7 +61,7 @@ t.describe("ansible list of runs", function()
   t.it("the state is in the colour of how the run goes", function()
     local lines = list.lines({ make_run(5, { result = "failed", exit = 2, duration = 5 }) }, 24, 1010)
 
-    eq({ "failed", "PantryAnsibleFailed" }, lines[4][3])
+    eq({ "failed", "PantryAnsibleFailed" }, lines[4][2])
   end)
 
   t.it("a line maps to its run and a run to its first line", function()

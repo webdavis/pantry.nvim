@@ -10,6 +10,10 @@ M.KEY = "PantryAnsibleKey"
 M.SELECTED = "PantryAnsibleSelected"
 M.DIM = "PantryAnsibleDim"
 
+M.marker = function(selected)
+  return selected and { " › ", M.SELECTED } or { "   " }
+end
+
 local STATUS = {
   ok = M.OK,
   changed = M.CHANGED,

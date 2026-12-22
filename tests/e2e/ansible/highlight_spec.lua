@@ -12,7 +12,7 @@ local LINKS = {
   PantryAnsibleRunning = "DiagnosticInfo",
   PantryAnsibleHeading = "Title",
   PantryAnsibleKey = "Special",
-  PantryAnsibleSelected = "CursorLine",
+  PantryAnsibleSelected = "Special",
   PantryAnsibleDim = "Comment",
 }
 

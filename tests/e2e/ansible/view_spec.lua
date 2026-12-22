@@ -63,7 +63,7 @@ t.describe("ansible run view", function()
     )
     eq("terminal", shown["pantry-ansible-output"].buftype)
     t.matches("^starting%s+00:0%d$", shown["pantry-ansible-header"].first)
-    eq(" Runs  1 going · 0 done ", shown["pantry-ansible-runs"].first)
+    eq(" Runs               1/1 ", shown["pantry-ansible-runs"].first)
     local output, list = shown["pantry-ansible-output"].config, shown["pantry-ansible-runs"].config
     eq(true, list.col > output.col + output.width)
     eq({ "terminal", "nt" }, { n.api.nvim_get_option_value("buftype", { buf = 0 }), n.api.nvim_get_mode().mode })

@@ -47,10 +47,10 @@ t.describe("ansible saved runs", function()
     restart(root, { "true" })
 
     eq({
-      " Runs            1 done ",
+      "   done           00:00 ",
+      " Runs               1/1 ",
+      " › #1 site.yml  dry run ",
       "No output is kept for this run.",
-      "▌  done           00:00 ",
-      "▌#1 site.yml    dry run ",
     }, list_and_output())
   end)
 
@@ -76,6 +76,6 @@ t.describe("ansible saved runs", function()
 
     restart(root, { "true" })
 
-    eq("▌  stopped        00:00 ", list_and_output()[3])
+    eq("   stopped        00:00 ", list_and_output()[1])
   end)
 end)

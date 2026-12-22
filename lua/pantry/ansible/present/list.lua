@@ -24,27 +24,23 @@ local where = function(run)
   return { "starting", style.RUNNING }
 end
 
-local heading = function(runs, width)
-  local active = #vim.tbl_filter(function(run)
-    return run.result == nil
-  end, runs)
-  local count = active > 0 and ("%d going · %d done"):format(active, #runs - active) or ("%d done"):format(#runs)
-  return text.row({ { " Runs", style.HEADING } }, { { count .. " ", style.DIM } }, width)
-end
-
--- The list of runs: a heading, a blank line, then two lines a run, the shown run marked at the left edge.
-M.lines = function(runs, width, now, shown)
-  local lines = { heading(runs, width), {} }
-  for _, run in ipairs(runs) do
-    local mark = run == shown and { "▌", style.HEADING } or { " " }
+M.lines = function(runs, width, now, shown, focused)
+  local lines = { {}, {} }
+  local position = 0
+  for index, run in ipairs(runs) do
+    if run == shown then
+      position = index
+    end
     local mode = run.mode == "check" and { { "dry run ", style.DIM } } or {}
-    lines[#lines + 1] = text.row({ mark, { ("#%d %s"):format(run.id, run.name) } }, mode, width)
-    lines[#lines + 1] = text.row(
-      { mark, { "  " }, where(run) },
-      { { words.elapsed(run, now) .. " ", style.DIM } },
-      width
-    )
+    lines[#lines + 1] = text.row({
+      style.marker(run == shown),
+      { ("#%d "):format(run.id), style.DIM },
+      { run.name, run == shown and style.HEADING or nil },
+    }, mode, width)
+    lines[#lines + 1] = text.row({ { "   " }, where(run) }, { { words.elapsed(run, now) .. " ", style.DIM } }, width)
   end
+  local count = ("%d/%d "):format(position, #runs)
+  lines[1] = text.row({ { " Runs", focused and style.HEADING or style.DIM } }, { { count, style.DIM } }, width)
   return lines
 end
 

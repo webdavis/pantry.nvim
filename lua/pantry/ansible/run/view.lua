@@ -3,7 +3,6 @@ local header = require("pantry.ansible.present.header")
 local layout = require("pantry.ansible.core.layout")
 local ledger = require("pantry.ansible.core.ledger")
 local list = require("pantry.ansible.present.list")
-local style = require("pantry.ansible.present.style")
 
 local M = {}
 
@@ -95,13 +94,10 @@ M.new = function(deps)
     ordered = ledger.order(deps.runs())
     vim.api.nvim_win_set_config(wins.frame, frame_config())
     frame.paint(bufs.head, header.lines(shown, deps.now(), placed.head.width))
-    frame.paint(bufs.list, list.lines(ordered, placed.list.width, deps.now(), shown))
+    frame.paint(bufs.list, list.lines(ordered, placed.list.width, deps.now(), shown, front == "list"))
     for index, run in ipairs(ordered) do
       if run == shown then
         local line = list.line_of(index)
-        for row = line, line + 1 do
-          vim.api.nvim_buf_set_extmark(bufs.list, frame.namespace, row - 1, 0, { line_hl_group = style.SELECTED })
-        end
         if vim.api.nvim_win_get_cursor(wins.list)[1] ~= line + 1 or vim.api.nvim_get_current_win() ~= wins.list then
           put(line)
         end
@@ -200,6 +196,7 @@ M.new = function(deps)
       frame.opaque(win)
     end
     vim.wo[wins.list].wrap = false
+    vim.wo[wins.list].cursorline = false
     map_keys(
       bufs.list,
       { ["<CR>"] = swap, l = swap, j = step(1), k = step(-1), ["<Down>"] = step(1), ["<Up>"] = step(-1) }
