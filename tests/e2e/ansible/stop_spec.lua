@@ -46,6 +46,25 @@ t.describe("ansible stop", function()
     ansible.wait_notice("ansible #1 site.yml stopped")
   end)
 
+  t.it("yes for a run that ended while the question was up stops nothing and says it ended", function()
+    local gate = vim.fn.tempname()
+    local root = ansible.project({ ["site.yml"] = { "- hosts: all" } })
+    ansible.setup({
+      keys = { ["<leader>ax"] = "stop" },
+      command = { "sh", "-c", ("until [ -e %s ]; do sleep 0.05; done"):format(gate) },
+    })
+    n.command("edit " .. root .. "/site.yml")
+    n.command("Ansible run")
+    n.api.nvim_input("<Bslash>ax")
+    vim.fn.writefile({}, gate)
+    ansible.wait_notice("ansible #1 site.yml done")
+
+    n.api.nvim_input("y<CR>")
+
+    ansible.wait_notice("already ended")
+    eq({ 2, "ansible: #1 site.yml already ended." }, { #ansible.notices(), ansible.notices()[2] })
+  end)
+
   t.it("no at the question leaves the run going", function()
     start_slow_run()
 

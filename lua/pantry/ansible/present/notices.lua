@@ -45,4 +45,8 @@ end
 M.no_run = function(root)
   return ("ansible: no run yet in %s"):format(root)
 end
+M.already_ended = function(run)
+  return ("ansible: #%d %s already ended."):format(run.id, run.name)
+end
+
 return M

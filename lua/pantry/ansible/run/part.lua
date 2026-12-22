@@ -225,6 +225,10 @@ M.new = function(deps)
       return
     end
     if deps.confirm(("Stop #%d %s?"):format(run.id, run.name)) then
+      if run.result then
+        notify(notices.already_ended(run), vim.log.levels.INFO)
+        return
+      end
       run.stopping = true
       deps.terminal.interrupt(run.term)
       view.refresh()
