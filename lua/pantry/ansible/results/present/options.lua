@@ -1,10 +1,11 @@
+local style = require("pantry.ansible.present.style")
 local text = require("pantry.ansible.present.text")
 
 local M = {}
 
 M.FIELDS = { "hosts", "tags", "vars", "verbosity", "check" }
 M.KEYS = { hosts = "h", tags = "t", vars = "e", verbosity = "v", check = "d" }
-M.HEAD = 3
+M.HEAD = 2
 
 local LABELS = { hosts = "Hosts", tags = "Tags", vars = "Extra vars", verbosity = "Verbosity", check = "Dry run" }
 
@@ -35,29 +36,22 @@ local VALUES = {
   end,
 }
 
+-- The screen's lines, the keys for its footer and its title.
 M.lines = function(form, width, wide)
-  local margin = wide and "  " or " "
   local scope = form.kind == "role" and "Role " .. form.name or "Whole playbook"
-  local lines = {
-    text.clip(margin .. "Run options   " .. form.source, width),
-    text.clip(margin .. scope, width),
-    "",
-  }
+  local lines = { { { " " .. scope, style.DIM } }, "" }
   for index, field in ipairs(M.FIELDS) do
-    local marker = index == form.selected and "> " or "  "
-    local label = ("%s %s"):format(M.KEYS[field], LABELS[field])
-    lines[#lines + 1] = text.clip(marker .. label .. (" "):rep(14 - #label) .. VALUES[field](form), width)
+    local label = LABELS[field]
+    lines[#lines + 1] = text.clip_chunks({
+      { index == form.selected and "> " or "  " },
+      { M.KEYS[field], style.KEY },
+      { " " .. label .. (" "):rep(12 - #label) .. VALUES[field](form) },
+    }, width)
   end
-  local run = form.options.check and "R dry run" or "R run"
-  lines[#lines + 1] = ""
-  lines[#lines + 1] = text.clip(
-    margin
-      .. (
-        wide and ("j/k select   Enter edit   %s   q cancel"):format(run) or ("j/k move  Enter edit  %s  q"):format(run)
-      ),
-    width
-  )
-  return lines
+  local run = { "R", form.options.check and "dry run" or "run" }
+  local keys = wide and { { "j/k", "select" }, { "Enter", "edit" }, run, { "q", "cancel" } }
+    or { { "j/k", "move" }, { "Enter", "edit" }, run, { "q", "close" } }
+  return lines, style.legend(keys, "FloatFooter"), (" Run options · %s "):format(form.source)
 end
 
 M.prompts = {

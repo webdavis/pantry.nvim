@@ -34,7 +34,7 @@ end
 
 local choose_localhost = function()
   n.exec_lua([[vim.wait(60000, function()
-    return (vim.api.nvim_buf_get_lines(0, 2, 3, false)[1] or ""):find("localhost") ~= nil
+    return (vim.api.nvim_buf_get_lines(0, 0, 1, false)[1] or ""):find("localhost") ~= nil
   end, 50)]])
   Helpers.type_keys("<Space>", "<CR>")
 end

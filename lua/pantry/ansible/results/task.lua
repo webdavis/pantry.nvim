@@ -1,6 +1,5 @@
 local options_core = require("pantry.ansible.results.core.options")
 local present = require("pantry.ansible.results.present.tasks")
-local results = require("pantry.ansible.results.core.results")
 local tasks = require("pantry.ansible.results.core.tasks")
 
 local M = {}
@@ -35,10 +34,11 @@ M.new = function(deps)
       open_form(target)
       return
     end
-    local float = deps.float.open()
+    local float = deps.float.open("hosts")
+    local name = present.name(vim.fs.basename(source.path), #picked.items)
     deps.pick(float, {
       root = target.root,
-      source = results.relative(target.root, source.path),
+      source = name,
       marked = options.limit,
       required = true,
       done = function(hosts)
@@ -51,7 +51,7 @@ M.new = function(deps)
           options = options,
           hosts = hosts,
           file = (".pantry-task-%s.yml"):format(deps.unique()),
-          name = present.name(vim.fs.basename(source.path), #picked.items),
+          name = name,
         })
         clean(spec)
         deps.start(spec)

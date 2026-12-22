@@ -1,50 +1,46 @@
+local frame = require("pantry.ansible.frame")
 local layout = require("pantry.ansible.core.layout")
+local text = require("pantry.ansible.present.text")
 
 local M = {}
 
-local MAX_WIDTH = 80
+local MAX_WIDTH, WIDE = 100, 60
 
 local editor = function()
   return { columns = vim.o.columns, lines = vim.o.lines }
 end
 
+-- The widest a card's lines may be, and whether the editor is wide enough for its long form.
 local size = function()
-  local rect = layout.outer(editor(), MAX_WIDTH, 0)
-  return rect.width, rect.wide
+  return layout.card(editor(), MAX_WIDTH, 1).width, vim.o.columns >= WIDE
 end
 
-local open = function(opened)
+local plain = function(row)
+  return type(row) == "string" and row or text.plain(row)
+end
+
+local open = function(opened, kind)
   local float = {}
   local back = vim.api.nvim_get_current_win()
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
+  local buf = frame.buffer("ansible://" .. kind, "pantry-ansible-" .. kind)
   local win, group, mapped = nil, nil, {}
 
-  local config = function(height, footer)
-    local rect = layout.outer(editor(), MAX_WIDTH, height + (footer and 1 or 0))
-    return {
-      relative = "editor",
-      row = rect.row,
-      col = rect.col,
-      width = rect.width,
-      height = math.max(1, rect.height - (footer and 1 or 0)),
-      style = "minimal",
-      border = footer and { "", "", "", "", "", " ", "", "" } or "none",
-      -- Neovim draws the footer one column in, so a leading space is dropped to line it up with the text.
-      footer = footer and { { (footer:gsub("^ ", "")), "NormalFloat" } } or "",
-      zindex = 60,
-    }
+  local config = function(lines, footer, title)
+    local width = math.max(text.width(plain(footer)), text.width(title)) + 2
+    for _, line in ipairs(lines) do
+      width = math.max(width, text.width(plain(line)) + 1)
+    end
+    return frame.config(layout.card(editor(), width, #lines), title, footer)
   end
 
-  float.show = function(lines, keys, cursor, footer)
-    vim.bo[buf].modifiable = true
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    vim.bo[buf].modifiable = false
+  float.show = function(lines, keys, cursor, footer, title)
+    frame.paint(buf, lines)
     if win then
-      vim.api.nvim_win_set_config(win, config(#lines, footer))
+      vim.api.nvim_win_set_config(win, config(lines, footer, title))
     else
-      win = vim.api.nvim_open_win(buf, true, config(#lines, footer))
+      win = vim.api.nvim_open_win(buf, true, config(lines, footer, title))
       vim.wo[win].wrap = false
+      frame.opaque(win)
     end
     for _, lhs in ipairs(mapped) do
       pcall(vim.keymap.del, "n", lhs, { buffer = buf })
@@ -53,7 +49,7 @@ local open = function(opened)
     for lhs, action in pairs(keys) do
       vim.keymap.set("n", lhs, action, { buffer = buf, nowait = true })
     end
-    vim.api.nvim_win_set_cursor(win, { math.min(cursor or 1, #lines), 0 })
+    vim.api.nvim_win_set_cursor(win, { math.max(1, math.min(cursor or 1, #lines)), 0 })
   end
 
   float.is_open = function()
@@ -92,8 +88,8 @@ M.new = function()
   local opened = {}
   return {
     size = size,
-    open = function()
-      return open(opened)
+    open = function(kind)
+      return open(opened, kind)
     end,
     close_all = function()
       for float in pairs(opened) do

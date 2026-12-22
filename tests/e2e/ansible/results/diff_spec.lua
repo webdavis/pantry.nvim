@@ -78,7 +78,7 @@ t.describe("ansible result diff", function()
     Helpers.type_keys("q")
 
     eq(1, n.fn.tabpagenr("$"))
-    t.matches("^> localhost", n.exec_lua("return vim.api.nvim_buf_get_lines(0, 3, 4, false)[1]"))
+    t.matches("^> localhost", n.exec_lua("return vim.api.nvim_buf_get_lines(0, 2, 3, false)[1]"))
     eq("editor", n.api.nvim_win_get_config(0).relative)
   end)
 

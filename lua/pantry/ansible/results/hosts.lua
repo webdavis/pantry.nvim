@@ -24,7 +24,8 @@ M.new = function(deps)
       end, picker.hosts)
       picker.selected = math.max(1, math.min(picker.selected, #picker.shown))
       local width, wide = deps.float.size()
-      float.show(present.lines(picker, width, wide), keys, present.HEAD + picker.selected)
+      local lines, legend, title = present.lines(picker, width, wide)
+      float.show(lines, keys, present.HEAD + picker.selected, legend, title)
     end
 
     local move = function(step)

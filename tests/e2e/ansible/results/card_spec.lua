@@ -33,7 +33,7 @@ end
 t.describe("ansible result card", function()
   Helpers.new_child()
 
-  t.it("K on a task with results opens a card of its hosts with the first failure selected", function()
+  t.it("K on a task with results opens a framed card of its hosts with the first failure selected", function()
     local command = ansible.needs_ansible()
     ran(command)
     n.command("9")
@@ -41,8 +41,22 @@ t.describe("ansible result card", function()
     Helpers.type_keys("K")
 
     local lines = float_lines()
-    eq({ "  #1 site.yml   Break", "  site.yml:9" }, { lines[1], lines[2] })
-    t.matches("^> localhost  failed +%ds   The command exited with a non%-zero", lines[4])
+    local config = n.api.nvim_win_get_config(0)
+    eq(" site.yml:9", lines[1])
+    t.matches("^> localhost  failed +%ds   The command exited with a non%-zero", lines[3])
+    eq({ "╭", " #1 site.yml · Break " }, { config.border[1], config.title[1][1] })
+    t.matches(
+      "j/k host.*q close",
+      table.concat(vim.tbl_map(function(chunk)
+        return chunk[1]
+      end, config.footer))
+    )
+    eq({ "ansible://card", "pantry-ansible-card", false, 0 }, {
+      n.api.nvim_buf_get_name(0),
+      n.eval("&filetype"),
+      n.eval("&buflisted") == 1,
+      n.eval("&winblend"),
+    })
   end)
 
   t.it("Enter shows the host's full message and q goes back to the hosts", function()
@@ -53,12 +67,9 @@ t.describe("ansible result card", function()
 
     Helpers.type_keys("<CR>")
 
-    eq(
-      { "  The command exited with a non-zero return code.", "  first problem" },
-      { float_lines()[6], float_lines()[7] }
-    )
+    eq({ " The command exited with a non-zero return code.", " first problem" }, { float_lines()[5], float_lines()[6] })
     Helpers.type_keys("q")
-    t.matches("^> localhost", float_lines()[4])
+    t.matches("^> localhost", float_lines()[3])
   end)
 
   t.it("q closes the card and gives the cursor back to the file", function()

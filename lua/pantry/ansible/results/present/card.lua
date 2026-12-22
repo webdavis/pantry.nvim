@@ -1,4 +1,5 @@
 local badge = require("pantry.ansible.results.present.badge")
+local style = require("pantry.ansible.present.style")
 local text = require("pantry.ansible.present.text")
 
 local M = {}
@@ -48,55 +49,59 @@ local status = function(result, check)
   return check and result.status == "changed" and "would change" or result.status
 end
 
-local head = function(card, width, margin)
+local title = function(card)
   local task = (clean(card.task) or ""):gsub("\n", " ")
-  local runs = card.runs > 1 and ("   ran %d times"):format(card.runs) or ""
-  return {
-    text.clip(margin .. card.title .. "   " .. task .. runs, width),
-    text.clip(margin .. card.source, width),
-    "",
-  }
+  local runs = card.runs > 1 and (" · ran %d times"):format(card.runs) or ""
+  return (" %s · %s%s "):format(card.title, task, runs)
+end
+
+local head = function(card, width)
+  return { text.clip_chunks({ { " " .. card.source, style.DIM } }, width), "" }
 end
 
 local row = function(card, index, result, wide)
-  local marker = index == card.selected and "> " or "  "
   local time = badge.time(result.duration) or ""
-  local line = marker
-    .. pad(result.host, HOST_WIDTH)
-    .. " "
-    .. pad(status(result, card.check), STATUS_WIDTH)
-    .. (" "):rep(TIME_WIDTH - text.width(time))
-    .. time
+  local word = status(result, card.check)
+  local chunks = {
+    { (index == card.selected and "> " or "  ") .. pad(result.host, HOST_WIDTH) .. " " },
+    { word, style.status(result.status) },
+    { (" "):rep(STATUS_WIDTH - text.width(word) + TIME_WIDTH - text.width(time)) .. time, style.DIM },
+  }
   local first = M.message(result)[1]
-  return wide and first and line .. "   " .. first or line
+  if wide and first then
+    chunks[#chunks + 1] = { "   " .. first }
+  end
+  return chunks
 end
 
+local legend = function(items)
+  return style.legend(items, "FloatFooter")
+end
+
+-- The card's lines, the keys for its footer and its title.
 M.lines = function(card, width, wide)
-  local margin = wide and "  " or " "
-  local lines = head(card, width, margin)
+  local lines = head(card, width)
   for index, result in ipairs(card.results) do
-    lines[#lines + 1] = text.clip(row(card, index, result, wide), width)
+    lines[#lines + 1] = text.clip_chunks(row(card, index, result, wide), width)
   end
   local first = M.message(card.results[card.selected])[1]
   if not wide and first then
     lines[#lines + 1] = ""
     local preview = wrap(first, width - 2)
     for index = 1, math.min(#preview, PREVIEW_LINES) do
-      lines[#lines + 1] = margin .. preview[index]
+      lines[#lines + 1] = " " .. preview[index]
     end
     if #preview > PREVIEW_LINES then
       lines[#lines] = lines[#lines] .. "…"
     end
   end
-  local legend = wide and "j/k host   Enter detail   d diff   q close" or "j/k host  Enter detail  d diff  q close"
-  return lines, text.clip(margin .. legend, width)
+  return lines, legend({ { "j/k", "host" }, { "Enter", "detail" }, { "d", "diff" }, { "q", "close" } }), title(card)
 end
 
-M.detail = function(card, width, wide)
-  local margin = wide and "  " or " "
+M.detail = function(card, width)
   local result = card.results[card.selected]
-  local lines = head(card, width, margin)
-  lines[#lines + 1] = text.clip(row(vim.tbl_extend("force", card, { selected = 0 }), 1, result, false), width)
+  local lines = head(card, width)
+  lines[#lines + 1] = text.clip_chunks(row(vim.tbl_extend("force", card, { selected = 0 }), 1, result, false), width)
   lines[#lines + 1] = ""
   local message = M.message(result)
   if #message == 0 then
@@ -104,10 +109,10 @@ M.detail = function(card, width, wide)
   end
   for _, line in ipairs(message) do
     for _, part in ipairs(wrap(line, width - 2)) do
-      lines[#lines + 1] = margin .. part
+      lines[#lines + 1] = " " .. part
     end
   end
-  return lines, text.clip(margin .. (wide and "d diff   q back" or "d diff  q back"), width)
+  return lines, legend({ { "d", "diff" }, { "q", "back" } }), title(card)
 end
 
 M.no_diff = function(result)
@@ -118,7 +123,7 @@ M.diff_labels = function(card, result, header)
   return {
     before = "before · " .. result.host .. (header and "/" .. vim.fs.basename(header) or ""),
     after = ("after · %s %s"):format(card.title:match("^#%d+"), card.check and "dry run" or "run"),
-    legend = "[c ]c  q back",
+    legend = "[c/]c change  q back",
   }
 end
 

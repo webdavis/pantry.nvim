@@ -1,39 +1,38 @@
+local style = require("pantry.ansible.present.style")
 local text = require("pantry.ansible.present.text")
 
 local M = {}
 
-M.HEAD = 2
+M.HEAD = 0
 
+-- The picker's lines, the keys for its footer and its title, which says what the hosts are for.
 M.lines = function(picker, width, wide)
-  local margin = wide and "  " or " "
-  local title = ("Hosts   %s   %d of %d selected"):format(picker.source, #picker.marked, #picker.hosts)
+  local title = (" Hosts for %s · %d of %d marked"):format(picker.source, #picker.marked, #picker.hosts)
   if picker.filter ~= "" then
-    title = title .. "   /" .. picker.filter
+    title = title .. " · /" .. picker.filter
   end
-  local lines = { text.clip(margin .. title, width), "" }
+  local lines = {}
   if picker.problem then
-    lines[#lines + 1] = text.clip(margin .. picker.problem, width)
+    lines[1] = text.clip(" " .. picker.problem, width)
   elseif not picker.loaded then
-    lines[#lines + 1] = margin .. "Reading the inventory…"
+    lines[1] = { { " Reading the inventory…", style.DIM } }
   elseif #picker.shown == 0 then
-    lines[#lines + 1] = margin .. "No host matches."
+    lines[1] = { { " No host matches.", style.DIM } }
   end
   for index, host in ipairs(picker.shown) do
-    local marker = index == picker.selected and "> " or "  "
-    local mark = vim.tbl_contains(picker.marked, host.name) and "[x] " or "[ ] "
+    local marked = vim.tbl_contains(picker.marked, host.name)
     local groups = wide and table.concat(host.groups, " ") or ""
-    lines[#lines + 1] = text.clip(marker .. mark .. host.name .. (" "):rep(14 - text.width(host.name)) .. groups, width)
+    lines[#lines + 1] = text.clip_chunks({
+      { index == picker.selected and "> " or "  " },
+      { marked and "[x] " or "[ ] ", marked and style.OK or nil },
+      { host.name .. (" "):rep(14 - text.width(host.name)) },
+      { groups, style.DIM },
+    }, width)
   end
-  lines[#lines + 1] = ""
-  lines[#lines + 1] = text.clip(
-    margin
-      .. (
-        wide and "j/k select   Space toggle   / filter   Enter use   q cancel"
-        or "j/k move  Space mark  / find  Enter use  q"
-      ),
-    width
-  )
-  return lines
+  local keys = wide
+      and { { "j/k", "select" }, { "Space", "mark" }, { "/", "filter" }, { "Enter", "use" }, { "q", "cancel" } }
+    or { { "j/k", "move" }, { "Space", "mark" }, { "/", "filter" }, { "Enter", "use" }, { "q", "close" } }
+  return lines, style.legend(keys, "FloatFooter"), title .. " "
 end
 
 M.filter_prompt = "Filter hosts and groups: "

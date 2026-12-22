@@ -4,7 +4,7 @@ local results = require("pantry.ansible.results.core.results")
 
 local M = {}
 
-local HEAD = 3
+local HEAD = 2
 
 M.new = function(deps)
   local cards = {}
@@ -21,7 +21,7 @@ M.new = function(deps)
       check = run.mode == "check",
       selected = selected or results.first(entry.results),
     }
-    local float = deps.float.open()
+    local float = deps.float.open("card")
     local list
 
     local diff = function()
@@ -39,9 +39,8 @@ M.new = function(deps)
     end
 
     local detail = function()
-      local width, wide = deps.float.size()
-      local lines, legend = present.detail(card, width, wide)
-      float.show(lines, { q = list, d = diff }, 1, legend)
+      local lines, legend, title = present.detail(card, deps.float.size())
+      float.show(lines, { q = list, d = diff }, 1, legend, title)
     end
 
     local move = function(step)
@@ -53,7 +52,7 @@ M.new = function(deps)
 
     list = function()
       local width, wide = deps.float.size()
-      local lines, legend = present.lines(card, width, wide)
+      local lines, legend, title = present.lines(card, width, wide)
       float.show(lines, {
         j = move(1),
         k = move(-1),
@@ -64,7 +63,7 @@ M.new = function(deps)
         q = function()
           float.close()
         end,
-      }, HEAD + card.selected, legend)
+      }, HEAD + card.selected, legend, title)
     end
 
     list()

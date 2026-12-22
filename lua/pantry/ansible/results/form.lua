@@ -14,7 +14,7 @@ M.new = function(deps)
       options = vim.deepcopy(options),
       selected = 1,
     }
-    local float = deps.float.open()
+    local float = deps.float.open("options")
     local show, keys
 
     local fill_literals = function()
@@ -126,7 +126,8 @@ M.new = function(deps)
 
     show = function()
       local width, wide = deps.float.size()
-      float.show(present.lines(state, width, wide), keys, present.HEAD + state.selected)
+      local lines, legend, title = present.lines(state, width, wide)
+      float.show(lines, keys, present.HEAD + state.selected, legend, title)
     end
 
     show()
