@@ -2,18 +2,18 @@ local t = require("test.testutil")
 local layout = require("pantry.ansible.core.layout")
 local eq = t.eq
 
-local SHARE = { width = 0.9, height = 0.8 }
+local SHARE = { width = 0.95, height = 0.8 }
 
 t.describe("ansible run view layout", function()
-  t.it("a 160 by 45 editor gets a 144 by 36 frame, the output on the left and a 32-column list on the right", function()
+  t.it("a 160 by 45 editor gets a 152 by 36 frame, room for PLAY RECAP and a 29-column list on the right", function()
     local placed = layout.view({ columns = 160, lines = 45 }, SHARE)
 
     eq({
-      frame = { row = 3, col = 8, width = 144, height = 36 },
+      frame = { row = 3, col = 4, width = 152, height = 36 },
       side = true,
-      head = { row = 4, col = 10, width = 107, height = 2 },
-      output = { row = 7, col = 10, width = 107, height = 31 },
-      list = { row = 4, col = 118, width = 32, height = 34 },
+      head = { row = 4, col = 6, width = 118, height = 2 },
+      output = { row = 7, col = 6, width = 118, height = 31 },
+      list = { row = 4, col = 125, width = 29, height = 34 },
     }, placed)
   end)
 

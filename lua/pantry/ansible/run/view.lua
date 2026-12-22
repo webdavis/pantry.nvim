@@ -8,7 +8,7 @@ local style = require("pantry.ansible.present.style")
 local M = {}
 
 local NO_OUTPUT = { "", "No output is kept for this run." }
-local SHARE = { width = 0.9, height = 0.8 }
+local SHARE = { width = 0.95, height = 0.8 }
 local RULE = { "", "", "", "", "", "─", "", "" }
 local SEPARATOR = { "", "", "", "", "", "", "", "│" }
 local TAIL = 200

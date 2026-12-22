@@ -115,6 +115,16 @@ t.describe("ansible run view", function()
     )
   end)
 
+  t.it("a standard PLAY RECAP host fits the terminal at 160 columns", function()
+    n.command("set columns=160 lines=45")
+    start_slow_run()
+    n.command("Ansible view")
+
+    local recap =
+      "alpha                      : ok=10   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   "
+    eq(true, n.api.nvim_win_get_width(0) >= #recap)
+  end)
+
   t.it("the run's terminal is as wide as the output pane, also for a run started after a resize", function()
     local command = { "sh", "-c", "stty size; sleep 30" }
     local root = start_slow_run(command)

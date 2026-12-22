@@ -4,7 +4,7 @@ local EDITOR_ROWS = 2
 
 local MIN_WIDTH, MIN_HEIGHT = 80, 20
 local SIDE_FROM, WIDE_SIDE_FROM = 70, 110
-local SIDE, WIDE_SIDE = 24, 32
+local SIDE, WIDE_SIDE = 24, 29
 local HEAD, PAD = 2, 1
 local CARD_WIDTH, CARD_TOP = 100, 0.15
 
