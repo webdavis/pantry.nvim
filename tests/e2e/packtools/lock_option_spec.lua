@@ -55,4 +55,14 @@ t.describe("packtools and the 'packlockfile' option", function()
       default,
     })
   end)
+
+  t.it("health reads the address a plugin installs from out of the lock file the option names", function()
+    local moved = repos.repository(home .. "/moved", "first", { ["plugin/first.lua"] = { "" } })
+    local init = config:format(home .. "/elsewhere/pack-lock.json", vim.fn.getcwd(), moved)
+    vim.fn.writefile(vim.split(init, "\n"), home .. "/init.lua")
+
+    local health = nvim(home, "require('pantry.packtools').json('health')")
+
+    t.eq(true, health.stdout:find(("installs from %s, as the lock file says"):format(repo), 1, true) ~= nil)
+  end)
 end)
