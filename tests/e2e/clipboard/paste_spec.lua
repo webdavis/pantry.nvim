@@ -337,4 +337,18 @@ t.describe("clipboard paste flash", function()
     screen:expect({ any = "oX%^Yne", none = "{98:", timeout = 100 })
     eq({}, paste_marks())
   end)
+
+  t.it("a put with a count flashes every copy it added", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+
+    c.press('3"ap')
+
+    screen:expect({ any = "o{98:XYXYX%^?Y}ne" })
+  end)
 end)
