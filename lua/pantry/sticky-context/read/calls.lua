@@ -39,6 +39,8 @@ local callee_of = function(node, fields)
   return field and node:field(field)[1]
 end
 
+M.TOP_LEVEL = "top level"
+
 M.name = function(node)
   while node do
     local field = MEMBER[node:type()]
@@ -164,9 +166,9 @@ end
 
 M.count_by_name = function(doc, name, own, text_of)
   local fields = FIELDS[doc.language]
-  local definitions, count = 0, 0
+  local definitions, count, names = 0, 0, {}
   if not fields then
-    return definitions, count
+    return definitions, count, names
   end
   local function visit(node, function_name, called, inspect_function)
     if not inspect_function and doc.kind_of(node) == "function" then
@@ -177,6 +179,7 @@ M.count_by_name = function(doc, name, own, text_of)
       local found = visit(node, function_name, node == own or nil, true)
       if found and node ~= own then
         count = count + 1
+        names[#names + 1] = function_name and text_of(function_name, doc.source)
       end
       return called
     end
@@ -193,8 +196,9 @@ M.count_by_name = function(doc, name, own, text_of)
   end
   if visit(doc.root) then
     count = count + 1
+    names[#names + 1] = M.TOP_LEVEL
   end
-  return definitions, count
+  return definitions, count, names
 end
 
 return M

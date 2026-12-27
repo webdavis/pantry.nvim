@@ -20,15 +20,38 @@ local function position(node)
   return "file"
 end
 
+M.name_of = function(deps, origin, owner)
+  if not owner then
+    return calls.TOP_LEVEL
+  end
+  local name = calls.declaration(owner)
+  return name and deps.text_of(name, origin.source)
+end
+
+-- Puts the callers in this file first, then the other files by path, each in source order.
+M.names_in_order = function(callers, file)
+  table.sort(callers, function(a, b)
+    if a.file ~= b.file then
+      return a.file == file or (b.file ~= file and a.file < b.file)
+    end
+    return a.row < b.row
+  end)
+  local names = {}
+  for _, caller in ipairs(callers) do
+    names[#names + 1] = caller.name
+  end
+  return names
+end
+
 local function count_owners(deps, doc, fn, encoding, result, select_node, done)
   local grouped, references = locations(result)
   local pending = 1
-  local count, files = 0, 0
+  local count, files, callers = 0, 0, {}
   local own = position(fn)
   local function finish()
     pending = pending - 1
     if pending == 0 then
-      done(count, files, references)
+      done(count, files, references, M.names_in_order(callers, doc.file))
     end
   end
   for uri, places in pairs(grouped) do
@@ -42,10 +65,13 @@ local function count_owners(deps, doc, fn, encoding, result, select_node, done)
             local row, col = protocol.byte_position(deps, origin, encoding, place)
             local node = select_node(origin, row, col)
             if node then
-              local key = position(calls.enclosing(origin, node))
+              local owner = calls.enclosing(origin, node)
+              local key = position(owner)
               if not seen[key] and (file ~= doc.file or key ~= own) then
                 seen[key] = true
                 count = count + 1
+                callers[#callers + 1] =
+                  { file = file, row = owner and owner:start() or -1, name = M.name_of(deps, origin, owner) }
               end
             end
           end
@@ -66,8 +92,8 @@ local function count_owners(deps, doc, fn, encoding, result, select_node, done)
 end
 
 local function read_references(deps, doc, fn, encoding, result, done)
-  count_owners(deps, doc, fn, encoding, result, calls.at, function(count, files, references)
-    done({ references = references, callers = { count = count, files = files } })
+  count_owners(deps, doc, fn, encoding, result, calls.at, function(count, files, references, names)
+    done({ references = references, callers = { count = count, files = files, names = names } })
   end)
 end
 
@@ -181,8 +207,8 @@ M.new = function(adapters)
     local name = calls.declaration(fn)
     if doc.language == "bash" then
       if name then
-        local _, count = calls.count_by_name(doc, deps.text_of(name, doc.source), fn, deps.text_of)
-        values.callers = { count = count, files = 1 }
+        local _, count, names = calls.count_by_name(doc, deps.text_of(name, doc.source), fn, deps.text_of)
+        values.callers = { count = count, files = 1, names = names }
       end
     else
       local ref_method = "textDocument/references"

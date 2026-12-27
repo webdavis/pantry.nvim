@@ -39,6 +39,53 @@ t.describe("sticky-context language server facts", function()
     t.eq("2 callers in 2 files", shown[1])
   end)
 
+  t.it("names the calling functions, this file's first and in source order", function()
+    local read = make_sut(TARGET, {
+      ["textDocument/references"] = {
+        { uri = "file:///project/other.lua", range = { start = { line = 1, character = 6 } } },
+        { uri = "file:///project/main.lua", range = { start = { line = 7, character = 2 } } },
+        { uri = "file:///project/main.lua", range = { start = { line = 4, character = 2 } } },
+      },
+    }, {
+      [CURRENT] = {
+        "local function parse()",
+        "  return 1",
+        "end",
+        "local function first()",
+        "  parse()",
+        "end",
+        "local function later()",
+        "  parse()",
+        "end",
+      },
+      ["/project/other.lua"] = { "local function second()", "  mod.parse()", "end" },
+    })
+    local found
+
+    read(function(values)
+      found = values.callers.names
+    end)
+
+    t.eq({ "first", "later", "second" }, found)
+  end)
+
+  t.it("names Bash callers and calls from outside any function the top level", function()
+    local read = make_sut({
+      "work() {",
+      "  echo working",
+      "}",
+      "first() { work; work; }",
+      "work",
+    }, {}, nil, { language = "bash", file = "/project/main.sh", row = 0, col = 1 })
+    local found
+
+    read(function(values)
+      found = values.callers.names
+    end)
+
+    t.eq({ "first", "top level" }, found)
+  end)
+
   t.it("reports distinct reference locations when the count differs from callers", function()
     local first = { uri = "file:///project/main.lua", range = { start = { line = 3, character = 10 } } }
     local read = make_sut({ "local function parse() return 1 end", "", "", "local f = parse", "local g = parse" }, {
@@ -201,6 +248,24 @@ t.describe("sticky-context language server facts", function()
     local shown = read()
 
     t.eq({ "~1 caller" }, shown)
+  end)
+
+  t.it("names approximate callers found by searching other files", function()
+    local read = make_sut({
+      "local function parse()",
+      "  return 1",
+      "end",
+      "local function own()",
+      "  parse()",
+      "end",
+    }, nil, { ["/project/other.lua"] = { "local function load()", "  parse()", "end" } })
+    local found
+
+    read(function(values)
+      found = values.callers
+    end)
+
+    t.eq({ count = 2, approximate = true, names = { "own", "load" } }, found)
   end)
 
   t.it("counts Bash callers in the current script without asking the Bash server", function()
