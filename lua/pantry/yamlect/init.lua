@@ -127,7 +127,7 @@ M.setup = function(opts)
       end,
     }),
     schedule = vim.schedule,
-    uri_from_bufnr = vim.uri_from_bufnr,
+    uri_from_bufnr = vim.fn.has("nvim-0.13") == 1 and vim.uri.from_buf or vim.uri_from_bufnr,
     empty_dict = vim.empty_dict,
     sent = sent,
     get_decision = function(buf)

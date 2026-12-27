@@ -181,8 +181,8 @@ M.new = function(deps)
       return vim.lsp.get_clients({ bufnr = buf })
     end,
     text_of = vim.treesitter.get_node_text,
-    uri_of = vim.uri_from_fname,
-    path_of = vim.uri_to_fname,
+    uri_of = vim.fn.has("nvim-0.13") == 1 and vim.uri.from_fname or vim.uri_from_fname,
+    path_of = vim.fn.has("nvim-0.13") == 1 and vim.uri.to_fname or vim.uri_to_fname,
     attach_file = attach_file,
     document = document,
     loaded_files = loaded_files,

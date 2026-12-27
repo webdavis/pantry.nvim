@@ -41,7 +41,7 @@ local permalink = function(ctx)
   local link = ("https://github.com/%s/blob/%s/%s#L%s"):format(
     repository:gsub("%.git$", ""),
     commit,
-    vim.uri_encode(file, "rfc3986"),
+    (vim.fn.has("nvim-0.13") == 1 and vim.uri.encode or vim.uri_encode)(file, "rfc3986"),
     lines
   )
   local warnings = {}
