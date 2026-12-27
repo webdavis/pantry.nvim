@@ -49,17 +49,23 @@ M.split = function(chosen)
   return { beside = beside, row = row }
 end
 
--- The facts whose name lists shorten to one name, the least useful first.
+-- The facts whose name lists shorten, the least useful first when two lists are as long.
 local LISTS = { "callees", "callers" }
 
-local build = function(name, facts, options, short)
+local names_in = function(fact)
+  if fact.name == "callers" then
+    return #(fact.value.names or {})
+  end
+  return fact.name == "callees" and #fact.value or 0
+end
+
+local build = function(name, facts, options, limits)
   local parts = name and { { name .. ": ", "PantryStickyContextFactName" } } or {}
   for index, fact in ipairs(facts) do
     if index > 1 then
       parts[#parts + 1] = { " · ", WORD }
     end
-    local names = short[fact.name] and 1 or nil
-    for _, part in ipairs(wording.parts(fact, { icons = options.icons, names = names })) do
+    for _, part in ipairs(wording.parts(fact, { icons = options.icons, names = limits[fact.name] })) do
       parts[#parts + 1] = part
     end
   end
@@ -74,29 +80,54 @@ M.columns = function(parts, width_of)
   return columns
 end
 
--- Gives the parts of the row that fit in `columns`, or nothing when no fact fits.
-M.fit = function(name, facts, columns, options)
-  if #facts == 0 then
-    return nil
+-- Takes one name off the list that shows the most, and says whether there was one to take.
+local shorten = function(facts, limits)
+  local longest, most = nil, 1
+  for _, list in ipairs(LISTS) do
+    for _, fact in ipairs(facts) do
+      local shown = fact.name == list and (limits[list] or names_in(fact)) or 0
+      if shown > most then
+        longest, most = list, shown
+      end
+    end
   end
-  local kept, short = { unpack(facts) }, {}
-  local fits = function()
-    local parts = build(name, kept, options, short)
+  if longest then
+    limits[longest] = most - 1
+  end
+  return longest ~= nil
+end
+
+-- Gives the parts of the row that fit in `columns`, or nothing when no fact fits.
+-- It keeps as many facts as it can, each with as many names as fit, and adds the doc comment only
+-- when there is room for it beside all the others.
+M.fit = function(name, facts, columns, options)
+  local doc, rest = nil, {}
+  for _, fact in ipairs(facts) do
+    if fact.name == "doc" then
+      doc = fact
+    else
+      rest[#rest + 1] = fact
+    end
+  end
+  local try = function(kept, limits)
+    local parts = build(name, kept, options, limits)
     return M.columns(parts, options.width_of) <= columns and parts or nil
   end
-  local parts = fits()
-  for _, list in ipairs(LISTS) do
+  for count = #rest, 1, -1 do
+    local kept, limits = { unpack(rest, 1, count) }, {}
+    local parts = try(kept, limits)
+    while not parts and shorten(kept, limits) do
+      parts = try(kept, limits)
+    end
     if parts then
+      if doc and count == #rest then
+        kept[#kept + 1] = doc
+        return try(kept, limits) or parts
+      end
       return parts
     end
-    short[list] = true
-    parts = fits()
   end
-  while not parts and #kept > 1 do
-    kept[#kept] = nil
-    parts = fits()
-  end
-  return parts
+  return doc and #rest == 0 and try({ doc }, {}) or nil
 end
 
 return M
