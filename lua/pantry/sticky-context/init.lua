@@ -542,8 +542,12 @@ M.enable = function()
   augroup = id
   work_window.enter()
   draw.define_highlights()
-  vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
-  vim.api.nvim_create_autocmd("OptionSet", { group = id, pattern = "background", callback = draw.define_highlights })
+  local recolour = function()
+    draw.define_highlights()
+    refresh_visible()
+  end
+  vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = recolour })
+  vim.api.nvim_create_autocmd("OptionSet", { group = id, pattern = "background", callback = recolour })
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufWinEnter", "BufFilePost" }, {
     group = id,
     callback = function(event)
