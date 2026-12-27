@@ -38,8 +38,8 @@ local resolved = function(group)
 end
 
 local WORD_SHARE = 0.4
--- Keeps the header above the search scrollbar and under the floats that open over its window.
-local HEADER_ZINDEX = 21
+-- Keeps the header of a split above the search scrollbar and under the floats that open over it.
+local SPLIT_HEADER_ZINDEX = 21
 
 M.new = function()
   local draw = {}
@@ -170,6 +170,7 @@ M.new = function()
     if #rows == 0 then
       return draw.hide(win)
     end
+    local float_zindex = vim.api.nvim_win_get_config(win).zindex
     local place = {
       relative = "win",
       win = win,
@@ -180,7 +181,7 @@ M.new = function()
       focusable = false,
       style = "minimal",
       border = "none",
-      zindex = HEADER_ZINDEX,
+      zindex = float_zindex and float_zindex + 1 or SPLIT_HEADER_ZINDEX,
     }
     local header = header_of(win)
     if header then

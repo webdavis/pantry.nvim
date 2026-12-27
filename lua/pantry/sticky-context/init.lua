@@ -335,8 +335,13 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   return placed, report
 end
 
+local takes_header = function(win)
+  local place = vim.api.nvim_win_get_config(win)
+  return place.relative == "" or place.focusable
+end
+
 refresh = function(win, check_reports)
-  if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_config(win).relative ~= "" then
+  if not vim.api.nvim_win_is_valid(win) or not takes_header(win) then
     return
   end
   if check_reports then

@@ -55,4 +55,12 @@ t.describe("sticky-context header and floating windows", function()
       eq("notes", screen.line(1):match("%a+"))
     end)
   end)
+
+  t.it("shows in a float that shows code, and follows its cursor", function()
+    open_float()
+
+    scroll_to(5, 11)
+
+    eq({ "8 M.run = function(items)", "7   for _, item in ipairs(items) do" }, { screen.line(1), screen.line(2) })
+  end)
 end)
