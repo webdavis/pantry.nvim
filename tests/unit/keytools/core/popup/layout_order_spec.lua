@@ -24,4 +24,16 @@ t.describe("keytools popup order", function()
       t.eq(shown.width - 1, vim.fn.strdisplaywidth(text))
     end
   end)
+
+  t.it("totals the uses of every key in a folded range", function()
+    local layout = popup.layout({ cells = vim.fn.strdisplaywidth, groups = false, symbols = false })
+    local shown = layout.of({
+      { key = "1", kind = "mapping", desc = "file 1", uses = 4 },
+      { key = "2", kind = "mapping", desc = "file 2", uses = 3 },
+      { key = "3", kind = "mapping", desc = "file 3", uses = 2 },
+    }, { "g" })
+
+    local row = shown.rows[3]
+    t.eq({ "1-3", "9×" }, { row[2][1], row[#row][1] })
+  end)
 end)
