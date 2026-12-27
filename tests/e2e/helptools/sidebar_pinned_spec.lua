@@ -64,4 +64,12 @@ t.describe("helptools pinned sidebar", function()
 
     t.eq(true, vim.api.nvim_win_is_valid(pane))
   end)
+
+  t.it("opens with the default setup on a Neovim without 'winpinned'", function()
+    t.skip(pinnable, "this Neovim has 'winpinned'")
+    helptools.setup()
+    local pane = open_beside_help()
+
+    t.eq({ true, 2 }, { vim.api.nvim_win_is_valid(pane), #vim.api.nvim_tabpage_list_wins(0) })
+  end)
 end)
