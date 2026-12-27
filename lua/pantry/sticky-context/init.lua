@@ -557,7 +557,8 @@ M.enable = function()
       refresh(vim.api.nvim_get_current_win(), true)
     end,
   })
-  local buffer_changes = { "DiagnosticChanged", "TextChanged", "TextChangedI", "TextChangedP", "BufWritePost" }
+  local buffer_changes =
+    { "DiagnosticChanged", "FileType", "TextChanged", "TextChangedI", "TextChangedP", "BufWritePost" }
   vim.api.nvim_create_autocmd(buffer_changes, {
     group = id,
     callback = function(event)
