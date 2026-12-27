@@ -174,7 +174,7 @@ M.new = function()
     end
   end
 
-  draw.show = function(win, rows)
+  draw.show = function(win, rows, tab_stops)
     if #rows == 0 then
       return draw.hide(win)
     end
@@ -219,6 +219,7 @@ M.new = function()
       pinned_lines[win][index] = row.line
     end
     local buf = vim.api.nvim_win_get_buf(header)
+    vim.bo[buf].vartabstop = tab_stops
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
     local header_bg = resolved("PantryStickyContext").bg

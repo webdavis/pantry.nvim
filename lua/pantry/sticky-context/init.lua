@@ -8,6 +8,7 @@ local path = require("pantry.sticky-context.present.path")
 local Dials = require("pantry.sticky-context.core.dials")
 local keys = require("pantry.keys")
 local lines = require("pantry.sticky-context.core.lines")
+local tab_stops = require("pantry.sticky-context.core.tab_stops")
 local pins = require("pantry.sticky-context.core.pins")
 local placing = require("pantry.sticky-context.present.placing")
 local Breakpoints = require("pantry.sticky-context.read.breakpoints")
@@ -202,6 +203,14 @@ local rows_between = function(win, from, to)
   end)
 end
 
+local tab_stops_of = function(win)
+  local buf = vim.api.nvim_win_get_buf(win)
+  local info = vim.fn.getwininfo(win)[1]
+  local own = vim.bo[buf].vartabstop
+  local widths = own ~= "" and vim.tbl_map(tonumber, vim.split(own, ",")) or { vim.bo[buf].tabstop }
+  return tab_stops.behind(widths, info.textoff, info.leftcol)
+end
+
 local redraws = Redraws.new({
   schedule = vim.schedule,
   windows = function()
@@ -214,7 +223,7 @@ local redraws = Redraws.new({
     local place = vim.api.nvim_win_get_config(win)
     return table.concat({
       rows,
-      vim.fn.getwininfo(win)[1].textoff,
+      tab_stops_of(win),
       vim.api.nvim_buf_get_changedtick(buf),
       tostring(place.hide),
       tostring(place.zindex),
@@ -441,7 +450,8 @@ local draw_header = function(win, check_reports)
       lit = lit and pins.opening(chosen.pinned, lit),
       facts = found,
       test_facts = report,
-    })
+    }),
+    tab_stops_of(win)
   )
 end
 

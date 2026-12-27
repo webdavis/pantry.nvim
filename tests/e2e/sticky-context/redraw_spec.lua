@@ -65,6 +65,15 @@ t.describe("sticky-context header when the cursor does not move", function()
     eq({ true, true }, { closed, shows_after_redraw("  7 M.run") })
   end)
 
+  t.it("stays in line with the text when the columns beside it change by a tab stop", function()
+    n.api.nvim_set_option_value("tabstop", 2, { buf = 0 })
+    n.command("redraw")
+
+    n.api.nvim_set_option_value("signcolumn", "yes", { win = 0 })
+
+    eq(true, shows_after_redraw("    7 M.run"))
+  end)
+
   t.it("stays in line with the text when the columns beside it change", function()
     n.api.nvim_set_option_value("signcolumn", "yes:2", { win = 0 })
 
@@ -78,5 +87,21 @@ t.describe("sticky-context header when the cursor does not move", function()
     n.api.nvim_buf_set_lines(buf, 2, 3, false, { "M.start = function(items)" })
 
     eq(true, shows_after_redraw("M.start"))
+  end)
+
+  t.it("indents a pinned line's tab as the window does, also after 'tabstop' changes", function()
+    n.api.nvim_buf_set_lines(0, 3, 4, false, { "\tfor _, item in ipairs(items) do" })
+    n.api.nvim_set_option_value("tabstop", 8, { buf = 0 })
+    n.command("redraw")
+    n.exec_lua("vim.wait(20)")
+    local wide = screen.line(2)
+    n.api.nvim_set_option_value("tabstop", 3, { buf = 0 })
+    n.command("redraw")
+    n.exec_lua("vim.wait(20)")
+
+    eq(
+      { "6         for _, item in ipairs(items) do", "6    for _, item in ipairs(items) do" },
+      { wide, screen.line(2) }
+    )
   end)
 end)
