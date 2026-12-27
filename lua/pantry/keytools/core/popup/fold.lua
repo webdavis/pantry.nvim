@@ -72,7 +72,13 @@ M.rows = function(rows)
       shown[#shown + 1] = row
     elseif fold[1] == row then
       local desc = without_key(template(row.desc, (part_of(row.key))))
-      shown[#shown + 1] = vim.tbl_extend("force", row, { desc = desc, folded = keys_of(fold) })
+      local combined = vim.tbl_extend("force", row, { desc = desc, folded = keys_of(fold) })
+      for i = 2, #fold do
+        if fold[i].uses then
+          combined.uses = (combined.uses or 0) + fold[i].uses
+        end
+      end
+      shown[#shown + 1] = combined
     end
   end
   return shown

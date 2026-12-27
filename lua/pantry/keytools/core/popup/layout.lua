@@ -39,13 +39,35 @@ M.new = function(look)
     local scrolling = #body > room
     local legend_need = legend.need(look, scrolling, view.everything)
     local width = math.max(MIN, header.need(keys, name, look, view.filter), legend_need)
-    for _, row in ipairs(body) do
-      width = math.max(width, row_fit.width(row, look.cells) + 1)
+    local counts = look.groups == false and {}
+    for i, row in ipairs(body) do
+      local source = sources[i]
+      local uses = counts and source and source.uses
+      local extra = 0
+      if uses then
+        local text = uses == 0 and "–" or uses .. "×"
+        local colour = uses == 0 and "KeytoolsLegendText" or source.group == "most" and "Special" or "KeytoolsText"
+        counts[i] = { text, colour }
+        extra = 2 + look.cells(text)
+      end
+      width = math.max(width, row_fit.width(row, look.cells) + extra + 1)
     end
     width = math.min(width, MAX)
     local chosen = select.of(sources, view.selected)
     local page_wanted = chosen and select.page_showing(chosen.at, view.page or 0, room, #body) or view.page or 0
     local seen, page, top = scroll.of(body, room, page_wanted)
+    if counts then
+      for i, row in ipairs(seen) do
+        local count = counts[top + i]
+        if count then
+          local room = width - 1 - look.cells(count[1])
+          row = row_fit.cut(row, room - 2, look.cells)
+          row[#row + 1] = { (" "):rep(room - row_fit.width(row, look.cells)) }
+          row[#row + 1] = count
+          seen[i] = row
+        end
+      end
+    end
     local shown = { header.of(keys, name, look, width, view.filter), header.rule(width) }
     vim.list_extend(shown, seen)
     vim.list_extend(shown, { header.rule(width) })
