@@ -38,6 +38,8 @@ local resolved = function(group)
 end
 
 local WORD_SHARE = 0.4
+-- Keeps the header above the search scrollbar and under the floats that open over its window.
+local HEADER_ZINDEX = 21
 
 M.new = function()
   local draw = {}
@@ -178,6 +180,7 @@ M.new = function()
       focusable = false,
       style = "minimal",
       border = "none",
+      zindex = HEADER_ZINDEX,
     }
     local header = header_of(win)
     if header then
