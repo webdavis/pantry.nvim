@@ -130,6 +130,7 @@ end
 local offer_sidebar = function(opts)
   vim.validate("pantry.helptools.sidebar.command", opts.command, "boolean", true)
   vim.validate("pantry.helptools.sidebar.key", opts.key, "string", true)
+  vim.validate("pantry.helptools.sidebar.pinned", opts.pinned, "boolean", true)
   pinned_sidebar = opts.pinned ~= false
   if opts.command then
     vim.api.nvim_create_user_command("HelptoolsSidebar", function()

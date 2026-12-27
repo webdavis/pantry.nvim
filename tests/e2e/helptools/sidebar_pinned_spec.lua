@@ -35,4 +35,12 @@ t.describe("helptools pinned sidebar", function()
 
     t.eq(false, vim.api.nvim_win_is_valid(pane))
   end)
+
+  t.it("fails setup naming the option when pinned is not a boolean", function()
+    t.matches(
+      "pantry.helptools.sidebar.pinned: expected boolean",
+      t.pcall_err(helptools.setup, { sidebar = { pinned = "yes" } }),
+      true
+    )
+  end)
 end)
