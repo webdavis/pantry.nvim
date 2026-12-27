@@ -207,4 +207,21 @@ t.describe("clipboard paste flash", function()
 
     eq({}, paste_marks())
   end)
+
+  t.it("a put into another window flashes there", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+    n.command("new")
+
+    n.exec_lua(function()
+      vim.fn.win_execute(vim.fn.win_getid(vim.fn.winnr("j")), 'normal! "ap')
+    end)
+
+    screen:expect({ any = "o{98:XY}ne" })
+  end)
 end)
