@@ -43,4 +43,13 @@ t.describe("helptools pinned sidebar", function()
       true
     )
   end)
+
+  t.it("closes with q though it is pinned", function()
+    helptools.setup()
+    local pane = open_beside_help()
+    vim.api.nvim_set_current_win(pane)
+    vim.api.nvim_feedkeys("q", "x", false)
+
+    t.eq(false, vim.api.nvim_win_is_valid(pane))
+  end)
 end)
