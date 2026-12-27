@@ -322,4 +322,19 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ any = "{99:one}.*%^two", none = "{98:", timeout = 2000 })
   end)
+
+  t.it("without put events, setup succeeds and a put flashes nothing", function()
+    if t.skip(puts_fire_events, "puts fire TextPutPost on this Neovim") then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+
+    c.press('"ap')
+
+    screen:expect({ any = "oX%^Yne", none = "{98:", timeout = 100 })
+    eq({}, paste_marks())
+  end)
 end)
