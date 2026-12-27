@@ -37,6 +37,24 @@ t.describe("clipboard setup", function()
     eq("Visual", n.api.nvim_get_hl(0, { name = "PantryClipboardCopy" }).link)
   end)
 
+  t.it("the paste flash links to DiffAdd until disable removes it", function()
+    c.setup()
+    eq("DiffAdd", n.api.nvim_get_hl(0, { name = "PantryClipboardPaste" }).link)
+
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    eq(nil, next(n.api.nvim_get_hl(0, { name = "PantryClipboardPaste", create = false })))
+  end)
+
+  t.it("setup and disable preserve a user's paste flash highlight", function()
+    n.api.nvim_set_hl(0, "PantryClipboardPaste", { link = "Visual" })
+
+    c.setup()
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    eq("Visual", n.api.nvim_get_hl(0, { name = "PantryClipboardPaste" }).link)
+  end)
+
   t.it("exclusive selection flashes only the copied characters", function()
     c.setup('{ flash = { timeout = 10000 }, keys = { gy = "selection" } }')
     n.api.nvim_set_option_value("selection", "exclusive", {})

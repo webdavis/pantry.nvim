@@ -11,7 +11,10 @@ local M = {}
 
 local defaults = { keys = {}, flash = true }
 local config = defaults
-local default_highlights = { PantryClipboardCopy = { link = "IncSearch", default = true } }
+local default_highlights = {
+  PantryClipboardCopy = { link = "IncSearch", default = true },
+  PantryClipboardPaste = { link = "DiffAdd", default = true },
+}
 local owned_highlights = {}
 local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), "PantryClipboardCopy", vim.hl.range)
 local paste_flasher =
