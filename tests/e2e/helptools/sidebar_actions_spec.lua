@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 
 local helptools = require("pantry.helptools")
+local unpin_windows = require("tests.helpers.unpin_windows")
 local open_sidebar = require("pantry.helptools.adapters.sidebar_window")
 
 t.describe("helptools sidebar actions", function()
@@ -22,6 +23,7 @@ t.describe("helptools sidebar actions", function()
   end)
 
   t.after_each(function()
+    unpin_windows()
     vim.cmd("silent! tabonly | silent! helpclose | silent! only")
     vim.env.XDG_STATE_HOME = saved
     vim.fn.delete(home, "rf")

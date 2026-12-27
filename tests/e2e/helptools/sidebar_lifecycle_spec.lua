@@ -1,9 +1,11 @@
 local t = require("test.testutil")
 
 local helptools = require("pantry.helptools")
+local unpin_windows = require("tests.helpers.unpin_windows")
 
 t.describe("helptools sidebar lifecycle", function()
   t.after_each(function()
+    unpin_windows()
     vim.cmd("silent! tabonly | silent! only")
     pcall(vim.keymap.del, "n", "K")
   end)

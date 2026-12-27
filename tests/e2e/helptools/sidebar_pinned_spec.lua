@@ -1,0 +1,30 @@
+local t = require("test.testutil")
+
+local helptools = require("pantry.helptools")
+local unpin_windows = require("tests.helpers.unpin_windows")
+
+local pinnable = vim.fn.exists("+winpinned") == 1
+
+local open_beside_help = function()
+  vim.cmd("help help.txt | only")
+  local page = vim.api.nvim_get_current_win()
+  local pane = helptools.sidebar()
+  vim.api.nvim_set_current_win(page)
+  return pane
+end
+
+t.describe("helptools pinned sidebar", function()
+  t.after_each(function()
+    unpin_windows()
+    vim.cmd("silent! tabonly | silent! only")
+  end)
+
+  t.it("survives :only run from the help page by default", function()
+    t.skip(not pinnable, "the pinned sidebar needs Neovim 0.13 or newer")
+    helptools.setup()
+    local pane = open_beside_help()
+    vim.cmd("only")
+
+    t.eq(true, vim.api.nvim_win_is_valid(pane))
+  end)
+end)

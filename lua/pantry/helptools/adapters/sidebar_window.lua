@@ -116,6 +116,9 @@ return function(store, ports)
   }) do
     vim.wo[state.pane][option] = value
   end
+  if vim.fn.exists("+winpinned") == 1 then
+    vim.wo[state.pane].winpinned = true
+  end
   opened[state.page], opened[state.pane] = state, state
   paint(state)
   keys(state)
