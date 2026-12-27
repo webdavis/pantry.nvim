@@ -65,7 +65,24 @@ t.describe("sticky-context fact row", function()
 
     local parts = fact_row.fit("main", facts, 36, { width_of = width_of })
 
-    t.eq("main: calls ping, send_to_pns", text_of(parts))
+    t.eq("main: calls ping +1 · git +4 −1", text_of(parts))
+  end)
+
+  t.it("shortens the name lists, the least useful first, before it drops a fact", function()
+    local facts = { CALLERS, CALLEES, SIZE }
+    local fit = function(columns)
+      return text_of(fact_row.fit("main", facts, columns, { width_of = width_of }))
+    end
+
+    local shown = { fit(73), fit(63), fit(62), fit(54), fit(53) }
+
+    t.eq({
+      "main: callers run_checks, load, main · calls ping, send_to_pns · 39 lines",
+      "main: callers run_checks, load, main · calls ping +1 · 39 lines",
+      "main: callers run_checks +2 · calls ping +1 · 39 lines",
+      "main: callers run_checks +2 · calls ping +1 · 39 lines",
+      "main: callers run_checks +2 · calls ping +1",
+    }, shown)
   end)
 
   t.it("shows no row when not even one fact fits", function()

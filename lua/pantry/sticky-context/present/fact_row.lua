@@ -49,13 +49,17 @@ M.split = function(chosen)
   return { beside = beside, row = row }
 end
 
-local build = function(name, facts, options)
+-- The facts whose name lists shorten to one name, the least useful first.
+local LISTS = { "callees", "callers" }
+
+local build = function(name, facts, options, short)
   local parts = name and { { name .. ": ", "PantryStickyContextFactName" } } or {}
   for index, fact in ipairs(facts) do
     if index > 1 then
       parts[#parts + 1] = { " · ", WORD }
     end
-    for _, part in ipairs(wording.parts(fact, options)) do
+    local names = short[fact.name] and 1 or nil
+    for _, part in ipairs(wording.parts(fact, { icons = options.icons, names = names })) do
       parts[#parts + 1] = part
     end
   end
@@ -72,14 +76,27 @@ end
 
 -- Gives the parts of the row that fit in `columns`, or nothing when no fact fits.
 M.fit = function(name, facts, columns, options)
-  local kept = { unpack(facts) }
-  while #kept > 0 do
-    local parts = build(name, kept, options)
-    if M.columns(parts, options.width_of) <= columns then
+  if #facts == 0 then
+    return nil
+  end
+  local kept, short = { unpack(facts) }, {}
+  local fits = function()
+    local parts = build(name, kept, options, short)
+    return M.columns(parts, options.width_of) <= columns and parts or nil
+  end
+  local parts = fits()
+  for _, list in ipairs(LISTS) do
+    if parts then
       return parts
     end
-    kept[#kept] = nil
+    short[list] = true
+    parts = fits()
   end
+  while not parts and #kept > 1 do
+    kept[#kept] = nil
+    parts = fits()
+  end
+  return parts
 end
 
 return M
