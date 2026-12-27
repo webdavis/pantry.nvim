@@ -28,8 +28,12 @@ local SEARCH_SOURCE = {
 }
 
 local move_to = function(line)
-  n.fn.winrestview({ topline = 4, lnum = line })
+  n.fn.winrestview({ topline = 3, lnum = line })
   n.api.nvim_exec_autocmds("CursorMoved", {})
+end
+
+local header_text = function()
+  return screen.line(1) .. "\n" .. screen.line(2)
 end
 
 local expect_label = function(pinned, label, present)
@@ -47,11 +51,11 @@ t.describe("sticky-context session facts in the header", function()
     n.fn.sign_place(1, "dap_breakpoints", "TestBreakpoint", "", { lnum = 4 })
     n.fn.sign_place(1, "other_signs", "TestBreakpoint", "", { lnum = 5 })
     move_to(6)
-    local before = screen.line(1)
+    local before = header_text()
 
     n.fn.sign_unplace("dap_breakpoints")
     move_to(7)
-    local after = screen.line(1)
+    local after = header_text()
 
     expect_label(before, "1 breakpoint", true)
     expect_label(after, "breakpoint", false)
@@ -63,11 +67,11 @@ t.describe("sticky-context session facts in the header", function()
     n.command("set hlsearch ignorecase smartcase")
     n.command([[execute "normal! /Needle\<CR>"]])
     move_to(7)
-    local before = screen.line(1)
+    local before = header_text()
 
     n.command("nohlsearch")
     move_to(8)
-    local after = screen.line(1)
+    local after = header_text()
 
     expect_label(before, "3 of 5 matches", true)
     expect_label(after, "matches", false)
@@ -97,11 +101,11 @@ t.describe("sticky-context session facts in the header", function()
     n.command("wincmd k")
     move_to(7)
     n.command("wincmd j")
-    local before = screen.line(1)
+    local before = header_text()
 
     n.command("nohlsearch")
     move_to(8)
-    local after = screen.line(1)
+    local after = header_text()
 
     expect_label(before, "3 of 5 matches", true)
     expect_label(after, "3 of 5 matches", false)

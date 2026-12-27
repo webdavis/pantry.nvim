@@ -8,11 +8,19 @@ local start = function(state, opts)
   n.exec_lua([[require("pantry.sticky-context").setup(...)]], opts)
 end
 
-local header_height = function()
+local pinned_count = function()
   return n.exec_lua([[
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       if vim.w[win].pantry_sticky_context then
-        return vim.api.nvim_win_get_height(win)
+        local source = {}
+        for _, line in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+          source[line] = true
+        end
+        local pinned = 0
+        for _, line in ipairs(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)) do
+          pinned = pinned + (source[(line:gsub("^%s*%d+ ", "", 1))] and 1 or 0)
+        end
+        return pinned
       end
     end
     return 0
@@ -57,7 +65,7 @@ t.describe("sticky-context remember", function()
     start(state, { remember = true })
     open_deep_file(path)
 
-    eq(3, header_height())
+    eq(2, pinned_count())
   end)
 
   t.it("changing the view does not write a remembered height", function()
@@ -78,6 +86,6 @@ t.describe("sticky-context remember", function()
     start(state, {})
     open_deep_file(path)
 
-    eq(4, header_height())
+    eq(3, pinned_count())
   end)
 end)

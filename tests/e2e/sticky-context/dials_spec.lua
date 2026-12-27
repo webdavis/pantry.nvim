@@ -75,7 +75,7 @@ t.describe("sticky-context dials", function()
 
     Helpers.type_keys("<M-->")
 
-    eq("+1 " .. ("▼"):rep(76), screen.line(3))
+    eq("+1 " .. ("▼"):rep(76), screen.line(4))
   end)
 
   t.it("<M-=> shows one line more", function()
@@ -94,7 +94,10 @@ t.describe("sticky-context dials", function()
 
     scroll_to(6, 10)
 
-    eq({ "  7 M.run = function(items)  11 lines", " +2 " .. ("▼"):rep(76) }, header_lines())
+    eq(
+      { "  7 M.run = function(items)", "    run: 11 lines" .. (" "):rep(63), " +2 " .. ("▼"):rep(76) },
+      header_lines()
+    )
   end)
 
   t.it("a key set to false stays unmapped", function()
@@ -111,9 +114,9 @@ t.describe("sticky-context dials", function()
     local message = t.pcall_err(n.exec_lua, [[require("pantry.sticky-context").setup({ keys = { more = true } })]])
 
     t.matches("pantry.sticky%-context.keys.more", message)
-    eq(2, #header_lines())
-    Helpers.type_keys("<M-=>")
     eq(3, #header_lines())
+    Helpers.type_keys("<M-=>")
+    eq(4, #header_lines())
   end)
 
   t.it("disable() removes the keys", function()
@@ -158,7 +161,7 @@ t.describe("sticky-context dials", function()
 
     Helpers.type_keys("<M-+>")
 
-    eq(("▼"):rep(76), screen.line(2))
+    eq(("▼"):rep(76), screen.line(3))
   end)
 
   t.it("<M-_> switches to the definitions view when going back from everything", function()
@@ -167,7 +170,7 @@ t.describe("sticky-context dials", function()
 
     Helpers.type_keys("<M-_>")
 
-    eq(("▼"):rep(76), screen.line(2))
+    eq(("▼"):rep(76), screen.line(3))
   end)
 
   t.it("<M-0> shows every level until the cursor moves", function()
@@ -179,7 +182,7 @@ t.describe("sticky-context dials", function()
     local peeked = #header_lines()
     Helpers.type_keys("k")
 
-    eq({ 4, 2 }, { peeked, #header_lines() })
+    eq({ 4, 3 }, { peeked, #header_lines() })
   end)
 
   t.it("peeks through the definitions filter without changing the selected view", function()
@@ -191,7 +194,7 @@ t.describe("sticky-context dials", function()
     local peeked = #header_lines()
     Helpers.type_keys("j")
 
-    eq({ 4, 2 }, { peeked, #header_lines() })
+    eq({ 4, 3 }, { peeked, #header_lines() })
   end)
 
   t.it("<M-0> shows every level even with no room above the cursor", function()

@@ -133,9 +133,6 @@ local LABELS = {
     end
     return table.concat(labels, " · ")
   end,
-  return_type = function(value)
-    return "returns " .. value
-  end,
   references = function(value)
     return counted(value, "reference", "references")
   end,

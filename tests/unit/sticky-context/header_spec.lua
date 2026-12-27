@@ -106,30 +106,40 @@ t.describe("sticky-context header", function()
     t.eq({ false, true }, { rows[1].lit, rows[2].lit })
   end)
 
-  t.it("adds the facts beside the row they ride on", function()
-    local lines = { { number = 3, text = "function M.run()" } }
-    local facts = { row = 1, beside = { { text = "18 lines" }, { text = "2 TODO" } }, below = {} }
+  t.it("adds the trouble beside the row it rides on and marks its colour", function()
+    local lines = { { number = 3, text = "run()" } }
+    local facts = { row = 1, beside = { { parts = { { "2 errors", "PantryStickyContextFactError" } } } } }
 
-    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = 0, facts = facts })
+    local rows = header.rows(lines, { gutter = 4, width = 20, hidden = 0, facts = facts })
 
-    t.eq("  3 function M.run()  18 lines  2 TODO", rows[1].text)
+    t.eq("  3 run()  2 errors", rows[1].text)
+    t.eq({ { from = 11, to = 19, group = "PantryStickyContextFactError" } }, rows[1].spans)
   end)
 
-  t.it("marks where each fact sits and whether it is trouble", function()
+  t.it("puts the fact row between the pinned lines and the teeth, its band exactly as wide as the teeth", function()
     local lines = { { number = 3, text = "run()" } }
-    local facts = { row = 1, beside = { { text = "2 errors", trouble = "error" }, { text = "9 lines" } }, below = {} }
+    local line = { parts = { { "run: ", "PantryStickyContextFactName" }, { "9" }, { " lines", "W" } }, columns = 12 }
+    local facts = { row = 1, beside = {}, line = line }
 
-    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = 0, facts = facts })
+    local rows = header.rows(lines, { gutter = 4, width = 20, hidden = 0, facts = facts })
+    local teeth = rows[3].teeth
 
-    t.eq({ { from = 11, to = 19, trouble = "error" }, { from = 21, to = 28 } }, rows[1].facts)
+    t.eq({ "  3 run()", "    run: 9 lines    ", "    " .. ("▼"):rep(16) }, texts_of(rows))
+    t.eq({ from = 4, to = 20 }, rows[2].band)
+    t.eq({ 4, 16 }, { teeth[1].from, #teeth })
+    t.eq({
+      { from = 4, to = 9, group = "PantryStickyContextFactName" },
+      { from = 10, to = 16, group = "W" },
+    }, rows[2].spans)
   end)
 
-  t.it("adds a row under it for the facts that did not fit beside", function()
+  t.it("draws no fact row and no band when there are no facts", function()
     local lines = { { number = 3, text = "run()" } }
-    local facts = { row = 1, beside = {}, below = { { text = "↑ setup" } } }
+    local facts = { row = 1, beside = {} }
 
-    local rows = header.rows(lines, { gutter = 4, width = 6, hidden = 0, facts = facts })
+    local rows = header.rows(lines, { gutter = 4, width = 8, hidden = 0, facts = facts })
 
-    t.eq({ "  3 run()", "    ↑ setup", "    ▼▼" }, texts_of(rows))
+    t.eq({ "  3 run()", "    ▼▼▼▼" }, texts_of(rows))
+    t.eq({ nil, nil }, { rows[1].band, rows[2].band })
   end)
 end)

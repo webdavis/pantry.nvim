@@ -1,11 +1,5 @@
 local gradient = require("pantry.sticky-context.present.gradient")
 
-local FACT_GROUPS = {
-  calm = "PantryStickyContextFact",
-  warn = "PantryStickyContextFactWarn",
-  error = "PantryStickyContextFactError",
-}
-
 local M = {}
 
 local TEETH_STOPS = { "PantryStickyContextTeethStart", "PantryStickyContextTeethMiddle", "PantryStickyContextTeethEnd" }
@@ -39,7 +33,7 @@ M.new = function()
     local current = definition_of(group)
     if (next(current) == nil or vim.deep_equal(current, owned[group])) and not vim.deep_equal(current, definition) then
       vim.api.nvim_set_hl(0, group, definition)
-      owned[group] = definition
+      owned[group] = definition_of(group)
     end
   end
 
@@ -48,7 +42,16 @@ M.new = function()
     define("PantryStickyContextTeethInactive", { link = "NonText" })
     define("PantryStickyContextNumber", { link = "CursorLineNr" })
     define("PantryStickyContextLit", { link = "DiagnosticWarn" })
-    define("PantryStickyContextFact", { link = "Comment" })
+    define("PantryStickyContextFacts", { link = "CursorLine" })
+    define("PantryStickyContextFactName", { bold = true })
+    define("PantryStickyContextFactWord", { link = "Comment" })
+    define("PantryStickyContextFactCallers", { link = "Function" })
+    define("PantryStickyContextFactCalls", { link = "Character" })
+    define("PantryStickyContextFactGit", { link = "Constant" })
+    define("PantryStickyContextFactAdded", { link = "Added" })
+    define("PantryStickyContextFactRemoved", { link = "Removed" })
+    define("PantryStickyContextFactPassed", { link = "DiagnosticOk" })
+    define("PantryStickyContextFactFailed", { fg = colour_of("DiagnosticError"), bold = true })
     define("PantryStickyContextFactWarn", { link = "DiagnosticWarn" })
     define("PantryStickyContextFactError", { link = "DiagnosticError" })
     define("PantryStickyContextTeethStart", { link = "Function" })
@@ -146,14 +149,17 @@ M.new = function()
       for _, span in ipairs(row.colours) do
         vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, span.from, { end_col = span.to, hl_group = span.group })
       end
-      for _, fact in ipairs(row.facts or {}) do
+      if row.band then
         vim.api.nvim_buf_set_extmark(
           buf,
           namespace,
           index - 1,
-          fact.from,
-          { end_col = fact.to, hl_group = FACT_GROUPS[fact.trouble or "calm"] }
+          row.band.from,
+          { end_col = row.band.to, hl_group = "PantryStickyContextFacts" }
         )
+      end
+      for _, span in ipairs(row.spans or {}) do
+        vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, span.from, { end_col = span.to, hl_group = span.group })
       end
     end
   end

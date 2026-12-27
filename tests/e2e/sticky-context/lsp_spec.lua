@@ -1,6 +1,6 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
-local Screen = require("test.functional.ui.screen")
+local header = require("tests.helpers.sticky_header")
 local n = Helpers.n
 
 local open_source
@@ -10,25 +10,23 @@ t.describe("sticky-context language server header", function()
 
   t.it("redraws the pinned function when the language server answers without another cursor move", function()
     open_source()
-    local screen = Screen.new(80, 24, nil, n.get_session())
 
     n.fn.winrestview({ topline = 2, lnum = 5 })
     n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
 
-    screen:expect({ any = "callers use" })
+    t.eq(true, header.shows("callers use", 5000))
   end)
 
   t.it("refreshes cached callers after another open file changes", function()
     local other = open_source()
-    local screen = Screen.new(80, 24, nil, n.get_session())
     n.fn.winrestview({ topline = 2, lnum = 5 })
     n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
-    screen:expect({ any = "callers use" })
+    t.eq(true, header.shows("callers use", 5000))
 
     n.api.nvim_buf_set_lines(other, 1, 2, false, { "  local alias = parse" })
     n.api.nvim_exec_autocmds("TextChanged", { buffer = other })
 
-    screen:expect({ any = "1 reference", timeout = 500 })
+    t.eq(true, header.shows("1 reference", 500))
   end)
 end)
 

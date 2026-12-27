@@ -1,5 +1,3 @@
-local placing = require("pantry.sticky-context.present.placing")
-
 local M = {}
 
 local TOOTH = "▼"
@@ -15,13 +13,29 @@ local moved = function(colours, cut, gutter)
   return kept
 end
 
-local append = function(row_of_line, facts, position)
-  row_of_line.facts = {}
-  for index, fact in ipairs(facts) do
-    local gap = placing.gap(position, index)
-    local from = #row_of_line.text + #gap
-    row_of_line.text = row_of_line.text .. gap .. fact.text
-    row_of_line.facts[index] = { from = from, to = #row_of_line.text, trouble = fact.trouble }
+local add_parts = function(row_of_line, parts)
+  row_of_line.spans = row_of_line.spans or {}
+  for _, part in ipairs(parts) do
+    local from = #row_of_line.text
+    row_of_line.text = row_of_line.text .. part[1]
+    if part[2] then
+      row_of_line.spans[#row_of_line.spans + 1] = { from = from, to = #row_of_line.text, group = part[2] }
+    end
+  end
+end
+
+local append = function(row_of_line, facts)
+  for _, fact in ipairs(facts) do
+    row_of_line.text = row_of_line.text .. "  "
+    add_parts(row_of_line, fact.parts)
+  end
+end
+
+local add_teeth = function(teeth_row, count)
+  for _ = 1, count do
+    local from = #teeth_row.text
+    teeth_row.text = teeth_row.text .. TOOTH
+    teeth_row.teeth[#teeth_row.teeth + 1] = { from = from, to = from + #TOOTH }
   end
 end
 
@@ -51,24 +65,26 @@ M.rows = function(lines, layout)
     rows[index].lit = line.line == layout.lit
   end
   if layout.test_facts then
-    append(rows[layout.test_facts.row], layout.test_facts.beside, "beside")
+    append(rows[layout.test_facts.row], layout.test_facts.beside)
   end
-  if layout.facts then
-    append(rows[layout.facts.row], layout.facts.beside, "beside")
-    if #layout.facts.below > 0 then
-      local under = row("", layout.gutter, "")
-      append(under, layout.facts.below, "below")
-      table.insert(rows, layout.facts.row + 1, under)
-    end
+  local facts = layout.facts or {}
+  if facts.beside then
+    append(rows[facts.row], facts.beside)
+  end
+  local line = facts.line
+  local span = layout.width - layout.gutter
+  if line then
+    local fact_row = row("", layout.gutter, "")
+    add_parts(fact_row, line.parts)
+    fact_row.text = fact_row.text .. (" "):rep(span - line.columns)
+    fact_row.band = { from = layout.gutter, to = #fact_row.text }
+    rows[#rows + 1] = fact_row
   end
   local hidden = layout.hidden > 0 and "+" .. layout.hidden or ""
-  local teeth = row(hidden, layout.gutter, TOOTH:rep(layout.width - layout.gutter))
+  local teeth = row(hidden, layout.gutter, "")
   teeth.teeth = {}
   teeth.active = layout.active ~= false
-  for tooth = 1, layout.width - layout.gutter do
-    local from = layout.gutter + (tooth - 1) * #TOOTH
-    teeth.teeth[tooth] = { from = from, to = from + #TOOTH }
-  end
+  add_teeth(teeth, span)
   rows[#rows + 1] = teeth
   return rows
 end

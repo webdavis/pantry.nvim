@@ -111,6 +111,14 @@ t.describe("sticky-context pins", function()
     t.eq({ 1, 5, 6 }, lines_of(chosen))
   end)
 
+  t.it("pins a scope that the fact row or the teeth cover", function()
+    local chain = { scope(9, "function"), scope(12) }
+
+    local chosen = pins.choose(chain, { height = 4, room = 10, top_line = 10, covered_rows = 2 })
+
+    t.eq({ 9, 12 }, lines_of(chosen))
+  end)
+
   t.it("keeps the top-level section of a document with no functions", function()
     local chain = { scope(1, "section"), scope(3, "section"), scope(5, "data"), scope(7, "data") }
 

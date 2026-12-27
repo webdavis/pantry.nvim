@@ -59,15 +59,50 @@ end
 t.describe("sticky-context header", function()
   Helpers.new_child([[require("pantry.sticky-context").setup()]])
 
-  t.it("shows the blocks that scrolled off above the cursor", function()
+  t.it("shows the blocks that scrolled off above the cursor, and no facts without a free row", function()
     open_source()
 
     scroll_to(6, 10)
 
     eq({
-      "  7 M.run = function(items)  11 lines",
+      "  7 M.run = function(items)",
       "  6   for _, item in ipairs(items) do",
       "  5     if item.ready then",
+      "    " .. ("▼"):rep(76),
+    }, header_lines())
+  end)
+
+  t.it("leaves a block just under the teeth to the window when there are no facts", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, {
+      "for i = 1, 3 do",
+      "  local a = i",
+      "  local b = a",
+      "  if b > 1 then",
+      "    print(1)",
+      "    print(2)",
+      "    print(3)",
+      "    print(4)",
+      "  end",
+      "end",
+    })
+    n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })
+    n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
+
+    scroll_to(2, 8)
+
+    eq({ "for i = 1, 3 do", ("▼"):rep(80) }, header_lines())
+  end)
+
+  t.it("puts the facts on their own row between the pinned lines and the teeth when there is room", function()
+    open_source()
+
+    scroll_to(6, 11)
+
+    eq({
+      "  8 M.run = function(items)",
+      "  7   for _, item in ipairs(items) do",
+      "  6     if item.ready then",
+      "    run: 11 lines" .. (" "):rep(63),
       "    " .. ("▼"):rep(76),
     }, header_lines())
   end)
@@ -100,6 +135,27 @@ t.describe("sticky-context header", function()
     eq({ fg = 0xff8800 }, n.api.nvim_get_hl(0, { name = "PantryStickyContextNumber" }))
     eq({}, n.api.nvim_get_hl(0, { name = "PantryStickyContext", create = false }))
     eq({}, n.api.nvim_get_hl(0, { name = "PantryStickyContextTooth1", create = false }))
+  end)
+
+  t.it("disabling leaves no colour group of the jar behind", function()
+    n.exec_lua([[vim.api.nvim_set_hl(0, "Normal", { fg = 0xcad3f5, bg = 0x24273a })]])
+    n.exec_lua([[require("pantry.sticky-context").setup()]])
+    open_source()
+    scroll_to(6, 11)
+
+    n.exec_lua([[require("pantry.sticky-context").disable()]])
+
+    local left = n.exec_lua([[
+      local left = {}
+      for name, definition in pairs(vim.api.nvim_get_hl(0, {})) do
+        if name:find("^PantryStickyContext") and next(definition) then
+          left[#left + 1] = name
+        end
+      end
+      table.sort(left)
+      return left
+    ]])
+    eq({}, left)
   end)
 
   t.it("takes the header away when the cursor leaves every block", function()
@@ -216,7 +272,7 @@ t.describe("sticky-context header", function()
     scroll_to(6, 10)
 
     eq({
-      "7 M.run = function(items)  11 lines",
+      "7 M.run = function(items)",
       "6   for _, item in ipairs(items) do",
       "5     if item.ready then",
       ("▼"):rep(76),
@@ -321,10 +377,7 @@ t.describe("sticky-context header", function()
     n.fn.winrestview({ leftcol = 4, col = 8 })
     n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
 
-    eq(
-      { "  7 n = function(items)  11 lines", "  6 r _, item in ipairs(items) do" },
-      { header_lines()[1], header_lines()[2] }
-    )
+    eq({ "  7 n = function(items)", "  6 r _, item in ipairs(items) do" }, { header_lines()[1], header_lines()[2] })
   end)
 
   t.it("uses the source window's display columns when scrolling through a tab", function()
@@ -378,7 +431,7 @@ t.describe("sticky-context header", function()
       t.pcall_err(n.exec_lua, [[require("pantry.sticky-context").setup({ enabled = false, limits = { nestng = 5 } })]])
 
     t.matches("pantry.sticky%-context.limits.nestng", message)
-    eq("7 M.run = function(items)  11 lines", screen.line(1))
+    eq("7 M.run = function(items)", screen.line(1))
   end)
 
   t.it("shows the list position, key count and jq path in JSON", function()
@@ -400,12 +453,13 @@ t.describe("sticky-context header", function()
     n.api.nvim_set_option_value("number", true, { win = 0 })
     n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
 
-    scroll_to(3, 5)
+    scroll_to(3, 6)
 
-    eq('3   "servers": [  item 1 of 1  3 keys  .servers[0]', screen.line(1))
+    eq('4   "servers": [', screen.line(1))
+    t.matches("item 1 of 1 · 3 keys · %.servers%[0%]", screen.line(2))
   end)
 
-  t.it("puts the facts that do not fit beside the line on a row under it at height one", function()
+  t.it("puts the facts on a row under the line at height one", function()
     n.exec_lua([[require("pantry.sticky-context").setup({ height = 1 })]])
     open_source()
     n.command("vsplit")
@@ -414,7 +468,7 @@ t.describe("sticky-context header", function()
     scroll_to(6, 10)
 
     t.matches("^7 M%.run = function%(items%)%s+│", screen.line(1))
-    t.matches("^11 lines%s+│", screen.line(2))
+    t.matches("^run: 11 lines%s+│", screen.line(2))
   end)
 
   t.it("colours a fact that is trouble", function()
@@ -435,14 +489,14 @@ t.describe("sticky-context header", function()
   t.it("updates the visible diagnostic count without cursor movement", function()
     open_source()
     scroll_to(6, 10)
-    eq("7 M.run = function(items)  11 lines", screen.line(1))
+    eq("7 M.run = function(items)", screen.line(1))
 
     n.exec_lua([[
       local namespace = vim.api.nvim_create_namespace("test")
       vim.diagnostic.set(namespace, 0, { { lnum = 8, col = 0, message = "bad", severity = vim.diagnostic.severity.ERROR } })
     ]])
 
-    eq("7 M.run = function(items)  1 error  11 lines", screen.line(1))
+    eq("7 M.run = function(items)  1 error", screen.line(1))
   end)
 
   t.it("clears the visible diagnostic count on reset without cursor movement", function()
@@ -453,11 +507,11 @@ t.describe("sticky-context header", function()
       vim.diagnostic.set(namespace, 0, { { lnum = 8, col = 0, message = "bad", severity = vim.diagnostic.severity.ERROR } })
       return namespace
     ]])
-    eq("7 M.run = function(items)  1 error  11 lines", screen.line(1))
+    eq("7 M.run = function(items)  1 error", screen.line(1))
 
     n.exec_lua([[vim.diagnostic.reset(..., vim.api.nvim_get_current_buf())]], namespace)
 
-    eq("7 M.run = function(items)  11 lines", screen.line(1))
+    eq("7 M.run = function(items)", screen.line(1))
   end)
 
   t.it("ignores a disabled namespace when diagnostics change without cursor movement", function()
@@ -474,7 +528,7 @@ t.describe("sticky-context header", function()
       vim.diagnostic.set(visible, 0, { { lnum = 8, col = 0, message = "bad", severity = vim.diagnostic.severity.WARN } })
     ]])
 
-    eq("7 M.run = function(items)  1 warning  11 lines", screen.line(1))
+    eq("7 M.run = function(items)  1 warning", screen.line(1))
   end)
 
   t.it("takes the header away when a diagnostic change finds the cursor outside every block", function()
@@ -502,8 +556,8 @@ t.describe("sticky-context header", function()
     n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })
     n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
 
-    scroll_to(2, 4)
+    scroll_to(2, 5)
 
-    t.matches("  5 lines", screen.line(1))
+    t.matches("b: 5 lines", table.concat(header_lines(), "\n"))
   end)
 end)

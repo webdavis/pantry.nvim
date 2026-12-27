@@ -103,12 +103,6 @@ local doc = function(values)
   end
 end
 
-local return_type = function(values)
-  if values.return_type then
-    return { name = "return_type", value = values.return_type }
-  end
-end
-
 local size = function(values)
   if values.lines then
     return { name = "size", value = values.lines }
@@ -210,7 +204,6 @@ local READERS = {
   frequency(false),
   test_success,
   doc,
-  return_type,
   callers,
   references,
   callees,
