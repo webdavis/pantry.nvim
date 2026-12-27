@@ -1,4 +1,5 @@
 local gradient = require("pantry.sticky-context.present.gradient")
+local shade = require("pantry.sticky-context.present.shade")
 
 local M = {}
 
@@ -37,12 +38,29 @@ M.new = function()
     end
   end
 
+  local define_backgrounds = function()
+    local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+    local light = vim.o.background == "light"
+    if not normal.bg then
+      define("PantryStickyContext", { link = "NormalFloat" })
+      define("PantryStickyContextFacts", { link = "CursorLine" })
+      return
+    end
+    local float = vim.api.nvim_get_hl(0, { name = "NormalFloat", link = false })
+    local header_bg = shade.header(normal.bg, light)
+    local terminal_header, terminal_band =
+      shade.terminal_layers(normal.ctermbg or shade.terminal(normal.bg), header_bg, shade.band(header_bg, light), light)
+    define("PantryStickyContext", { fg = float.fg or normal.fg, bg = header_bg, ctermbg = terminal_header })
+    local header = vim.api.nvim_get_hl(0, { name = "PantryStickyContext", link = false })
+    local band = shade.band(header.bg or normal.bg, light)
+    define("PantryStickyContextFacts", { bg = band, ctermbg = terminal_band })
+  end
+
   draw.define_highlights = function()
-    define("PantryStickyContext", { link = "NormalFloat" })
+    define_backgrounds()
     define("PantryStickyContextTeethInactive", { link = "NonText" })
     define("PantryStickyContextNumber", { link = "CursorLineNr" })
     define("PantryStickyContextLit", { link = "DiagnosticWarn" })
-    define("PantryStickyContextFacts", { link = "CursorLine" })
     define("PantryStickyContextFactName", { bold = true })
     define("PantryStickyContextFactWord", { link = "Comment" })
     define("PantryStickyContextFactCallers", { link = "Function" })

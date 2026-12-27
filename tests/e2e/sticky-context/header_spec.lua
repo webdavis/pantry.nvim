@@ -266,6 +266,53 @@ t.describe("sticky-context header", function()
     rgb:expect({ any = "{1:▼}.-{2:▼}" })
   end)
 
+  t.it("derives the header and fact band backgrounds again when the colourscheme or background changes", function()
+    local backgrounds = function()
+      local header = n.api.nvim_get_hl(0, { name = "PantryStickyContext", link = false })
+      local band = n.api.nvim_get_hl(0, { name = "PantryStickyContextFacts", link = false })
+      return { header.bg, band.bg }
+    end
+
+    n.exec_lua([[
+      vim.o.background = "dark"
+      vim.api.nvim_set_hl(0, "Normal", { fg = 0xcad3f5, bg = 0x24273a })
+      vim.api.nvim_exec_autocmds("ColorScheme", {})
+    ]])
+    local dark = backgrounds()
+    local expected_light = n.exec_lua([[
+      vim.o.background = "light"
+      local shade = require("pantry.sticky-context.present.shade")
+      local header = shade.header(vim.api.nvim_get_hl(0, { name = "Normal" }).bg, true)
+      return { header, shade.band(header, true) }
+    ]])
+    local light = backgrounds()
+
+    eq({ { 0x19191b, 0x252528 }, expected_light }, { dark, light })
+  end)
+
+  t.it("keeps the header and fact band apart from the text without true colour", function()
+    local layers = {}
+    for _, scheme in ipairs({ "habamax", "default" }) do
+      layers[scheme] = n.exec_lua(
+        [[
+        vim.o.termguicolors = false
+        vim.cmd.colorscheme(...)
+        local of = function(name)
+          return vim.api.nvim_get_hl(0, { name = name, link = false }).ctermbg or "none"
+        end
+        return { of("Normal"), of("PantryStickyContext"), of("PantryStickyContextFacts") }
+      ]],
+        scheme
+      )
+    end
+
+    for scheme, layer in pairs(layers) do
+      local text, header, band = unpack(layer)
+      eq(true, header ~= "none" and band ~= "none", scheme .. " has a header and a band")
+      eq(true, header ~= text and band ~= header and band ~= text, scheme .. " keeps the three apart")
+    end
+  end)
+
   t.it("draws the header over the top rows of the window, above the cursor line", function()
     open_source()
 
