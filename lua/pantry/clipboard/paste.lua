@@ -21,7 +21,7 @@ M.start = function(flash)
     group = vim.api.nvim_create_augroup(group, {}),
     callback = function(args)
       local event = vim.v.event
-      if not adds_known_text(event) then
+      if vim.bo[args.buf].buftype == "terminal" or not adds_known_text(event) then
         return
       end
       flash(args.buf, between(vim.fn.getpos("'["), vim.fn.getpos("']"), event.regtype))

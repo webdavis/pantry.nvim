@@ -2,8 +2,15 @@ local t = require("test.testutil")
 local Helpers = require("tests.helpers")
 local n = Helpers.n
 local c = require("tests.helpers.clipboard").copying()
+local eq = t.eq
 
 local puts_fire_events = vim.fn.exists("##TextPutPost") == 1
+
+local paste_marks = function()
+  return n.exec_lua(function()
+    return vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_get_namespaces()["pantry.clipboard.paste"], 0, -1, {})
+  end)
+end
 
 local skip_without_put_events = function()
   return t.skip(not puts_fire_events, "a paste flash needs TextPutPost, from Neovim 0.13")
@@ -186,5 +193,18 @@ t.describe("clipboard paste flash", function()
     c.press('"ap')
 
     screen:expect({ any = "oX%^Yne", none = "{98:", timeout = 100 })
+  end)
+
+  t.it("a paste into a terminal flashes nothing, since the text goes to the job", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    n.command("terminal cat")
+    c.press("i")
+
+    n.api.nvim_paste("pasted", false, -1)
+
+    eq({}, paste_marks())
   end)
 end)
