@@ -51,4 +51,14 @@ t.describe("clipboard flash", function()
       eq({}, shown(word, flash.for_operator(false)))
     end
   )
+
+  t.it("flash.paste = false highlights nothing for a put, and keeps every copy's flash and timeout", function()
+    local quiet_paste = { paste = false, timeout = 750 }
+
+    eq({}, shown(word, flash.for_paste(quiet_paste)))
+    eq(750, shown(word, quiet_paste)[1].opts.timeout)
+    eq(750, shown(word, flash.for_paste({ timeout = 750 }))[1].opts.timeout)
+    eq(1, #shown(word, flash.for_paste(true)))
+    eq({}, shown(word, flash.for_paste(false)))
+  end)
 end)

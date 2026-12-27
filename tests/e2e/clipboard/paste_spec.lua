@@ -157,4 +157,34 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ none = "{98:", timeout = 100 })
   end)
+
+  t.it("flash.paste = false leaves a put unhighlighted and still flashes a copy", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup('{ flash = { paste = false, timeout = 10000 }, keys = { Y = "line" } }')
+    c.open({ "one" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+
+    c.press('"ap')
+    screen:expect({ any = "oX%^Yne", none = "{98:", timeout = 100 })
+    c.press("Y")
+
+    screen:expect({ any = "{99:oX%^?Yne}" })
+  end)
+
+  t.it("flash = false leaves a put unhighlighted", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = false }")
+    c.open({ "one" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+
+    c.press('"ap')
+
+    screen:expect({ any = "oX%^Yne", none = "{98:", timeout = 100 })
+  end)
 end)

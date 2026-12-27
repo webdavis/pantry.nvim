@@ -7,6 +7,13 @@ M.for_operator = function(option)
   return option
 end
 
+M.for_paste = function(option)
+  if type(option) == "table" and option.paste == false then
+    return false
+  end
+  return option
+end
+
 M.new = function(namespace, group, highlight)
   local active = {}
   local flasher = {}

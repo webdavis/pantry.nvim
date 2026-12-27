@@ -22,7 +22,7 @@ local paste_flasher =
 
 local flash_paste = function(buf, range)
   paste_flasher.clear()
-  paste_flasher.show(buf, range, config.flash)
+  paste_flasher.show(buf, range, flash.for_paste(config.flash))
 end
 
 local read_highlight = function(group)
@@ -185,11 +185,12 @@ local validate = function(opts)
   vim.validate("pantry.clipboard.keys", opts.keys, "table", true)
   vim.validate("pantry.clipboard.flash", opts.flash, { "boolean", "table" }, true)
   if type(opts.flash) == "table" then
-    validate_fields("pantry.clipboard.flash", opts.flash, { "timeout", "operator" })
+    validate_fields("pantry.clipboard.flash", opts.flash, { "timeout", "operator", "paste" })
     vim.validate("pantry.clipboard.flash.timeout", opts.flash.timeout, function(timeout)
       return type(timeout) == "number" and timeout >= 0
     end, true, "a nonnegative number")
     vim.validate("pantry.clipboard.flash.operator", opts.flash.operator, "boolean", true)
+    vim.validate("pantry.clipboard.flash.paste", opts.flash.paste, "boolean", true)
   end
   for lhs, what in pairs(opts.keys or {}) do
     local path = ("pantry.clipboard.keys[%s]"):format(lhs)
