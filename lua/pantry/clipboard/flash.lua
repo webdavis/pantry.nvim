@@ -1,18 +1,17 @@
 local M = {}
 
-M.for_operator = function(option)
-  if type(option) == "table" and option.operator == false then
-    return false
+local unless_off = function(field)
+  return function(option)
+    if type(option) == "table" and option[field] == false then
+      return false
+    end
+    return option
   end
-  return option
 end
 
-M.for_paste = function(option)
-  if type(option) == "table" and option.paste == false then
-    return false
-  end
-  return option
-end
+M.for_operator = unless_off("operator")
+
+M.for_paste = unless_off("paste")
 
 M.new = function(namespace, group, highlight)
   local active = {}
