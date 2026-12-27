@@ -20,7 +20,7 @@ rest never load.
 | [parsers](docs/jars/parsers.md)               | Turn tree-sitter on for each file you open, and install the parser when it is missing                                                         |
 | [autoreload](docs/jars/autoreload.md)         | Reload a file when another program changes it, show which lines changed, and never touch your unsaved changes                                 |
 | [foyer](docs/jars/foyer.md)                   | Start in a screen of your work in progress, your next tasks from a file or a task program, and the files you opened last, each one key away   |
-| [clipboard](docs/jars/clipboard.md)           | Copy the line, the file's path, a GitHub link, a diagnostic and more to the system clipboard, each on a key you choose                        |
+| [clipboard](docs/jars/clipboard.md)           | Copy the line, the file's path, a GitHub link, a diagnostic and more to the system clipboard on a key you choose, and see each paste flash    |
 | [search](docs/jars/search.md)                 | See the match count at the end of the line. Turn on match numbers and a scrollbar. Lists matches for single-line searches.                    |
 | [sticky-context](docs/jars/sticky-context.md) | See the opening lines of scrolled blocks, plus facts such as function coverage and the last test result                                 |
 | [yamlect](docs/jars/yamlect.md)               | Name YAML files such as Ansible playbooks and GitHub Actions workflows so linters and language servers can tell them apart                    |

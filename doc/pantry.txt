@@ -1521,6 +1521,15 @@ word, a paragraph, the inside of a pair, a motion, the name that `symbol`
 took or the URL. A copy of anything else, such as a path, a link or a
 message, flashes nothing.
 
+On Neovim 0.13 or newer, the text a paste adds flashes too, in a color of its
+own: the characters, the lines or the block. |p|, |P|, |gp|, |gP|, |]p|, |[p|,
+|:put|, a paste over a selection, a dot repeat, a macro, |i_CTRL-R_CTRL-O|, a
+paste from the terminal and |nvim_put()| all flash, in the buffer the text
+went into. |i_CTRL-R|, |c_CTRL-R|, |quote.| with |p| and a paste into a
+terminal buffer flash nothing. A second paste before the flash ends moves the
+flash to the new text. On Neovim 0.12 a paste does not flash, and
+`:checkhealth pantry` says so.
+
 The jar maps no key. List a key for each copy you want in `keys`, or map
 |pantry.clipboard.copy()| yourself. The mode below is the one that `keys`
 maps the copy in.
@@ -1661,10 +1670,11 @@ keys
 <
 flash
     Set to `false` to turn the flash off. Set to a table to change it:
-    `timeout` says how many milliseconds it stays, and `operator = false`
-    leaves the operator's copy without a flash. Set `operator = false` when
-    you already highlight every yank yourself, so that text flashes once.
-    Default: `true`, for 200 milliseconds and every copy.
+    `timeout` says how many milliseconds a copy's or a paste's flash stays,
+    `operator = false` leaves the operator's copy without a flash, and
+    `paste = false` leaves a paste without a flash. Set `operator = false`
+    when you already highlight every yank yourself, so that text flashes
+    once. Default: `true`, for 200 milliseconds, every copy and every paste.
 >lua
     require("pantry").setup({
       clipboard = {
@@ -1673,8 +1683,9 @@ flash
     })
 <
                                                 *pantry-clipboard-highlights*
-PantryClipboardCopy   The flash. Links to |hl-IncSearch|.
-A colorscheme can set its own color for it.
+PantryClipboardCopy   The flash of a copy. Links to |hl-IncSearch|.
+PantryClipboardPaste  The flash of a paste. Links to |hl-DiffAdd|.
+A colorscheme can set its own color for each.
 <
 
 ==============================================================================
