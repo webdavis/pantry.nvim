@@ -174,4 +174,16 @@ t.describe("sticky-context header and floating windows", function()
 
     eq({ split }, headed_windows())
   end)
+
+  t.it("goes to the pinned line under a click in a float with a border", function()
+    n.api.nvim_set_option_value("mouse", "a", {})
+    open_float({ width = 70, height = 18, border = "single" })
+    scroll_to(5, 11)
+    t.matches("7   for _, item in ipairs%(items%) do", screen.line(3))
+
+    n.api.nvim_input_mouse("left", "press", "", 0, 2, 10)
+    n.api.nvim_input_mouse("left", "release", "", 0, 2, 10)
+
+    eq(4, n.api.nvim_win_get_cursor(0)[1])
+  end)
 end)

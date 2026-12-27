@@ -148,7 +148,13 @@ M.new = function()
   end
 
   draw.line_at = function(win, row)
-    return header_of(win) and (pinned_lines[win] or {})[row] or nil
+    local header = header_of(win)
+    if not header then
+      return nil
+    end
+    -- The row counts from the edge of the window, so a border or a winbar pushes the header down.
+    local offset = vim.fn.win_screenpos(header)[1] - vim.fn.win_screenpos(win)[1]
+    return pinned_lines[win][row - offset]
   end
 
   draw.hide = function(win)
