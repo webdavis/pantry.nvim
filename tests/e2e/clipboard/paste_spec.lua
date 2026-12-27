@@ -308,4 +308,18 @@ t.describe("clipboard paste flash", function()
 
     eq("", n.api.nvim_get_vvar("errmsg"))
   end)
+
+  t.it("a copy, by a key or by the operator, never flashes as a paste", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup('{ flash = { operator = false, timeout = 10000 }, keys = { Y = "line" } }')
+    c.map_operator("gy")
+    c.open({ "one", "two" })
+    local screen = c.flash_screen()
+
+    c.press("Y", "jgyiw")
+
+    screen:expect({ any = "{99:one}.*%^two", none = "{98:", timeout = 2000 })
+  end)
 end)
