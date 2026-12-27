@@ -254,4 +254,18 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ any = "oXY{98:X%^?Y}ne", timeout = 2000 })
   end)
+
+  t.it("a macro of 200 puts leaves one flash behind", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one" })
+    n.fn.setreg("a", "X", "v")
+
+    c.press('qq"apq', "199@q")
+
+    eq({ "o" .. ("X"):rep(200) .. "ne" }, n.api.nvim_buf_get_lines(0, 0, -1, false))
+    eq(1, #paste_marks())
+  end)
 end)
