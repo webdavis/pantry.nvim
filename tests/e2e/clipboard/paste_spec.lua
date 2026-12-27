@@ -1,0 +1,110 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local n = Helpers.n
+local c = require("tests.helpers.clipboard").copying()
+
+local puts_fire_events = vim.fn.exists("##TextPutPost") == 1
+
+local skip_without_put_events = function()
+  return t.skip(not puts_fire_events, "a paste flash needs TextPutPost, from Neovim 0.13")
+end
+
+t.describe("clipboard paste flash", function()
+  c.new_child()
+
+  t.it('".p flashes nothing, since its text lands after the put event', function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "abc" })
+
+    c.press("AXYZ<Esc>", '0".p')
+
+    t.eq({ "aXYZbcXYZ" }, n.api.nvim_buf_get_lines(0, 0, -1, false))
+    t.eq(
+      {},
+      n.exec_lua(
+        [[return vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_get_namespaces()["pantry.clipboard.paste"], 0, -1, {})]]
+      )
+    )
+  end)
+
+  t.it("a put of an empty charwise register flashes nothing", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "abc" }, { 1, 1 })
+    n.fn.setreg("a", "", "v")
+
+    c.press('"ap')
+
+    t.eq(
+      {},
+      n.exec_lua(
+        [[return vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_get_namespaces()["pantry.clipboard.paste"], 0, -1, {})]]
+      )
+    )
+  end)
+
+  t.it("a put of an empty linewise register flashes nothing", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "abc" }, { 1, 1 })
+    n.fn.setreg("a", {}, "V")
+
+    n.command('silent! normal! "ap')
+
+    t.eq(
+      {},
+      n.exec_lua(
+        [[return vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_get_namespaces()["pantry.clipboard.paste"], 0, -1, {})]]
+      )
+    )
+  end)
+
+  t.it("a charwise put flashes only the characters it added", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one two" }, { 1, 3 })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+
+    c.press('"ap')
+
+    screen:expect({ any = "one {98:X%^?Y}two" })
+  end)
+
+  t.it("a linewise put flashes the lines it added", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one", "two" })
+    n.fn.setreg("a", { "L1", "L2" }, "V")
+    local screen = c.flash_screen()
+
+    c.press('"ap')
+
+    screen:expect({ any = "one +|\n{98:%^?L1} +|\n{98:L2} +|\ntwo " })
+  end)
+
+  t.it("a blockwise put flashes the block, not the whole lines", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "1234", "5678" }, { 1, 1 })
+    n.fn.setreg("a", { "ab", "cd" }, "\22")
+    local screen = c.flash_screen()
+
+    c.press('"ap')
+
+    screen:expect({ any = "12{98:%^?ab}34 +|\n56{98:cd}78 " })
+  end)
+end)

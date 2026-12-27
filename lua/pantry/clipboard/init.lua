@@ -4,6 +4,7 @@ local flash = require("pantry.clipboard.flash")
 local health = require("pantry.clipboard.health")
 local keys = require("pantry.keys")
 local operator = require("pantry.clipboard.operator")
+local paste = require("pantry.clipboard.paste")
 local registry = require("pantry.clipboard.registry")
 
 local M = {}
@@ -14,6 +15,12 @@ local flash_group = "PantryClipboardCopy"
 local default_highlight = { link = "IncSearch", default = true }
 local owns_highlight = false
 local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), flash_group, vim.hl.range)
+local paste_flasher =
+  flash.new(vim.api.nvim_create_namespace("pantry.clipboard.paste"), "PantryClipboardPaste", vim.hl.range)
+
+local flash_paste = function(buf, range)
+  paste_flasher.show(buf, range, config.flash)
+end
 
 local read_highlight = function()
   return vim.api.nvim_get_hl(0, { name = flash_group, create = false })
@@ -206,6 +213,7 @@ M.setup = function(opts)
       end
     end
   end
+  paste.start(flash_paste)
   enabled = true
 end
 
