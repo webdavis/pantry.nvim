@@ -224,4 +224,20 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ any = "o{98:XY}ne" })
   end)
+
+  t.it(":put and nvim_put() flash the text they add", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one" })
+    n.fn.setreg("a", { "L1" }, "V")
+    local screen = c.flash_screen()
+
+    n.command("put a")
+    screen:expect({ any = "{98:%^?L1}" })
+    n.api.nvim_put({ "Z" }, "c", false, false)
+
+    screen:expect({ any = "{98:%^?Z}L1", none = "{98:L1", timeout = 2000 })
+  end)
 end)
