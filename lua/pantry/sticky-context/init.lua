@@ -20,6 +20,7 @@ local views = require("pantry.sticky-context.core.views")
 local Memory = require("pantry.sticky-context.read.memory")
 local Git = require("pantry.sticky-context.read.git")
 local Idle = require("pantry.sticky-context.read.idle")
+local Redraws = require("pantry.sticky-context.read.redraws")
 local defer = require("pantry.defer")(vim.defer_fn)
 
 local M = {}
@@ -199,6 +200,21 @@ local rows_between = function(win, from, to)
   end)
 end
 
+local redraws = Redraws.new({
+  schedule = vim.schedule,
+  windows = function()
+    return vim.api.nvim_tabpage_list_wins(0)
+  end,
+  view_of = function(win, first_line)
+    local top = vim.fn.line("w0", win)
+    return rows_between(win, math.min(first_line or top, top), vim.api.nvim_win_get_cursor(win)[1])
+  end,
+  changed = function(win)
+    refresh(win)
+  end,
+})
+local redraw_namespace = vim.api.nvim_create_namespace("pantry.sticky-context.redraws")
+
 local clip_at = function(win, line, leftcol, bytes)
   if leftcol == 0 then
     return 0, 0
@@ -341,6 +357,7 @@ refresh = function(win, check_reports)
     return
   end
   if not work_window.is(win) then
+    redraws.forget(win)
     return draw.hide(win)
   end
   if check_reports then
@@ -388,6 +405,7 @@ refresh = function(win, check_reports)
       end
     end
   end
+  redraws.remember(win, chosen.pinned[1] and chosen.pinned[1].line)
   local lit = focus.lit(win)
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
@@ -663,10 +681,12 @@ M.enable = function()
         test_reports.forget(win)
       end
       related.forget(win)
+      redraws.forget(win)
       draw.hide(win)
     end,
   })
   vim.api.nvim_create_autocmd("VimLeavePre", { group = id, callback = M.disable })
+  vim.api.nvim_set_decoration_provider(redraw_namespace, { on_start = redraws.on_redraw })
   local mapped = {}
   for _, mapping in ipairs(vim.api.nvim_get_keymap("n")) do
     mapped[mapping.lhsraw] = true
@@ -701,6 +721,8 @@ M.disable = function()
     test_reports.clear()
   end
   related.clear()
+  vim.api.nvim_set_decoration_provider(redraw_namespace, {})
+  redraws.clear()
   draw.hide_all()
   draw.clear_highlights()
   dials = nil

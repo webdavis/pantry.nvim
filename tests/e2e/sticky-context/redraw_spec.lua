@@ -7,6 +7,11 @@ local eq = t.eq
 t.describe("sticky-context header when the cursor does not move", function()
   Helpers.new_child([[require("pantry.sticky-context").setup()]])
 
+  local shows_after_redraw = function(text)
+    n.command("redraw")
+    return header.shows(text, 50)
+  end
+
   t.before_each(function()
     header.open_source()
     header.scroll_to(6, 10)
@@ -40,5 +45,22 @@ t.describe("sticky-context header when the cursor does not move", function()
       return vim.tbl_keys(colourless)
     ]])
     eq({}, colourless)
+  end)
+
+  t.it("counts the lines again when a fold opens or closes", function()
+    n.command("7,9fold")
+    local closed = shows_after_redraw("  5 M.run")
+    n.command("7foldopen")
+    local open = shows_after_redraw("  7 M.run")
+
+    eq({ true, true }, { closed, open })
+  end)
+
+  t.it("counts the lines again when a fold above the window opens", function()
+    n.command("4,5fold")
+    local closed = shows_after_redraw("  6 M.run")
+    n.command("4foldopen")
+
+    eq({ true, true }, { closed, shows_after_redraw("  7 M.run") })
   end)
 end)
