@@ -29,6 +29,9 @@ local event_of = function(value)
   if value.pattern ~= nil and not are_names(value.pattern) then
     return "late", "has a pattern that is not text or a list of text"
   end
+  if value.pattern == "" or (type(value.pattern) == "table" and vim.tbl_contains(value.pattern, "")) then
+    return "late", "has an empty pattern"
+  end
   return { event = copy(value.event), pattern = copy(value.pattern) }
 end
 

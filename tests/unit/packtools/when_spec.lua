@@ -57,6 +57,17 @@ t.describe("packtools when", function()
     t.eq({ "late", "has a pattern that is not text or a list of text" }, read)
   end)
 
+  t.it("loads late and gives a problem for an empty pattern", function()
+    local when = make_sut()
+
+    local read = vim.tbl_map(function(pattern)
+      return { when.read({ event = "FileType", pattern = pattern }) }
+    end, { "", { "lua", "" } })
+
+    local problem = { "late", "has an empty pattern" }
+    t.eq({ problem, problem }, read)
+  end)
+
   t.it("loads late and gives a problem for an event description with a field other than event or pattern", function()
     local when = make_sut()
 
