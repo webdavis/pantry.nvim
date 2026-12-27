@@ -240,4 +240,18 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ any = "{98:%^?Z}L1", none = "{98:L1", timeout = 2000 })
   end)
+
+  t.it("a dot-repeated put flashes the repeated text alone", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+
+    c.press('"ap', ".")
+
+    screen:expect({ any = "oXY{98:X%^?Y}ne", timeout = 2000 })
+  end)
 end)
