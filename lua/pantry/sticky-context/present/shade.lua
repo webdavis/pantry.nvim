@@ -1,3 +1,5 @@
+local gradient = require("pantry.sticky-context.present.gradient")
+
 local M = {}
 
 local KEPT_SATURATION = 0.15
@@ -107,6 +109,34 @@ M.terminal_layers = function(text, header, band, light)
     band_index = band_index + step
   end
   return header_index, band_index
+end
+
+local linear = function(value)
+  return value <= 0.03928 and value / 12.92 or ((value + 0.055) / 1.055) ^ 2.4
+end
+
+local luminance = function(rgb)
+  local r, g, b = channels(rgb)
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+end
+
+M.contrast = function(a, b)
+  local high, low = math.max(luminance(a), luminance(b)), math.min(luminance(a), luminance(b))
+  return (high + 0.05) / (low + 0.05)
+end
+
+local FLOOR = 3
+local STEPS = 20
+
+-- Moves fg toward the text colour in small steps until it reads at 3 to 1 on bg.
+M.legible = function(fg, bg, text)
+  for step = 0, STEPS do
+    local moved = gradient.blend(fg, text, step / STEPS)
+    if M.contrast(moved, bg) >= FLOOR then
+      return moved
+    end
+  end
+  return text
 end
 
 return M

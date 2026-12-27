@@ -27,4 +27,15 @@ t.describe("sticky-context shade", function()
     t.eq({ 233, 235 }, { shade.terminal_layers(234, 0x121212, 0x1c1c1c, false) })
     t.eq({ 253, 252 }, { shade.terminal_layers(254, 0xdadada, 0xe4e4e4, true) })
   end)
+
+  t.it("measures contrast as WCAG does", function()
+    t.eq({ 21, 1 }, { math.floor(shade.contrast(0xffffff, 0) + 0.5), shade.contrast(0x777777, 0x777777) })
+  end)
+
+  t.it("moves a faint colour toward the text until it reads at 3 to 1, and leaves a clear one alone", function()
+    local faint = shade.legible(0x7c7f93, 0xe7e8e9, 0x4c4f69)
+
+    t.eq(true, shade.contrast(faint, 0xe7e8e9) >= 3)
+    t.eq(0x8aadf4, shade.legible(0x8aadf4, 0x19191b, 0xcad3f5))
+  end)
 end)

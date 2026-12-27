@@ -313,6 +313,38 @@ t.describe("sticky-context header", function()
     end
   end)
 
+  t.it("lifts a pinned line's colour that would read under 3 to 1 on the header", function()
+    n.exec_lua([[
+      vim.api.nvim_set_hl(0, "Normal", { fg = 0xcad3f5, bg = 0x24273a })
+      vim.api.nvim_set_hl(0, "@keyword.function.lua", { fg = 0x202024 })
+      vim.api.nvim_set_hl(0, "@keyword.lua", { fg = 0x202024 })
+      vim.api.nvim_exec_autocmds("ColorScheme", {})
+    ]])
+    open_source()
+
+    scroll_to(6, 11)
+
+    local lowest = n.exec_lua([[
+      local shade = require("pantry.sticky-context.present.shade")
+      local lowest = math.huge
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        if vim.w[win].pantry_sticky_context then
+          local bg = vim.api.nvim_get_hl(0, { name = "PantryStickyContext", link = false }).bg
+          local marks = vim.api.nvim_buf_get_extmarks(vim.api.nvim_win_get_buf(win), -1, 0, -1, { details = true })
+          for _, mark in ipairs(marks) do
+            local fg = mark[4].hl_group and vim.api.nvim_get_hl(0, { name = mark[4].hl_group, link = false }).fg
+            if fg and not mark[4].hl_group:find("Teeth") and not mark[4].hl_group:find("Tooth") then
+              lowest = math.min(lowest, shade.contrast(fg, bg))
+            end
+          end
+        end
+      end
+      return lowest
+    ]])
+
+    eq(true, lowest >= 3)
+  end)
+
   t.it("draws the header over the top rows of the window, above the cursor line", function()
     open_source()
 

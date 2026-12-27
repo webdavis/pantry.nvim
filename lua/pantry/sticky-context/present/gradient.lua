@@ -12,6 +12,8 @@ local blend = function(from, to, share)
   return colour
 end
 
+M.blend = blend
+
 M.across = function(stops, count)
   local colours = {}
   for index = 1, count do
