@@ -217,6 +217,7 @@ local redraws = Redraws.new({
       vim.fn.getwininfo(win)[1].textoff,
       vim.api.nvim_buf_get_changedtick(buf),
       tostring(place.hide),
+      tostring(place.zindex),
     }, ":")
   end,
   changed = function(win)
