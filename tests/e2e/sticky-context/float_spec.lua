@@ -1,31 +1,11 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
+local header = require("tests.helpers.sticky_header")
 local n = Helpers.n
 local screen = Helpers.screen()
 local eq = t.eq
 
-local SOURCE = {
-  "local M = {}",
-  "",
-  "M.run = function(items)",
-  "  for _, item in ipairs(items) do",
-  "    if item.ready then",
-  "      item:go()",
-  "      item:rest()",
-  "      item:stop()",
-  "      item:log()",
-  "      item:close()",
-  "    end",
-  "  end",
-  "end",
-  "",
-  "return M",
-}
-
-local scroll_to = function(top_line, cursor_line)
-  n.fn.winrestview({ topline = top_line, lnum = cursor_line })
-  n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
-end
+local scroll_to = header.scroll_to
 
 local open_float = function(config, buf, enter)
   local place = { relative = "editor", row = 0, col = 0, width = 80, height = 22, zindex = 40 }
@@ -53,9 +33,7 @@ t.describe("sticky-context header and floating windows", function()
   ]])
 
   t.before_each(function()
-    n.api.nvim_buf_set_lines(0, 0, -1, false, SOURCE)
-    n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })
-    n.api.nvim_set_option_value("number", true, { win = 0 })
+    header.open_source()
     scroll_to(6, 10)
   end)
 
@@ -83,7 +61,7 @@ t.describe("sticky-context header and floating windows", function()
     scroll_to(5, 11)
     eq("8 M.run = function(items)", screen.line(1))
     local scratch = n.api.nvim_create_buf(false, true)
-    n.api.nvim_buf_set_lines(scratch, 0, -1, false, SOURCE)
+    n.api.nvim_buf_set_lines(scratch, 0, -1, false, header.SOURCE)
     n.api.nvim_set_option_value("filetype", "lua", { buf = scratch })
 
     n.api.nvim_win_set_buf(0, scratch)
@@ -115,7 +93,7 @@ t.describe("sticky-context header and floating windows", function()
 
   t.it("shows in no preview that a plugin scrolls and gives a filetype", function()
     local buf = n.api.nvim_create_buf(true, false)
-    n.api.nvim_buf_set_lines(buf, 0, -1, false, SOURCE)
+    n.api.nvim_buf_set_lines(buf, 0, -1, false, header.SOURCE)
     local preview = open_float(nil, buf, false)
 
     n.exec_lua(

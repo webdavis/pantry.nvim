@@ -1,39 +1,12 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
 local Screen = require("test.functional.ui.screen")
+local header = require("tests.helpers.sticky_header")
 local n = Helpers.n
 local screen = Helpers.screen()
 local eq = t.eq
 
-local SOURCE = {
-  "local M = {}",
-  "",
-  "M.run = function(items)",
-  "  for _, item in ipairs(items) do",
-  "    if item.ready then",
-  "      item:go()",
-  "      item:rest()",
-  "      item:stop()",
-  "      item:log()",
-  "      item:close()",
-  "    end",
-  "  end",
-  "end",
-  "",
-  "return M",
-}
-
-local open_source = function()
-  n.api.nvim_buf_set_lines(0, 0, -1, false, SOURCE)
-  n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })
-  n.api.nvim_set_option_value("number", true, { win = 0 })
-  n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
-end
-
-local scroll_to = function(top_line, cursor_line)
-  n.fn.winrestview({ topline = top_line, lnum = cursor_line })
-  n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
-end
+local open_source, scroll_to = header.open_source, header.scroll_to
 
 local header_lines = function()
   return n.exec_lua([[
