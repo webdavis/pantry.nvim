@@ -351,4 +351,18 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ any = "o{98:XYXYX%^?Y}ne" })
   end)
+
+  t.it("2P flashes both copies it added before the cursor", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one" }, { 1, 1 })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+
+    c.press('2"aP')
+
+    screen:expect({ any = "o{98:XYX%^?Y}ne" })
+  end)
 end)
