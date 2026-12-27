@@ -80,7 +80,7 @@ t.describe("keytools popup layout", function()
     t.eq({ "  \u{f07b} 1 key", "KeytoolsGroup" }, shown.rows[3][3])
   end)
 
-  t.it("lists the keys that open another menu after the keys that run something, with a folder and the name", function()
+  t.it("keeps folders in key order and shows their names or key counts", function()
     local layout = make_sut()
 
     local shown = layout.of({
@@ -90,9 +90,9 @@ t.describe("keytools popup layout", function()
     }, { "<Space>" })
 
     t.eq({
-      { { " " }, { "p", "KeytoolsKey" }, { "  Paste", "KeytoolsText" } },
       { { " " }, { "g", "KeytoolsKey" }, { "  \u{f07b} 2 keys", "KeytoolsGroup" } },
       { { " " }, { "h", "KeytoolsKey" }, { "  \u{f07b} Harpoon", "KeytoolsGroup" } },
+      { { " " }, { "p", "KeytoolsKey" }, { "  Paste", "KeytoolsText" } },
     }, { shown.rows[3], shown.rows[4], shown.rows[5] })
   end)
 
