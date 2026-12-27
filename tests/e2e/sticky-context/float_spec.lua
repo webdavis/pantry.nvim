@@ -198,4 +198,15 @@ t.describe("sticky-context header and floating windows", function()
 
     eq(4, n.api.nvim_win_get_cursor(0)[1])
   end)
+
+  t.it("leaves only the header of the split behind when the float closes", function()
+    local split = n.api.nvim_get_current_win()
+    open_float()
+    scroll_to(5, 11)
+
+    n.command("close")
+
+    eq({ split }, headed_windows())
+    eq("7 M.run = function(items)", screen.line(1))
+  end)
 end)
