@@ -36,7 +36,7 @@ t.describe("sticky-context language server facts", function()
 
     local shown = read()
 
-    t.eq("2 callers in 2 files", shown[1])
+    t.eq("callers first, second", shown[1])
   end)
 
   t.it("names the calling functions, this file's first and in source order", function()
@@ -123,7 +123,7 @@ t.describe("sticky-context language server facts", function()
 
     local shown = read()
 
-    t.eq({ "calls parse, render +1" }, shown)
+    t.eq({ "calls parse, render, save" }, shown)
   end)
 
   t.it("finds project calls in an Elixir keyword body", function()
@@ -247,7 +247,7 @@ t.describe("sticky-context language server facts", function()
 
     local shown = read()
 
-    t.eq({ "~1 caller" }, shown)
+    t.eq({ "callers own" }, shown)
   end)
 
   t.it("names approximate callers found by searching other files", function()
@@ -319,7 +319,7 @@ t.describe("sticky-context language server facts", function()
 
     local shown = read()
 
-    t.eq({ "2 callers in 1 file" }, shown)
+    t.eq({ "callers first, second" }, shown)
   end)
 
   t.it("recognizes a Swift protocol requirement at the same argument labels", function()
@@ -480,7 +480,7 @@ t.describe("sticky-context language server facts", function()
 
     local shown = read()
 
-    t.eq({ "1 caller in 1 file" }, shown)
+    t.eq({ "callers run" }, shown)
   end)
 
   t.it("names the Go interface a concrete method implements rather than counting it as an implementation", function()

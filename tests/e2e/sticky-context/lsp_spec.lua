@@ -15,7 +15,7 @@ t.describe("sticky-context language server header", function()
     n.fn.winrestview({ topline = 2, lnum = 5 })
     n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
 
-    screen:expect({ any = "1 caller in 1 file" })
+    screen:expect({ any = "callers use" })
   end)
 
   t.it("refreshes cached callers after another open file changes", function()
@@ -23,7 +23,7 @@ t.describe("sticky-context language server header", function()
     local screen = Screen.new(80, 24, nil, n.get_session())
     n.fn.winrestview({ topline = 2, lnum = 5 })
     n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
-    screen:expect({ any = "1 caller in 1 file" })
+    screen:expect({ any = "callers use" })
 
     n.api.nvim_buf_set_lines(other, 1, 2, false, { "  local alias = parse" })
     n.api.nvim_exec_autocmds("TextChanged", { buffer = other })
