@@ -1,6 +1,7 @@
 local t = require("test.testutil")
 
 local helptools = require("pantry.helptools")
+local unpin_windows = require("tests.helpers.unpin_windows")
 
 local heading = function(text, tag)
   return text .. (" "):rep(78 - #text - #tag) .. tag
@@ -47,6 +48,7 @@ t.describe("helptools sidebar window", function()
   end)
 
   t.after_each(function()
+    unpin_windows()
     vim.cmd("silent! helpclose | silent! only")
     vim.env.XDG_STATE_HOME = saved
     vim.fn.delete(home, "rf")

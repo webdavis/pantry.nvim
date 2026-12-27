@@ -114,19 +114,24 @@ M.store = function()
   return require("pantry.helptools.core.store")(require("pantry.helptools.adapters.state_file")("store.json"))
 end
 
+local pinned_sidebar = true
+
 M.sidebar = function()
   if vim.bo.buftype ~= "help" then
     return vim.notify("helptools: the sidebar opens beside a help page", vim.log.levels.WARN)
   end
   return require("pantry.helptools.adapters.sidebar_window")(
     M.store(),
-    require("pantry.helptools.adapters.sidebar_ports")
+    require("pantry.helptools.adapters.sidebar_ports"),
+    pinned_sidebar
   )
 end
 
 local offer_sidebar = function(opts)
   vim.validate("pantry.helptools.sidebar.command", opts.command, "boolean", true)
   vim.validate("pantry.helptools.sidebar.key", opts.key, "string", true)
+  vim.validate("pantry.helptools.sidebar.pinned", opts.pinned, "boolean", true)
+  pinned_sidebar = opts.pinned ~= false
   if opts.command then
     vim.api.nvim_create_user_command("HelptoolsSidebar", function()
       M.sidebar()
