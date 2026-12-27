@@ -1699,7 +1699,9 @@ STICKY-CONTEXT                                         *pantry-sticky-context*
 pantry.sticky-context shows where the cursor is. When the lines that open
 the blocks around the cursor scroll off the top of the window, the jar shows
 them again in a header over the top rows. Each number says how many lines
-the pinned line is above the cursor. A row of teeth ends the header.
+the pinned line is above the cursor. A row of teeth ends the header. The
+header's background is a greyer, darker form of |hl-Normal|'s, and a colour
+that would read under 3 to 1 on it is lifted until it reads.
 
 The jar reads the blocks from the file's |treesitter| tree. Bash, C, C#, C++,
 Clojure, CMake, CSS, Dart, Diff, DTD, Elixir, fish, Git config, Go, GraphQL,
@@ -1745,16 +1747,33 @@ When |pantry-focus| is on, the number of the pinned line that opens the lit
 block has its own colour.
 
                                                 *pantry-sticky-context-facts*
-The header also shows facts about the place the cursor is in, beside the
-line of the function the cursor is in, or else the line nearest the cursor.
-Trouble comes first. A fact shows only when it has something to say.
-The header counts problems from enabled |vim.diagnostic| namespaces.
-It shows nesting, complexity and exit points past their limits. It also
-shows `TODO` and `FIXME` notes, the first line of a doc comment, Bash
-arguments, a return type below the pinned line, the size, and the functions
-above and below. In JSON and YAML it shows the list position, key count
-and `jq` path. In Markdown it counts the words and tasks in the section
-and its subsections.
+The header also shows facts about the place the cursor is in. They sit on
+their own row under the pinned lines, on a band as wide as the teeth:
+>text
+     31 main() {
+        main: callers run_checks · calls ping, send_to_pns ·  +4 −1 ·  
+        ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+<
+The row starts with the function's name. It shows, most useful first: a
+failing test, the callers by name, the project functions it calls,
+uncommitted changes, a passing test, the size, then the other facts, and the
+first line of the doc comment only when it fits beside all the others. When
+the row is too narrow, the longest name list loses a name at a time
+(`calls ping +1`); with every list at one name, whole facts drop from the
+end. A wider window shows more. With no free row above the cursor, or no
+facts, there is no row.
+Trouble stays beside the function's line: problems from enabled
+|vim.diagnostic| namespaces, nesting, complexity and exit points past their
+limits, too many Bash arguments, frequent changes and low coverage.
+A fact shows only when it has something to say. The row also shows `TODO`
+and `FIXME` notes, and the functions above and below (`after setup, before
+teardown`). In JSON and YAML it shows the list position, key count and
+`jq` path. In Markdown it counts the words and tasks in the section and its
+subsections. It leaves out Bash arguments and the return type, which the
+pinned line already shows.
+
+The icons need a Nerd Font. With `icons = false` the row says `git +4 −1`
+and `test ✓`.
 
 The header counts breakpoint signs in the function, for example
 `2 breakpoints`. When search highlighting is active, `3 of 17 matches`
@@ -1763,15 +1782,15 @@ The header skips the search fact if Neovim cannot finish counting within
 its time limit. Both counts update on the next cursor move.
 
 In a tracked function, the header shows uncommitted changes such as
-`+12 −3 uncommitted`. It compares the current buffer, including unsaved
+` +12 −3`. It compares the current buffer, including unsaved
 edits, with `HEAD`. It counts only lines in the function, not staged
 changes separately. For a newly staged file, it counts all lines in the
 function as additions. If a function edit cannot be separated from an
 adjacent edit, the count does not show.
-Git also gives the last change (`3d ago · Stephen`) and the change
-frequency (`14 commits/90d`). These facts show when Git answers after the
-cursor rests. They do not show outside a repository or without Git.
-A frequent-change warning also shows the 30-day count:
+With `history = true`, Git also gives the last change (`3d ago · Stephen`)
+and the change frequency (`14 commits/90d`). Git facts show when Git
+answers after the cursor rests. They do not show outside a repository or
+without Git. A frequent-change warning always shows, with the 30-day count:
 `14 commits/90d · 5 in 30d`.
 
 The header shows coverage such as `41% covered`. If the only report for
@@ -1800,26 +1819,24 @@ For `jest-junit`, set `outputDirectory: ".pwe"` and `addFileAttribute: "true"`
 in its reporter options so the jar can tell tests with the same title apart.
 Fileless nextest results need Cargo to identify the test binary.
 
-After the cursor rests, the header can show `test passed` or `test failed`.
-It refreshes when a report changes. Skipped tests and tests without a result
-show nothing. A failure turns yellow and says `test failed (stale)` if you
-have unsaved edits or the source file is newer than the result.
+After the cursor rests, the header can show a passing ` ` or a failing
+` `. It refreshes when a report changes. Skipped tests and tests
+without a result show nothing. A failure turns yellow and says
+`  stale` if you have unsaved edits or the source file is newer than
+the result.
 
 The header shows callers, references, project calls, implementations, and
 known relationships such as `implements Display` or `overrides
-Base.checkout`. It groups call sites by the function that contains them.
+Base.checkout`. It names the functions that call this one, those in this
+file first; a call from outside any function is named `top level`.
 It shows references only when the count differs from the caller count.
 Bash callers come from the current script, not the server. With no server,
-`~3 callers` means an estimate by name. It shows only for calls in this file
-or a name defined once in the project. Project search uses `rg` in Git
-projects and includes unsaved edits in open project files. Project calls
-include only definitions in files tracked by Git. Lua, Python and TypeScript
-can add an inferred return type when it is not on the pinned line. Slow
-facts wait for the cursor to rest. The header hides them until they have an
-answer.
-
-Facts that do not fit are left out. At a height of 1 they go to a row under
-the line when there is room above the cursor.
+callers are found by name: in this file, or for a name defined once in the
+project. Project search uses `rg` in Git projects and includes unsaved
+edits in open project files. Project calls include only definitions in
+files tracked by Git; without a server that finds definitions, they name
+the functions of the same file. Slow facts wait for the cursor to rest. The
+header hides them until they have an answer.
 
                                           *pantry.sticky-context.enable()*
                                          *pantry.sticky-context.disable()*
@@ -1846,7 +1863,14 @@ limits
     frequency turns yellow at or above `commits` changes in the past 30 days.
     Coverage turns yellow below `limits.coverage`, a whole percentage
     from 0 to 100. It uses `PantryStickyContextFactWarn` for yellow
-    coverage and `PantryStickyContextFact` otherwise.
+    coverage.
+
+history
+    Set to `true` to show when the function last changed, who changed it,
+    and how often. Default: `false`.
+
+icons
+    Set to `false` to use words instead of Nerd Font icons. Default: `true`.
 
 remember
     Set to `true` to keep the height of each file after Neovim closes. The
@@ -1866,16 +1890,29 @@ keys
     })
 <
                                           *pantry-sticky-context-highlights*
-PantryStickyContext                The header. Links to |hl-NormalFloat|.
+PantryStickyContext                The header. Made from |hl-Normal|, or
+                                   linked to |hl-NormalFloat| when Normal
+                                   has no background.
+PantryStickyContextFacts           The band of the fact row, one step from
+                                   the header, or |hl-CursorLine|.
 PantryStickyContextNumber          The numbers. Links to |hl-CursorLineNr|.
 PantryStickyContextLit             The number of focus's lit block. Links to
                                    `DiagnosticWarn`.
-PantryStickyContextFact            A calm fact. Links to |hl-Comment|.
+PantryStickyContextFactName        The function's name on the fact row.
+                                   Bold.
+PantryStickyContextFactWord        The words and dots of the fact row, made
+                                   from the text colour.
+PantryStickyContextFactCallers     The callers' names. Links to `Function`.
+PantryStickyContextFactCalls       The calls' names. Links to `Character`.
+PantryStickyContextFactGit         The git icon. Links to `Constant`.
+PantryStickyContextFactAdded       Added lines. Links to `Added`.
+PantryStickyContextFactRemoved     Removed lines. Links to `Removed`.
+PantryStickyContextFactPassed      A passing test. Links to `DiagnosticOk`.
+PantryStickyContextFactFailed      A failing test. Bold `DiagnosticError`.
 PantryStickyContextFactWarn        A fact past its limit, such as frequent
                                    changes, or a stale test failure. Links
                                    to `DiagnosticWarn`.
-PantryStickyContextFactError       Errors and current test failures. Links
-                                   to `DiagnosticError`.
+PantryStickyContextFactError       Errors. Links to `DiagnosticError`.
 PantryStickyContextTeethStart      The first tooth. Links to `Function`.
 PantryStickyContextTeethMiddle     The middle tooth. Links to `Keyword`.
 PantryStickyContextTeethEnd        The last tooth. Links to `Constant`.
