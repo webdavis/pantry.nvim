@@ -365,4 +365,18 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ any = "o{98:XYX%^?Y}ne" })
   end)
+
+  t.it("a put over a selection flashes the text that replaced it", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one two three" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+
+    c.press("wviw", '"ap')
+
+    screen:expect({ any = "one {98:X%^?Y} three" })
+  end)
 end)
