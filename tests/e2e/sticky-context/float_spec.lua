@@ -63,4 +63,18 @@ t.describe("sticky-context header and floating windows", function()
 
     eq({ "8 M.run = function(items)", "7   for _, item in ipairs(items) do" }, { screen.line(1), screen.line(2) })
   end)
+
+  t.it("goes away when its float turns to a scratch buffer", function()
+    open_float()
+    scroll_to(5, 11)
+    eq("8 M.run = function(items)", screen.line(1))
+    local scratch = n.api.nvim_create_buf(false, true)
+    n.api.nvim_buf_set_lines(scratch, 0, -1, false, SOURCE)
+    n.api.nvim_set_option_value("filetype", "lua", { buf = scratch })
+
+    n.api.nvim_win_set_buf(0, scratch)
+    scroll_to(5, 11)
+
+    t.matches("5     if item.ready then", screen.line(1))
+  end)
 end)

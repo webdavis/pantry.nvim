@@ -337,12 +337,15 @@ end
 
 local takes_header = function(win)
   local place = vim.api.nvim_win_get_config(win)
-  return place.relative == "" or place.focusable
+  return place.relative == "" or place.focusable and vim.bo[vim.api.nvim_win_get_buf(win)].buftype ~= "nofile"
 end
 
 refresh = function(win, check_reports)
-  if not vim.api.nvim_win_is_valid(win) or not takes_header(win) then
+  if not vim.api.nvim_win_is_valid(win) then
     return
+  end
+  if not takes_header(win) then
+    return draw.hide(win)
   end
   if check_reports then
     reports_after_rest()
