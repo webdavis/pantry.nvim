@@ -50,7 +50,10 @@ M.new = function(deps)
       focusable = false,
     })
     vim.wo[win].wrap = true
-    vim.api.nvim_win_set_height(win, math.min(vim.api.nvim_win_text_height(win, {}).all, math.max(vim.o.lines - 4, 1)))
+    vim.api.nvim_win_set_config(
+      win,
+      { height = math.min(vim.api.nvim_win_text_height(win, {}).all, math.max(vim.o.lines - 4, 1)) }
+    )
     shown[win] = true
     vim.api.nvim_create_autocmd(CLOSE_ON, {
       group = group,

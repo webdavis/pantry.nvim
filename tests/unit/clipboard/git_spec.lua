@@ -39,6 +39,18 @@ t.describe("clipboard git", function()
     eq("https://github.com/owner/repo/blob/abc123/lua/a.lua#L3", link)
   end)
 
+  t.it("github_link builds the link without a deprecation warning", function()
+    local real, deprecated = vim.deprecate, {}
+    vim.deprecate = function(name)
+      table.insert(deprecated, name)
+    end
+    local ok, err = pcall(copies.github_link.text, in_repo(github("git@github.com:owner/repo.git")))
+    vim.deprecate = real
+    assert(ok, err)
+
+    eq({}, deprecated)
+  end)
+
   t.it("github_link copies the link to a commit no remote branch has, and warns it is not pushed yet", function()
     local answers = github("git@github.com:owner/repo.git")
     answers["branch -r --contains abc123"] = ""

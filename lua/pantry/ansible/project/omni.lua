@@ -3,7 +3,9 @@ local M = {}
 local OURS = "v:lua.require'pantry.ansible'.omnifunc"
 
 local call = function(name, findstart, base)
-  if vim.startswith(name, "v:lua.") then
+  if type(name) == "function" then
+    return name(findstart, base)
+  elseif vim.startswith(name, "v:lua.") then
     return load("return " .. name:sub(7))()(findstart, base)
   end
   return vim.fn.call(name, { findstart, base })
