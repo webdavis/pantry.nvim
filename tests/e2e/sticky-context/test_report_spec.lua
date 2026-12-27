@@ -84,7 +84,7 @@ local function header_shows(label, opening, count)
   )
 end
 
-local function make_sut()
+local function make_sut(failed)
   local project = n.exec_lua(
     [[
     local project = vim.fn.tempname()
@@ -127,7 +127,7 @@ local function make_sut()
   ]],
     project
   )
-  assert(header_shows(FAILED), "The header did not show the initial failure")
+  assert(header_shows(failed or FAILED), "The header did not show the initial failure")
   return report
 end
 
@@ -141,6 +141,16 @@ t.describe("sticky-context test reports", function()
     n.exec_lua([[deliver_report_watch()]])
 
     t.eq(true, header_shows(PASSED))
+  end)
+
+  t.it("words the test result without icons when icons are off", function()
+    n.exec_lua([[require('pantry.sticky-context').setup({ icons = false })]])
+    local report = make_sut("test ✗")
+
+    write_result(report, "passed")
+    n.exec_lua([[deliver_report_watch()]])
+
+    t.eq(true, header_shows("test ✓"))
   end)
 
   t.it("refreshes a test result after scroll rest when the report event is lost", function()
