@@ -88,7 +88,7 @@ local follow = function(state)
   })
 end
 
-return function(store, ports)
+return function(store, ports, pinned)
   local open = opened[api.nvim_get_current_win()]
   if open then
     api.nvim_set_current_win(open.pane)
@@ -116,7 +116,7 @@ return function(store, ports)
   }) do
     vim.wo[state.pane][option] = value
   end
-  if vim.fn.exists("+winpinned") == 1 then
+  if pinned and vim.fn.exists("+winpinned") == 1 then
     vim.wo[state.pane].winpinned = true
   end
   opened[state.page], opened[state.pane] = state, state

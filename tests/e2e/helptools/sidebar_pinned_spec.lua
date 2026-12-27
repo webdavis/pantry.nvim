@@ -27,4 +27,12 @@ t.describe("helptools pinned sidebar", function()
 
     t.eq(true, vim.api.nvim_win_is_valid(pane))
   end)
+
+  t.it("closes with :only when pinned is off", function()
+    helptools.setup({ sidebar = { pinned = false } })
+    local pane = open_beside_help()
+    vim.cmd("only")
+
+    t.eq(false, vim.api.nvim_win_is_valid(pane))
+  end)
 end)
