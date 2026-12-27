@@ -1684,7 +1684,12 @@ flash
 <
                                                 *pantry-clipboard-highlights*
 PantryClipboardCopy   The flash of a copy. Links to |hl-IncSearch|.
-PantryClipboardPaste  The flash of a paste. Links to |hl-DiffAdd|.
+PantryClipboardPaste  The flash of a paste. Links to |hl-Cursor|, or to
+                      |hl-DiffAdd| when Cursor sets neither a background
+                      nor reverse in the colors in use: GUI colors with
+                      'termguicolors' and terminal colors without. The
+                      link follows a new colorscheme and a change of
+                      'termguicolors'.
 A colorscheme can set its own color for each.
 <
 

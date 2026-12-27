@@ -11,9 +11,21 @@ local M = {}
 
 local defaults = { keys = {}, flash = true }
 local config = defaults
+local cursor_draws = function()
+  local cursor = vim.api.nvim_get_hl(0, { name = "Cursor", link = false })
+  if vim.o.termguicolors then
+    return cursor.bg ~= nil or cursor.reverse == true
+  end
+  return cursor.ctermbg ~= nil or (cursor.cterm or {}).reverse == true
+end
+
 local default_highlights = {
-  PantryClipboardCopy = { link = "IncSearch", default = true },
-  PantryClipboardPaste = { link = "DiffAdd", default = true },
+  PantryClipboardCopy = function()
+    return { link = "IncSearch", default = true }
+  end,
+  PantryClipboardPaste = function()
+    return { link = cursor_draws() and "Cursor" or "DiffAdd", default = true }
+  end,
 }
 local owned_highlights = {}
 local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), "PantryClipboardCopy", vim.hl.range)
@@ -29,18 +41,34 @@ local read_highlight = function(group)
   return vim.api.nvim_get_hl(0, { name = group, create = false })
 end
 
+-- A colorscheme keeps a default link but drops its default flag.
+local still_owned = function(group)
+  local owned = owned_highlights[group]
+  local current = read_highlight(group)
+  return owned ~= nil and (vim.deep_equal(current, owned) or vim.deep_equal(current, { link = owned.link }))
+end
+
 local own_highlights = function()
   for group, default in pairs(default_highlights) do
-    if not next(read_highlight(group)) then
-      vim.api.nvim_set_hl(0, group, default)
-      owned_highlights[group] = default
+    if still_owned(group) or not next(read_highlight(group)) then
+      owned_highlights[group] = default()
+      vim.api.nvim_set_hl(0, group, vim.tbl_extend("force", owned_highlights[group], { force = true }))
     end
   end
 end
 
+local colors_group = "pantry.clipboard.colors"
+
+local follow_colors = function()
+  local id = vim.api.nvim_create_augroup(colors_group, {})
+  vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = own_highlights })
+  vim.api.nvim_create_autocmd("OptionSet", { group = id, pattern = "termguicolors", callback = own_highlights })
+end
+
 local release_highlights = function()
-  for group, default in pairs(owned_highlights) do
-    if vim.deep_equal(read_highlight(group), default) then
+  pcall(vim.api.nvim_del_augroup_by_name, colors_group)
+  for group in pairs(owned_highlights) do
+    if still_owned(group) then
       vim.api.nvim_set_hl(0, group, {})
     end
   end
@@ -220,6 +248,7 @@ M.setup = function(opts)
   M.disable()
   config = next_config
   own_highlights()
+  follow_colors()
   for lhs, copies in pairs(resolved) do
     for _, found in ipairs(copies) do
       local desc = found.desc and "clipboard: " .. found.desc

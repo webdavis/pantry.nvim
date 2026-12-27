@@ -236,7 +236,10 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
 ## Colors
 
 `PantryClipboardCopy` colors the flash of a copy. It links to `IncSearch`. `PantryClipboardPaste`
-colors the flash of a paste. It links to `DiffAdd`. A colorscheme can set its own color for each.
+colors the flash of a paste. It links to `Cursor`, or to `DiffAdd` when `Cursor` sets neither a
+background nor reverse in the colors in use: GUI colors with `termguicolors` and terminal colors
+without. The link follows a new colorscheme and a change of `termguicolors`. A colorscheme can set
+its own color for each.
 
 ## Copies of your own
 
