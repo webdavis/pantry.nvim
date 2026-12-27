@@ -43,8 +43,11 @@ M.split = function(chosen)
       row[#row + 1] = fact
     end
   end
+  local rank = function(fact)
+    return fact.trouble and 0 or RANK[fact.name]
+  end
   table.sort(row, function(a, b)
-    return RANK[a.name] < RANK[b.name]
+    return rank(a) < rank(b)
   end)
   return { beside = beside, row = row }
 end

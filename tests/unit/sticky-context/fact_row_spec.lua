@@ -46,6 +46,15 @@ t.describe("sticky-context fact row", function()
     t.eq({ "callers", "callees", "uncommitted", "test_result", "size", "notes" }, names_of(split.row))
   end)
 
+  t.it("puts a failing or stale test at the very front of the row", function()
+    local failed = { name = "test_result", value = "failed", trouble = "error" }
+    local stale = { name = "test_result", value = "stale", trouble = "warn" }
+
+    local first = { fact_row.split({ SIZE, CALLERS, failed }).row[1], fact_row.split({ SIZE, CALLERS, stale }).row[1] }
+
+    t.eq({ failed, stale }, first)
+  end)
+
   t.it("leaves what a function takes to its pinned line", function()
     local chosen = { { name = "arguments", value = { { position = 1 } } }, SIZE }
 
