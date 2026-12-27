@@ -54,7 +54,7 @@ operator or in visual mode.
 - Keys that take any character, such as `f`, `t`, `r` and `q`, are never prefixes. The quote, `'`
   and the backtick are, for their lists of live values below.
 - While a macro replays, nothing is shown and the keys do what they did when you recorded it.
-- Each row carries `group` and `uses`, and the rows come in the order `order` asks for.
+- Keys and folders appear together in alphabetical order. Set `order = { groups = true }` to show usage sections instead.
 
 keytools keeps a file-local mapping on each prefix key in every file it enters. A file-local
 mapping you set on a prefix key itself wins in its file.
@@ -149,6 +149,9 @@ unreadable file counts as no uses.
 
 A key is in one of three groups: `never` when it has no uses in the last `usage.days` days,
 `rarely` when it has fewer than `usage.rarely`, and `most` otherwise.
+Each menu stays at full brightness until you have used three different choices in that menu and
+one has reached `most`. Then less-used keys fade slightly. With sections enabled, the most-used
+keys come first, followed by `rarely used` and `not used yet`.
 
 ## Key history
 
@@ -176,7 +179,7 @@ keys. A cancelled command line shows nothing. `hints = false` turns it off.
 | `exclude` | `{}`                | Written keys never to treat as a prefix, such as `{ "z", "<C-W>" }`.     |
 | `settle`  | `80`                | Milliseconds before a list that shows at once shows, so a quick next key skips it. A whole number from 0 to 1000; `0` shows it at once. |
 | `usage`   | `{ days = 30, rarely = 5 }` | `days`: how many days of uses count, from 1 to 365. `rarely`: the uses below which a key is rarely used, from 1 to 1000. `file`: where the counts live. |
-| `order`   | `{ groups = true, sort = "alpha" }` | `groups`: rows come by group, most, rarely, then never. `sort`: `"alpha"` by key or `"use"` by uses, most first, inside each group or overall. |
+| `order`   | `{ groups = false, sort = "alpha" }` | `groups`: show usage sections. `sort`: `"alpha"` by key or `"use"` by uses, most first, inside each section or overall. |
 | `hints`   | `true`              | Shows a dim line naming the mapping that does what a typed command did. |
 | `groups`  | `{}`                | Names a group by its written prefix, such as `{ ["<leader>g"] = "git" }`. The name heads its menu and labels its row in the menu above. A group without a name shows its key count. |
 | `icons`   | `{}`                | Gives a written key or prefix an icon and an optional highlight group, such as `{ ["<leader>gb"] = { "󰊢", "Special" } }`. The keys under a prefix take its icon unless they have their own. The icon sits between key and text and fades with its row. |
