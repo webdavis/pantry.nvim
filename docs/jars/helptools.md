@@ -87,3 +87,13 @@ require("pantry").setup({ helptools = { sidebar = { command = true, key = "<lead
 ```
 
 `command` adds `:HelptoolsSidebar`. `key` is skipped when you already map that key.
+
+The sidebar is a pinned sidebar on Neovim 0.13 or newer.
+`<C-w>o` leaves the sidebar open. `q` closes it.
+To have `<C-w>o` close it too, turn the pinned sidebar off:
+
+```lua
+require("pantry").setup({ helptools = { sidebar = { pinned = false } } })
+```
+
+On Neovim 0.12 `pinned` is accepted and does nothing.
