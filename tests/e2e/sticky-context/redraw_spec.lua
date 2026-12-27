@@ -2,6 +2,7 @@ local t = require("test.testutil")
 local Helpers = require("tests.helpers")
 local header = require("tests.helpers.sticky_header")
 local n = Helpers.n
+local screen = Helpers.screen()
 local eq = t.eq
 
 t.describe("sticky-context header when the cursor does not move", function()

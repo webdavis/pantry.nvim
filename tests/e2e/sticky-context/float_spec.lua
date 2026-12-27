@@ -196,4 +196,20 @@ t.describe("sticky-context header and floating windows", function()
 
     eq("7 M.run = function(items)", screen.line(1))
   end)
+
+  t.it("hides with its float and comes back with it", function()
+    local float = open_float()
+    scroll_to(5, 11)
+    local first_line = function()
+      n.command("redraw")
+      n.exec_lua("vim.wait(20)")
+      return screen.line(1)
+    end
+
+    n.api.nvim_win_set_config(float, { hide = true })
+    local hidden = first_line()
+    n.api.nvim_win_set_config(float, { hide = false })
+
+    eq({ "7 M.run = function(items)", "8 M.run = function(items)" }, { hidden, first_line() })
+  end)
 end)

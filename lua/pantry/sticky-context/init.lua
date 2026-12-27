@@ -211,10 +211,12 @@ local redraws = Redraws.new({
     local top = vim.fn.line("w0", win)
     local rows = rows_between(win, math.min(first_line or top, top), vim.api.nvim_win_get_cursor(win)[1])
     local buf = vim.api.nvim_win_get_buf(win)
+    local place = vim.api.nvim_win_get_config(win)
     return table.concat({
       rows,
       vim.fn.getwininfo(win)[1].textoff,
       vim.api.nvim_buf_get_changedtick(buf),
+      tostring(place.hide),
     }, ":")
   end,
   changed = function(win)

@@ -178,7 +178,7 @@ M.new = function()
     if #rows == 0 then
       return draw.hide(win)
     end
-    local float_zindex = vim.api.nvim_win_get_config(win).zindex
+    local own = vim.api.nvim_win_get_config(win)
     local place = {
       relative = "win",
       win = win,
@@ -189,7 +189,8 @@ M.new = function()
       focusable = false,
       style = "minimal",
       border = "none",
-      zindex = float_zindex and float_zindex + 1 or SPLIT_HEADER_ZINDEX,
+      zindex = own.zindex and own.zindex + 1 or SPLIT_HEADER_ZINDEX,
+      hide = own.hide,
     }
     local header = header_of(win)
     if header then
