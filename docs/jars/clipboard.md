@@ -2,8 +2,9 @@
 
 The clipboard jar copies things to the system clipboard by name: the line, the path of the file, a
 GitHub link to the line, the diagnostic under the cursor, and more. Each copy says what it took and
-how much. It never shows the text. Text taken from the buffer flashes for a moment. When there is
-nothing to copy, it warns and leaves the clipboard as it was.
+how much. It never shows the text. Text taken from the buffer flashes for a moment, and text you
+paste flashes in a color of its own. When there is nothing to copy, it warns and leaves the
+clipboard as it was.
 
 ## Turn it on
 
@@ -25,6 +26,7 @@ Every copy loads without these. A copy that needs one says so and copies nothing
 | `relative_path` and `path_line` from the git root | git. Without it, they start from the cwd.       |
 | `github_link`, `github_lines` and `commit`        | git, and a file inside a git repository.        |
 | `symbol`                                          | A tree-sitter parser for the buffer's language. |
+| The paste flash                                   | Neovim 0.13 or newer.                           |
 
 ## Copies
 
@@ -165,6 +167,24 @@ above:
   lists the providers. `:checkhealth pantry` warns when there is none.
 - A copy from visual mode leaves visual mode and keeps the cursor where it was.
 
+## What a paste does
+
+The text a paste adds flashes for 200 milliseconds in `PantryClipboardPaste`, a color apart from a
+copy's. Only the added text flashes: the characters, the lines or the block. A second paste before
+the flash ends moves the flash to the new text.
+
+| Flashes                                                                      | Flashes nothing                                |
+| ---------------------------------------------------------------------------- | ---------------------------------------------- |
+| `p`, `P`, `gp`, `gP`, `]p` and `[p`, with a count, a register or a selection | `<C-r>` in insert mode and in the command line |
+| `:put`, a dot repeat and a macro                                             | A paste into a terminal buffer                 |
+| `<C-r><C-o>` in insert mode                                                  | A copy, by a key or by the operator            |
+| A paste from your terminal, in normal or insert mode, and `nvim_put()`       | `".p`, the put of the last inserted text       |
+
+A paste flashes in the buffer it went into, in every window on that buffer, even when it is not the
+current one. The flash needs Neovim 0.13 or newer. On Neovim 0.12 a paste does not flash, and
+`:checkhealth pantry` says so. `flash = { paste = false }` keeps the copy flash and turns the paste
+flash off.
+
 ## Copy a motion
 
 `operator` copies any motion or text object. Give it a key in `keys`, as the spec above does with
@@ -215,8 +235,11 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
 
 ## Colors
 
-`PantryClipboardCopy` colors the flash. It links to `IncSearch`. A colorscheme can set its own color
-for it.
+`PantryClipboardCopy` colors the flash of a copy. It links to `IncSearch`. `PantryClipboardPaste`
+colors the flash of a paste. It links to `Cursor`, or to `DiffAdd` when `Cursor` sets neither a
+background nor reverse in the colors in use: GUI colors with `termguicolors` and terminal colors
+without. The link follows a new colorscheme and a change of `termguicolors`. A colorscheme can set
+its own color for each.
 
 ## Copies of your own
 
@@ -311,12 +334,13 @@ stops setup too, before it maps anything, and the error names the option, like
 Each setup starts again from the defaults. A key that an earlier setup mapped and this one leaves
 out stops copying.
 
-The `flash` table has two fields:
+The `flash` table has three fields:
 
-| Field      | Default | Meaning                                             |
-| ---------- | ------- | --------------------------------------------------- |
-| `timeout`  | `200`   | How long the flash stays, in milliseconds.          |
-| `operator` | `true`  | `false` leaves the operator's copy without a flash. |
+| Field      | Default | Meaning                                                      |
+| ---------- | ------- | ------------------------------------------------------------ |
+| `timeout`  | `200`   | How long a copy's or a paste's flash stays, in milliseconds. |
+| `operator` | `true`  | `false` leaves the operator's copy without a flash.          |
+| `paste`    | `true`  | `false` leaves a paste without a flash.                      |
 
 The operator runs a real yank. Set `operator = false` when you already highlight every yank
 yourself, so its text flashes once. Every other copy keeps its flash.

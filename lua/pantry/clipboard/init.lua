@@ -4,19 +4,75 @@ local flash = require("pantry.clipboard.flash")
 local health = require("pantry.clipboard.health")
 local keys = require("pantry.keys")
 local operator = require("pantry.clipboard.operator")
+local paste = require("pantry.clipboard.paste")
 local registry = require("pantry.clipboard.registry")
 
 local M = {}
 
 local defaults = { keys = {}, flash = true }
 local config = defaults
-local flash_group = "PantryClipboardCopy"
-local default_highlight = { link = "IncSearch", default = true }
-local owns_highlight = false
-local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), flash_group, vim.hl.range)
+local cursor_draws = function()
+  local cursor = vim.api.nvim_get_hl(0, { name = "Cursor", link = false })
+  if vim.o.termguicolors then
+    return cursor.bg ~= nil or cursor.reverse == true
+  end
+  return cursor.ctermbg ~= nil or (cursor.cterm or {}).reverse == true
+end
 
-local read_highlight = function()
-  return vim.api.nvim_get_hl(0, { name = flash_group, create = false })
+local default_highlights = {
+  PantryClipboardCopy = function()
+    return { link = "IncSearch", default = true }
+  end,
+  PantryClipboardPaste = function()
+    return { link = cursor_draws() and "Cursor" or "DiffAdd", default = true }
+  end,
+}
+local owned_highlights = {}
+local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), "PantryClipboardCopy", vim.hl.range)
+local paste_flasher =
+  flash.new(vim.api.nvim_create_namespace("pantry.clipboard.paste"), "PantryClipboardPaste", vim.hl.range)
+
+local flash_paste = function(buf, range)
+  paste_flasher.clear()
+  paste_flasher.show(buf, range, flash.for_paste(config.flash))
+end
+
+local read_highlight = function(group)
+  return vim.api.nvim_get_hl(0, { name = group, create = false })
+end
+
+-- A colorscheme keeps a default link but drops its default flag.
+local still_owned = function(group)
+  local owned = owned_highlights[group]
+  local current = read_highlight(group)
+  return owned ~= nil and (vim.deep_equal(current, owned) or vim.deep_equal(current, { link = owned.link }))
+end
+
+local own_highlights = function()
+  for group, default in pairs(default_highlights) do
+    if still_owned(group) or not next(read_highlight(group)) then
+      owned_highlights[group] = default()
+      vim.api.nvim_set_hl(0, group, vim.tbl_extend("force", owned_highlights[group], { force = true }))
+    end
+  end
+end
+
+local colors_group = "pantry.clipboard.colors"
+
+local follow_colors = function()
+  local id = vim.api.nvim_create_augroup(colors_group, {})
+  vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = own_highlights })
+  vim.api.nvim_create_autocmd("OptionSet", { group = id, pattern = "termguicolors", callback = own_highlights })
+end
+
+local release_highlights = function()
+  pcall(vim.api.nvim_del_augroup_by_name, colors_group)
+  for group in pairs(owned_highlights) do
+    if still_owned(group) then
+      vim.api.nvim_set_hl(0, group, {})
+    end
+  end
+  owned_highlights = {}
 end
 
 -- Only a provider that runs a command sets v:shell_error, so a failure left by an earlier system() is cleared first.
@@ -157,11 +213,12 @@ local validate = function(opts)
   vim.validate("pantry.clipboard.keys", opts.keys, "table", true)
   vim.validate("pantry.clipboard.flash", opts.flash, { "boolean", "table" }, true)
   if type(opts.flash) == "table" then
-    validate_fields("pantry.clipboard.flash", opts.flash, { "timeout", "operator" })
+    validate_fields("pantry.clipboard.flash", opts.flash, { "timeout", "operator", "paste" })
     vim.validate("pantry.clipboard.flash.timeout", opts.flash.timeout, function(timeout)
       return type(timeout) == "number" and timeout >= 0
     end, true, "a nonnegative number")
     vim.validate("pantry.clipboard.flash.operator", opts.flash.operator, "boolean", true)
+    vim.validate("pantry.clipboard.flash.paste", opts.flash.paste, "boolean", true)
   end
   for lhs, what in pairs(opts.keys or {}) do
     local path = ("pantry.clipboard.keys[%s]"):format(lhs)
@@ -190,10 +247,8 @@ M.setup = function(opts)
   local resolved = registry.resolve(next_config.keys)
   M.disable()
   config = next_config
-  if not next(read_highlight()) then
-    vim.api.nvim_set_hl(0, flash_group, default_highlight)
-    owns_highlight = true
-  end
+  own_highlights()
+  follow_colors()
   for lhs, copies in pairs(resolved) do
     for _, found in ipairs(copies) do
       local desc = found.desc and "clipboard: " .. found.desc
@@ -206,6 +261,7 @@ M.setup = function(opts)
       end
     end
   end
+  paste.start(flash_paste)
   enabled = true
 end
 
@@ -213,10 +269,9 @@ M.disable = function()
   keymaps.unmap()
   operator.cancel()
   flasher.clear()
-  if owns_highlight and vim.deep_equal(read_highlight(), default_highlight) then
-    vim.api.nvim_set_hl(0, flash_group, {})
-  end
-  owns_highlight = false
+  paste.stop()
+  paste_flasher.clear()
+  release_highlights()
   config = defaults
   enabled = false
 end
@@ -226,7 +281,7 @@ M.is_enabled = function()
 end
 
 M.health = function()
-  health.new({ health = vim.health, has = vim.fn.has })(enabled)
+  health.new({ health = vim.health, has = vim.fn.has, exists = vim.fn.exists })(enabled)
 end
 
 return M

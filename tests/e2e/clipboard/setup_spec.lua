@@ -4,6 +4,10 @@ local n = Helpers.n
 local c = require("tests.helpers.clipboard").copying()
 local eq = t.eq
 
+local paste_link = function()
+  return n.api.nvim_get_hl(0, { name = "PantryClipboardPaste" }).link
+end
+
 t.describe("clipboard setup", function()
   c.new_child()
 
@@ -35,6 +39,78 @@ t.describe("clipboard setup", function()
     n.exec_lua([[require("pantry.clipboard").disable()]])
 
     eq("Visual", n.api.nvim_get_hl(0, { name = "PantryClipboardCopy" }).link)
+  end)
+
+  t.it("the paste flash links to Cursor until disable removes it", function()
+    n.command("set termguicolors | colorscheme habamax")
+    c.setup()
+    eq("Cursor", n.api.nvim_get_hl(0, { name = "PantryClipboardPaste" }).link)
+
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    eq(nil, next(n.api.nvim_get_hl(0, { name = "PantryClipboardPaste", create = false })))
+  end)
+
+  t.it("setup and disable preserve a user's paste flash highlight", function()
+    n.api.nvim_set_hl(0, "PantryClipboardPaste", { link = "Visual" })
+
+    c.setup()
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    eq("Visual", n.api.nvim_get_hl(0, { name = "PantryClipboardPaste" }).link)
+  end)
+
+  t.it("the paste flash links to DiffAdd when Cursor draws nothing in the colour mode", function()
+    n.command("set notermguicolors | colorscheme desert")
+    c.setup()
+    eq("DiffAdd", paste_link())
+
+    n.command("set termguicolors | colorscheme habamax | highlight clear Cursor")
+    c.setup()
+
+    eq("DiffAdd", paste_link())
+  end)
+
+  t.it("a colorscheme or a colour mode change decides the paste flash's link again", function()
+    n.command("set notermguicolors | colorscheme habamax")
+    c.setup()
+    eq("Cursor", paste_link())
+
+    n.command("colorscheme desert")
+    eq("DiffAdd", paste_link())
+    n.command("colorscheme habamax")
+    eq("Cursor", paste_link())
+    n.command("highlight Cursor ctermbg=NONE ctermfg=NONE")
+    n.command("set termguicolors")
+    eq("Cursor", paste_link())
+    n.command("set notermguicolors")
+    eq("DiffAdd", paste_link())
+    n.command("set termguicolors")
+    eq("Cursor", paste_link())
+
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+    eq(nil, next(n.api.nvim_get_hl(0, { name = "PantryClipboardPaste", create = false })))
+  end)
+
+  t.it("a user's paste flash highlight stays through colorscheme and colour mode changes", function()
+    n.exec_lua(function()
+      local mine = function()
+        vim.api.nvim_set_hl(0, "PantryClipboardPaste", { link = "Visual" })
+      end
+      mine()
+      vim.api.nvim_create_autocmd("ColorScheme", { callback = mine })
+    end)
+
+    c.setup()
+    n.command("colorscheme desert")
+    eq("Visual", paste_link())
+    n.command("set notermguicolors | colorscheme habamax")
+    eq("Visual", paste_link())
+    n.command("set termguicolors")
+    eq("Visual", paste_link())
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+
+    eq("Visual", paste_link())
   end)
 
   t.it("exclusive selection flashes only the copied characters", function()

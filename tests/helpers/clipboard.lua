@@ -82,8 +82,9 @@ M.copying = function()
   c.flash_screen = function()
     local Screen = require("test.functional.ui.screen")
     local screen = Screen.new(24, 6)
-    screen:set_default_attr_ids({ [99] = { background = 0x123456 } })
+    screen:set_default_attr_ids({ [98] = { background = 0x654321 }, [99] = { background = 0x123456 } })
     n.api.nvim_set_hl(0, "PantryClipboardCopy", { bg = 0x123456 })
+    n.api.nvim_set_hl(0, "PantryClipboardPaste", { bg = 0x654321 })
     return screen
   end
   c.map_operator = function(lhs)
