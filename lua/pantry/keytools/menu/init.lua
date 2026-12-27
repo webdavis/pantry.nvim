@@ -25,6 +25,7 @@ local menu_for = function(options, counts, records)
     buffer = vim.api.nvim_get_current_buf,
     layout = core_popup.layout({
       cells = vim.fn.strdisplaywidth,
+      groups = options.order.groups,
       symbols = options.symbols,
       room = function()
         return math.floor(vim.o.lines * 9 / 10) - 2

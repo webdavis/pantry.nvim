@@ -10,7 +10,7 @@ local defaults = {
   settle = 80,
   exclude = {},
   usage = { days = 30, rarely = 5 },
-  order = { groups = true, sort = "alpha" },
+  order = { groups = false, sort = "alpha" },
   hints = true,
   symbols = true,
   groups = {},

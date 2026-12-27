@@ -68,18 +68,18 @@ t.describe("keytools popup adapter", function()
     vim.api.nvim_set_hl(0, "KeytoolsIconTest", { fg = 0xffffff })
 
     popup.show({
-      rows = { { { "a", "KeytoolsIconTest78" }, { "b", "KeytoolsIconTest35" } } },
+      rows = { { { "a", "KeytoolsIconTestRarely" }, { "b", "KeytoolsIconTestNever" } } },
       width = 30,
     })
     local faded = {
-      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTest78" }).fg,
-      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTest35" }).fg,
+      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTestRarely" }).fg,
+      vim.api.nvim_get_hl(0, { name = "KeytoolsIconTestNever" }).fg,
     }
-    for _, name in ipairs({ "KeytoolsNormal", "KeytoolsIconTest", "KeytoolsIconTest78", "KeytoolsIconTest35" }) do
+    for _, name in ipairs({ "KeytoolsNormal", "KeytoolsIconTest", "KeytoolsIconTestRarely", "KeytoolsIconTestNever" }) do
       vim.api.nvim_set_hl(0, name, {})
     end
 
-    t.eq({ 0xc7c7c7, 0x595959 }, faded)
+    t.eq({ 0xf0f0f0, 0xd1d1d1 }, faded)
   end)
 
   t.it("is never taller, border included, than nine tenths of the editor", function()

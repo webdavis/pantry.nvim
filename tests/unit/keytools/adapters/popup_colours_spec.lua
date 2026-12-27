@@ -68,37 +68,44 @@ t.describe("keytools popup adapter colours", function()
       local fg = function(name)
         return vim.api.nvim_get_hl(0, { name = name }).fg
       end
-      local before = { fg("KeytoolsKey78"), fg("KeytoolsKey35"), fg("KeytoolsGroup35") }
+      local before = { fg("KeytoolsKeyRarely"), fg("KeytoolsKeyNever"), fg("KeytoolsGroupNever") }
       vim.api.nvim_set_hl(0, "KeytoolsKey", { fg = 0x000064 })
       vim.api.nvim_exec_autocmds("ColorScheme", {})
 
-      t.eq({ 0xc7c7c7, 0x595959, 0x232323 }, before)
-      t.eq(0x000023, fg("KeytoolsKey35"))
+      t.eq({ 0xf0f0f0, 0xd1d1d1, 0x525252 }, before)
+      t.eq(0x000052, fg("KeytoolsKeyNever"))
       for _, name in ipairs({ "KeytoolsNormal", "KeytoolsKey", "KeytoolsGroup" }) do
         vim.api.nvim_set_hl(0, name, {})
       end
     end
   )
 
-  t.it("titles in the text colour, bold and italic, and the faint titles mixed to 55% toward the background", function()
-    local popup = make_sut()
-    local float = vim.api.nvim_get_hl(0, { name = "NormalFloat" })
-    vim.api.nvim_set_hl(0, "KeytoolsNormal", { bg = 0x000000 })
-    vim.api.nvim_set_hl(0, "NormalFloat", { fg = 0xffffff })
-    vim.api.nvim_set_hl(0, "KeytoolsTitle", {})
-    local hl = function(name)
-      local found = vim.api.nvim_get_hl(0, { name = name })
-      return { fg = found.fg, bold = found.bold, italic = found.italic }
+  t.it(
+    "titles in the text colour, bold and italic, and the not-used-yet title mixed to 90% and the nothing-here title to 55% toward the background",
+    function()
+      local popup = make_sut()
+      local float = vim.api.nvim_get_hl(0, { name = "NormalFloat" })
+      vim.api.nvim_set_hl(0, "KeytoolsNormal", { bg = 0x000000 })
+      vim.api.nvim_set_hl(0, "NormalFloat", { fg = 0xffffff })
+      vim.api.nvim_set_hl(0, "KeytoolsTitle", {})
+      local hl = function(name)
+        local found = vim.api.nvim_get_hl(0, { name = name })
+        return { fg = found.fg, bold = found.bold, italic = found.italic }
+      end
+
+      popup.show(layout)
+      local titles = { hl("KeytoolsTitle"), hl("KeytoolsTitleNever"), hl("KeytoolsTitleNothing") }
+      vim.api.nvim_set_hl(0, "NormalFloat", float)
+      vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
+      vim.api.nvim_set_hl(0, "KeytoolsTitle", {})
+
+      t.eq({
+        { fg = 0xffffff, bold = true, italic = true },
+        { fg = 0xe6e6e6, bold = true, italic = true },
+        { fg = 0x8c8c8c, bold = true, italic = true },
+      }, titles)
     end
-
-    popup.show(layout)
-    local titles = { hl("KeytoolsTitle"), hl("KeytoolsTitle55") }
-    vim.api.nvim_set_hl(0, "NormalFloat", float)
-    vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
-    vim.api.nvim_set_hl(0, "KeytoolsTitle", {})
-
-    t.eq({ { fg = 0xffffff, bold = true, italic = true }, { fg = 0x8c8c8c, bold = true, italic = true } }, titles)
-  end)
+  )
 
   t.it("fades the text an object would take toward the background", function()
     local popup = make_sut()
@@ -109,11 +116,11 @@ t.describe("keytools popup adapter colours", function()
     end
 
     popup.show(layout)
-    local faded = { fg("KeytoolsTaken78"), fg("KeytoolsTaken35") }
+    local faded = { fg("KeytoolsTakenRarely"), fg("KeytoolsTakenNever"), fg("KeytoolsTakenNothing") }
     vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
     vim.api.nvim_set_hl(0, "KeytoolsTaken", {})
 
-    t.eq({ 0xc7c7c7, 0x595959 }, faded)
+    t.eq({ 0xf0f0f0, 0xd1d1d1, 0x595959 }, faded)
   end)
 
   t.it("fades the text from Normal's colour when the float colour has no text colour", function()
@@ -126,12 +133,12 @@ t.describe("keytools popup adapter colours", function()
     vim.api.nvim_set_hl(0, "KeytoolsText", {})
 
     popup.show(layout)
-    local faded = vim.api.nvim_get_hl(0, { name = "KeytoolsText35" }).fg
+    local faded = vim.api.nvim_get_hl(0, { name = "KeytoolsTextNever" }).fg
     vim.api.nvim_set_hl(0, "Normal", normal)
     vim.api.nvim_set_hl(0, "NormalFloat", float)
     vim.api.nvim_set_hl(0, "KeytoolsNormal", {})
     vim.api.nvim_set_hl(0, "KeytoolsText", {})
 
-    t.eq(0x464646, faded)
+    t.eq(0xa4a4a4, faded)
   end)
 end)

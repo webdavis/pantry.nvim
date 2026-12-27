@@ -33,12 +33,19 @@ t.describe("keytools config", function()
     t.eq(80, options.settle)
   end)
 
-  t.it("counts uses over 30 days with fewer than 5 as rare, and orders rows by group, then by key", function()
+  t.it("defaults to alphabetical keys and allows usage sections without changing the sort", function()
     local config = make_sut()
 
     local options = config.resolve(nil)
 
-    t.eq({ { days = 30, rarely = 5 }, { groups = true, sort = "alpha" } }, { options.usage, options.order })
+    local sections = config.resolve({ order = { groups = true } })
+    t.eq({ false, "alpha", true, "alpha" }, {
+      options.order.groups,
+      options.order.sort,
+      sections.order.groups,
+      sections.order.sort,
+    })
+    t.eq({ days = 30, rarely = 5 }, options.usage)
   end)
 
   t.it("shows shorter-way hints by default", function()

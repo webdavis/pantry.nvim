@@ -11,7 +11,7 @@ end
 
 t.describe("keytools popup layout sections", function()
   t.it(
-    "splits the rows into most, rarely and never used, each later section after a blank row and a dashed title, its colours at 78% and 35%",
+    "splits the rows into most, rarely and never used, each later section after a blank row and a dashed title, its colours at 94% and 82%",
     function()
       local layout = make_sut()
 
@@ -26,16 +26,16 @@ t.describe("keytools popup layout sections", function()
         { { " " }, { "a", "KeytoolsKey" }, { "  Add", "KeytoolsText" } },
         {},
         { { " " }, { "── ", "KeytoolsRule" }, { "rarely used", "KeytoolsTitle" }, { " ──", "KeytoolsRule" } },
-        { { " " }, { "b", "KeytoolsKey78" }, { "  Blame", "KeytoolsText78" } },
-        { { " " }, { "g", "KeytoolsKey78" }, { "  \u{f07b} Git", "KeytoolsGroup78" } },
+        { { " " }, { "b", "KeytoolsKeyRarely" }, { "  Blame", "KeytoolsTextRarely" } },
+        { { " " }, { "g", "KeytoolsKeyRarely" }, { "  \u{f07b} Git", "KeytoolsGroupRarely" } },
         {},
         {
           { " " },
           { "── ", "KeytoolsRule" },
-          { "not used yet", "KeytoolsTitle55" },
+          { "not used yet", "KeytoolsTitleNever" },
           { " ──", "KeytoolsRule" },
         },
-        { { " " }, { "c", "KeytoolsKey35" }, { "  Commit", "KeytoolsText35" } },
+        { { " " }, { "c", "KeytoolsKeyNever" }, { "  Commit", "KeytoolsTextNever" } },
       }, { unpack(shown.rows, 3, 10) })
     end
   )
@@ -84,9 +84,14 @@ t.describe("keytools popup layout sections", function()
     t.eq({
       { { " " }, { "w", "KeytoolsKey" }, { "  word", "KeytoolsText" }, { "  harpoon", "KeytoolsTaken" } },
       {},
-      { { " " }, { "── ", "KeytoolsRule" }, { "nothing here", "KeytoolsTitle55" }, { " ──", "KeytoolsRule" } },
-      { { " " }, { '"', "KeytoolsKey35" }, { "  quotes", "KeytoolsText35" } },
-      { { " " }, { "t", "KeytoolsKey35" }, { "  tag", "KeytoolsText35" } },
+      {
+        { " " },
+        { "── ", "KeytoolsRule" },
+        { "nothing here", "KeytoolsTitleNothing" },
+        { " ──", "KeytoolsRule" },
+      },
+      { { " " }, { '"', "KeytoolsKeyNothing" }, { "  quotes", "KeytoolsTextNothing" } },
+      { { " " }, { "t", "KeytoolsKeyNothing" }, { "  tag", "KeytoolsTextNothing" } },
     }, { unpack(shown.rows, 3, 7) })
   end)
 
