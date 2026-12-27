@@ -149,9 +149,12 @@ unreadable file counts as no uses.
 
 A key is in one of three groups: `never` when it has no uses in the last `usage.days` days,
 `rarely` when it has fewer than `usage.rarely`, and `most` otherwise.
-Each menu stays at full brightness until you have used three different choices in that menu and
-one has reached `most`. Then less-used keys fade slightly. With sections enabled, the most-used
-keys come first, followed by `rarely used` and `not used yet`.
+By default, the menu shows use counts on the right. `–` means unused, and a folded range shows
+the total for its keys. Keys and descriptions stay at full brightness.
+
+With `order = { groups = true }`, usage sections replace the counts. They appear once you have
+used three different choices in that menu and one has reached `most`. Less-used keys then fade
+slightly, with `rarely used` and `not used yet` below the most-used keys.
 
 ## Key history
 
