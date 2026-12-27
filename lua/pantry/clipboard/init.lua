@@ -21,6 +21,7 @@ local paste_flasher =
   flash.new(vim.api.nvim_create_namespace("pantry.clipboard.paste"), "PantryClipboardPaste", vim.hl.range)
 
 local flash_paste = function(buf, range)
+  paste_flasher.clear()
   paste_flasher.show(buf, range, config.flash)
 end
 

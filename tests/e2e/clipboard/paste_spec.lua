@@ -107,4 +107,20 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ any = "12{98:%^?ab}34 +|\n56{98:cd}78 " })
   end)
+
+  t.it("a second put replaces the flash of the first", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one", "two" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+    c.press('"ap')
+    screen:expect({ any = "{98:" })
+
+    c.press('j"ap')
+
+    screen:expect({ any = "oXYne +|\ntwo{98:X%^?Y} ", timeout = 2000 })
+  end)
 end)
