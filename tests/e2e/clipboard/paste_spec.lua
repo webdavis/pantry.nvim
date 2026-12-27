@@ -123,4 +123,38 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ any = "oXYne +|\ntwo{98:X%^?Y} ", timeout = 2000 })
   end)
+
+  t.it("disable clears a showing paste flash, and a put after it flashes nothing", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+    c.press('"ap')
+    screen:expect({ any = "{98:" })
+
+    n.exec_lua([[require("pantry.clipboard").disable()]])
+    screen:expect({ none = "{98:", timeout = 100 })
+    c.press('"ap')
+
+    screen:expect({ any = "oXYX%^Yne", none = "{98:", timeout = 100 })
+  end)
+
+  t.it("setup again clears a showing paste flash", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "one" })
+    n.fn.setreg("a", "XY", "v")
+    local screen = c.flash_screen()
+    c.press('"ap')
+    screen:expect({ any = "{98:" })
+
+    c.setup("{ flash = { timeout = 10000 } }")
+
+    screen:expect({ none = "{98:", timeout = 100 })
+  end)
 end)

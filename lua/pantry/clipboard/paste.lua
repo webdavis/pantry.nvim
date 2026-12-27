@@ -9,6 +9,10 @@ local adds_known_text = function(event)
   return event.regname ~= "." and table.concat(event.regcontents) ~= ""
 end
 
+M.stop = function()
+  pcall(vim.api.nvim_del_augroup_by_name, group)
+end
+
 M.start = function(flash)
   if vim.fn.exists("##TextPutPost") == 0 then
     return

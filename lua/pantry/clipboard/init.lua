@@ -239,6 +239,8 @@ M.disable = function()
   keymaps.unmap()
   operator.cancel()
   flasher.clear()
+  paste.stop()
+  paste_flasher.clear()
   release_highlights()
   config = defaults
   enabled = false
