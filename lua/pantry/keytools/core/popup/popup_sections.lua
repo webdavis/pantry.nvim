@@ -66,7 +66,7 @@ local section_rows = function(rows, section, widths, look, fades)
   local shown, sources = {}, {}
   for _, row in ipairs(rows) do
     if group_of(row, look) == section.group then
-      local by_use = section.by_use or look.groups == false and section.group == "most"
+      local by_use = section.by_use and look.groups ~= false
       local strength = fades and by_use and FADES[row.group or "most"] or section.strength or ""
       local key = M.key_of(row, look.label)
       local start = 1 + widths.key - look.cells(key)

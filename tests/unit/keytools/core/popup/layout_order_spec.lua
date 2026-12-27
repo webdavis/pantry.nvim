@@ -5,15 +5,23 @@ t.describe("keytools popup order", function()
   t.it("keeps folders and mappings in key order without usage headings when groups are off", function()
     local layout = popup.layout({ cells = vim.fn.strdisplaywidth, groups = false, symbols = false })
     local shown = layout.of({
-      { key = "a", kind = "group", desc = "Actions", group = "never" },
-      { key = "b", kind = "mapping", desc = "Blame", group = "rarely" },
-      { key = "s", kind = "mapping", desc = "Status", group = "most" },
+      { key = "a", kind = "group", desc = "Actions", group = "never", uses = 0 },
+      { key = "b", kind = "mapping", desc = "Blame", group = "rarely", uses = 2 },
+      { key = "s", kind = "mapping", desc = ("Status "):rep(10), group = "most", uses = 120 },
     }, { "g" })
 
     t.eq({
-      { "a", "KeytoolsKeyNever" },
-      { "b", "KeytoolsKeyRarely" },
+      { "a", "KeytoolsKey" },
+      { "b", "KeytoolsKey" },
       { "s", "KeytoolsKey" },
     }, { shown.rows[3][2], shown.rows[4][2], shown.rows[5][2] })
+    for i, count in ipairs({ "–", "2×", "120×" }) do
+      local row = shown.rows[i + 2]
+      local text = table.concat(vim.tbl_map(function(chunk)
+        return chunk[1]
+      end, row))
+      t.eq(count, text:sub(-#count))
+      t.eq(shown.width - 1, vim.fn.strdisplaywidth(text))
+    end
   end)
 end)
