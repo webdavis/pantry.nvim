@@ -199,6 +199,10 @@ M.new = function()
       header = vim.api.nvim_open_win(buf, false, place)
       vim.wo[header].wrap = false
       vim.wo[header].winhighlight = "NormalFloat:PantryStickyContext"
+      -- Without this, `:fclose` and `:only` close the header.
+      if vim.fn.exists("+winpinned") == 1 then
+        vim.wo[header].winpinned = true
+      end
       vim.w[header].pantry_sticky_context = true
       headers[win] = header
     end

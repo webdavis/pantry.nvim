@@ -187,4 +187,13 @@ t.describe("sticky-context header and floating windows", function()
     eq({ split }, headed_windows())
     eq("7 M.run = function(items)", screen.line(1))
   end)
+
+  t.it("stays when :fclose closes the floats over it", function()
+    t.skip(n.fn.exists("+winpinned") == 0, "this Neovim has no 'winpinned'")
+    open_float(nil, n.api.nvim_create_buf(false, true), false)
+
+    n.command("fclose")
+
+    eq("7 M.run = function(items)", screen.line(1))
+  end)
 end)
