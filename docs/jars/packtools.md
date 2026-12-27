@@ -210,8 +210,11 @@ due: `restore` runs every due step. A Neovim with no screen waits for running st
 
 ## Versions and the lock file
 
-vim.pack writes the revision of each plugin to `nvim-pack-lock.json` in your config folder. Keep that
-file with your config. A new machine then installs every plugin at the revision in the file.
+vim.pack writes the revision of each plugin to its lock file: the file `'packlockfile'` names, or
+`nvim-pack-lock.json` in your config folder on Neovim 0.12. Set the option before the first
+`vim.pack` call, which may be the `vim.pack.add()` that installs pantry itself, not only before
+`require("pantry.packtools").setup()`. Keep that file with your config.
+A new machine then installs every plugin at the revision in the file.
 
 `version` takes text or a range:
 
