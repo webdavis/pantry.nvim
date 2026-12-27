@@ -2,7 +2,6 @@ local Search = require("pantry.sticky-context.read.caller_search")
 local calls = require("pantry.sticky-context.read.calls")
 local elixir = require("pantry.sticky-context.read.elixir_family")
 local family = require("pantry.sticky-context.read.family")
-local hover = require("pantry.sticky-context.read.hover")
 local protocol = require("pantry.sticky-context.read.lsp_protocol")
 local Work = require("pantry.sticky-context.read.lsp_work")
 
@@ -20,15 +19,38 @@ local function position(node)
   return "file"
 end
 
+M.name_of = function(deps, origin, owner)
+  if not owner then
+    return calls.TOP_LEVEL
+  end
+  local name = calls.declaration(owner)
+  return name and deps.text_of(name, origin.source)
+end
+
+-- Puts the callers in this file first, then the other files by path, each in source order.
+M.names_in_order = function(callers, file)
+  table.sort(callers, function(a, b)
+    if a.file ~= b.file then
+      return a.file == file or (b.file ~= file and a.file < b.file)
+    end
+    return a.row < b.row
+  end)
+  local names = {}
+  for _, caller in ipairs(callers) do
+    names[#names + 1] = caller.name
+  end
+  return names
+end
+
 local function count_owners(deps, doc, fn, encoding, result, select_node, done)
   local grouped, references = locations(result)
   local pending = 1
-  local count, files = 0, 0
+  local count, files, callers = 0, 0, {}
   local own = position(fn)
   local function finish()
     pending = pending - 1
     if pending == 0 then
-      done(count, files, references)
+      done(count, files, references, M.names_in_order(callers, doc.file))
     end
   end
   for uri, places in pairs(grouped) do
@@ -42,10 +64,13 @@ local function count_owners(deps, doc, fn, encoding, result, select_node, done)
             local row, col = protocol.byte_position(deps, origin, encoding, place)
             local node = select_node(origin, row, col)
             if node then
-              local key = position(calls.enclosing(origin, node))
+              local owner = calls.enclosing(origin, node)
+              local key = position(owner)
               if not seen[key] and (file ~= doc.file or key ~= own) then
                 seen[key] = true
                 count = count + 1
+                callers[#callers + 1] =
+                  { file = file, row = owner and owner:start() or -1, name = M.name_of(deps, origin, owner) }
               end
             end
           end
@@ -66,8 +91,8 @@ local function count_owners(deps, doc, fn, encoding, result, select_node, done)
 end
 
 local function read_references(deps, doc, fn, encoding, result, done)
-  count_owners(deps, doc, fn, encoding, result, calls.at, function(count, files, references)
-    done({ references = references, callers = { count = count, files = files } })
+  count_owners(deps, doc, fn, encoding, result, calls.at, function(count, files, references, names)
+    done({ references = references, callers = { count = count, files = files, names = names } })
   end)
 end
 
@@ -181,9 +206,10 @@ M.new = function(adapters)
     local name = calls.declaration(fn)
     if doc.language == "bash" then
       if name then
-        local _, count = calls.count_by_name(doc, deps.text_of(name, doc.source), fn, deps.text_of)
-        values.callers = { count = count, files = 1 }
+        local _, count, names = calls.count_by_name(doc, deps.text_of(name, doc.source), fn, deps.text_of)
+        values.callers = { count = count, files = 1, names = names }
       end
+      values.callees = calls.declared_callees(doc, fn, deps.text_of)
     else
       local ref_method = "textDocument/references"
       local refs = name and supporting(ref_method)
@@ -202,6 +228,8 @@ M.new = function(adapters)
       if root then
         pending = pending + 1
         read_callees(deps, definition, doc, fn, root, finish)
+      elseif not definition then
+        values.callees = calls.declared_callees(doc, fn, deps.text_of)
       end
 
       local impl_method = "textDocument/implementation"
@@ -243,18 +271,13 @@ M.new = function(adapters)
         and not values.family
         and elixir.can_hover(doc, fn, deps.text_of)
         and name
-      local hover_target = elixir_method or hover.target(fn, doc.language, name)
       local hover_method = "textDocument/hover"
-      local client = hover_target and supporting(hover_method)
+      local client = elixir_method and supporting(hover_method)
       if client then
         pending = pending + 1
-        request(deps, client, hover_method, doc, hover_target, nil, function(result)
-          if elixir_method then
-            local owner = elixir.from_hover(result)
-            finish({ family = owner and { kind = "implements", owner = owner } or nil })
-          else
-            finish({ return_type = hover.return_type(result, doc.language) })
-          end
+        request(deps, client, hover_method, doc, elixir_method, nil, function(result)
+          local owner = elixir.from_hover(result)
+          finish({ family = owner and { kind = "implements", owner = owner } or nil })
         end)
       end
     end

@@ -2,6 +2,20 @@ local path = require("pantry.sticky-context.present.path")
 
 local M = {}
 
+local WORD = "PantryStickyContextFactWord"
+local TROUBLE = { warn = "PantryStickyContextFactWarn", error = "PantryStickyContextFactError" }
+
+local ICONS = {
+  git = { "\u{e702} ", "git " },
+  test = { "\u{f0c3} ", "test " },
+  passed = { "\u{f00c}", "✓" },
+  failed = { "\u{f00d}", "✗" },
+}
+
+local icon = function(name, options)
+  return ICONS[name][options.icons and 1 or 2]
+end
+
 local counted = function(count, singular, plural)
   return ("%d %s"):format(count, count == 1 and singular or plural)
 end
@@ -15,6 +29,36 @@ local joined = function(...)
     end
   end
   return table.concat(kept, " · ")
+end
+
+-- Splits a label into its numbers, in the value colour, and the words between them.
+local numbers_apart = function(text)
+  local parts = {}
+  for words, digits in text:gmatch("(%D*)(%d*)") do
+    if words ~= "" then
+      parts[#parts + 1] = { words, WORD }
+    end
+    if digits ~= "" then
+      parts[#parts + 1] = { digits }
+    end
+  end
+  return parts
+end
+
+-- Shows the first `limit` names and counts the rest.
+local named = function(word, names, total, limit, group)
+  local shown = math.min(#names, limit or #names)
+  local parts = { { word .. " ", WORD } }
+  for index = 1, shown do
+    parts[#parts + 1] = { names[index], group }
+    if index < shown then
+      parts[#parts + 1] = { ", ", WORD }
+    end
+  end
+  if total > shown then
+    parts[#parts + 1] = { (" +%d"):format(total - shown), WORD }
+  end
+  return parts
 end
 
 local AGE_UNITS = {
@@ -34,26 +78,25 @@ local age_of = function(seconds)
   return "<1m"
 end
 
-local TEST_LABELS = { failed = "test failed", passed = "test passed", stale = "test failed (stale)" }
+local TEST_MARKS = { passed = "passed", failed = "failed", stale = "failed" }
+local TEST_GROUPS = {
+  passed = "PantryStickyContextFactPassed",
+  failed = "PantryStickyContextFactFailed",
+  stale = "PantryStickyContextFactWarn",
+}
 
-local WORDS = {
+local LABELS = {
   problems = function(value)
     return joined(
       value.errors > 0 and counted(value.errors, "error", "errors") or nil,
       value.warnings > 0 and counted(value.warnings, "warning", "warnings") or nil
     )
   end,
-  test_result = function(value)
-    return TEST_LABELS[value]
-  end,
   notes = function(value)
     return joined(
       value.todo > 0 and ("%d TODO"):format(value.todo) or nil,
       value.fixme > 0 and ("%d FIXME"):format(value.fixme) or nil
     )
-  end,
-  uncommitted = function(value)
-    return ("+%d −%d uncommitted"):format(value.added, value.removed)
   end,
   last_change = function(value)
     return age_of(value.age) .. " ago · " .. value.author
@@ -90,42 +133,14 @@ local WORDS = {
     end
     return table.concat(labels, " · ")
   end,
-  doc = function(value)
-    return value
-  end,
-  return_type = function(value)
-    return "returns " .. value
-  end,
-  callers = function(value)
-    local count = counted(value.count, "caller", "callers")
-    if value.approximate then
-      return "~" .. count
-    end
-    return count .. " in " .. counted(value.files, "file", "files")
-  end,
   references = function(value)
     return counted(value, "reference", "references")
-  end,
-  callees = function(value)
-    local names = table.concat(value, ", ", 1, math.min(2, #value))
-    return "calls " .. names .. (#value > 2 and (" +%d"):format(#value - 2) or "")
   end,
   implementations = function(value)
     return counted(value, "implementation", "implementations")
   end,
-  family = function(value)
-    if value.kind == "implements" then
-      return "implements " .. value.owner
-    end
-    return "overrides " .. value.owner .. (value.separator or ".") .. value.method
-  end,
   size = function(value)
     return counted(value, "line", "lines")
-  end,
-  neighbours = function(value)
-    local above = value.above and "↑ " .. value.above
-    local below = value.below and "↓ " .. value.below
-    return above and below and above .. " " .. below or above or below
   end,
   breakpoints = function(value)
     return counted(value, "breakpoint", "breakpoints")
@@ -139,7 +154,6 @@ local WORDS = {
   keys = function(value)
     return counted(value, "key", "keys")
   end,
-  path = path.jq,
   words = function(value)
     return counted(value, "word", "words")
   end,
@@ -148,8 +162,78 @@ local WORDS = {
   end,
 }
 
-M.of = function(fact)
-  return WORDS[fact.name](fact.value)
+local PARTS = {
+  callers = function(value, options)
+    if #(value.names or {}) == 0 then
+      return numbers_apart(counted(value.count, "caller", "callers"))
+    end
+    return named("callers", value.names, value.count, options.names, "PantryStickyContextFactCallers")
+  end,
+  callees = function(value, options)
+    return named("calls", value, #value, options.names, "PantryStickyContextFactCalls")
+  end,
+  uncommitted = function(value, options)
+    return {
+      { icon("git", options), "PantryStickyContextFactGit" },
+      { ("+%d"):format(value.added), "PantryStickyContextFactAdded" },
+      { " " },
+      { ("−%d"):format(value.removed), "PantryStickyContextFactRemoved" },
+    }
+  end,
+  test_result = function(value, options)
+    local parts = {
+      { icon("test", options), WORD },
+      { icon(TEST_MARKS[value], options), TEST_GROUPS[value] },
+    }
+    if value == "stale" then
+      parts[#parts + 1] = { " stale", WORD }
+    end
+    return parts
+  end,
+  doc = function(value)
+    return { { value } }
+  end,
+  neighbours = function(value)
+    local parts = {}
+    if value.above then
+      parts = { { "after ", WORD }, { value.above } }
+    end
+    if value.below then
+      parts[#parts + 1] = { #parts > 0 and ", before " or "before ", WORD }
+      parts[#parts + 1] = { value.below }
+    end
+    return parts
+  end,
+  path = function(value)
+    return { { path.jq(value) } }
+  end,
+  family = function(value)
+    if value.kind == "implements" then
+      return { { "implements ", WORD }, { value.owner } }
+    end
+    return { { "overrides ", WORD }, { value.owner .. (value.separator or ".") .. value.method } }
+  end,
+}
+
+-- Gives the fact as parts of text, each with the group that colours it or none for the value colour.
+M.parts = function(fact, options)
+  options = options or {}
+  if fact.trouble and fact.name ~= "test_result" then
+    return { { LABELS[fact.name](fact.value), TROUBLE[fact.trouble] } }
+  end
+  local parts = PARTS[fact.name]
+  if parts then
+    return parts(fact.value, options)
+  end
+  return numbers_apart(LABELS[fact.name](fact.value))
+end
+
+M.of = function(fact, options)
+  local text = {}
+  for index, part in ipairs(M.parts(fact, options)) do
+    text[index] = part[1]
+  end
+  return table.concat(text)
 end
 
 return M

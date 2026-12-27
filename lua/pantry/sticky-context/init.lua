@@ -12,6 +12,8 @@ local placing = require("pantry.sticky-context.present.placing")
 local Breakpoints = require("pantry.sticky-context.read.breakpoints")
 local SearchMatches = require("pantry.sticky-context.read.search_matches")
 local wording = require("pantry.sticky-context.present.wording")
+local fact_row = require("pantry.sticky-context.present.fact_row")
+local calls = require("pantry.sticky-context.read.calls")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
 local Memory = require("pantry.sticky-context.read.memory")
@@ -25,6 +27,8 @@ local defaults = {
   height = 4,
   limits = { nesting = 5, complexity = 12, exits = 6, arguments = 5, commits = 5, coverage = 80 },
   remember = false,
+  history = false,
+  icons = true,
   heights = {},
   keys = {
     fewer = "<M-->",
@@ -46,6 +50,8 @@ local Draw = require("pantry.sticky-context.draw")
 local draw = Draw.new()
 
 local TEETH_ROWS = 1
+-- The row of facts above the teeth covers a line of the window, as the teeth do.
+local FACT_ROWS = 1
 
 local memory = Memory.new(vim.fs.joinpath(vim.fn.stdpath("state"), "pantry", "sticky-context.json"), {
   open = io.open,
@@ -300,22 +306,32 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   else
     related.forget(win)
   end
-  local chosen = facts.choose(values, config.limits, values.history and os.time())
-  local separate
-  for index, fact in ipairs(chosen) do
-    fact.text = wording.of(fact)
-    fact.columns = vim.fn.strdisplaywidth(fact.text)
-    if fact.name == "test_result" and test_row ~= row then
-      separate = index
+  local chosen = facts.choose(values, config.limits, values.history and os.time(), { history = config.history })
+  local options = { icons = config.icons, width_of = vim.fn.strdisplaywidth }
+  local described = function(list)
+    for _, fact in ipairs(list) do
+      fact.parts = wording.parts(fact, options)
+      fact.columns = fact_row.columns(fact.parts, options.width_of)
     end
+    return list
   end
   local report
-  if separate then
-    report = placing.place({ table.remove(chosen, separate) }, room(pinned[test_row]))
-    report.row = test_row
+  for index, fact in ipairs(chosen) do
+    if fact.name == "test_result" and test_row ~= row then
+      local beside = described({ table.remove(chosen, index) })
+      report = { row = test_row, beside = placing.place(beside, room(pinned[test_row]).beside) }
+      break
+    end
   end
-  local placed = placing.place(chosen, room(pinned[row]))
-  placed.row = row
+  local split = fact_row.split(chosen)
+  local space = room(pinned[row])
+  local placed = { row = row, beside = placing.place(described(split.beside), space.beside) }
+  local name = node and subject.kind == "function" and calls.declaration(node)
+  local parts = space.free_rows > 0
+    and fact_row.fit(name and vim.treesitter.get_node_text(name, buf), split.row, space.below, options)
+  if parts then
+    placed.line = { parts = parts, columns = fact_row.columns(parts, options.width_of) }
+  end
   return placed, report
 end
 
@@ -336,21 +352,39 @@ refresh = function(win, check_reports)
   local pinnable = lines.worth_pinning(chain, cursor[1])
   local height = dials.height(file, vim.bo[buf].filetype)
   local room_above = rows_between(win, info.topline, cursor[1]) - TEETH_ROWS
-  local chosen = pins.choose(peeked and pinnable or views.show(pinnable, dials.view(file)), {
-    height = height,
-    room = peeked and info.height - TEETH_ROWS or room_above,
-    top_line = info.topline,
-  })
-  local lit = focus.lit(win)
-  local text_columns = info.width - info.textoff
-  local found, report = facts_of(win, buf, file, cursor, chain, steps, chosen.pinned, function(scope)
-    return {
-      beside = text_columns - math.max(0, vim.fn.strdisplaywidth(scope.text) - info.leftcol),
-      below = text_columns,
+  local choose = function(covered_rows)
+    return pins.choose(peeked and pinnable or views.show(pinnable, dials.view(file)), {
       height = height,
-      free_rows = room_above - #chosen.pinned,
-    }
-  end)
+      room = peeked and info.height - TEETH_ROWS or room_above,
+      top_line = info.topline,
+      covered_rows = covered_rows,
+    })
+  end
+  local text_columns = info.width - info.textoff
+  local facts_for = function(pinned)
+    return facts_of(win, buf, file, cursor, chain, steps, pinned, function(scope)
+      return {
+        beside = text_columns - math.max(0, vim.fn.strdisplaywidth(scope.text) - info.leftcol),
+        below = text_columns,
+        height = height,
+        free_rows = room_above - #pinned,
+      }
+    end)
+  end
+  local chosen = choose(FACT_ROWS + TEETH_ROWS)
+  local found, report = facts_for(chosen.pinned)
+  if not (found and found.line) then
+    local without_facts = choose(TEETH_ROWS)
+    if #without_facts.pinned ~= #chosen.pinned then
+      chosen = without_facts
+      found, report = facts_for(chosen.pinned)
+      -- A fact row here would cover the block that the first choice pinned.
+      if found then
+        found.line = nil
+      end
+    end
+  end
+  local lit = focus.lit(win)
   local lines = {}
   for index, scope in ipairs(chosen.pinned) do
     local cut, padding = clip_at(win, scope.line, info.leftcol, #scope.text)
@@ -504,6 +538,7 @@ M.enable = function()
   augroup = id
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
+  vim.api.nvim_create_autocmd("OptionSet", { group = id, pattern = "background", callback = draw.define_highlights })
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufWinEnter", "BufFilePost" }, {
     group = id,
     callback = function(event)
@@ -697,6 +732,8 @@ local validate = function(opts)
     end
   end
   vim.validate("pantry.sticky-context.remember", opts.remember, "boolean", true)
+  vim.validate("pantry.sticky-context.history", opts.history, "boolean", true)
+  vim.validate("pantry.sticky-context.icons", opts.icons, "boolean", true)
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)
 end
 

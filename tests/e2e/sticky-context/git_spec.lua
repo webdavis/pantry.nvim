@@ -1,7 +1,7 @@
 local t = require("test.testutil")
 local Helpers = require("tests.helpers")
 local Folder = require("tests.folder")
-local Screen = require("test.functional.ui.screen")
+local header = require("tests.helpers.sticky_header")
 local n = Helpers.n
 
 local SOURCE = {
@@ -19,18 +19,18 @@ local repository
 t.describe("sticky-context git header", function()
   Helpers.new_child([[require("pantry.sticky-context").setup()]])
 
-  t.it("shows the history of a tracked function without another cursor move", function()
+  t.it("shows the history of a tracked function with history on, without another cursor move", function()
+    n.exec_lua([[require("pantry.sticky-context").setup({ history = true })]])
     local file = repository()
     n.command("edit " .. vim.fn.fnameescape(file))
     n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
-    local screen = Screen.new(80, 24, nil, n.get_session())
 
     n.exec_lua([[
       vim.fn.winrestview({ topline = 3, lnum = 6 })
       vim.api.nvim_exec_autocmds("WinScrolled", {})
     ]])
 
-    screen:expect({ any = "3d ago · Stephen" })
+    t.eq(true, header.shows("3d ago · Stephen", 5000))
   end)
 end)
 

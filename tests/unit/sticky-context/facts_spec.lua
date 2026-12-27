@@ -20,6 +20,25 @@ t.describe("sticky-context facts", function()
     t.eq({ "problems", "notes", "size" }, names_of(chosen))
   end)
 
+  t.it("leaves out the last change and a calm change rate unless history is on", function()
+    local values = { history = { times = { 900, 800 }, author = "Stephen" } }
+    local limits = { commits = 5 }
+
+    local hidden = facts.choose(values, limits, 1000)
+    local shown = facts.choose(values, limits, 1000, { history = true })
+
+    t.eq({}, names_of(hidden))
+    t.eq({ "last_change", "commits" }, names_of(shown))
+  end)
+
+  t.it("warns about frequent changes even with history off", function()
+    local values = { history = { times = { 900, 800 }, author = "Stephen" } }
+
+    local chosen = facts.choose(values, { commits = 2 }, 1000)
+
+    t.eq({ "commits" }, names_of(chosen))
+  end)
+
   t.it("turns nesting yellow at its limit and leaves it out below", function()
     local deep, shallow = { depth = 5 }, { depth = 4 }
 

@@ -1,10 +1,5 @@
 local gradient = require("pantry.sticky-context.present.gradient")
-
-local FACT_GROUPS = {
-  calm = "PantryStickyContextFact",
-  warn = "PantryStickyContextFactWarn",
-  error = "PantryStickyContextFactError",
-}
+local shade = require("pantry.sticky-context.present.shade")
 
 local M = {}
 
@@ -29,26 +24,98 @@ local definition_of = function(group)
   return vim.api.nvim_get_hl(0, { name = group, create = false })
 end
 
+-- Finds the colours of a capture group, falling back from "@keyword.lua" to "@keyword" as Neovim does.
+local resolved = function(group)
+  local name = group
+  while name do
+    local found = vim.api.nvim_get_hl(0, { name = name, link = false, create = false })
+    if next(found) then
+      return found
+    end
+    name = name:match("^(.*)%.[^.]+$")
+  end
+  return {}
+end
+
+local WORD_SHARE = 0.4
+
 M.new = function()
   local draw = {}
   local headers = {}
   local pinned_lines = {}
   local owned = {}
+  local legible = {}
 
   local define = function(group, definition)
     local current = definition_of(group)
     if (next(current) == nil or vim.deep_equal(current, owned[group])) and not vim.deep_equal(current, definition) then
       vim.api.nvim_set_hl(0, group, definition)
-      owned[group] = definition
+      owned[group] = definition_of(group)
     end
   end
 
+  local text_colour = function()
+    return resolved("PantryStickyContext").fg or resolved("Normal").fg
+  end
+
+  local legible_group = function(group, background)
+    local key = group .. ":" .. tostring(background)
+    if not legible[key] then
+      local found = resolved(group)
+      legible[key] = group
+      local text = text_colour()
+      if background and text and found.fg and shade.contrast(found.fg, background) < 3 then
+        local name = ("PantryStickyContextLegible_%s_%06x"):format(group:gsub("%W", "_"), background)
+        found.fg = shade.legible(found.fg, background, text)
+        vim.api.nvim_set_hl(0, name, found)
+        legible[key] = name
+      end
+    end
+    return legible[key]
+  end
+
+  local define_backgrounds = function()
+    local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+    local light = vim.o.background == "light"
+    if not normal.bg then
+      define("PantryStickyContext", { link = "NormalFloat" })
+      define("PantryStickyContextFacts", { link = "CursorLine" })
+      define("PantryStickyContextFactWord", { link = "Comment" })
+      return
+    end
+    local float = vim.api.nvim_get_hl(0, { name = "NormalFloat", link = false })
+    local header_bg = shade.header(normal.bg, light)
+    local terminal_header, terminal_band =
+      shade.terminal_layers(normal.ctermbg or shade.terminal(normal.bg), header_bg, shade.band(header_bg, light), light)
+    define("PantryStickyContext", { fg = float.fg or normal.fg, bg = header_bg, ctermbg = terminal_header })
+    local header = vim.api.nvim_get_hl(0, { name = "PantryStickyContext", link = false })
+    local band = shade.band(header.bg or normal.bg, light)
+    define("PantryStickyContextFacts", { bg = band, ctermbg = terminal_band })
+    local text = header.fg or normal.fg
+    local word_fg = text and shade.legible(gradient.blend(text, band, WORD_SHARE), band, text)
+    local word = word_fg and { fg = word_fg, ctermfg = shade.terminal(word_fg) }
+    define("PantryStickyContextFactWord", word or { link = "Comment" })
+  end
+
   draw.define_highlights = function()
-    define("PantryStickyContext", { link = "NormalFloat" })
+    for _, name in pairs(legible) do
+      if name:find("^PantryStickyContextLegible_") then
+        vim.api.nvim_set_hl(0, name, {})
+      end
+    end
+    legible = {}
+    define_backgrounds()
     define("PantryStickyContextTeethInactive", { link = "NonText" })
     define("PantryStickyContextNumber", { link = "CursorLineNr" })
     define("PantryStickyContextLit", { link = "DiagnosticWarn" })
-    define("PantryStickyContextFact", { link = "Comment" })
+    define("PantryStickyContextFactName", { bold = true })
+    define("PantryStickyContextFactCallers", { link = "Function" })
+    define("PantryStickyContextFactCalls", { link = "Character" })
+    define("PantryStickyContextFactGit", { link = "Constant" })
+    define("PantryStickyContextFactAdded", { link = "Added" })
+    define("PantryStickyContextFactRemoved", { link = "Removed" })
+    define("PantryStickyContextFactPassed", { link = "DiagnosticOk" })
+    define("PantryStickyContextFactFailed", { fg = colour_of("DiagnosticError"), bold = true })
     define("PantryStickyContextFactWarn", { link = "DiagnosticWarn" })
     define("PantryStickyContextFactError", { link = "DiagnosticError" })
     define("PantryStickyContextTeethStart", { link = "Function" })
@@ -57,6 +124,12 @@ M.new = function()
   end
 
   draw.clear_highlights = function()
+    for _, name in pairs(legible) do
+      if name:find("^PantryStickyContextLegible_") then
+        vim.api.nvim_set_hl(0, name, {})
+      end
+    end
+    legible = {}
     for group, definition in pairs(owned) do
       if vim.deep_equal(definition_of(group), definition) then
         vim.api.nvim_set_hl(0, group, {})
@@ -128,10 +201,11 @@ M.new = function()
     local buf = vim.api.nvim_win_get_buf(header)
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
+    local header_bg = resolved("PantryStickyContext").bg
     for index, row in ipairs(rows) do
       vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, row.number.from, {
         end_col = row.number.to,
-        hl_group = row.lit and "PantryStickyContextLit" or "PantryStickyContextNumber",
+        hl_group = legible_group(row.lit and "PantryStickyContextLit" or "PantryStickyContextNumber", header_bg),
       })
       local groups = row.active and tooth_groups(#(row.teeth or {}), define) or {}
       for tooth, span in ipairs(row.teeth or {}) do
@@ -143,17 +217,23 @@ M.new = function()
           { end_col = span.to, hl_group = groups[tooth] or "PantryStickyContextTeethInactive" }
         )
       end
+      local background = row.band and resolved("PantryStickyContextFacts").bg or header_bg
       for _, span in ipairs(row.colours) do
-        vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, span.from, { end_col = span.to, hl_group = span.group })
+        local group = legible_group(span.group, header_bg)
+        vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, span.from, { end_col = span.to, hl_group = group })
       end
-      for _, fact in ipairs(row.facts or {}) do
+      if row.band then
         vim.api.nvim_buf_set_extmark(
           buf,
           namespace,
           index - 1,
-          fact.from,
-          { end_col = fact.to, hl_group = FACT_GROUPS[fact.trouble or "calm"] }
+          row.band.from,
+          { end_col = row.band.to, hl_group = "PantryStickyContextFacts" }
         )
+      end
+      for _, span in ipairs(row.spans or {}) do
+        local group = legible_group(span.group, background)
+        vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, span.from, { end_col = span.to, hl_group = group })
       end
     end
   end

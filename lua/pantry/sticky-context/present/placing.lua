@@ -1,25 +1,16 @@
 local M = {}
 
-M.gap = function(row, index)
-  return row == "below" and index == 1 and "" or "  "
-end
+local GAP = 2
 
-M.place = function(facts, room)
-  local placed = { beside = {}, below = {} }
-  local row, used, limit = "beside", 0, room.beside
-  local overflow = room.height == 1 and room.free_rows > 0
+-- Keeps the facts, in order, that fit beside the line in `columns`.
+M.place = function(facts, columns)
+  local placed, used = {}, 0
   for _, fact in ipairs(facts) do
-    local width = fact.columns
-    local needed = width + #M.gap(row, #placed[row] + 1)
-    if row == "beside" and used + needed > limit and overflow then
-      row, used, limit = "below", 0, room.below
-      needed = width + #M.gap(row, 1)
-    end
-    if used + needed > limit then
+    if used + GAP + fact.columns > columns then
       break
     end
-    placed[row][#placed[row] + 1] = fact
-    used = used + needed
+    placed[#placed + 1] = fact
+    used = used + GAP + fact.columns
   end
   return placed
 end

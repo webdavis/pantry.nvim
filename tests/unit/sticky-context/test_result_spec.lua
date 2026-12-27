@@ -62,10 +62,7 @@ t.describe("sticky-context test labels", function()
 
     local chosen = facts.choose(values, {})
 
-    t.eq(
-      { "test failed (stale)", "warn", "8 lines" },
-      { wording.of(chosen[1]), chosen[1].trouble, wording.of(chosen[2]) }
-    )
+    t.eq({ "test ✗ stale", "warn", "8 lines" }, { wording.of(chosen[1]), chosen[1].trouble, wording.of(chosen[2]) })
   end)
 end)
 

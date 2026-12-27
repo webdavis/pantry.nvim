@@ -39,6 +39,8 @@ local callee_of = function(node, fields)
   return field and node:field(field)[1]
 end
 
+M.TOP_LEVEL = "top level"
+
 M.name = function(node)
   while node do
     local field = MEMBER[node:type()]
@@ -162,11 +164,56 @@ M.in_body = function(doc, fn, text_of)
   return found
 end
 
+-- The function names of each buffer, kept until the buffer's next edit.
+local known = {}
+
+local declared_names = function(doc, text_of)
+  local kept = doc.buf and known[doc.buf]
+  if kept and kept.tick == doc.tick then
+    return kept.names
+  end
+  local names = {}
+  local function visit(node)
+    if doc.kind_of(node) == "function" then
+      local name = M.declaration(node)
+      if name then
+        names[text_of(name, doc.source)] = true
+      end
+    end
+    for child in node:iter_children() do
+      if child:named() then
+        visit(child)
+      end
+    end
+  end
+  visit(doc.root)
+  if doc.buf and doc.tick then
+    known[doc.buf] = { tick = doc.tick, names = names }
+  end
+  return names
+end
+
+-- Names the functions declared in this file that fn calls, once each, in body order.
+M.declared_callees = function(doc, fn, text_of)
+  local declared = declared_names(doc, text_of)
+  local own = M.declaration(fn)
+  local seen = { [own and text_of(own, doc.source) or ""] = true }
+  local found = {}
+  for _, node in ipairs(M.in_body(doc, fn, text_of)) do
+    local name = text_of(node, doc.source)
+    if declared[name] and not seen[name] then
+      seen[name] = true
+      found[#found + 1] = name
+    end
+  end
+  return found
+end
+
 M.count_by_name = function(doc, name, own, text_of)
   local fields = FIELDS[doc.language]
-  local definitions, count = 0, 0
+  local definitions, count, names = 0, 0, {}
   if not fields then
-    return definitions, count
+    return definitions, count, names
   end
   local function visit(node, function_name, called, inspect_function)
     if not inspect_function and doc.kind_of(node) == "function" then
@@ -177,6 +224,7 @@ M.count_by_name = function(doc, name, own, text_of)
       local found = visit(node, function_name, node == own or nil, true)
       if found and node ~= own then
         count = count + 1
+        names[#names + 1] = function_name and text_of(function_name, doc.source)
       end
       return called
     end
@@ -193,8 +241,9 @@ M.count_by_name = function(doc, name, own, text_of)
   end
   if visit(doc.root) then
     count = count + 1
+    names[#names + 1] = M.TOP_LEVEL
   end
-  return definitions, count
+  return definitions, count, names
 end
 
 return M

@@ -44,21 +44,34 @@ local function write_result(report, status)
   )
 end
 
+local PASSED, FAILED = "\u{f0c3} \u{f00c}", "\u{f0c3} \u{f00d}"
+local STALE = FAILED .. " stale"
+
 local function header_shows(label, opening, count)
   return n.exec_lua(
     [[
     local label, opening, count = ...
+    local whole = function(text)
+      local at = 1
+      while true do
+        local from, to = text:find(label, at, true)
+        if not from then
+          return false
+        end
+        local rest = text:sub(to + 1)
+        if rest == "" or rest:match("^ ·") or rest:match("^ *\n") or rest:match("^ *$") or rest:match("^  ") or rest:match("^ ▼") then
+          return true
+        end
+        at = to + 1
+      end
+    end
     return vim.wait(1500, function()
       local matches = 0
       for _, win in ipairs(vim.api.nvim_list_wins()) do
-        local config = vim.api.nvim_win_get_config(win)
-        if config.relative == 'win' and not config.focusable then
-          for _, line in ipairs(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)) do
-            if (line:sub(-#label) == label or line:find(label .. '  ', 1, true))
-              and (not opening or line:find(opening, 1, true))
-            then
-              matches = matches + 1
-            end
+        if vim.w[win].pantry_sticky_context then
+          local text = table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false), "\n")
+          if whole(text) and (not opening or text:find(opening, 1, true)) then
+            matches = matches + 1
           end
         end
       end
@@ -71,7 +84,7 @@ local function header_shows(label, opening, count)
   )
 end
 
-local function make_sut()
+local function make_sut(failed)
   local project = n.exec_lua(
     [[
     local project = vim.fn.tempname()
@@ -114,7 +127,7 @@ local function make_sut()
   ]],
     project
   )
-  assert(header_shows("test failed"), "The header did not show the initial failure")
+  assert(header_shows(failed or FAILED), "The header did not show the initial failure")
   return report
 end
 
@@ -127,7 +140,17 @@ t.describe("sticky-context test reports", function()
     write_result(report, "passed")
     n.exec_lua([[deliver_report_watch()]])
 
-    t.eq(true, header_shows("test passed"))
+    t.eq(true, header_shows(PASSED))
+  end)
+
+  t.it("words the test result without icons when icons are off", function()
+    n.exec_lua([[require('pantry.sticky-context').setup({ icons = false })]])
+    local report = make_sut("test ✗")
+
+    write_result(report, "passed")
+    n.exec_lua([[deliver_report_watch()]])
+
+    t.eq(true, header_shows("test ✓"))
   end)
 
   t.it("refreshes a test result after scroll rest when the report event is lost", function()
@@ -139,7 +162,7 @@ t.describe("sticky-context test reports", function()
       vim.api.nvim_exec_autocmds('WinScrolled', {})
     ]])
 
-    t.eq(true, header_shows("test passed"))
+    t.eq(true, header_shows(PASSED))
   end)
 
   t.it("finds the first report when its folder is created after setup", function()
@@ -162,7 +185,7 @@ t.describe("sticky-context test reports", function()
     n.fn.mkdir(project .. "/.pwe")
     write_result(project .. "/.pwe/ctrf-report.json", "passed")
 
-    t.eq(true, header_shows("test passed", "test_totals"))
+    t.eq(true, header_shows(PASSED, "test_totals"))
   end)
 
   t.it("marks a failure stale in every stationary split of the edited buffer", function()
@@ -188,14 +211,14 @@ t.describe("sticky-context test reports", function()
       SOURCE
     )
     write_result(report, "failed")
-    t.eq(true, header_shows("test failed", "test_totals", 2))
+    t.eq(true, header_shows(FAILED, "test_totals", 2))
 
     n.exec_lua([[
       vim.api.nvim_buf_set_lines(0, 1, 2, false, { '    subtotal = 11' })
       vim.api.nvim_exec_autocmds('TextChanged', { buffer = 0 })
     ]])
 
-    t.eq(true, header_shows("test failed (stale)", "test_totals", 2))
+    t.eq(true, header_shows(STALE, "test_totals", 2))
   end)
 
   t.it("shows a JUnit result on the pinned test block in JavaScript", function()
@@ -218,6 +241,6 @@ t.describe("sticky-context test reports", function()
     n.fn.winrestview({ topline = 6, lnum = 9 })
     n.exec_lua([[vim.api.nvim_exec_autocmds('WinScrolled', {})]])
 
-    t.eq(true, header_shows("test passed", "test('adds tax'"))
+    t.eq(true, header_shows(PASSED, "test('adds tax'"))
   end)
 end)

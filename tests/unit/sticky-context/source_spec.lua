@@ -120,37 +120,6 @@ t.describe("sticky-context fact sources", function()
     t.eq("$1 label · $@ rest", wording.of(shown[1]))
   end)
 
-  t.it("shows an explicit Rust return type below the pinned line", function()
-    local read = make_sut({ "fn ready(", "    flag: bool,", ") -> bool {", "    flag", "}" }, "rust")
-
-    local shown = facts.choose(read({ line = 1, last = 5, kind = "function" }, { 4, 5 }), LIMITS)
-
-    t.eq("returns bool", wording.of(shown[1]))
-  end)
-
-  t.it("does not repeat the return type written on the pinned line", function()
-    local read = make_sut({ "fn ready() -> bool {", "    true", "}" }, "rust")
-
-    local found = read({ line = 1, last = 3, kind = "function" }, { 2, 5 })
-
-    t.eq(nil, found.return_type)
-  end)
-
-  t.it("shows the Swift result type without its constraints", function()
-    local read = make_sut({
-      "func ready<T>(",
-      "    item: T",
-      ") async throws -> [Bool]?",
-      "where T: Equatable {",
-      "    nil",
-      "}",
-    }, "swift")
-
-    local shown = facts.choose(read({ line = 1, last = 6, kind = "function" }, { 5, 5 }), LIMITS)
-
-    t.eq("returns [Bool]?", wording.of(shown[1]))
-  end)
-
   t.it("shows a jq path to the cursor in YAML, even when the last key is not pinned", function()
     local read = make_sut({ "servers:", "  - name: a", "  - tls: true" }, "yaml")
     local pinned = { line = 1, last = 3, kind = "key", name = "servers" }
