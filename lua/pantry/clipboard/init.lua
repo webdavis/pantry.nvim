@@ -252,7 +252,7 @@ M.is_enabled = function()
 end
 
 M.health = function()
-  health.new({ health = vim.health, has = vim.fn.has })(enabled)
+  health.new({ health = vim.health, has = vim.fn.has, exists = vim.fn.exists })(enabled)
 end
 
 return M

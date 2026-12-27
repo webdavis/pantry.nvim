@@ -2,7 +2,7 @@ local t = require("test.testutil")
 local clipboard_health = require("pantry.clipboard.health")
 local eq = t.eq
 
-local make_sut = function(has_provider)
+local make_sut = function(has_provider, has_put_events)
   local lines = {}
   local record = function(kind)
     return function(message)
@@ -10,9 +10,12 @@ local make_sut = function(has_provider)
     end
   end
   local report = clipboard_health.new({
-    health = { start = record("start"), ok = record("ok"), warn = record("warn") },
+    health = { start = record("start"), ok = record("ok"), warn = record("warn"), info = record("info") },
     has = function(feature)
       return (feature == "clipboard" and has_provider) and 1 or 0
+    end,
+    exists = function(name)
+      return (name == "##TextPutPost" and has_put_events ~= false) and 1 or 0
     end,
   })
   return report, lines
@@ -45,5 +48,18 @@ t.describe("clipboard health", function()
     report(false)
 
     eq({ "start: clipboard", "ok: clipboard is set up and off" }, lines)
+  end)
+
+  t.it("says the paste flash needs Neovim 0.13 when puts fire no event", function()
+    local report, lines = make_sut(true, false)
+
+    report(true)
+
+    eq({
+      "start: clipboard",
+      "ok: clipboard is on",
+      "ok: a clipboard provider is set",
+      "info: the paste flash needs Neovim 0.13 or newer",
+    }, lines)
   end)
 end)

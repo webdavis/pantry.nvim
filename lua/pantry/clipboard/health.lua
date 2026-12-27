@@ -14,6 +14,9 @@ M.new = function(deps)
     else
       health.warn("no clipboard provider, so every copy warns and copies nothing. See :h clipboard")
     end
+    if deps.exists("##TextPutPost") == 0 then
+      health.info("the paste flash needs Neovim 0.13 or newer")
+    end
   end
 end
 
