@@ -209,7 +209,8 @@ local redraws = Redraws.new({
   end,
   view_of = function(win, first_line)
     local top = vim.fn.line("w0", win)
-    return rows_between(win, math.min(first_line or top, top), vim.api.nvim_win_get_cursor(win)[1])
+    local rows = rows_between(win, math.min(first_line or top, top), vim.api.nvim_win_get_cursor(win)[1])
+    return table.concat({ rows, vim.fn.getwininfo(win)[1].textoff }, ":")
   end,
   changed = function(win)
     refresh(win)

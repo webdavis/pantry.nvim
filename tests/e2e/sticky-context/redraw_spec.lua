@@ -63,4 +63,10 @@ t.describe("sticky-context header when the cursor does not move", function()
 
     eq({ true, true }, { closed, shows_after_redraw("  7 M.run") })
   end)
+
+  t.it("stays in line with the text when the columns beside it change", function()
+    n.api.nvim_set_option_value("signcolumn", "yes:2", { win = 0 })
+
+    eq(true, shows_after_redraw("      7 M.run"))
+  end)
 end)
