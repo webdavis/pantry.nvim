@@ -52,4 +52,16 @@ t.describe("helptools pinned sidebar", function()
 
     t.eq(false, vim.api.nvim_win_is_valid(pane))
   end)
+
+  t.it("is pinned again when it opens after a close", function()
+    t.skip(not pinnable, "the pinned sidebar needs Neovim 0.13 or newer")
+    helptools.setup()
+    vim.api.nvim_win_close(open_beside_help(), false)
+    local page = vim.api.nvim_get_current_win()
+    local pane = helptools.sidebar()
+    vim.api.nvim_set_current_win(page)
+    vim.cmd("only")
+
+    t.eq(true, vim.api.nvim_win_is_valid(pane))
+  end)
 end)
