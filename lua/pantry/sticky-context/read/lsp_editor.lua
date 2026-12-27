@@ -6,6 +6,7 @@ local M = {}
 local function buffer_document(buf, file, root, kind_of, language)
   return {
     buf = buf,
+    tick = vim.api.nvim_buf_get_changedtick(buf),
     file = file,
     source = buf,
     root = root,

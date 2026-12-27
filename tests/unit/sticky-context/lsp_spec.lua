@@ -268,6 +268,41 @@ t.describe("sticky-context language server facts", function()
     t.eq({ count = 2, approximate = true, names = { "own", "load" } }, found)
   end)
 
+  t.it("lists the functions of this script a Bash function calls, without asking a server", function()
+    local read = make_sut({
+      "main() { helper; ping -c1 host; send; helper; main; }",
+      "send() { echo sent; }",
+      "helper() { echo help; }",
+    }, {
+      ["textDocument/definition"] = function()
+        error("the Bash server must not receive definition requests")
+      end,
+    }, nil, { language = "bash", file = "/project/main.sh", row = 0, col = 1 })
+    local found
+
+    read(function(values)
+      found = values.callees
+    end)
+
+    t.eq({ "helper", "send" }, found)
+  end)
+
+  t.it("lists the functions of this file a function calls when no server finds definitions", function()
+    local read = make_sut({
+      "local function load() end",
+      "local function run()",
+      "  load(); print(); load()",
+      "end",
+    }, nil, nil, { language = "lua", file = CURRENT, row = 1, col = 6 })
+    local found
+
+    read(function(values)
+      found = values.callees
+    end)
+
+    t.eq({ "load" }, found)
+  end)
+
   t.it("counts Bash callers in the current script without asking the Bash server", function()
     local read = make_sut({
       "work() {",

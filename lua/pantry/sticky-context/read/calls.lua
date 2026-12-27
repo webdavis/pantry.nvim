@@ -164,6 +164,51 @@ M.in_body = function(doc, fn, text_of)
   return found
 end
 
+-- The function names of each buffer, kept until the buffer's next edit.
+local known = {}
+
+local declared_names = function(doc, text_of)
+  local kept = doc.buf and known[doc.buf]
+  if kept and kept.tick == doc.tick then
+    return kept.names
+  end
+  local names = {}
+  local function visit(node)
+    if doc.kind_of(node) == "function" then
+      local name = M.declaration(node)
+      if name then
+        names[text_of(name, doc.source)] = true
+      end
+    end
+    for child in node:iter_children() do
+      if child:named() then
+        visit(child)
+      end
+    end
+  end
+  visit(doc.root)
+  if doc.buf and doc.tick then
+    known[doc.buf] = { tick = doc.tick, names = names }
+  end
+  return names
+end
+
+-- Names the functions declared in this file that fn calls, once each, in body order.
+M.declared_callees = function(doc, fn, text_of)
+  local declared = declared_names(doc, text_of)
+  local own = M.declaration(fn)
+  local seen = { [own and text_of(own, doc.source) or ""] = true }
+  local found = {}
+  for _, node in ipairs(M.in_body(doc, fn, text_of)) do
+    local name = text_of(node, doc.source)
+    if declared[name] and not seen[name] then
+      seen[name] = true
+      found[#found + 1] = name
+    end
+  end
+  return found
+end
+
 M.count_by_name = function(doc, name, own, text_of)
   local fields = FIELDS[doc.language]
   local definitions, count, names = 0, 0, {}

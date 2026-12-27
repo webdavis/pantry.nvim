@@ -210,6 +210,7 @@ M.new = function(adapters)
         local _, count, names = calls.count_by_name(doc, deps.text_of(name, doc.source), fn, deps.text_of)
         values.callers = { count = count, files = 1, names = names }
       end
+      values.callees = calls.declared_callees(doc, fn, deps.text_of)
     else
       local ref_method = "textDocument/references"
       local refs = name and supporting(ref_method)
@@ -228,6 +229,8 @@ M.new = function(adapters)
       if root then
         pending = pending + 1
         read_callees(deps, definition, doc, fn, root, finish)
+      elseif not definition then
+        values.callees = calls.declared_callees(doc, fn, deps.text_of)
       end
 
       local impl_method = "textDocument/implementation"
