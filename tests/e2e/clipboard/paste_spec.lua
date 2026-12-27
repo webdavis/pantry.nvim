@@ -268,4 +268,19 @@ t.describe("clipboard paste flash", function()
     eq({ "o" .. ("X"):rep(200) .. "ne" }, n.api.nvim_buf_get_lines(0, 0, -1, false))
     eq(1, #paste_marks())
   end)
+
+  t.it("flash.timeout = 0 clears the paste flash at once, as it does a copy's", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 0 } }")
+    c.open({ "one" })
+    n.fn.setreg("a", "XY", "v")
+
+    c.press('"ap')
+
+    t.retry(nil, 1000, function()
+      eq({}, paste_marks())
+    end)
+  end)
 end)
