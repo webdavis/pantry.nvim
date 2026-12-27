@@ -12,6 +12,12 @@ local paste_marks = function()
   end)
 end
 
+local copy_marks = function()
+  return n.exec_lua(function()
+    return vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_get_namespaces()["pantry.clipboard.flash"], 0, -1, {})
+  end)
+end
+
 local skip_without_put_events = function()
   return t.skip(not puts_fire_events, "a paste flash needs TextPutPost, from Neovim 0.13")
 end
@@ -282,5 +288,24 @@ t.describe("clipboard paste flash", function()
     t.retry(nil, 1000, function()
       eq({}, paste_marks())
     end)
+  end)
+
+  t.it("a put into a buffer wiped before its flash ends raises no error", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup('{ flash = { timeout = 50 }, keys = { Y = "line" } }')
+    c.open({ "one" })
+    n.command("enew")
+    n.fn.setreg("a", "XY", "v")
+    c.press('"ap')
+    n.command("bwipe!")
+
+    c.press("Y")
+    t.retry(nil, 1000, function()
+      eq({}, copy_marks())
+    end)
+
+    eq("", n.api.nvim_get_vvar("errmsg"))
   end)
 end)
