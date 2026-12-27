@@ -538,6 +538,35 @@ t.describe("sticky-context header", function()
     t.matches("item 1 of 1 · 3 keys · %.servers%[0%]", screen.line(2))
   end)
 
+  t.it("shows more facts as the window widens", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, {
+      "{",
+      '  "servers": [',
+      "    {",
+      '      "name": "a",',
+      '      "port": 80,',
+      '      "tls": {',
+      '        "on": true',
+      "      }",
+      "    }",
+      "  ]",
+      "}",
+    })
+    n.api.nvim_set_option_value("filetype", "json", { buf = 0 })
+    n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
+    n.command("vsplit")
+    n.api.nvim_win_set_width(0, 26)
+    scroll_to(3, 6)
+    local narrow = table.concat(header_lines(), "\n")
+
+    n.api.nvim_win_set_width(0, 60)
+    local wide = table.concat(header_lines(), "\n")
+
+    t.matches("item 1 of 1 · 3 keys", narrow)
+    eq(nil, narrow:find(".servers", 1, true))
+    t.matches("item 1 of 1 · 3 keys · %.servers%[0%]", wide)
+  end)
+
   t.it("puts the facts on a row under the line at height one", function()
     n.exec_lua([[require("pantry.sticky-context").setup({ height = 1 })]])
     open_source()
