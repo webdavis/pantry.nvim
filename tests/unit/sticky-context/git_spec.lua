@@ -11,6 +11,7 @@ local REVISION = ("a"):rep(40)
 local REQUEST = { name = "sort.lua", dir = "/project/src", first = 1, last = 3 }
 local TEXT = "local function sort()\n  return {}\nend\n"
 local LIMITS = { commits = 5 }
+local HISTORY = { history = true }
 
 local make_sut
 
@@ -26,7 +27,7 @@ t.describe("sticky-context git facts", function()
       end,
     })
 
-    local shown = facts.choose(read() or {}, LIMITS, TODAY)
+    local shown = facts.choose(read() or {}, LIMITS, TODAY, HISTORY)
 
     t.eq("4mo ago · Stephen", shown[1] and wording.of(shown[1]))
   end)
@@ -43,8 +44,8 @@ t.describe("sticky-context git facts", function()
     })
 
     local found = read()
-    local warnings = facts.choose(found or {}, LIMITS, TODAY)
-    local calm = facts.choose(found or {}, { commits = 6 }, TODAY)
+    local warnings = facts.choose(found or {}, LIMITS, TODAY, HISTORY)
+    local calm = facts.choose(found or {}, { commits = 6 }, TODAY, HISTORY)
 
     t.eq("7 commits/90d · 5 in 30d", warnings[1] and wording.of(warnings[1]))
     t.eq("warn", warnings[1].trouble)
@@ -82,7 +83,7 @@ t.describe("sticky-context git facts", function()
       end,
     }, { name = "sort.lua", dir = "/project/src", first = 2, last = 7 }, edited)
 
-    local shown = facts.choose(read() or {}, LIMITS, TODAY)
+    local shown = facts.choose(read() or {}, LIMITS, TODAY, HISTORY)
 
     t.eq("+2 −1 uncommitted", shown[1] and wording.of(shown[1]))
     t.eq("3d ago · Stephen", shown[2] and wording.of(shown[2]))
@@ -131,7 +132,7 @@ t.describe("sticky-context git facts", function()
       end,
     }, REQUEST, edited)
 
-    local shown = facts.choose(read() or {}, LIMITS, TODAY)
+    local shown = facts.choose(read() or {}, LIMITS, TODAY, HISTORY)
 
     t.eq("3d ago · Stephen", shown[1] and wording.of(shown[1]))
     t.eq("commits", shown[2].name)
@@ -149,8 +150,8 @@ t.describe("sticky-context git facts", function()
     })
     local cached = read()
 
-    local earlier = facts.choose(cached, LIMITS, TODAY)
-    local later = facts.choose(cached, LIMITS, TODAY + DAY)
+    local earlier = facts.choose(cached, LIMITS, TODAY, HISTORY)
+    local later = facts.choose(cached, LIMITS, TODAY + DAY, HISTORY)
 
     t.eq("warn", earlier[1].trouble)
     t.eq("4d ago · Stephen", wording.of(later[1]))
@@ -168,7 +169,7 @@ t.describe("sticky-context git facts", function()
       end,
     })
 
-    local shown = facts.choose(read() or {}, LIMITS, TODAY)
+    local shown = facts.choose(read() or {}, LIMITS, TODAY, HISTORY)
 
     t.eq(1, #shown)
     t.eq("4mo ago · Stephen", wording.of(shown[1]))

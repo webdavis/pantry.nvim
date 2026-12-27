@@ -78,15 +78,16 @@ local uncommitted = function(values)
   end
 end
 
-local last_change = function(_, _, changed)
-  if changed then
+local last_change = function(_, _, changed, options)
+  if changed and options.history then
     return { name = "last_change", value = changed.last_change }
   end
 end
 
 local frequency = function(warn)
-  return function(_, limits, changed)
-    if changed and changed.quarter > 0 and (changed.recent >= limits.commits) == warn then
+  return function(_, limits, changed, options)
+    local shown = warn or options.history
+    if shown and changed and changed.quarter > 0 and (changed.recent >= limits.commits) == warn then
       return {
         name = "commits",
         value = { quarter = changed.quarter, recent = warn and changed.recent or nil },
@@ -226,11 +227,11 @@ local READERS = {
   tasks,
 }
 
-M.choose = function(values, limits, now)
+M.choose = function(values, limits, now, options)
   local chosen = {}
   local changed = values.history and history.at(values.history, now) or nil
   for _, read in ipairs(READERS) do
-    chosen[#chosen + 1] = read(values, limits, changed)
+    chosen[#chosen + 1] = read(values, limits, changed, options or {})
   end
   return chosen
 end

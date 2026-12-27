@@ -25,6 +25,7 @@ local defaults = {
   height = 4,
   limits = { nesting = 5, complexity = 12, exits = 6, arguments = 5, commits = 5, coverage = 80 },
   remember = false,
+  history = false,
   heights = {},
   keys = {
     fewer = "<M-->",
@@ -300,7 +301,7 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   else
     related.forget(win)
   end
-  local chosen = facts.choose(values, config.limits, values.history and os.time())
+  local chosen = facts.choose(values, config.limits, values.history and os.time(), { history = config.history })
   local separate
   for index, fact in ipairs(chosen) do
     fact.text = wording.of(fact)
@@ -697,6 +698,7 @@ local validate = function(opts)
     end
   end
   vim.validate("pantry.sticky-context.remember", opts.remember, "boolean", true)
+  vim.validate("pantry.sticky-context.history", opts.history, "boolean", true)
   vim.validate("pantry.sticky-context.enabled", opts.enabled, "boolean", true)
 end
 

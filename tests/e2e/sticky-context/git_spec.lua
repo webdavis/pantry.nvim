@@ -19,7 +19,8 @@ local repository
 t.describe("sticky-context git header", function()
   Helpers.new_child([[require("pantry.sticky-context").setup()]])
 
-  t.it("shows the history of a tracked function without another cursor move", function()
+  t.it("shows the history of a tracked function with history on, without another cursor move", function()
+    n.exec_lua([[require("pantry.sticky-context").setup({ history = true })]])
     local file = repository()
     n.command("edit " .. vim.fn.fnameescape(file))
     n.api.nvim_set_option_value("scrolloff", 0, { win = 0 })
