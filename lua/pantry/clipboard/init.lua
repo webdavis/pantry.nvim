@@ -11,10 +11,9 @@ local M = {}
 
 local defaults = { keys = {}, flash = true }
 local config = defaults
-local flash_group = "PantryClipboardCopy"
-local default_highlight = { link = "IncSearch", default = true }
-local owns_highlight = false
-local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), flash_group, vim.hl.range)
+local default_highlights = { PantryClipboardCopy = { link = "IncSearch", default = true } }
+local owned_highlights = {}
+local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), "PantryClipboardCopy", vim.hl.range)
 local paste_flasher =
   flash.new(vim.api.nvim_create_namespace("pantry.clipboard.paste"), "PantryClipboardPaste", vim.hl.range)
 
@@ -22,8 +21,26 @@ local flash_paste = function(buf, range)
   paste_flasher.show(buf, range, config.flash)
 end
 
-local read_highlight = function()
-  return vim.api.nvim_get_hl(0, { name = flash_group, create = false })
+local read_highlight = function(group)
+  return vim.api.nvim_get_hl(0, { name = group, create = false })
+end
+
+local own_highlights = function()
+  for group, default in pairs(default_highlights) do
+    if not next(read_highlight(group)) then
+      vim.api.nvim_set_hl(0, group, default)
+      owned_highlights[group] = default
+    end
+  end
+end
+
+local release_highlights = function()
+  for group, default in pairs(owned_highlights) do
+    if vim.deep_equal(read_highlight(group), default) then
+      vim.api.nvim_set_hl(0, group, {})
+    end
+  end
+  owned_highlights = {}
 end
 
 -- Only a provider that runs a command sets v:shell_error, so a failure left by an earlier system() is cleared first.
@@ -197,10 +214,7 @@ M.setup = function(opts)
   local resolved = registry.resolve(next_config.keys)
   M.disable()
   config = next_config
-  if not next(read_highlight()) then
-    vim.api.nvim_set_hl(0, flash_group, default_highlight)
-    owns_highlight = true
-  end
+  own_highlights()
   for lhs, copies in pairs(resolved) do
     for _, found in ipairs(copies) do
       local desc = found.desc and "clipboard: " .. found.desc
@@ -221,10 +235,7 @@ M.disable = function()
   keymaps.unmap()
   operator.cancel()
   flasher.clear()
-  if owns_highlight and vim.deep_equal(read_highlight(), default_highlight) then
-    vim.api.nvim_set_hl(0, flash_group, {})
-  end
-  owns_highlight = false
+  release_highlights()
   config = defaults
   enabled = false
 end
