@@ -379,4 +379,18 @@ t.describe("clipboard paste flash", function()
 
     screen:expect({ any = "one {98:X%^?Y} three" })
   end)
+
+  t.it("a blockwise put of wide and multibyte characters flashes the block alone", function()
+    if skip_without_put_events() then
+      return
+    end
+    c.setup("{ flash = { timeout = 10000 } }")
+    c.open({ "aé", "cd" })
+    n.fn.setreg("a", { "日é", "ü日" }, "\22")
+    local screen = c.flash_screen()
+
+    c.press('"ap')
+
+    screen:expect({ any = "a{98:%^?日é}é +|\nc{98:ü日}d " })
+  end)
 end)
