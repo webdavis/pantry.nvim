@@ -69,4 +69,13 @@ t.describe("sticky-context header when the cursor does not move", function()
 
     eq(true, shows_after_redraw("      7 M.run"))
   end)
+
+  t.it("follows an edit to a buffer that is not the current one", function()
+    local buf = n.api.nvim_get_current_buf()
+    n.command("vnew")
+
+    n.api.nvim_buf_set_lines(buf, 2, 3, false, { "M.start = function(items)" })
+
+    eq(true, shows_after_redraw("M.start"))
+  end)
 end)
