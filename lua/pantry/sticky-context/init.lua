@@ -1,5 +1,6 @@
 local blocks = require("pantry.blocks")
 local treesitter = require("pantry.treesitter")
+local work_window = require("pantry.work_window")
 local header = require("pantry.sticky-context.present.header")
 local facts = require("pantry.sticky-context.core.facts")
 local focus = require("pantry.focus")
@@ -335,16 +336,11 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   return placed, report
 end
 
-local takes_header = function(win)
-  local place = vim.api.nvim_win_get_config(win)
-  return place.relative == "" or place.focusable and vim.bo[vim.api.nvim_win_get_buf(win)].buftype ~= "nofile"
-end
-
 refresh = function(win, check_reports)
   if not vim.api.nvim_win_is_valid(win) then
     return
   end
-  if not takes_header(win) then
+  if not work_window.is(win) then
     return draw.hide(win)
   end
   if check_reports then
@@ -544,6 +540,7 @@ M.enable = function()
   )
   local id = vim.api.nvim_create_augroup("pantry.sticky-context", {})
   augroup = id
+  work_window.enter()
   draw.define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = id, callback = draw.define_highlights })
   vim.api.nvim_create_autocmd("OptionSet", { group = id, pattern = "background", callback = draw.define_highlights })
@@ -619,7 +616,10 @@ M.enable = function()
   })
   vim.api.nvim_create_autocmd("WinEnter", {
     group = id,
-    callback = refresh_visible,
+    callback = function()
+      work_window.enter()
+      refresh_visible()
+    end,
   })
   vim.api.nvim_create_autocmd({ "FocusGained", "ShellCmdPost", "TermClose" }, {
     group = id,
