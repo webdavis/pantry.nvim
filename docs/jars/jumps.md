@@ -182,7 +182,7 @@ they use the current directory.
 - A jump past either end stops at the first or last file.
 
 Each jump shows the position and the name, such as `4/12 init.lua`. A jump that cannot go further
-adds `(first file)` or `(last file)`.
+adds `(first file)` or `(last file)`. On a narrow screen, `…` stands for the middle of the message.
 
 ## Which keys need a parser
 

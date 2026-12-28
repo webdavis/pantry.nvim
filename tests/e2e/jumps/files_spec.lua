@@ -23,6 +23,18 @@ t.describe("jumps files", function()
     eq("a2.txt", f.press("[f"))
   end)
 
+  t.it("a message too long for the message line loses its middle, so it never asks for Enter", function()
+    local long = "b_file_with_a_name_that_is_longer_than_a_narrow_screen.txt"
+    local dir = Folder.make({ "a.txt", long })
+    n.api.nvim_set_option_value("columns", 40, {})
+    f.open(dir, "a.txt")
+
+    eq(long, f.press("]f"))
+
+    eq(false, n.api.nvim_get_mode().blocking)
+    t.matches("^2/2 b_file_[%w_]*…[%w_]*_screen%.txt$", f.message())
+  end)
+
   t.it("an unnamed buffer in an empty folder says there are no files", function()
     local dir = Folder.make({})
     n.api.nvim_set_option_value("columns", 200, {})
