@@ -58,6 +58,17 @@ t.describe("search refresh", function()
     eq(0, #floats())
   end)
 
+  t.it("the scrollbar stays open through :only and :fclose", function()
+    searched({ "foo", "x", "foo", "x" }, "foo")
+    refresh()
+    local before = floats()
+
+    n.command("only")
+    n.command("silent! fclose")
+
+    eq(before, floats())
+  end)
+
   t.it("scrollbar = false shows no scrollbar", function()
     setup(false)
     searched({ "foo", "x", "foo", "x" }, "foo")

@@ -52,6 +52,10 @@ M.new = function(window_cache)
     vim.bo[buf].bufhidden = "wipe"
     local float = vim.api.nvim_open_win(buf, false, at_the_right_edge(win, height))
     vim.wo[float].winhighlight = "NormalFloat:Normal"
+    -- Without this, `:only` and `:fclose` close the scrollbar.
+    if vim.fn.exists("+winpinned") == 1 then
+      vim.wo[float].winpinned = true
+    end
     strips[win] = { win = float, buf = buf }
     return strips[win]
   end
