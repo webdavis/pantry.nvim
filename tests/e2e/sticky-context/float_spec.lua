@@ -232,4 +232,17 @@ t.describe("sticky-context header and floating windows", function()
 
     eq("notes", screen.line(1):match("%a+"))
   end)
+
+  t.it("moves with its float", function()
+    local float = open_float({ width = 60, height = 12, row = 3, col = 5 })
+    scroll_to(5, 11)
+    n.command("redraw")
+
+    n.api.nvim_win_set_config(float, { relative = "editor", row = 6, col = 10 })
+    n.command("redraw")
+    n.exec_lua("vim.wait(20)")
+    n.command("redraw")
+
+    eq(12, screen.line(7):find("8 M.run = function(items)", 1, true))
+  end)
 end)

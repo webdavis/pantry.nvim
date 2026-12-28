@@ -239,6 +239,7 @@ local redraws = Redraws.new({
       vim.api.nvim_buf_get_changedtick(buf),
       tostring(place.hide),
       tostring(place.zindex),
+      table.concat(vim.fn.win_screenpos(win), ","),
       vim.v.hlsearch,
     }, ":")
   end,
