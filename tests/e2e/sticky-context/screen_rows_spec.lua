@@ -80,4 +80,13 @@ t.describe("sticky-context header and the rows on the screen", function()
 
     eq({ "5     if item.ready then", "3 M.run = function(items)" }, { before, screen.line(1) })
   end)
+
+  t.it("pins a block that a fold brings up under the header", function()
+    n.api.nvim_buf_set_lines(0, 3, 3, false, { "  local a = 1", "  local b = 2", "  local c = 3" })
+    n.command("4,6fold")
+
+    header.scroll_to(4, 13)
+
+    eq("6   for _, item in ipairs(items) do", screen.line(2))
+  end)
 end)
