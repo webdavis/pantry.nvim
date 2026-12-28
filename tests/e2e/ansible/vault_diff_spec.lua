@@ -154,6 +154,31 @@ t.describe("ansible vault diff", function()
     eq({ 1, buffers }, { #n.api.nvim_list_tabpages(), #n.api.nvim_list_bufs() })
   end)
 
+  t.it("q goes back to the vault when the diff's tab is the only one", function()
+    v.needs_ansible()
+    open_changed(160)
+    n.command("Ansible vault diff")
+    n.command("tabonly")
+
+    Helpers.type_keys("q")
+
+    eq({ 1, 1, "vault.yml" }, { n.fn.tabpagenr("$"), n.fn.winnr("$"), n.fn.expand("%:t") })
+  end)
+
+  t.it("q closes the only tab while the vault shows in it and 'switchbuf' reuses windows", function()
+    v.needs_ansible()
+    open_changed(160)
+    n.command("set switchbuf=useopen")
+    local buffers = #n.api.nvim_list_bufs()
+    n.command("Ansible vault diff")
+    n.command("tabonly | split #1 | wincmd p")
+
+    Helpers.type_keys("q")
+
+    eq({ 1, 1, "vault.yml" }, { n.fn.tabpagenr("$"), n.fn.winnr("$"), n.fn.expand("%:t") })
+    eq({ false, buffers }, { n.api.nvim_get_option_value("diff", { win = 0 }), #n.api.nvim_list_bufs() })
+  end)
+
   t.it("only the two sides are compared, and not a float of another plugin", function()
     v.needs_ansible()
     open_changed(160)
