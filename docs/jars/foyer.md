@@ -68,9 +68,9 @@ as a recent file.
 The screen sits near the top of its window, in the middle of its width. It moves back to the
 middle when the window changes size. It is as wide as `width`. In a narrower window it leaves a
 margin of three columns on each side. While it shows, the window shows nothing but the screen: no
-line numbers, sign column, fold column, status column, window bar, `list` marks, cursor line, cursor
-column, color column, spelling marks, wrapped lines or `~` marks below the end. Your own settings
-return when you close the screen or open a file.
+line numbers, sign column, folds, fold column, status column, window bar, `list` marks, cursor line,
+cursor column, color column, spelling marks, wrapped lines or `~` marks below the end. Your own
+settings return when you close the screen or open a file.
 
 The screen is a buffer named `pantry://foyer`, and its filetype is `pantry-foyer`. A statusline or
 another plugin can skip it by that filetype. Only one screen shows at a time: showing it in one

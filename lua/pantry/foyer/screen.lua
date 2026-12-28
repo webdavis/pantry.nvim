@@ -20,6 +20,7 @@ local BARE = {
   relativenumber = false,
   signcolumn = "no",
   foldcolumn = "0",
+  foldenable = false,
   list = false,
   cursorline = false,
   cursorcolumn = false,

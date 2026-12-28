@@ -43,4 +43,14 @@ t.describe("foyer among other windows and settings", function()
       { row_of("README.md") + 2, screen.line(row_of(FOOTER) - 1), screen.line(row_of(FOOTER) + 1) }
     )
   end)
+
+  t.it("fold settings of your own hide no row", function()
+    start({ "set foldmethod=indent foldlevel=0 shiftwidth=1" })
+
+    foyer()
+
+    eq("r  README.md", screen.line(row_of("README.md") or 1))
+    Helpers.type_keys("q")
+    eq(true, n.api.nvim_get_option_value("foldenable", { win = 0 }))
+  end)
 end)
