@@ -82,6 +82,36 @@ t.describe("ansible result diff", function()
     eq("editor", n.api.nvim_win_get_config(0).relative)
   end)
 
+  t.it("q returns to the card when the diff's tab is the only one", function()
+    local command = ansible.needs_ansible()
+    checked(80, command)
+    n.command("6")
+    Helpers.type_keys("K", "d")
+    n.command("tabonly")
+
+    Helpers.type_keys("q")
+
+    t.matches("^> localhost", n.exec_lua("return vim.api.nvim_buf_get_lines(0, 3, 4, false)[1]"))
+    Helpers.type_keys("q")
+    eq({ 1, 1, "site.yml" }, { n.fn.tabpagenr("$"), n.fn.winnr("$"), n.fn.expand("%:t") })
+  end)
+
+  t.it("q closes the only tab while the file shows in it and 'switchbuf' reuses windows", function()
+    local command = ansible.needs_ansible()
+    checked(80, command)
+    n.command("set switchbuf=useopen")
+    n.command("6")
+    Helpers.type_keys("K", "d")
+    n.command("tabonly | split #1 | wincmd p")
+    local buffers = #n.api.nvim_list_bufs()
+
+    Helpers.type_keys("q", "q")
+
+    eq({ 1, 1, "site.yml" }, { n.fn.tabpagenr("$"), n.fn.winnr("$"), n.fn.expand("%:t") })
+    eq({ false, "" }, n.exec_lua("return { vim.wo.diff, vim.wo.winbar }"))
+    t.ok(#n.api.nvim_list_bufs() < buffers)
+  end)
+
   t.it("d on a host with no diff says so", function()
     local command = ansible.needs_ansible()
     checked(80, command)
