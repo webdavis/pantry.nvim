@@ -78,12 +78,13 @@ M.new = function(deps)
     local left = scratch(names[1], before)
     local right = scratch(names[2], vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     vim.cmd("tab sbuffer " .. left)
+    local first = vim.api.nvim_get_current_win()
     vim.cmd({
       cmd = "sbuffer",
       args = { tostring(right) },
       mods = { split = "belowright", vertical = layout.split(vim.o.columns) == "vertical" },
     })
-    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    for _, win in ipairs({ first, vim.api.nvim_get_current_win() }) do
       vim.api.nvim_win_call(win, vim.cmd.diffthis)
     end
   end

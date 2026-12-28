@@ -154,6 +154,21 @@ t.describe("ansible vault diff", function()
     eq({ 1, buffers }, { #n.api.nvim_list_tabpages(), #n.api.nvim_list_bufs() })
   end)
 
+  t.it("only the two sides are compared, and not a float of another plugin", function()
+    v.needs_ansible()
+    open_changed(160)
+    n.exec_lua([[
+      vim.api.nvim_create_autocmd("TabNew", { callback = function()
+        _G.float = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), false,
+          { relative = "editor", row = 0, col = 0, width = 5, height = 1 })
+      end })
+    ]])
+
+    n.command("Ansible vault diff")
+
+    eq(false, n.exec_lua("return vim.wo[_G.float].diff"))
+  end)
+
   t.it("a vault with no committed version says so", function()
     v.needs_ansible()
     local root = v.project({ ["vault.yml"] = v.VAULTS.default })
