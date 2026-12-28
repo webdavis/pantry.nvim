@@ -72,6 +72,16 @@ local paint = function(buf, drawn)
   end
 end
 
+local hold_view = function(buf, win)
+  local last_topline = math.max(1, vim.api.nvim_buf_line_count(buf) - vim.api.nvim_win_get_height(win) + 1)
+  vim.api.nvim_win_call(win, function()
+    local view = vim.fn.winsaveview()
+    if view.leftcol > 0 or view.topline > last_topline then
+      vim.fn.winrestview({ leftcol = 0, topline = math.min(view.topline, last_topline) })
+    end
+  end)
+end
+
 local map_rows = function(buf, mappings, placed, open)
   mappings.unmap()
   local bind = function(key, run)
@@ -287,12 +297,19 @@ M.show = function(config, tools, at_start)
         draw(true)
       end),
     })
+    local hold = while_open(function()
+      local win = vim.fn.win_findbuf(buf)[1]
+      hold_view(buf, win)
+      if state.footer then
+        footer.show(win, state.footer)
+      end
+    end)
     window_events[2] = vim.api.nvim_create_autocmd("WinScrolled", {
-      callback = while_open(function()
-        if state.footer then
-          footer.show(vim.fn.win_findbuf(buf)[1], state.footer)
-        end
-      end),
+      callback = function()
+        hold()
+        -- Neovim reports no second scroll to the line of the last one, so a fast wheel is caught here.
+        vim.schedule(hold)
+      end,
     })
     vim.api.nvim_create_autocmd("BufWipeout", { buffer = buf, callback = close })
     draw(true)

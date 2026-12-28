@@ -166,8 +166,8 @@ header, below it and above the footer go first. Then the longest sections lose r
 at least one. The title of a cut section says how many rows show, such as `Changed (7 of 13)`. Its
 last row says how many more there are, such as `6 more`. Choose that row to show the whole section.
 The footer always stays on screen: when the rows do not fit, it sits on the last line of the window.
-`limit` caps the file rows of `Changed` and `Recent` together, and a `Changed` section cut by
-`limit` reads the same way.
+The mouse wheel never moves the screen sideways, nor past its last line. `limit` caps the file rows
+of `Changed` and `Recent` together, and a `Changed` section cut by `limit` reads the same way.
 
 A letter that a pin or an action uses does only that in the screen. The default pin `J` opens
 `justfile`.
