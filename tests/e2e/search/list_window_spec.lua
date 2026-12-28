@@ -180,6 +180,34 @@ t.describe("search list window", function()
     eq({ 2, 0 }, n.api.nvim_win_get_cursor(0))
   end)
 
+  t.it("a match whose buffer was wiped is skipped, and q still closes the list", function()
+    searched({ "foo a" }, "foo")
+    local other = n.api.nvim_create_buf(true, false)
+    n.api.nvim_buf_set_lines(other, 0, -1, false, { "x", "foo b" })
+    list({ all_buffers = true })
+    n.api.nvim_buf_delete(other, { force = true })
+
+    Helpers.type_keys("G", "<CR>")
+    local listing = n.api.nvim_get_option_value("filetype", { buf = 0 })
+    Helpers.type_keys("q")
+
+    eq({ "pantry-search", source }, { listing, n.api.nvim_get_current_win() })
+  end)
+
+  t.it("q closes the list after the buffer it was opened from was wiped", function()
+    searched({ "foo a" }, "foo")
+    local first = n.api.nvim_get_current_buf()
+    local other = n.api.nvim_create_buf(true, false)
+    n.api.nvim_buf_set_lines(other, 0, -1, false, { "x", "foo b" })
+    list({ all_buffers = true })
+    Helpers.type_keys("G")
+    n.api.nvim_buf_delete(first, { force = true })
+
+    Helpers.type_keys("q")
+
+    eq({ source, other }, { n.api.nvim_get_current_win(), n.api.nvim_get_current_buf() })
+  end)
+
   t.it("the list itself gets no hints", function()
     searched({ "foo", "x", "  foo" }, "foo")
     list()

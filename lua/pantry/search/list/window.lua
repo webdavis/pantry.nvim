@@ -49,11 +49,14 @@ M.open = function(source, laid, title, line)
   vim.api.nvim_win_set_hl_ns(win, ns)
   local target_and_place = function()
     local place = laid.places[vim.api.nvim_win_get_cursor(win)[1]]
-    if place and not vim.api.nvim_win_is_valid(origin.win) then
+    if not (place and vim.api.nvim_buf_is_valid(place.buf)) then
+      return nil
+    end
+    if not vim.api.nvim_win_is_valid(origin.win) then
       local other = window_of(place.buf)
       origin = other and view_of(other) or origin
     end
-    local target = place and can_show(origin.win, place.buf) and origin.win or nil
+    local target = can_show(origin.win, place.buf) and origin.win or nil
     return target, place
   end
   local leave = function()
@@ -62,8 +65,10 @@ M.open = function(source, laid, title, line)
     end
     vim.api.nvim_win_close(win, true)
     vim.api.nvim_set_current_win(origin.win)
-    vim.api.nvim_win_set_buf(origin.win, origin.buf)
-    vim.fn.winrestview(origin.view)
+    if vim.api.nvim_buf_is_valid(origin.buf) then
+      vim.api.nvim_win_set_buf(origin.win, origin.buf)
+      vim.fn.winrestview(origin.view)
+    end
   end
   vim.keymap.set("n", "q", leave, { buffer = buf, nowait = true })
   vim.keymap.set("n", "<CR>", function()
