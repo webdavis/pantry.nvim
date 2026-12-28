@@ -45,6 +45,13 @@ t.describe("search labels", function()
     eq(nil, labels.eol(5, view, { hints = false }, 3))
   end)
 
+  t.it("a hint is left out when the cells after the text and the count cannot hold it", function()
+    local second = vim.tbl_extend("force", view, { place = { current = 3, before = 2, upto = 3 } })
+    eq({ { " ↓ 1n", "PantrySearchHint" } }, labels.eol(9, view, {}, 5))
+    eq(nil, labels.eol(9, view, {}, 4))
+    eq({ { " 3/5", "PantrySearchPosition" } }, labels.eol(2, second, {}, 9))
+  end)
+
   t.it("past the rows a stopped count read, no line gets the position", function()
     local beyond = vim.tbl_extend("force", view, { partial = true, beyond = true, cursor_row = 7 })
     eq(nil, labels.eol(5, beyond, { hints = false }, 80))

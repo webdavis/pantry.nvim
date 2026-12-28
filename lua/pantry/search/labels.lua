@@ -19,13 +19,19 @@ M.eol = function(row, view, opts, room)
     return nil
   end
   local chunks = {}
-  local count = " " .. status.text(view)
-  if opts.position ~= false and here and vim.api.nvim_strwidth(count) <= room then
-    table.insert(chunks, { count, "PantrySearchPosition" })
+  local add = function(text, group)
+    local width = vim.api.nvim_strwidth(text)
+    if width <= room then
+      table.insert(chunks, { text, group })
+      room = room - width
+    end
+  end
+  if opts.position ~= false and here then
+    add(" " .. status.text(view), "PantrySearchPosition")
   end
   local hint = matched and opts.hints ~= false and hints.text(first, view.place, view.forward)
   if hint then
-    table.insert(chunks, { (chunks[1] and "  " or " ") .. hint, "PantrySearchHint" })
+    add((chunks[1] and "  " or " ") .. hint, "PantrySearchHint")
   end
   return chunks[1] and chunks
 end

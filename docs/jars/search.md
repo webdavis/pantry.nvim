@@ -31,7 +31,8 @@ window's own cursor:
   with the position.
 - **Hints**, off by default. A line with a match ends with the keys that take you to its first
   match, such as `↓ 3n` or `↑ 2N`. The arrow says where the match is. The key follows the direction
-  of the search, so after `?` it is `n` that goes up.
+  of the search, so after `?` it is `n` that goes up. A hint shows only when the line leaves room for
+  all of it.
 - **Numbers**, off by default. Each match on screen shows its number right after it, such as
   `fee‹7›()`. The number moves the text after it to the right, so it hides nothing.
   [`go()`](#go-to-a-match-by-its-number) takes you to a number.
