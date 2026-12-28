@@ -34,7 +34,13 @@ M.new = function(view_of, views, closed, tops, spaces, number)
     local chunks = labels.eol(row, views[win], opts, room) or {}
     local counted = chunks[1] ~= nil and chunks[1][2] == "PantrySearchPosition"
     if chunks[1] then
-      vim.api.nvim_buf_set_extmark(buf, ns, row, 0, { virt_text = chunks, virt_text_pos = "eol", ephemeral = true })
+      vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
+        virt_text = chunks,
+        virt_text_pos = "eol",
+        -- Neovim places the lowest priority first, so the text of another plugin never cuts the count.
+        priority = 1,
+        ephemeral = true,
+      })
     end
     return counted
   end

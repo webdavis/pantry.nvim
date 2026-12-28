@@ -120,6 +120,15 @@ t.describe("search provider", function()
     eq("x foo‹2›", screen.line(2))
   end)
 
+  t.it("the count comes right after the line, before the virtual text of another plugin", function()
+    setup({})
+    searched({ "foo", "foo" }, "foo")
+    local text = { { ("V"):rep(35), "Error" } }
+    local other = n.api.nvim_create_namespace("other plugin")
+    n.api.nvim_buf_set_extmark(0, other, 0, 0, { virt_text = text, virt_text_pos = "eol", priority = 100 })
+    eq("foo  1/2 " .. ("V"):rep(31), screen.line(1))
+  end)
+
   t.it("the count leaves room for the numbers in front of it", function()
     n.api.nvim_set_option_value("columns", 12, {})
     setup({ numbers = true, scrollbar = false, badge = false })
