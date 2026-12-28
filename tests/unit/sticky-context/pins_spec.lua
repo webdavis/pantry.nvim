@@ -1,8 +1,8 @@
 local t = require("test.testutil")
 local pins = require("tests.helpers.sticky_layers")("core.pins")
 
-local scope = function(line, kind)
-  return { line = line, kind = kind or "condition" }
+local scope = function(line, kind, row)
+  return { line = line, kind = kind or "condition", row = row }
 end
 
 local lines_of = function(chosen)
@@ -68,7 +68,7 @@ t.describe("sticky-context pins", function()
   t.it("keeps the top-level JSON key when nested keys fill the header", function()
     local chain = { scope(1, "data"), scope(2, "key"), scope(3, "key"), scope(4, "key") }
 
-    local chosen = pins.choose(chain, { height = 2, room = 3, top_line = 5 })
+    local chosen = pins.choose(chain, { height = 2, room = 3 })
 
     t.eq({ 2, 4 }, lines_of(chosen))
   end)
@@ -96,25 +96,25 @@ t.describe("sticky-context pins", function()
   end)
 
   t.it("pins only the scopes that have scrolled off the top of the window", function()
-    local chain = { scope(1), scope(4), scope(9) }
+    local chain = { scope(1, nil, -1), scope(4, nil, -1), scope(9, nil, 4) }
 
-    local chosen = pins.choose(chain, { height = 4, room = 10, top_line = 5 })
+    local chosen = pins.choose(chain, { height = 4, room = 10 })
 
     t.eq({ 1, 4 }, lines_of(chosen))
   end)
 
   t.it("pins a scope that the header itself covers", function()
-    local chain = { scope(1), scope(5), scope(6), scope(9) }
+    local chain = { scope(1, nil, -1), scope(5, nil, 0), scope(6, nil, 1), scope(9, nil, 4) }
 
-    local chosen = pins.choose(chain, { height = 4, room = 10, top_line = 5 })
+    local chosen = pins.choose(chain, { height = 4, room = 10 })
 
     t.eq({ 1, 5, 6 }, lines_of(chosen))
   end)
 
   t.it("pins a scope that the fact row or the teeth cover", function()
-    local chain = { scope(9, "function"), scope(12) }
+    local chain = { scope(9, "function", -1), scope(12, nil, 2) }
 
-    local chosen = pins.choose(chain, { height = 4, room = 10, top_line = 10, covered_rows = 2 })
+    local chosen = pins.choose(chain, { height = 4, room = 10, covered_rows = 2 })
 
     t.eq({ 9, 12 }, lines_of(chosen))
   end)

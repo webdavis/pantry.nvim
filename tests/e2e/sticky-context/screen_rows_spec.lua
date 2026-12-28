@@ -60,4 +60,13 @@ t.describe("sticky-context header and the rows on the screen", function()
     local cursor = n.fn.screenpos(0, 8, 1).row
     t.matches("^8 ", (screen.line(cursor)))
   end)
+
+  t.it("leaves a block that virtual lines push below the header to the window", function()
+    mark(3, { virt_lines = virtual_lines(3) })
+
+    header.scroll_to(3, 9)
+
+    eq({ "6 M.run = function(items)", "run: 11 lines" }, { screen.line(1), screen.line(2) })
+    eq({ "virtual 3", "4   for _, item in ipairs(items) do" }, { screen.line(4), screen.line(5) })
+  end)
 end)

@@ -404,6 +404,9 @@ local draw_header = function(win, check_reports)
   local pinnable = lines.worth_pinning(chain, cursor[1])
   local height = dials.height(file, vim.bo[buf].filetype)
   local row_of = screen_rows_of(win)
+  for _, scope in ipairs(pinnable) do
+    scope.row = row_of(scope.line)
+  end
   local room_above = row_of(cursor[1]) - TEETH_ROWS
   local short = short_window.is(info.height)
   if short then
@@ -413,7 +416,6 @@ local draw_header = function(win, check_reports)
     return pins.choose(peeked and pinnable or views.show(pinnable, dials.view(file)), {
       height = height,
       room = peeked and info.height - TEETH_ROWS or room_above,
-      top_line = info.topline,
       covered_rows = covered_rows,
     })
   end
