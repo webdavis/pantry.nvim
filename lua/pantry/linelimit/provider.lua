@@ -37,6 +37,8 @@ local draw = function(win, buf, row, found, view)
     vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
       virt_text = { { "│", "PantryLineLimit" } },
       virt_text_win_col = found.mark - view.leftcol,
+      -- Neovim draws the highest priority last, so the end-of-line text of other plugins covers the mark.
+      priority = 0,
       ephemeral = true,
     })
   end

@@ -84,6 +84,20 @@ t.describe("linelimit draw", function()
     eq(("a"):rep(3) .. "VIRTUAL" .. ("a"):rep(12), screen.line(1))
   end)
 
+  t.it("the mark never cuts through the end-of-line text of another plugin", function()
+    show({ ("a"):rep(15) })
+    for _, priority in ipairs({ 1, 4096 }) do
+      n.api.nvim_buf_clear_namespace(0, n.api.nvim_create_namespace("other"), 0, -1)
+      n.api.nvim_buf_set_extmark(0, n.api.nvim_create_namespace("other"), 0, 0, {
+        virt_text = { { "written by someone" } },
+        virt_text_pos = "eol",
+        priority = priority,
+      })
+
+      eq(("a"):rep(15) .. " written by someone", screen.line(1))
+    end
+  end)
+
   t.it("the count comes right after the line, before the virtual text of another plugin", function()
     show({ ("a"):rep(25) })
     virtual_text(0, "eol")
