@@ -41,6 +41,27 @@ t.describe("search provider", function()
     eq(("·"):rep(5), screen.line(2):sub(-10))
   end)
 
+  t.it("the labels of a terminal go away on the screen when you type in it or leave it", function()
+    setup({ position = false, badge = false, hints = true, scrollbar = false })
+    searched({ "x" }, "foo")
+    n.command("split | terminal printf 'foo\\nfoo'; sleep 60")
+    local find_text = function()
+      eq("foo", n.api.nvim_buf_get_lines(0, 1, 2, false)[1])
+    end
+    t.retry(nil, 2000, find_text)
+    n.api.nvim_win_set_cursor(0, { 1, 0 })
+    local reading = screen.line(2)
+
+    Helpers.type_keys("i")
+    local typing = screen.line(2)
+    Helpers.type_keys("<C-\\><C-n>")
+    n.api.nvim_win_set_cursor(0, { 1, 0 })
+    local again = screen.line(2)
+    n.command("wincmd p")
+
+    eq({ "foo  ↓ 1n", "foo", "foo  ↓ 1n", "foo" }, { reading, typing, again, screen.line(2) })
+  end)
+
   t.it("wrap_notice = false stays quiet when a search wraps", function()
     n.exec_lua([[
     _G.notices = {}

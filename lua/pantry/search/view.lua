@@ -15,6 +15,12 @@ local state = function()
   }
 end
 
+-- A program draws the text of a terminal, so labels would lie over it and count again on each output.
+local in_use_by_program = function(win, buf)
+  return vim.bo[buf].buftype == "terminal"
+    and (win ~= vim.api.nvim_get_current_win() or vim.api.nvim_get_mode().mode == "t")
+end
+
 M.new = function(prepare, label)
   local uncounted = { notice = "spans lines, not counted" }
 
@@ -26,7 +32,7 @@ M.new = function(prepare, label)
     end
     local buf = vim.api.nvim_win_get_buf(win)
     local filetype = vim.bo[buf].filetype
-    if filetype == "pantry-search" or vim.tbl_contains(opts.skip, filetype) then
+    if filetype == "pantry-search" or vim.tbl_contains(opts.skip, filetype) or in_use_by_program(win, buf) then
       return nil
     end
     local typing = source.typing(now)

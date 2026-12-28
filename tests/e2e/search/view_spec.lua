@@ -54,6 +54,20 @@ t.describe("search view", function()
     eq({ "", "1/2" }, { quickfix, status(win) })
   end)
 
+  t.it("a terminal gets its labels until you type in it", function()
+    searched({ "foo", "x", "foo" }, "foo")
+    n.command("split | terminal echo foo; sleep 60")
+    local win = n.api.nvim_get_current_win()
+    t.retry(nil, 2000, function()
+      eq("foo", n.api.nvim_buf_get_lines(0, 0, 1, false)[1])
+    end)
+    local reading = status(win)
+
+    Helpers.type_keys("i")
+
+    eq({ "1/1", "" }, { reading, status(win) })
+  end)
+
   t.it("the current index agrees with Neovim across the buffer", function()
     local lines = { "x", "foo", "x x", "foo foo x", "x" }
     searched(lines, "foo")

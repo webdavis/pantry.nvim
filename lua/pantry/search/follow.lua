@@ -73,6 +73,16 @@ M.new = function(view_of, redraw, wrap, invalidate_native, dialect)
     })
     work_window.enter()
     vim.api.nvim_create_autocmd("WinEnter", { group = group, callback = work_window.enter })
+    vim.api.nvim_create_autocmd({ "WinEnter", "TermEnter", "TermLeave" }, {
+      group = group,
+      callback = function()
+        for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+          if vim.bo[vim.api.nvim_win_get_buf(win)].buftype == "terminal" then
+            redraw(win, view_of(win, opts), opts)
+          end
+        end
+      end,
+    })
     vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertLeave" }, {
       group = group,
       callback = function()
