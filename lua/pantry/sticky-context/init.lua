@@ -207,6 +207,7 @@ end
 
 local screen_rows_of = ScreenRows.new({
   win_call = vim.api.nvim_win_call,
+  win_get_height = vim.api.nvim_win_get_height,
   win_text_height = vim.api.nvim_win_text_height,
   winsaveview = vim.fn.winsaveview,
 })
@@ -221,6 +222,10 @@ local tab_stops_of = function(win)
   return tab_stops.behind(widths, info.textoff, info.leftcol)
 end
 
+-- A fold further than this above the window changes the numbers only when the cursor moves, so
+-- that a redraw stays fast in a block of many thousands of lines.
+local LINES_COMPARED = 2000
+
 local redraws = Redraws.new({
   schedule = vim.schedule,
   windows = function()
@@ -229,7 +234,8 @@ local redraws = Redraws.new({
   view_of = function(win, first_line)
     local top = vim.fn.line("w0", win)
     local cursor = vim.api.nvim_win_get_cursor(win)[1]
-    local rows = rows_between(win, math.min(first_line or top, top), cursor)
+    local first = math.max(math.min(first_line or top, top), top - LINES_COMPARED)
+    local rows = rows_between(win, first, math.min(cursor, vim.fn.line("w$", win)))
     local buf = vim.api.nvim_win_get_buf(win)
     local place = vim.api.nvim_win_get_config(win)
     return table.concat({
