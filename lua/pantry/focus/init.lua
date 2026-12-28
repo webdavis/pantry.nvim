@@ -3,6 +3,7 @@ local FocusKeys = require("pantry.focus.keys")
 local Provider = require("pantry.focus.provider")
 local View = require("pantry.focus.core.view")
 local read = require("pantry.focus.read")
+local work_window = require("pantry.work_window")
 
 local M = {}
 
@@ -57,6 +58,12 @@ local follow = function()
         refresh(vim.api.nvim_get_current_win())
       end,
     }),
+    vim.api.nvim_create_autocmd("WinEnter", {
+      callback = function()
+        work_window.enter()
+        refresh(vim.api.nvim_get_current_win())
+      end,
+    }),
     vim.api.nvim_create_autocmd("BufEnter", {
       callback = function(event)
         keys.map(event.buf, off)
@@ -78,6 +85,7 @@ M.enable = function()
   end
   on = true
   define_highlights()
+  work_window.enter()
   provider.attach()
   follow()
   keys.map(vim.api.nvim_get_current_buf(), off)

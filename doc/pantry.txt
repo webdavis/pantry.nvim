@@ -401,7 +401,9 @@ on. The jar has no key to turn it on. Map |pantry.focus.toggle()| yourself:
 >lua
     vim.keymap.set("n", "<leader>uf", require("pantry.focus").toggle)
 <
-Floating windows and buffers that have a 'buftype' are never dimmed.
+Buffers that have a 'buftype' are never dimmed. A floating window is dimmed
+only when it shows a file and the cursor has been in it, such as a zoomed
+window. A preview stays as it is until you enter it.
 
                                                   *pantry.focus.enable()*
                                                  *pantry.focus.disable()*

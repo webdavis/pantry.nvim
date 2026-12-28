@@ -56,7 +56,8 @@ Widening lights the whole buffer if the paragraph does not already fill it.
 
 The focus jar never dims these:
 
-- Floating windows.
+- Floating windows, except one that shows a file and that the cursor has been in, such as a zoomed
+  window. A preview stays as it is until you enter it.
 - Buffers that have a `buftype`, such as help and terminal buffers.
 
 ## Colors

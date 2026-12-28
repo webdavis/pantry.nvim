@@ -1,9 +1,10 @@
+local work_window = require("pantry.work_window")
 local ranges = require("pantry.focus.core.ranges")
 
 local M = {}
 
 local managed = function(win, buf)
-  return vim.api.nvim_win_get_config(win).relative == "" and vim.bo[buf].buftype == ""
+  return vim.bo[buf].buftype == "" and work_window.is(win)
 end
 
 local dim = function(ns, buf, row)
