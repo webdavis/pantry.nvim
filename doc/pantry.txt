@@ -176,8 +176,10 @@ While the jar is on, pantry hides Neovim's own 'colorcolumn' stripe in
 the windows it checks. It still uses the 'colorcolumn' value as the limit.
 |pantry.linelimit.disable()| puts the stripe back.
 
-pantry skips floating windows, buffers that have a 'buftype' such as help or
-terminal buffers, and the filetypes in `skip`.
+pantry skips buffers that have a 'buftype' such as help or terminal buffers,
+and the filetypes in `skip`. It marks a floating window only when the window
+shows a file and the cursor has been in it, such as a zoomed window. A
+preview stays as it is until you enter it.
 
                                                     *pantry-linelimit-options*
 near

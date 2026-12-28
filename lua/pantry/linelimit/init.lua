@@ -1,5 +1,6 @@
 local provider = require("pantry.linelimit.provider")
 local window = require("pantry.linelimit.window")
+local work_window = require("pantry.work_window")
 local strings = require("pantry.validate").strings
 
 local M = {}
@@ -45,6 +46,15 @@ local watch_colorcolumn = function()
     group = id,
     callback = define_highlights,
   })
+  vim.api.nvim_create_autocmd("WinEnter", {
+    group = id,
+    callback = function()
+      work_window.enter()
+      if vim.api.nvim_win_get_config(0).relative ~= "" then
+        vim.api.nvim__redraw({ win = 0, valid = false })
+      end
+    end,
+  })
 end
 
 M.is_enabled = function()
@@ -53,6 +63,7 @@ end
 
 M.enable = function()
   on = true
+  work_window.enter()
   provider.attach(config)
   watch_colorcolumn()
   for _, win in ipairs(vim.api.nvim_list_wins()) do

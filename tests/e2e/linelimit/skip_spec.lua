@@ -32,6 +32,18 @@ t.describe("linelimit skip", function()
     ui:expect({ attr_ids = {}, any = { long .. " %+5%s*|", float_line .. "%s*|" } })
   end)
 
+  t.it("a float that shows a file is marked on every line once the cursor is in it", function()
+    show()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { long, long, long })
+    local place = { relative = "editor", row = 4, col = 0, width = 40, height = 3 }
+    local float = n.api.nvim_open_win(0, false, place)
+    local preview = screen.line(6)
+
+    n.api.nvim_set_current_win(float)
+
+    eq({ long, long .. " +5" }, { preview, screen.line(6) })
+  end)
+
   t.it("a buffer with a buftype is skipped", function()
     show(nil, [[vim.bo.buftype = "nofile"]])
     eq(long, screen.line(1))

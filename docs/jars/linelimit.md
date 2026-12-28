@@ -48,7 +48,8 @@ reads the `colorcolumn` value as the limit.
 
 The jar skips these windows:
 
-- Floating windows.
+- Floating windows, except one that shows a file and that the cursor has been in, such as a zoomed
+  window. A preview stays as it is until you enter it.
 - Buffers with a `buftype`, such as help or terminal buffers.
 - The filetypes in `skip`.
 
