@@ -1241,10 +1241,13 @@ The screen sits near the top of its window, in the middle of its width.
 It moves back to the middle when the window changes size. It is `width`
 columns wide. In a narrower window it leaves a margin of three columns on
 each side. While it shows, the window shows nothing but the screen: no
-line numbers, sign column, fold column, 'statuscolumn', 'winbar', 'list'
-marks, cursor line, cursor column, 'colorcolumn', spelling marks, wrapped
-lines or `~` marks below the end. Your own settings return when you close
-the screen or open a file.
+line numbers, sign column, folds, fold column, 'statuscolumn', 'winbar',
+'list' marks, cursor line, cursor column, 'colorcolumn', spelling marks,
+wrapped lines or `~` marks below the end. Your own settings return when you
+close the screen or open a file.
+
+A float that is focused at start, such as a plugin's install window, keeps
+the focus. The screen shows in the window under it.
 
 The screen is a buffer named `pantry://foyer` with the filetype
 `pantry-foyer`. A statusline or another plugin can skip it by that filetype.
@@ -1306,6 +1309,7 @@ one. The title of a cut section says how many rows show, such as
 `Changed (7 of 13)`. Its last row says how many more there are, such as
 `6 more`. Choose that row to show the whole section. The footer always stays
 on screen: when the rows do not fit, it sits on the last line of the window.
+The mouse wheel never moves the screen sideways, nor past its last line.
 `limit` caps the file rows of Changed and Recent together, and a Changed
 section cut by `limit` reads the same way.
 
@@ -1319,7 +1323,11 @@ default pin `J` opens `justfile`.
                                                        *pantry.foyer.open()*
 pantry.foyer.open()
     Show the screen in the current window, unless it already shows it.
-    With nothing to choose, say `No project items` instead.
+    With nothing to choose, say `No project items` instead. A float, or a
+    window with 'winfixbuf' set, cannot take the screen. It then shows in
+    the window you were in before, or in another window with a file, and you
+    move there. When there is none, it says
+    `No window here can show the foyer screen`.
 
                                                       *pantry.foyer.close()*
 pantry.foyer.close()
