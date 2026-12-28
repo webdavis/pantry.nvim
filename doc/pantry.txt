@@ -155,6 +155,9 @@ pantry.linelimit shows how close each line is to a line length limit.
   columns it is over.
 - Text past the limit keeps its normal color.
 
+pantry leaves out the `│` when inline virtual text pushes the line past the
+limit, so the mark never covers text.
+
 pantry checks only the lines on the screen. It counts width in screen
 columns, so a tab or a wide character counts as wide as it looks. Concealed
 text still counts.

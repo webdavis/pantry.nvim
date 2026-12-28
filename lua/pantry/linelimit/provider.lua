@@ -7,14 +7,18 @@ local M = {}
 local ns = vim.api.nvim_create_namespace("pantry.linelimit")
 local views = {}
 
-local draw = function(buf, row, found, view)
+local screen_width = function(win, row)
+  return vim.fn.virtcol({ row + 1, "$" }, false, win) - 1
+end
+
+local draw = function(win, buf, row, found, view)
   if found.over then
     vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
       virt_text = { { "+" .. found.over, "PantryLineLimitOver" } },
       virt_text_pos = "eol",
       ephemeral = true,
     })
-  elseif found.mark >= view.leftcol then
+  elseif found.mark >= view.leftcol and screen_width(win, row) <= found.mark then
     vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
       virt_text = { { "│", "PantryLineLimit" } },
       virt_text_win_col = found.mark - view.leftcol,
@@ -45,7 +49,7 @@ M.attach = function(opts)
       local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
       local found = line and measure(line, view.limit, opts.near, view.tabstop)
       if found then
-        draw(buf, row, found, view)
+        draw(win, buf, row, found, view)
       end
     end,
   })

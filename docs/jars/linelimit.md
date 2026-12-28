@@ -19,6 +19,9 @@ The jar draws on each line by its length:
 - A line past the limit gets `+N` after its end. N is how many columns the line is over.
 - Text past the limit keeps its normal color.
 
+The jar leaves out the `│` when inline virtual text pushes the line past the limit, so the mark never
+covers text.
+
 The jar measures a line the way it looks on screen:
 
 - It checks only the lines on the screen.

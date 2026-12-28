@@ -14,6 +14,12 @@ local fails = function(code, arg, pattern)
   t.matches(pattern, t.pcall_err(n.exec_lua, code, arg))
 end
 
+local virtual_text = function(col, position)
+  local namespace = n.api.nvim_create_namespace("other plugin")
+  local text = { { "VIRTUAL", "Error" } }
+  n.api.nvim_buf_set_extmark(0, namespace, 0, col, { virt_text = text, virt_text_pos = position, priority = 100 })
+end
+
 t.describe("linelimit draw", function()
   Helpers.new_child()
 
@@ -64,6 +70,12 @@ t.describe("linelimit draw", function()
       })
       :wait(10000)
     eq({ 0, "" }, { result.code, result.stderr })
+  end)
+
+  t.it("the mark never covers text that inline virtual text pushes past the limit", function()
+    show({ ("a"):rep(15) })
+    virtual_text(3, "inline")
+    eq(("a"):rep(3) .. "VIRTUAL" .. ("a"):rep(12), screen.line(1))
   end)
 
   t.it("near sets how close a line must be to get the mark", function()
