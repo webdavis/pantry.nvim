@@ -126,7 +126,7 @@ M.new = function(deps)
 
     show = function()
       local width, wide = deps.float.size()
-      float.show(present.lines(state, width, wide), keys, present.HEAD + state.selected)
+      float.show(show, present.lines(state, width, wide), keys, present.HEAD + state.selected)
     end
 
     show()

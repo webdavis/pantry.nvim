@@ -22,7 +22,7 @@ M.new = function(deps)
       selected = selected or results.first(entry.results),
     }
     local float = deps.float.open()
-    local list
+    local list, detail
 
     local diff = function()
       local result = card.results[card.selected]
@@ -38,10 +38,10 @@ M.new = function(deps)
       end)
     end
 
-    local detail = function()
+    detail = function(line)
       local width, wide = deps.float.size()
       local lines, legend = present.detail(card, width, wide)
-      float.show(lines, { q = list, d = diff }, 1, legend)
+      float.show(detail, lines, { q = list, d = diff }, line or 1, legend)
     end
 
     local move = function(step)
@@ -54,7 +54,7 @@ M.new = function(deps)
     list = function()
       local width, wide = deps.float.size()
       local lines, legend = present.lines(card, width, wide)
-      float.show(lines, {
+      float.show(list, lines, {
         j = move(1),
         k = move(-1),
         ["<Down>"] = move(1),

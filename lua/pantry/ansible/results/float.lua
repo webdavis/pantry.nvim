@@ -36,7 +36,9 @@ local open = function(opened)
     }
   end
 
-  float.show = function(lines, keys, cursor, footer)
+  -- `lay_out` shows the same screen again when the editor changes size. It is given the cursor's line.
+  float.show = function(lay_out, lines, keys, cursor, footer)
+    float.lay_out = lay_out
     vim.bo[buf].modifiable = true
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     vim.bo[buf].modifiable = false
@@ -83,6 +85,12 @@ local open = function(opened)
       vim.schedule(function()
         float.close(true)
       end)
+    end,
+  })
+  vim.api.nvim_create_autocmd("VimResized", {
+    group = group,
+    callback = function()
+      float.lay_out(vim.api.nvim_win_get_cursor(win)[1])
     end,
   })
   return float

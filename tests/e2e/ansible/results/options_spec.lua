@@ -176,4 +176,15 @@ t.describe("ansible options", function()
 
     eq({ "ansible: site.yml ran with choices that are gone. Use the options screen." }, ansible.notices())
   end)
+
+  t.it("the options screen is laid out again when the editor changes size", function()
+    open()
+    n.command("set columns=36")
+    local resized = { float_lines(), n.api.nvim_win_get_width(0) }
+
+    Helpers.type_keys("q")
+    n.command("Ansible options")
+
+    eq({ float_lines(), n.api.nvim_win_get_width(0) }, resized)
+  end)
 end)

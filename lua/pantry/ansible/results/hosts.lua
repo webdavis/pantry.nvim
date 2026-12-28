@@ -16,15 +16,15 @@ M.new = function(deps)
       selected = 1,
       loaded = false,
     }
-    local keys
+    local keys, show
 
-    local show = function()
+    show = function()
       picker.shown = vim.tbl_filter(function(host)
         return inventory.matches(host, picker.filter)
       end, picker.hosts)
       picker.selected = math.max(1, math.min(picker.selected, #picker.shown))
       local width, wide = deps.float.size()
-      float.show(present.lines(picker, width, wide), keys, present.HEAD + picker.selected)
+      float.show(show, present.lines(picker, width, wide), keys, present.HEAD + picker.selected)
     end
 
     local move = function(step)

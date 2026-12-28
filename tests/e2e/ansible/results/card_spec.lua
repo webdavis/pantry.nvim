@@ -22,8 +22,8 @@ local float_lines = function()
   ]])
 end
 
-local ran = function(command)
-  local root = ansible.project({ ["site.yml"] = PLAYBOOK })
+local ran = function(command, playbook)
+  local root = ansible.project({ ["site.yml"] = playbook or PLAYBOOK })
   ansible.setup({ command = command })
   n.command("edit " .. root .. "/site.yml")
   n.command("Ansible run")
@@ -81,5 +81,44 @@ t.describe("ansible result card", function()
     Helpers.type_keys("K")
 
     eq(true, n.exec_lua("return _G.hovered"))
+  end)
+
+  t.it("the card and a host's message are laid out again when the editor changes size", function()
+    local command = ansible.needs_ansible()
+    ran(command)
+    n.command("9")
+    local shown = function(keys, columns, resized)
+      n.command("set columns=" .. columns)
+      Helpers.type_keys(unpack(keys))
+      if resized then
+        n.command("set columns=" .. resized)
+      end
+      local seen = { float_lines(), n.api.nvim_win_get_width(0) }
+      Helpers.type_keys(unpack(vim.fn["repeat"]({ "q" }, #keys)))
+      return seen
+    end
+
+    eq(shown({ "K" }, 36), shown({ "K" }, 80, 36))
+    eq(shown({ "K", "<CR>" }, 36), shown({ "K", "<CR>" }, 80, 36))
+  end)
+
+  t.it("a resize keeps the cursor's line in a host's long message, and Enter opens it at the top", function()
+    local command = ansible.needs_ansible()
+    ran(command, ansible.playbook({ "- name: Break", "  command: sh -c 'seq 1 60 >&2; exit 3'" }))
+    n.command("6")
+    Helpers.type_keys("K", "<CR>", "40G")
+
+    n.command("set columns=70")
+    eq(40, n.fn.line("."))
+
+    n.command("set columns=36")
+    Helpers.type_keys("G")
+    local narrow = n.fn.line("$")
+    n.command("set columns=80")
+    t.ok(n.fn.line("$") < narrow)
+    eq(n.fn.line("$"), n.fn.line("."))
+
+    Helpers.type_keys("q", "<CR>")
+    eq(1, n.fn.line("."))
   end)
 end)
