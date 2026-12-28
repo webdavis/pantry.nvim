@@ -1,3 +1,4 @@
+local cut = require("pantry.cut")
 local folder = require("pantry.jumps.core.folder")
 
 local M = {}
@@ -32,19 +33,8 @@ local ignored_by_git = function(dir, names)
 end
 
 -- The cut is in the middle, so the position, the end of a path and "(last file)" stay.
-local fit = function(text, room)
-  local count = vim.fn.strchars(text)
-  local shown, kept = text, count
-  while vim.api.nvim_strwidth(shown) > room and kept > 0 do
-    kept = kept - 1
-    local head = math.ceil(kept / 2)
-    shown = vim.fn.strcharpart(text, 0, head) .. "…" .. vim.fn.strcharpart(text, count - kept + head)
-  end
-  return shown
-end
-
 local echo = function(text)
-  vim.api.nvim_echo({ { fit(text, vim.v.echospace) } }, false, {})
+  vim.api.nvim_echo({ { cut.middle(text, vim.v.echospace) } }, false, {})
 end
 
 M.move = function(direction, count)

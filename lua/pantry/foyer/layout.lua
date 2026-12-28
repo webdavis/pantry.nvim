@@ -1,3 +1,4 @@
+local cut = require("pantry.cut")
 local fit = require("pantry.foyer.fit")
 local rows = require("pantry.foyer.rows")
 
@@ -53,7 +54,7 @@ local content = function(row, options, room)
     return path_segments(row, options, room, group)
   end
   return beside(function(space)
-    return { { fit.right(row.text, space), group } }
+    return { { cut.right(row.text, space), group } }
   end, row.right, room)
 end
 
@@ -147,7 +148,7 @@ M.draw = function(model, options, window, plan, assigned)
     table.insert(drawn.lines, text)
   end
   if options.hint then
-    drawn.footer = { line = #drawn.lines, col = #left, width = width, text = fit.right(FOOTER, width) }
+    drawn.footer = { line = #drawn.lines, col = #left, width = width, text = cut.right(FOOTER, width) }
   end
   return drawn
 end
