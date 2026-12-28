@@ -7,6 +7,12 @@ local make_sut = function(row, line, last)
   end
 end
 
+local paragraph = function(lines, row)
+  return scope.paragraph(function(at)
+    return lines[at + 1]
+  end, row, #lines - 1)
+end
+
 t.describe("focus scope", function()
   t.it("starts at the first syntax block while keeping the cursor line as a level", function()
     local chain_at_cursor = make_sut(3, "    print(a)", 7)
@@ -84,7 +90,7 @@ t.describe("focus scope", function()
   t.it("uses whitespace-only lines to separate paragraphs", function()
     local lines = { "previous", "", "one", "two", "  \t", "next" }
 
-    local chain, start = scope.paragraph(lines, 3)
+    local chain, start = paragraph(lines, 3)
 
     t.eq({ first = 2, last = 3 }, chain[start])
     t.eq({ first = 0, last = 5 }, chain[start + 1])
@@ -93,7 +99,7 @@ t.describe("focus scope", function()
   t.it("lights only the cursor line when it is between paragraphs", function()
     local lines = { "previous", "", "  ", "next" }
 
-    local chain, start = scope.paragraph(lines, 2)
+    local chain, start = paragraph(lines, 2)
 
     t.eq({ first = 2, last = 2 }, chain[start])
   end)
@@ -101,7 +107,7 @@ t.describe("focus scope", function()
   t.it("keeps only one level when a paragraph fills the buffer", function()
     local lines = { "one", "two" }
 
-    local chain = scope.paragraph(lines, 0)
+    local chain = paragraph(lines, 0)
 
     t.eq({ { first = 0, last = 1 } }, chain)
   end)

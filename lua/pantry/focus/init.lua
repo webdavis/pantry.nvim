@@ -8,8 +8,6 @@ local work_window = require("pantry.work_window")
 local M = {}
 
 local keys = FocusKeys.new(Keys.new(), M)
-local view = View.new(read.window)
-local provider = Provider.new(view.range)
 
 local off = {}
 local on = false
@@ -43,6 +41,28 @@ end
 local announce = function()
   vim.api.nvim_exec_autocmds("User", { pattern = "PantryFocus", modeline = false })
 end
+
+local moved = {}
+
+-- A redraw draws only the rows that changed, so a window whose lit lines moved during one is drawn again in full.
+local redraw_moved = function(win)
+  if next(moved) == nil then
+    vim.schedule(function()
+      local wins = moved
+      moved = {}
+      if on then
+        for _, id in ipairs(vim.tbl_filter(vim.api.nvim_win_is_valid, vim.tbl_keys(wins))) do
+          vim.api.nvim__redraw({ win = id, valid = false })
+        end
+        announce()
+      end
+    end)
+  end
+  moved[win] = true
+end
+
+local view = View.new(read, redraw_moved)
+local provider = Provider.new(view.range)
 
 local refresh = function(win)
   if view.refresh(win, vim.api.nvim_win_get_buf(win)) then

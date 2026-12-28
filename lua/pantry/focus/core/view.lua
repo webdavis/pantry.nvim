@@ -2,13 +2,13 @@ local ranges = require("pantry.focus.core.ranges")
 
 local M = {}
 
-M.new = function(read_window)
+M.new = function(read, moved)
   local view = {}
   local levels = {}
   local lit = {}
 
   local select = function(win, buf, delta)
-    local chain, start = read_window(win, buf)
+    local chain, start = read.window(win, buf)
     local range, level = ranges.select(chain, start, levels[buf], delta)
     levels[buf] = level
     return range
@@ -16,7 +16,7 @@ M.new = function(read_window)
 
   local find = function(win, buf)
     local range = select(win, buf)
-    return { buf = buf, first = range.first, last = range.last }
+    return { buf = buf, first = range.first, last = range.last, place = read.place(win, buf) }
   end
 
   view.reset = function()
@@ -24,8 +24,12 @@ M.new = function(read_window)
   end
 
   view.range = function(win, buf)
-    if not lit[win] or lit[win].buf ~= buf then
+    local old = lit[win]
+    if not old or old.buf ~= buf or old.place ~= read.place(win, buf) then
       lit[win] = find(win, buf)
+      if old and ranges.changed(old, lit[win]) then
+        moved(win)
+      end
     end
     return lit[win]
   end

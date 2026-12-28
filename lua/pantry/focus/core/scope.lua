@@ -20,18 +20,18 @@ local blank = function(line)
   return not line or line:match("^%s*$") ~= nil
 end
 
-M.paragraph = function(lines, row)
+M.paragraph = function(line_at, row, buffer_last)
   local first, last = row, row
-  if not blank(lines[row + 1]) then
-    while not blank(lines[first]) do
+  if not blank(line_at(row)) then
+    while not blank(line_at(first - 1)) do
       first = first - 1
     end
-    while not blank(lines[last + 2]) do
+    while not blank(line_at(last + 1)) do
       last = last + 1
     end
   end
   local chain = { { first = first, last = last } }
-  add(chain, 0, #lines - 1)
+  add(chain, 0, buffer_last)
   return chain, 1
 end
 

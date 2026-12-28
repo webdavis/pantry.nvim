@@ -6,8 +6,9 @@ local eq = t.eq
 
 local TEXT = { "one", "two", "", "four", "five", "", "seven" }
 
--- Gives the lines whose text has the same look as the empty cells after it.
+-- Gives the lines whose text has the same look as the empty cells after it. An empty line always does.
 local lit = function(win)
+  n.command("redraw")
   n.command("redraw")
   return n.exec_lua(
     [[
@@ -94,5 +95,73 @@ t.describe("focus in several windows", function()
     local float = open_float(scratch, true)
 
     eq({ 1, 2, 3, 4, 5, 6, 7 }, lit(float))
+  end)
+
+  t.it("the lit lines of another window follow an edit above them", function()
+    local other = n.api.nvim_get_current_win()
+    n.command("split")
+    eq({ 3, 4, 5, 6 }, lit(other))
+
+    n.api.nvim_buf_set_lines(0, 0, 0, false, { "new", "new" })
+
+    eq({ 5, 6, 7, 8 }, lit(other))
+  end)
+
+  t.it("reads only the lines around the cursor of a buffer without a parser", function()
+    local lines = {}
+    for row = 1, 20000 do
+      lines[row] = row % 10 == 0 and "" or "x"
+    end
+    n.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    f.at(10005)
+    n.exec_lua([[
+      _G.read = 0
+      local get_lines = vim.api.nvim_buf_get_lines
+      vim.api.nvim_buf_get_lines = function(...)
+        local lines = get_lines(...)
+        _G.read = _G.read + #lines
+        return lines
+      end
+    ]])
+
+    Helpers.type_keys("j")
+
+    local range = n.exec_lua([[return require("pantry.focus").lit(0)]])
+    eq({ first = 10001, last = 10009 }, range)
+    local read = n.exec_lua("return _G.read")
+    eq(true, read > 0 and read < 2000)
+  end)
+
+  t.it("the lit lines of another window follow its cursor", function()
+    local other = n.api.nvim_get_current_win()
+    n.command("split")
+
+    n.api.nvim_win_set_cursor(other, { 7, 0 })
+
+    eq({ 3, 6, 7 }, lit(other))
+  end)
+
+  t.it("tells other jars once when the lit lines of another window move", function()
+    local other = n.api.nvim_get_current_win()
+    n.command("split | redraw")
+    n.exec_lua(
+      [[
+      local other = ...
+      _G.told = {}
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "PantryFocus",
+        callback = function()
+          table.insert(_G.told, require("pantry.focus").lit(other))
+        end,
+      })
+    ]],
+      other
+    )
+
+    n.api.nvim_win_set_cursor(other, { 7, 0 })
+    n.command("redraw")
+    n.command("redraw!")
+
+    eq({ { first = 7, last = 7 } }, n.exec_lua("return _G.told"))
   end)
 end)
