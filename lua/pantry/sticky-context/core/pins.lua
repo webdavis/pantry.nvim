@@ -26,10 +26,10 @@ local nearest = function(chain, first)
 end
 
 -- `row` of a scope is the window row of its line, and is negative above the window.
-local off_screen = function(chain, covered_rows)
+local off_screen = function(chain, covered_rows, most_pinned)
   local scopes = {}
   for _, scope in ipairs(chain) do
-    if (scope.row or -1) < #scopes + covered_rows then
+    if (scope.row or -1) < math.min(#scopes, most_pinned) + covered_rows then
       scopes[#scopes + 1] = scope
     end
   end
@@ -37,8 +37,8 @@ local off_screen = function(chain, covered_rows)
 end
 
 M.choose = function(chain, limits)
-  chain = off_screen(chain, limits.covered_rows or 0)
   local rows = math.min(limits.height, limits.room)
+  chain = off_screen(chain, limits.covered_rows or 0, rows)
   local first = #chain - rows + 1
   local anchor = outermost_anchor(chain)
   local pinned = nearest(chain, first)

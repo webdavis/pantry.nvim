@@ -89,4 +89,19 @@ t.describe("sticky-context header and the rows on the screen", function()
 
     eq("6   for _, item in ipairs(items) do", screen.line(2))
   end)
+
+  t.it("leaves a deep block below a full header to the window", function()
+    n.exec_lua([[require("pantry.sticky-context").setup({ height = 1 })]])
+    n.api.nvim_buf_set_lines(
+      0,
+      5,
+      5,
+      false,
+      { "      if a then", "        if b then", "          c()", "        end", "      end" }
+    )
+
+    header.scroll_to(4, 8)
+
+    eq({ "+3", "7         if b then" }, { screen.line(3):match("%+%d+"), screen.line(4) })
+  end)
 end)
