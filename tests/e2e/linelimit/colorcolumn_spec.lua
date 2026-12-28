@@ -48,6 +48,81 @@ t.describe("linelimit colorcolumn", function()
     eq("21", n.api.nvim_get_option_value("colorcolumn", { win = 0 }))
   end)
 
+  t.it("a window opened without entering it keeps the limit of the window it came from", function()
+    n.api.nvim_set_option_value("colorcolumn", "21", { win = 0 })
+    setup()
+    n.command("new")
+    n.command("setlocal colorcolumn=11")
+    n.command("wincmd p")
+    local opened = n.api.nvim_open_win(0, false, { split = "right", win = 0 })
+    n.exec_lua([[require("pantry.linelimit").disable()]])
+    eq("21", n.api.nvim_get_option_value("colorcolumn", { win = opened }))
+  end)
+
+  local three_limits = function()
+    setup()
+    n.command("split | split")
+    local wins = n.api.nvim_tabpage_list_wins(0)
+    for i, limit in ipairs({ "21", "11", "31" }) do
+      n.api.nvim_set_current_win(wins[i])
+      n.command("setlocal colorcolumn=" .. limit)
+    end
+    return wins
+  end
+
+  local limit_after_disable = function(win)
+    n.exec_lua([[require("pantry.linelimit").disable()]])
+    return n.api.nvim_get_option_value("colorcolumn", { win = win })
+  end
+
+  t.it("a split made while the cursor is elsewhere keeps the limit of the window it splits", function()
+    local wins = three_limits()
+
+    local opened = n.exec_lua(
+      [[return vim.api.nvim_win_call(..., function()
+        vim.cmd("vsplit")
+        return vim.api.nvim_get_current_win()
+      end)]],
+      wins[1]
+    )
+
+    eq("21", limit_after_disable(opened))
+  end)
+
+  for _, side in ipairs({ "left", "right", "above", "below" }) do
+    t.it("a window opened " .. side .. " of another window keeps the limit of that window", function()
+      local wins = three_limits()
+
+      local opened = n.api.nvim_open_win(0, false, { split = side, win = wins[1] })
+
+      eq("21", limit_after_disable(opened))
+    end)
+  end
+
+  t.it("a window opened at the edge of the screen keeps the limit of the current window", function()
+    three_limits()
+
+    local opened = n.api.nvim_open_win(0, false, { split = "left", win = -1 })
+
+    eq("31", limit_after_disable(opened))
+  end)
+
+  t.it("a float opened after another window was split keeps the limit of the current window", function()
+    local wins = three_limits()
+    n.exec_lua([[vim.api.nvim_win_call(..., function() vim.cmd("vsplit") end)]], wins[1])
+
+    local opened = n.api.nvim_open_win(0, false, { relative = "editor", row = 0, col = 0, width = 9, height = 1 })
+
+    eq("31", limit_after_disable(opened))
+  end)
+
+  t.it("a window in a new tab keeps the limit from colorcolumn", function()
+    n.api.nvim_set_option_value("colorcolumn", "21", { win = 0 })
+    setup()
+    n.command("tab split")
+    eq(long .. " +5", screen.line(2))
+  end)
+
   t.it("clearing colorcolumn removes its limit", function()
     n.api.nvim_set_option_value("colorcolumn", "21", { win = 0 })
     setup()

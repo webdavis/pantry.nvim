@@ -1,3 +1,4 @@
+local origin = require("pantry.linelimit.origin")
 local provider = require("pantry.linelimit.provider")
 local window = require("pantry.linelimit.window")
 local work_window = require("pantry.work_window")
@@ -36,12 +37,7 @@ local watch_colorcolumn = function()
       end
     end,
   })
-  vim.api.nvim_create_autocmd("WinNew", {
-    group = id,
-    callback = function()
-      window.copy_colorcolumn(vim.fn.win_getid(vim.fn.winnr("#")), vim.api.nvim_get_current_win())
-    end,
-  })
+  origin.watch(id, window.copy_colorcolumn)
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = id,
     callback = define_highlights,
