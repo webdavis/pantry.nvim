@@ -40,6 +40,16 @@ end
 local WORD_SHARE = 0.4
 -- Keeps the header of a split above the search scrollbar and under the floats that open over it.
 local SPLIT_HEADER_ZINDEX = 21
+-- A new float takes the values that `:set` gave these.
+local WINDOW_OPTIONS = {
+  cursorbind = false,
+  diff = false,
+  foldenable = false,
+  rightleft = false,
+  scrollbind = false,
+  winblend = 0,
+  wrap = false,
+}
 
 M.new = function()
   local draw = {}
@@ -203,7 +213,9 @@ M.new = function()
       end
       header = vim.api.nvim_open_win(unshown, false, place)
       unshown = nil
-      vim.wo[header].wrap = false
+      for name, value in pairs(WINDOW_OPTIONS) do
+        vim.wo[header][name] = value
+      end
       vim.wo[header].winhighlight = "NormalFloat:PantryStickyContext"
       -- Without this, `:fclose` and `:only` close the header.
       if vim.fn.exists("+winpinned") == 1 then
