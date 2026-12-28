@@ -46,6 +46,7 @@ local watch_colorcolumn = function()
     group = id,
     callback = function()
       work_window.enter()
+      window.hide_colorcolumn(vim.api.nvim_get_current_win(), config)
       if vim.api.nvim_win_get_config(0).relative ~= "" then
         vim.api.nvim__redraw({ win = 0, valid = false })
       end

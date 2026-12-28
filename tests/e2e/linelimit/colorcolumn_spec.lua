@@ -123,6 +123,29 @@ t.describe("linelimit colorcolumn", function()
     eq(long .. " +5", screen.line(2))
   end)
 
+  t.it("a float's own colorcolumn stripe is hidden once the cursor is in it", function()
+    setup()
+    local float = n.api.nvim_open_win(0, false, { relative = "editor", row = 4, col = 0, width = 40, height = 2 })
+    n.api.nvim_set_option_value("colorcolumn", "21", { win = float })
+    local preview = n.api.nvim_get_option_value("colorcolumn", { win = float })
+
+    n.api.nvim_set_current_win(float)
+
+    eq({ "21", "" }, { preview, n.api.nvim_get_option_value("colorcolumn", { win = float }) })
+    eq(long .. " +5", screen.line(5))
+  end)
+
+  t.it("the stripe of a float entered without autocommands is hidden too", function()
+    setup()
+    local place = { relative = "editor", row = 4, col = 0, width = 40, height = 2, noautocmd = true }
+    local float = n.api.nvim_open_win(0, true, place)
+    n.command("noautocmd setlocal colorcolumn=21")
+    n.command("redraw")
+
+    eq(long .. " +5", screen.line(5))
+    eq("", n.api.nvim_get_option_value("colorcolumn", { win = float }))
+  end)
+
   t.it("clearing colorcolumn removes its limit", function()
     n.api.nvim_set_option_value("colorcolumn", "21", { win = 0 })
     setup()

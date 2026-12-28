@@ -60,6 +60,13 @@ M.attach = function(opts)
   vim.api.nvim_set_decoration_provider(ns, {
     on_win = function(_, win, buf)
       local max = window.managed(win, opts) and limit(settings_of(win, buf, opts))
+      if max and vim.wo[win].colorcolumn ~= "" then
+        vim.schedule(function()
+          if views[win] and vim.api.nvim_win_is_valid(win) then
+            window.hide_colorcolumn(win, opts)
+          end
+        end)
+      end
       local info = max and vim.fn.getwininfo(win)[1]
       views[win] = max
           and {
