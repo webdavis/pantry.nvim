@@ -4,6 +4,13 @@ local plural = function(count, noun)
   return ("%d %s%s"):format(count, noun, count == 1 and "" or "s")
 end
 
+M.fit = function(message, width)
+  while vim.api.nvim_strwidth(message) > width do
+    message = vim.fn.strcharpart(message, 0, vim.fn.strchars(message) - 1)
+  end
+  return message
+end
+
 M.notice = function(copied, width)
   local text = copied.text
   local text_lines = select(2, text:gsub("\n", "")) + (vim.endswith(text, "\n") and 0 or 1)
@@ -24,11 +31,7 @@ M.notice = function(copied, width)
       return message
     end
   end
-  local message = candidates[#candidates]
-  while vim.api.nvim_strwidth(message) > width do
-    message = vim.fn.strcharpart(message, 0, vim.fn.strchars(message) - 1)
-  end
-  return message
+  return M.fit(candidates[#candidates], width)
 end
 
 M.run = function(found, ctx, deps)
