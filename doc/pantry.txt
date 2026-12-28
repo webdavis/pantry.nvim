@@ -2450,13 +2450,14 @@ a password. The list of runs comes back after a restart, as metadata only.
 Quitting Neovim stops every run.
 
                                                     *pantry-ansible-results*
-When a run ends, each task's name line shows how it went after the text,
-such as `failed 1 · changed 1 · ok 1  72s`, or `!1 +1 =1 72s` in a narrow
-window. A line with no room shows nothing. A new run or a change to the file
-clears them. `K` on such a line opens a card of each host: `Enter` shows the
-whole message, `d` opens the host's change as a diff in a new tab and `q`
-closes. On other lines `K` describes what the line names, as below. Failed
-tasks go to a new quickfix list; your current list stays current.
+When a run ends, each task's name line shows how it went after the text, such
+as `failed 1 · changed 1 · ok 1  72s`, or `!1 +1 =1 72s` in a narrow window. A
+line with no room shows nothing, and the text of other plugins on the line
+keeps its place. A new run or a change to the file clears them. `K` on such a
+line opens a card of each host: `Enter` shows the whole message, `d` opens the
+host's change as a diff in a new tab and `q` closes. On other lines `K`
+describes what the line names, as below. Failed tasks go to a new quickfix
+list; your current list stays current.
 
 The options of each playbook are kept in `ansible-options.json` under
 `stdpath("state")/pantry`, without the values of extra vars, which each run

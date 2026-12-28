@@ -181,6 +181,9 @@ short marks instead: `!` failed, `x` unreachable, `?` failed but ignored, `+` ch
 `-` skipped, such as `!1 +1 =1 72s`. When even the marks do not fit after the source, that line
 shows nothing. The jar never moves or covers your text. A dry run says `would change`.
 
+Text that another plugin adds to the line, such as a diagnostic, an inlay hint or git blame, keeps
+its place. The badge takes the room that is left at the right edge, or gives way when there is none.
+
 These badges belong to one run: the last one you started, or the one you picked in the list of
 runs. A new run clears them. A change to the file clears the badges of that file. A file saved
 after the run started gets no badges.
@@ -188,17 +191,18 @@ after the run started gets no badges.
 `K` on a task with badges opens a card. It lists each host with its result, its time and the first
 line of its message. `j` and `k` pick a host, `Enter` shows its whole message and the error output,
 `d` opens its change as a diff, and `q` closes the card. A narrow card shows at most three lines of
-the message. On any other line, `K` describes what the line names, as
-[Read the project](#read-the-project) says.
+the message. The card is laid out again when the editor changes size. On any other line, `K`
+describes what the line names, as [Read the project](#read-the-project) says.
 
 The diff opens in a new tab: the file before on the left and after on the right, stacked in an
 editor narrower than 60 columns. Move between changes with `]c` and `[c`. `q` closes the tab and
-goes back to the card. When
-the host reported no diff, a notice says so.
+goes back to the card, also when it is the only tab. When the host reported no diff, a notice says
+so.
 
 When a run has failed tasks, the jar puts them in a new quickfix list, named after the run. Your
 current quickfix list stays the current one, and no window opens. `:Ansible failures` makes the
-run's list current and opens it. `q` closes that window.
+run's list current and opens it. `q` closes that window, or goes back to the file when it is the
+only window.
 
 ## Options
 
