@@ -1,3 +1,5 @@
+local line_flash = require("pantry.line_flash")
+
 local M = {}
 
 local namespace = vim.api.nvim_create_namespace("pantry.autoreload")
@@ -39,7 +41,7 @@ M.undefine = function()
   target = nil
 end
 
-M.new = function(mark_range)
+M.new = function()
   local timers = {}
 
   local clear_buffer = function(buf)
@@ -64,7 +66,7 @@ M.new = function(mark_range)
     for _, range in ipairs(ranges) do
       local first, last = { range[1] - 1, 0 }, { range[2] - 1, 0 }
       local timer =
-        mark_range(buf, namespace, GROUP, first, last, { regtype = "V", timeout = timeout, priority = PRIORITY })
+        line_flash(buf, namespace, GROUP, first, last, { regtype = "V", timeout = timeout, priority = PRIORITY })
       table.insert(timers[buf], timer)
     end
   end

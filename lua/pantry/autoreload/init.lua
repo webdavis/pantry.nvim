@@ -77,7 +77,7 @@ M.setup = function(opts)
     checktime = vim.cmd.checktime,
   })
   buffers.attach(following)
-  highlights = highlight.new(vim.hl.range)
+  highlights = highlight.new()
   notices = feedback.new(opts, {
     highlight = highlights.show,
     notify = function(message)
