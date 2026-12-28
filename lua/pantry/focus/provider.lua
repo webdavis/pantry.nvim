@@ -14,6 +14,14 @@ local dim = function(ns, buf, first, last)
   end
 end
 
+-- A closed fold shows only its first line, so that line is lit when any line in the fold is.
+local first_shown = function(win, row)
+  local start = vim.api.nvim_win_call(win, function()
+    return vim.fn.foldclosed(row + 1)
+  end)
+  return start > 0 and start - 1 or row
+end
+
 M.new = function(lit_range)
   local provider = {}
   local ns = vim.api.nvim_create_namespace("pantry.focus")
@@ -24,7 +32,9 @@ M.new = function(lit_range)
         if not dims(win, buf) then
           return false
         end
-        local above_last, below_first = ranges.dim_bounds(lit_range(win, buf), top, bottom)
+        local lit = lit_range(win, buf)
+        local shown = { first = first_shown(win, lit.first), last = lit.last }
+        local above_last, below_first = ranges.dim_bounds(shown, top, bottom)
         dim(ns, buf, top, above_last)
         dim(ns, buf, below_first, bottom)
         return false

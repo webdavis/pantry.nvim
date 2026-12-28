@@ -140,6 +140,18 @@ t.describe("focus dim", function()
     eq({ 3, 4, 5 }, lit)
   end)
 
+  t.it("lights a closed fold that holds a lit line", function()
+    f.open("lua", lua)
+    n.command("highlight clear Folded | set foldtext= foldmethod=manual")
+    n.command("2,6fold")
+    f.at(4)
+
+    f.call("enable")
+    local first_lit = f.lit()[1]
+
+    eq(2, first_lit)
+  end)
+
   t.it("disable lights every line again", function()
     f.open("lua", lua)
     f.at(4)
