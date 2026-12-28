@@ -13,12 +13,11 @@ t.describe("foyer among other windows and settings", function()
     vim.fn.mkdir(root, "p")
     vim.fn.writefile({}, root .. "/README.md")
     local init = vim.fn.tempname() .. ".vim"
-    vim.fn.writefile(
-      vim.list_extend({ "source scripts/minimal_init.lua", "cd " .. vim.fn.fnameescape(root) }, commands or {}),
-      init
-    )
+    local config = { "source scripts/minimal_init.lua", "cd " .. vim.fn.fnameescape(root) }
+    vim.list_extend(config, commands or {})
+    table.insert(config, ("lua require('pantry').setup({ foyer = %s })"):format(options or "{ autoopen = false }"))
+    vim.fn.writefile(config, init)
     n.clear({ args = { "-u", init } })
-    n.exec_lua(([[require("pantry").setup({ foyer = %s })]]):format(options or "{}"))
   end
 
   local foyer = function()
@@ -80,7 +79,10 @@ t.describe("foyer among other windows and settings", function()
     for letter in ("abcdefghilmnop"):gmatch(".") do
       table.insert(actions, ("%s = { desc = 'action %s', action = function() end }"):format(letter, letter))
     end
-    start({ "set lines=10" }, ("{ pins = false, actions = { %s } }"):format(table.concat(actions, ", ")))
+    start(
+      { "set lines=10" },
+      ("{ autoopen = false, pins = false, actions = { %s } }"):format(table.concat(actions, ", "))
+    )
     foyer()
     Helpers.type_keys("G", "<CR>")
 
@@ -89,5 +91,58 @@ t.describe("foyer among other windows and settings", function()
     n.exec_lua("vim.wait(20)")
 
     eq({ true, last - height + 1 }, { last > height, n.fn.line("w0") })
+  end)
+
+  local OPEN_FLOAT = [[lua vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), true, ]]
+    .. [[{ relative = "editor", row = 3, col = 10, width = 40, height = 5 })]]
+
+  local where = function()
+    return n.exec_lua(function()
+      local win = vim.fn.win_findbuf(vim.fn.bufnr("pantry://foyer"))[1]
+      return {
+        shown_in_float = win and vim.api.nvim_win_get_config(win).relative ~= "",
+        focused = win == vim.api.nvim_get_current_win(),
+      }
+    end)
+  end
+
+  t.it(":Foyer from a float shows the screen in the window under it", function()
+    start()
+    n.command(OPEN_FLOAT)
+
+    foyer()
+
+    eq({ shown_in_float = false, focused = true }, where())
+  end)
+
+  t.it(":Foyer from a window that keeps its buffer shows the screen in another window", function()
+    start()
+    n.command("vsplit | enew | set winfixbuf")
+
+    foyer()
+
+    eq({ shown_in_float = false, focused = true }, where())
+    eq(false, n.api.nvim_get_option_value("winfixbuf", { win = 0 }))
+  end)
+
+  t.it(":Foyer says so when no window can show the screen", function()
+    start()
+    n.exec_lua([[vim.notify = function(message) _G.notice = message end]])
+    n.command("set winfixbuf")
+
+    foyer()
+
+    eq("No window here can show the foyer screen", n.exec_lua("return _G.notice"))
+  end)
+
+  t.it("the start screen goes under a float that is focused at start, and leaves the focus there", function()
+    start({ "autocmd VimEnter * ++once " .. OPEN_FLOAT }, "{}")
+    n.exec_lua(function()
+      vim.wait(2000, function()
+        return vim.fn.bufnr("pantry://foyer") ~= -1
+      end)
+    end)
+
+    eq({ shown_in_float = false, focused = false }, where())
   end)
 end)

@@ -43,7 +43,7 @@ local map = function(buf, key, run)
   vim.keymap.set("n", key, run, { buffer = buf, nowait = true })
 end
 
-local open_buffer = function(before)
+local open_buffer = function(before, win)
   local buf = vim.api.nvim_create_buf(false, true)
   local named, problem = pcall(vim.api.nvim_buf_set_name, buf, NAME)
   if not named then
@@ -52,9 +52,9 @@ local open_buffer = function(before)
   end
   vim.bo[buf].bufhidden = "wipe"
   vim.b[buf].pantry_foyer = before
-  vim.api.nvim_set_current_buf(buf)
+  vim.api.nvim_win_set_buf(win, buf)
   for name, value in pairs(BARE) do
-    vim.wo[0][0][name] = value
+    vim.wo[win][0][name] = value
   end
   return buf
 end
@@ -130,8 +130,10 @@ M.close = function()
   end
 end
 
-M.show = function(config, tools, at_start)
-  if vim.b.pantry_foyer then
+M.show = function(config, tools, at_start, host)
+  host = host or vim.api.nvim_get_current_win()
+  if vim.b[vim.api.nvim_win_get_buf(host)].pantry_foyer then
+    vim.api.nvim_set_current_win(host)
     return
   end
   local project = project_files.new(tools.root(), tools)
@@ -271,17 +273,26 @@ M.show = function(config, tools, at_start)
       or false
   end
 
-  local before = vim.api.nvim_get_current_buf()
+  local asked_from = vim.api.nvim_get_current_buf()
+  local before = vim.api.nvim_win_get_buf(host)
   local before_tick = vim.api.nvim_buf_get_changedtick(before)
+  local is_same_place = function()
+    return vim.api.nvim_get_current_buf() == asked_from
+      and vim.api.nvim_win_is_valid(host)
+      and vim.api.nvim_win_get_buf(host) == before
+  end
   local open_screen = function()
     waiting[close] = nil
     M.close()
-    local opened, result = pcall(open_buffer, before)
+    local opened, result = pcall(open_buffer, before, host)
     if not opened then
       close()
       error(result, 0)
     end
     buf = result
+    if not at_start then
+      vim.api.nvim_set_current_win(host)
+    end
     current.follow(buf, state)
     map(buf, "q", function()
       leave(buf)
@@ -319,7 +330,7 @@ M.show = function(config, tools, at_start)
   local try_open = function(is_late)
     local step = start.step({
       has_choice = model.has_choice(build()),
-      same_buffer = vim.api.nvim_get_current_buf() == before,
+      same_buffer = is_same_place(),
       unchanged = vim.api.nvim_buf_get_changedtick(before) == before_tick,
       is_late = is_late,
       mode = tools.mode(),

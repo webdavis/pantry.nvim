@@ -1,3 +1,4 @@
+local hosts = require("pantry.foyer.host")
 local options = require("pantry.foyer.options")
 local start = require("pantry.foyer.start")
 
@@ -15,7 +16,12 @@ M.new = function(screen, tools, highlights, report_health)
   end
 
   jar.open = function()
-    screen.show(config, tools)
+    local host = hosts.find()
+    if host then
+      screen.show(config, tools, nil, host)
+    else
+      tools.notify("No window here can show the foyer screen")
+    end
   end
 
   jar.close = function()
@@ -75,16 +81,21 @@ M.new = function(screen, tools, highlights, report_health)
     startup_events[2] = vim.api.nvim_create_autocmd("VimEnter", {
       once = true,
       callback = function()
+        local host = hosts.find()
+        if not host then
+          return
+        end
+        local buf = vim.api.nvim_win_get_buf(host)
         local state = {
           arguments = #vim.v.argf,
-          name = vim.api.nvim_buf_get_name(0),
-          lines = vim.api.nvim_buf_get_lines(0, 0, -1, false),
+          name = vim.api.nvim_buf_get_name(buf),
+          lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false),
           stdin = stdin,
           reason = vim.v.startreason,
           argv = vim.v.argv,
         }
         if start.is_bare(state) then
-          screen.show(config, tools, true)
+          screen.show(config, tools, true, host)
         end
       end,
     })

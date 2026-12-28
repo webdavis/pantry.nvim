@@ -37,6 +37,9 @@ something, the screen opens when the program answers with tasks, as long as you 
 same buffer, in normal mode, and have not changed it. Turning foyer off or setting it up again stops
 a screen that waits.
 
+A float that is focused at start, such as a plugin's install window, keeps the focus. The screen
+shows in the window under it.
+
 To show it again at any other time, run `:Foyer`. The jar maps no key for it. This
 [lazy.nvim](https://github.com/folke/lazy.nvim) spec suggests one. `lazy = false` keeps the setup at
 startup, so the start screen still shows:
@@ -408,4 +411,6 @@ Call this from a mapping or from the command line.
 | `disable()`    | Undoes everything setup put in place, and closes the screen.                                      |
 | `is_enabled()` | Says whether the jar is set up and not disabled.                                                  |
 
-`:Foyer` calls `open()`.
+`:Foyer` calls `open()`. A float, or a window with `winfixbuf` set, cannot take the screen. `open()`
+then shows it in the window you were in before, or in another window with a file, and moves you
+there. When there is none, it says `No window here can show the foyer screen`.
