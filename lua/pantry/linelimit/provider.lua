@@ -1,5 +1,6 @@
 local measure = require("pantry.linelimit.measure")
 local limit = require("pantry.linelimit.limit")
+local room_after = require("pantry.room")
 local window = require("pantry.linelimit.window")
 
 local M = {}
@@ -11,16 +12,28 @@ local screen_width = function(win, row)
   return vim.fn.virtcol({ row + 1, "$" }, false, win) - 1
 end
 
-local draw = function(win, buf, row, found, view)
-  if found.over then
+local fits = function(count, width, view)
+  -- Neovim gives no width without the concealed text, so a window that conceals always gets the count.
+  return view.conceals or #count <= room_after(width, view.width, view.wrap, view.leftcol)
+end
+
+local draw_count = function(buf, row, count, width, view)
+  if fits(count, width, view) then
     vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
-      virt_text = { { "+" .. found.over, "PantryLineLimitOver" } },
+      virt_text = { { count, "PantryLineLimitOver" } },
       virt_text_pos = "eol",
       -- Neovim places the lowest priority first, so the count stays beside the line it measures.
       priority = 2,
       ephemeral = true,
     })
-  elseif found.mark >= view.leftcol and screen_width(win, row) <= found.mark then
+  end
+end
+
+local draw = function(win, buf, row, found, view)
+  local width = screen_width(win, row)
+  if found.over then
+    draw_count(buf, row, "+" .. found.over, width, view)
+  elseif found.mark >= view.leftcol and width <= found.mark then
     vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
       virt_text = { { "│", "PantryLineLimit" } },
       virt_text_win_col = found.mark - view.leftcol,
@@ -42,7 +55,16 @@ M.attach = function(opts)
   vim.api.nvim_set_decoration_provider(ns, {
     on_win = function(_, win, buf)
       local max = window.managed(win, opts) and limit(settings_of(win, buf, opts))
-      views[win] = max and { limit = max, leftcol = vim.fn.getwininfo(win)[1].leftcol, tabstop = vim.bo[buf].tabstop }
+      local info = max and vim.fn.getwininfo(win)[1]
+      views[win] = max
+          and {
+            limit = max,
+            leftcol = info.leftcol,
+            width = info.width - info.textoff,
+            wrap = vim.wo[win].wrap,
+            conceals = vim.wo[win].conceallevel > 0,
+            tabstop = vim.bo[buf].tabstop,
+          }
         or nil
       return views[win] ~= nil
     end,

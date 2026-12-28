@@ -20,7 +20,8 @@ The jar draws on each line by its length:
 - Text past the limit keeps its normal color.
 
 The jar leaves out the `│` when inline virtual text pushes the line past the limit, so the mark never
-covers text.
+covers text. It leaves out `+N` when the line leaves no room for all of it. A window that conceals
+text always gets `+N`.
 
 The jar measures a line the way it looks on screen:
 
