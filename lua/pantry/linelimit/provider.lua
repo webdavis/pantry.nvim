@@ -16,6 +16,8 @@ local draw = function(win, buf, row, found, view)
     vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
       virt_text = { { "+" .. found.over, "PantryLineLimitOver" } },
       virt_text_pos = "eol",
+      -- Neovim places the lowest priority first, so the count stays beside the line it measures.
+      priority = 2,
       ephemeral = true,
     })
   elseif found.mark >= view.leftcol and screen_width(win, row) <= found.mark then

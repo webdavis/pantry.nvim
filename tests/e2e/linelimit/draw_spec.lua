@@ -78,6 +78,12 @@ t.describe("linelimit draw", function()
     eq(("a"):rep(3) .. "VIRTUAL" .. ("a"):rep(12), screen.line(1))
   end)
 
+  t.it("the count comes right after the line, before the virtual text of another plugin", function()
+    show({ ("a"):rep(25) })
+    virtual_text(0, "eol")
+    eq(("a"):rep(25) .. " +5 VIRTUAL", screen.line(1))
+  end)
+
   t.it("near sets how close a line must be to get the mark", function()
     show({ ("a"):rep(15) }, [[require("pantry.linelimit").setup({ near = 3 })]])
     eq(" ", screen.cell(1, 21))
