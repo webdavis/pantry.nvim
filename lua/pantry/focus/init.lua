@@ -2,6 +2,7 @@ local Keys = require("pantry.keys")
 local FocusKeys = require("pantry.focus.keys")
 local Provider = require("pantry.focus.provider")
 local View = require("pantry.focus.core.view")
+local dims = require("pantry.focus.dims")
 local read = require("pantry.focus.read")
 local work_window = require("pantry.work_window")
 
@@ -65,7 +66,8 @@ local view = View.new(read, redraw_moved)
 local provider = Provider.new(view.range)
 
 local refresh = function(win)
-  if view.refresh(win, vim.api.nvim_win_get_buf(win)) then
+  local buf = vim.api.nvim_win_get_buf(win)
+  if dims(win, buf) and view.refresh(win, buf) then
     vim.api.nvim__redraw({ win = win, valid = false })
     announce()
   end
@@ -141,8 +143,11 @@ end
 local step = function(delta)
   if on then
     local win = vim.api.nvim_get_current_win()
-    view.step(win, vim.api.nvim_win_get_buf(win), delta)
-    refresh(win)
+    local buf = vim.api.nvim_win_get_buf(win)
+    if dims(win, buf) then
+      view.step(win, buf, delta)
+      refresh(win)
+    end
   end
 end
 
@@ -155,11 +160,12 @@ M.narrow = function()
 end
 
 M.lit = function(win)
-  if not on then
+  win = win == 0 and vim.api.nvim_get_current_win() or win
+  local buf = vim.api.nvim_win_get_buf(win)
+  if not on or not dims(win, buf) then
     return nil
   end
-  win = win == 0 and vim.api.nvim_get_current_win() or win
-  local range = view.range(win, vim.api.nvim_win_get_buf(win))
+  local range = view.range(win, buf)
   return { first = range.first + 1, last = range.last + 1 }
 end
 

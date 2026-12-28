@@ -425,7 +425,7 @@ pantry.focus.is_enabled()
 pantry.focus.lit({win})
     Returns the first and last line of the lit lines in {win}, such as
     `{ first = 4, last = 12 }`. Use `0` for the current window. Returns
-    `nil` while focus is off.
+    `nil` while focus is off, and for a window that focus never dims.
 
                                                         *PantryFocus*
 The jar sends the |User| event `PantryFocus` when the lit lines change, and

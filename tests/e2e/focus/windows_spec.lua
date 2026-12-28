@@ -164,4 +164,25 @@ t.describe("focus in several windows", function()
 
     eq({ { first = 7, last = 7 } }, n.exec_lua("return _G.told"))
   end)
+
+  t.it("does nothing in a window it never dims, such as a prompt", function()
+    local scratch = n.api.nvim_create_buf(false, true)
+    n.api.nvim_buf_set_lines(scratch, 0, -1, false, TEXT)
+    n.command("split")
+    n.api.nvim_win_set_buf(0, scratch)
+    n.exec_lua([[
+      _G.told = 0
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "PantryFocus",
+        callback = function()
+          _G.told = _G.told + 1
+        end,
+      })
+    ]])
+
+    Helpers.type_keys("G")
+    f.call("widen")
+
+    eq({ 0, vim.NIL }, { n.exec_lua("return _G.told"), n.exec_lua([[return require("pantry.focus").lit(0)]]) })
+  end)
 end)

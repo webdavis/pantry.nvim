@@ -115,7 +115,8 @@ require("pantry.focus").enable()
 ## For other plugins
 
 `lit(win)` gives the first and last line of the lit lines in a window, such as
-`{ first = 4, last = 12 }`. Use `0` for the current window. It gives `nil` while focus is off.
+`{ first = 4, last = 12 }`. Use `0` for the current window. It gives `nil` while focus is off, and
+for a window that focus never dims.
 
 The focus jar sends the `User` event `PantryFocus` when the lit lines change, and when focus turns on
 or off:

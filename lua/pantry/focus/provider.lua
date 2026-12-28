@@ -1,11 +1,7 @@
-local work_window = require("pantry.work_window")
+local dims = require("pantry.focus.dims")
 local ranges = require("pantry.focus.core.ranges")
 
 local M = {}
-
-local managed = function(win, buf)
-  return vim.bo[buf].buftype == "" and work_window.is(win)
-end
 
 local dim = function(ns, buf, row)
   vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
@@ -23,7 +19,7 @@ M.new = function(lit_range)
   provider.attach = function()
     vim.api.nvim_set_decoration_provider(ns, {
       on_win = function(_, win, buf, top, bottom)
-        if not managed(win, buf) then
+        if not dims(win, buf) then
           return false
         end
         local above_last, below_first = ranges.dim_bounds(lit_range(win, buf), top, bottom)
