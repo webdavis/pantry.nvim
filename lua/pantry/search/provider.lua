@@ -2,6 +2,7 @@ local badge = require("pantry.search.badge")
 local folds = require("pantry.search.folds")
 local labels = require("pantry.search.labels")
 local probe = require("pantry.search.probe")
+local room_after = require("pantry.room")
 
 local M = {}
 
@@ -29,7 +30,7 @@ M.new = function(view_of, views, closed, tops, spaces, number)
     end
     local space = spaces[win]
     local line_width = vim.fn.virtcol({ row + 1, "$" }, false, win) - 1
-    local room = labels.room(line_width, space.width, space.wrap, space.leftcol)
+    local room = room_after(line_width, space.width, space.wrap, space.leftcol)
     local chunks = labels.eol(row, views[win], opts, room) or {}
     local counted = chunks[1] ~= nil and chunks[1][2] == "PantrySearchPosition"
     if chunks[1] then
