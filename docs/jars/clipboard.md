@@ -239,7 +239,10 @@ The key runs Neovim's own `"+y`, so a count works and the dot command keeps what
 colors the flash of a paste. It links to `Cursor`, or to `DiffAdd` when `Cursor` sets neither a
 background nor reverse in the colors in use: GUI colors with `termguicolors` and terminal colors
 without. The link follows a new colorscheme and a change of `termguicolors`. A colorscheme can set
-its own color for each. Both show over the highlights of other plugins.
+its own color for each.
+
+A flash shows over the highlights of other plugins. One case is left to them: part of a line, on a
+line that a plugin colors from edge to edge with its own text color, such as a rendered heading.
 
 ## Copies of your own
 
