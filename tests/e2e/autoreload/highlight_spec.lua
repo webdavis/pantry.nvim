@@ -117,4 +117,13 @@ t.describe("autoreload highlight", function()
     n.exec_lua([[require("pantry.autoreload.highlight").define()]])
     eq({ default = true, link = "DiffChange" }, group())
   end)
+
+  t.it("the default link goes away again, also after a colorscheme", function()
+    n.exec_lua([[require("pantry.autoreload.highlight").define()]])
+    n.command("colorscheme habamax")
+
+    n.exec_lua([[require("pantry.autoreload.highlight").undefine()]])
+
+    eq({}, group())
+  end)
 end)

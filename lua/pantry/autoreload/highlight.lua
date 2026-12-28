@@ -7,13 +7,16 @@ local group, target = "PantryAutoreloadChange", "DiffChange"
 -- Above the 4096 that a plugin's highlight has unless it asks for another, and below a clipboard flash.
 local PRIORITY = 9999
 
+local is_ours = false
+
 M.define = function()
+  is_ours = next(vim.api.nvim_get_hl(0, { name = group, create = false })) == nil
   vim.api.nvim_set_hl(0, group, { link = target, default = true })
 end
 
 M.undefine = function()
   local current = vim.api.nvim_get_hl(0, { name = group })
-  if current.link == target and current.default then
+  if is_ours and current.link == target then
     vim.api.nvim_set_hl(0, group, {})
   end
 end
