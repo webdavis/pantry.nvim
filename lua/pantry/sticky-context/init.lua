@@ -12,6 +12,7 @@ local tab_stops = require("pantry.sticky-context.core.tab_stops")
 local pins = require("pantry.sticky-context.core.pins")
 local placing = require("pantry.sticky-context.present.placing")
 local Breakpoints = require("pantry.sticky-context.read.breakpoints")
+local Covered = require("pantry.sticky-context.read.covered")
 local ScreenRows = require("pantry.sticky-context.read.screen_rows")
 local SearchMatches = require("pantry.sticky-context.read.search_matches")
 local wording = require("pantry.sticky-context.present.wording")
@@ -212,6 +213,21 @@ local screen_rows_of = ScreenRows.new({
   winsaveview = vim.fn.winsaveview,
 })
 
+local windows = function()
+  return vim.api.nvim_tabpage_list_wins(0)
+end
+
+local is_covered = Covered.new({
+  windows = windows,
+  get_current_win = vim.api.nvim_get_current_win,
+  win_get_config = vim.api.nvim_win_get_config,
+  win_get_position = vim.api.nvim_win_get_position,
+})
+local covered = function(win)
+  local buf = vim.api.nvim_win_get_buf(win)
+  return is_covered(win, dials.height(file_of(buf), vim.bo[buf].filetype) + FACT_ROWS + TEETH_ROWS)
+end
+
 local short_windows = short_window.new()
 
 local tab_stops_of = function(win)
@@ -228,9 +244,7 @@ local LINES_COMPARED = 2000
 
 local redraws = Redraws.new({
   schedule = vim.schedule,
-  windows = function()
-    return vim.api.nvim_tabpage_list_wins(0)
-  end,
+  windows = windows,
   view_of = function(win, first_line)
     local top = vim.fn.line("w0", win)
     local cursor = vim.api.nvim_win_get_cursor(win)[1]
@@ -247,6 +261,7 @@ local redraws = Redraws.new({
       tostring(place.zindex),
       table.concat(vim.fn.win_screenpos(win), ","),
       vim.v.hlsearch,
+      tostring(covered(win)),
     }, ":")
   end,
   changed = function(win)
@@ -399,6 +414,10 @@ local draw_header = function(win, check_reports)
   end
   if not work_window.is(win) then
     redraws.forget(win)
+    return draw.hide(win)
+  end
+  if covered(win) then
+    redraws.remember(win)
     return draw.hide(win)
   end
   if check_reports then
