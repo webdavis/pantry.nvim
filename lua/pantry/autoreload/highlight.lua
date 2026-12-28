@@ -4,6 +4,9 @@ local namespace = vim.api.nvim_create_namespace("pantry.autoreload")
 
 local group, target = "PantryAutoreloadChange", "DiffChange"
 
+-- Above the 4096 that a plugin's highlight has unless it asks for another, and below a clipboard flash.
+local PRIORITY = 9999
+
 M.define = function()
   vim.api.nvim_set_hl(0, group, { link = target, default = true })
 end
@@ -36,8 +39,14 @@ M.new = function(mark_range)
     timers[buf] = {}
     for _, range in ipairs(ranges) do
       local first, last = { range[1] - 1, 0 }, { range[2] - 1, 0 }
-      local timer =
-        mark_range(buf, namespace, "PantryAutoreloadChange", first, last, { regtype = "V", timeout = timeout })
+      local timer = mark_range(
+        buf,
+        namespace,
+        "PantryAutoreloadChange",
+        first,
+        last,
+        { regtype = "V", timeout = timeout, priority = PRIORITY }
+      )
       table.insert(timers[buf], timer)
     end
   end

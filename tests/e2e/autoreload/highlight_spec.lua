@@ -92,6 +92,20 @@ t.describe("autoreload highlight", function()
     eq({ 2 }, highlighted())
   end)
 
+  t.it("a changed line shows over text that another plugin highlights", function()
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "alpha", "beta" })
+    n.exec_lua([[
+      vim.api.nvim_set_hl(0, "Other", { bg = 0xabcdef, ctermbg = 3 })
+      vim.api.nvim_buf_set_extmark(0, vim.api.nvim_create_namespace("other"), 0, 0, { end_col = 5, hl_group = "Other" })
+      require("pantry.autoreload.highlight").define()
+    ]])
+
+    show({ { 1, 2 } }, 1500)
+
+    n.command("redraw")
+    eq(n.fn.screenattr(2, 1), n.fn.screenattr(1, 1))
+  end)
+
   t.it("the highlight goes away after the timeout", function()
     fake_clock()
     n.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c" })
