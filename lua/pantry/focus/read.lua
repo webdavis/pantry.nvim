@@ -8,6 +8,18 @@ M.place = function(win, buf)
   return ("%d %d %s"):format(vim.api.nvim_buf_get_changedtick(buf), row, vim.bo[buf].filetype)
 end
 
+local without_comment = function(parser, row, line)
+  local col = #(line:match("^.*%S") or "")
+  local node = parser:named_node_for_range({ row, math.max(col - 1, 0), row, col })
+  local code = line
+  while node and node:type():find("comment") do
+    local first, first_col = node:start()
+    code = first == row and line:sub(1, first_col) or code
+    node = node:parent()
+  end
+  return code
+end
+
 local CHUNK = 64
 
 local line_reader = function(buf)
@@ -34,7 +46,7 @@ M.window = function(win, buf)
     indent = scope.indent(line)
     return row, indent
   end, true)
-  return scope.tree(ancestors, row, line, indent, vim.api.nvim_buf_line_count(buf) - 1)
+  return scope.tree(ancestors, row, without_comment(parser, row, line), indent, vim.api.nvim_buf_line_count(buf) - 1)
 end
 
 return M

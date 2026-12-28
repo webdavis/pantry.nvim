@@ -70,6 +70,22 @@ t.describe("focus dim", function()
     eq({ 5 }, lit)
   end)
 
+  t.it("a long run of spaces does not slow the cursor down", function()
+    f.open("lua", { "local a = 1" .. (" "):rep(40000) .. "-- why", "local b = 2" })
+    f.call("enable")
+    f.at(2)
+    n.command("redraw")
+
+    local ms = n.exec_lua([[
+      vim.api.nvim_win_set_cursor(0, { 1, 0 })
+      local start = vim.uv.hrtime()
+      require("pantry.focus").lit(0)
+      return (vim.uv.hrtime() - start) / 1e6
+    ]])
+
+    eq(true, ms < 500)
+  end)
+
   t.it("dims a closed fold with one mark, however many lines it holds", function()
     local lines = {}
     for row = 1, 5000 do
@@ -92,6 +108,26 @@ t.describe("focus dim", function()
     n.command("redraw!")
 
     eq(1, n.exec_lua("return _G.marks"))
+  end)
+
+  t.it("a comment after the code of a line does not change its levels", function()
+    f.open("lua", {
+      "local function f(x)",
+      "  local a = 1",
+      "  if x then",
+      "    print(a) -- why",
+      "    print(x)",
+      "  end",
+      "end",
+      "local b = 2",
+    })
+    f.at(5)
+    f.call("enable")
+    local plain = f.lit()
+
+    Helpers.type_keys("k")
+
+    eq({ { 4, 5 }, { 4, 5 } }, { plain, f.lit() })
   end)
 
   t.it("uses paragraphs when a real buffer has no parser", function()
