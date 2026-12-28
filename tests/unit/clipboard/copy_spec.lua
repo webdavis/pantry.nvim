@@ -161,4 +161,24 @@ t.describe("clipboard copy", function()
     eq({ { text = "text" } }, seen.written)
     eq({ { message = "Copied paragraph: the commit is not pushed yet", level = vim.log.levels.WARN } }, seen.notices)
   end)
+
+  t.it("a notice of several lines is fitted as one line", function()
+    eq("Nothing to copy: one two", copy.fit("Nothing to copy: one\r\ntwo", 40))
+    eq("Nothing to copy: one", copy.fit("Nothing to copy: one\ntwo", 20))
+  end)
+
+  t.it("an accent stored as a character of its own takes no room and stays with its letter", function()
+    local accented = "e\u{301}"
+
+    eq(accented:rep(20), copy.fit(accented:rep(20), 20))
+    eq(accented:rep(5), copy.fit(accented:rep(20), 5))
+  end)
+
+  t.it("a very long notice is cut at once", function()
+    local started = vim.uv.hrtime()
+
+    eq(("x"):rep(80), copy.fit(("x"):rep(32000), 80))
+
+    t.ok(vim.uv.hrtime() - started < 1e9)
+  end)
 end)

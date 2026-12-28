@@ -105,7 +105,7 @@ local deps = {
     return failed
   end,
   notify = function(message, level)
-    vim.notify(message, level)
+    vim.notify(copy.fit(message, vim.v.echospace), level)
   end,
   flash = function(buf, range)
     flasher.show(buf, range, config.flash)

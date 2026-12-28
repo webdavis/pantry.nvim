@@ -5,8 +5,11 @@ local plural = function(count, noun)
 end
 
 M.fit = function(message, width)
+  message = message:gsub("[\r\n]+", " ")
+  local kept = math.min(vim.fn.strchars(message, true), width)
   while vim.api.nvim_strwidth(message) > width do
-    message = vim.fn.strcharpart(message, 0, vim.fn.strchars(message) - 1)
+    message = vim.fn.strcharpart(message, 0, kept, true)
+    kept = kept - 1
   end
   return message
 end

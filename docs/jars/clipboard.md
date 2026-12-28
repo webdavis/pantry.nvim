@@ -151,8 +151,8 @@ above:
   number of lines, such as `Copied paragraph (9 lines)`. A copy from selected lines counts those
   lines, such as `Copied github lines (3 lines)`. The operator and a copy of your own give only the
   amount, such as `Copied 3 lines` or `Copied 12 characters`. The message never shows the
-  copied text, so a secret does not go to `:messages`. It fits on one line, so it never asks you to
-  press Enter.
+  copied text, so a secret does not go to `:messages`. Like each warning, it fits on one line, so it
+  never asks you to press Enter.
 - Text that sits in the buffer flashes for 200 milliseconds: a selection, a line, a word, a
   paragraph, the inside of a pair, a motion, the name that `symbol` took or the URL. A copy of
   anything else, such as a path, a link or a message, flashes nothing. The `flash` option turns this
