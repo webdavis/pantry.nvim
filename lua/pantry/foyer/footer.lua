@@ -36,6 +36,7 @@ M.new = function()
       height = 1,
       focusable = false,
       style = "minimal",
+      border = "none",
     }
     if win and vim.api.nvim_win_is_valid(win) then
       vim.api.nvim_win_set_config(win, config)
