@@ -2,23 +2,41 @@ local M = {}
 
 local namespace = vim.api.nvim_create_namespace("pantry.autoreload")
 
-local group, target = "PantryAutoreloadChange", "DiffChange"
+local GROUP = "PantryAutoreloadChange"
 
 -- Above the 4096 that a plugin's highlight has unless it asks for another, and below a clipboard flash.
 local PRIORITY = 9999
 
-local is_ours = false
+local target
+
+local current = function()
+  return vim.api.nvim_get_hl(0, { name = GROUP, create = false })
+end
+
+local is_ours = function()
+  return target ~= nil and current().link == target
+end
+
+local draws = function(name)
+  local look = vim.api.nvim_get_hl(0, { name = name, link = false })
+  if vim.o.termguicolors then
+    return look.bg ~= nil or look.reverse == true
+  end
+  return look.ctermbg ~= nil or (look.cterm or {}).reverse == true
+end
 
 M.define = function()
-  is_ours = next(vim.api.nvim_get_hl(0, { name = group, create = false })) == nil
-  vim.api.nvim_set_hl(0, group, { link = target, default = true })
+  if is_ours() or next(current()) == nil then
+    target = draws("DiffChange") and "DiffChange" or "DiffAdd"
+    vim.api.nvim_set_hl(0, GROUP, { link = target, default = true, force = true })
+  end
 end
 
 M.undefine = function()
-  local current = vim.api.nvim_get_hl(0, { name = group })
-  if is_ours and current.link == target then
-    vim.api.nvim_set_hl(0, group, {})
+  if is_ours() then
+    vim.api.nvim_set_hl(0, GROUP, {})
   end
+  target = nil
 end
 
 M.new = function(mark_range)
@@ -39,17 +57,14 @@ M.new = function(mark_range)
 
   local show = function(buf, ranges, timeout)
     clear_buffer(buf)
+    if target then
+      M.define()
+    end
     timers[buf] = {}
     for _, range in ipairs(ranges) do
       local first, last = { range[1] - 1, 0 }, { range[2] - 1, 0 }
-      local timer = mark_range(
-        buf,
-        namespace,
-        "PantryAutoreloadChange",
-        first,
-        last,
-        { regtype = "V", timeout = timeout, priority = PRIORITY }
-      )
+      local timer =
+        mark_range(buf, namespace, GROUP, first, last, { regtype = "V", timeout = timeout, priority = PRIORITY })
       table.insert(timers[buf], timer)
     end
   end

@@ -49,8 +49,9 @@ changed no line is left out of the notice.
 The jar does this for every reload: its own, Neovim's, and one you ask for with `:checktime` or
 `:edit`.
 
-The highlight uses the group `PantryAutoreloadChange`, which links to `DiffChange`. Give it a look
-of your own:
+The highlight uses the group `PantryAutoreloadChange`, which links to `DiffChange`, or to `DiffAdd`
+when `DiffChange` has no background in your terminal's colors. It shows over the highlights of other
+plugins. Give it a look of your own:
 
 ```lua
 vim.api.nvim_set_hl(0, "PantryAutoreloadChange", { link = "Visual" })

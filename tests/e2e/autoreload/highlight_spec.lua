@@ -126,4 +126,27 @@ t.describe("autoreload highlight", function()
 
     eq({}, group())
   end)
+
+  t.it("the highlight shows in a colour mode where DiffChange draws nothing", function()
+    n.command("set notermguicolors | highlight DiffChange ctermbg=NONE cterm=NONE")
+    n.exec_lua([[require("pantry.autoreload.highlight").define()]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b" })
+
+    show({ { 1, 1 } }, 1500)
+    eq("DiffAdd", group().link)
+
+    n.command("highlight DiffChange ctermbg=3")
+    show({ { 1, 1 } }, 1500)
+    eq("DiffChange", group().link)
+  end)
+
+  t.it("your own look for the highlight stays when a line changes", function()
+    n.api.nvim_set_hl(0, "PantryAutoreloadChange", { link = "Visual" })
+    n.exec_lua([[require("pantry.autoreload.highlight").define()]])
+    n.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b" })
+
+    show({ { 1, 1 } }, 1500)
+
+    eq("Visual", group().link)
+  end)
 end)
