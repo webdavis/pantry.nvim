@@ -46,7 +46,8 @@ it, such as a zoomed window. A preview stays as it is until you enter it.
 
 The jar draws the position, the badge, the hints, the numbers and the fold counts only on the lines
 on screen. It scans again when the pattern, buffer text or case settings change. In insert mode it
-keeps the last count, and it counts again when you leave insert mode. When the cursor moves or the
+keeps the last count, and it counts again when you leave insert mode. Once you type or remove a line
+there, only the badge and the scrollbar stay until then. When the cursor moves or the
 window scrolls, the jar redraws only the rows whose labels change.
 
 In a large buffer the jar stops counting after about 20 milliseconds, from the top of the buffer

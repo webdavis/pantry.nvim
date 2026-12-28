@@ -57,6 +57,7 @@ M.new = function(scans, probe, scope, dialect, start)
           regex = regex,
           engine = engine,
           tick = tick,
+          lines = vim.api.nvim_buf_line_count(buf),
           ignorecase = ignorecase,
           smartcase = smartcase,
           native_search = use_smartcase and native_search or nil,
@@ -64,7 +65,7 @@ M.new = function(scans, probe, scope, dialect, start)
         }
         scans[buf] = cached
       end
-      return scope(buf, cached.found, whole)
+      return scope(buf, cached.found, whole), cached.lines
     end
   end
 

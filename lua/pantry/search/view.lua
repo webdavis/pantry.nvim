@@ -34,7 +34,7 @@ M.new = function(prepare, label)
     if not find then
       return uncounted
     end
-    local found = find(buf)
+    local found, lines = find(buf)
     local cursor = cursor_of(win)
     local scope = label(buf)
     local place = locate(found, cursor, typing) or scope and { current = 0, before = 0, upto = 0 }
@@ -46,6 +46,7 @@ M.new = function(prepare, label)
         forward = vim.v.searchforward == 1,
         partial = found.scanned ~= nil or found.skipped == true,
         cursor_row = cursor.row,
+        displaced = lines ~= vim.api.nvim_buf_line_count(buf),
         beyond = found.scanned ~= nil and cursor.row >= found.scanned,
       }
   end

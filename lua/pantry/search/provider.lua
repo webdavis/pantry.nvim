@@ -46,7 +46,8 @@ M.new = function(view_of, views, closed, tops, spaces, number)
   end
 
   local draw = function(win, buf, row, opts)
-    local counted = views[win].matches ~= nil and draw_marks(win, buf, row, opts)
+    local labelled = views[win].matches ~= nil and not views[win].displaced
+    local counted = labelled and draw_marks(win, buf, row, opts)
     if row == tops[win] and opts.badge ~= false and not counted then
       draw_badge(win, buf, row)
     end

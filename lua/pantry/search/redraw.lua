@@ -18,7 +18,7 @@ M.rows = function(old, new, opts)
   local rows = {}
   local moved = old.current ~= new.current or old.row ~= new.row
   local hinted = opts.hints ~= false and (moved or old.before ~= new.before)
-  if hinted or not rawequal(old.matches, new.matches) then
+  if hinted or not rawequal(old.matches, new.matches) or old.displaced ~= new.displaced then
     return { new.top, new.bottom + 1 }
   end
   if moved then
@@ -39,6 +39,7 @@ local snapshot = function(win, seen)
   local current = place and seen.matches[place.current]
   return {
     matches = seen.matches,
+    displaced = seen.displaced,
     current = place and place.current,
     before = place and place.before,
     row = seen.beyond and seen.cursor_row or current and current.row,

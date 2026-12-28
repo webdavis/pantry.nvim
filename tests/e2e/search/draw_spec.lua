@@ -56,6 +56,31 @@ t.describe("search draw", function()
     eq("x foo  2/2  ↑ 1N", screen.line(2))
   end)
 
+  t.it("typing a new line hides the labels until insert mode ends, for they would sit on the wrong lines", function()
+    show({ "x", "foo one", "x", "foo two" })
+    Helpers.type_keys("/foo<CR>", "gg")
+    eq("foo two  ↓ 2n", screen.line(4))
+
+    Helpers.type_keys("o")
+    local typing = { screen.line(3), screen.line(4), screen.line(5) }
+    Helpers.type_keys("<Esc>")
+
+    eq({ "foo one", "x", "foo two" }, typing)
+    eq({ "foo one  ↓ 1n", "foo two  ↓ 2n" }, { screen.line(3), screen.line(5) })
+  end)
+
+  t.it("typing a new line hides the labels of a search limited to a block too", function()
+    show({ "local function f()", "  local x = 1", "  foo(x)", "  local y = 2", "  foo(y)", "end" })
+    n.api.nvim_set_option_value("filetype", "lua", { buf = 0 })
+    Helpers.type_keys("/foo<CR>", "gg")
+    n.exec_lua([[require("pantry.search").here()]])
+    eq("foo(y)  ↓ 2n", screen.line(5))
+
+    Helpers.type_keys("jo")
+
+    eq({ "foo(x)", "local y = 2", "foo(y)" }, { screen.line(4), screen.line(5), screen.line(6) })
+  end)
+
   t.it("typing new lines in insert mode leaves the match numbers where their matches went", function()
     n.exec_lua([[require("pantry.search").setup({ numbers = true })]])
     local lines = {}
