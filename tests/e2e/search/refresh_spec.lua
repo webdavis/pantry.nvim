@@ -28,6 +28,12 @@ t.describe("search refresh", function()
     end, n.api.nvim_list_wins())
   end
 
+  local bar_of = function(win)
+    return vim.iter(floats()):map(n.api.nvim_win_get_config):find(function(config)
+      return config.win == win
+    end)
+  end
+
   t.it("refresh publishes the status of the current window", function()
     setup(false)
     n.exec_lua([[
@@ -137,12 +143,16 @@ t.describe("search refresh", function()
     local zoomed = n.api.nvim_open_win(0, true, place)
     refresh()
 
-    local bars = vim.tbl_filter(function(win)
-      return n.api.nvim_win_get_config(win).win == zoomed
-    end, floats())
+    local bar = bar_of(zoomed)
+    eq({ 61, "NE", 40, 8 }, { bar.zindex, bar.anchor, bar.col, bar.height })
+  end)
 
-    local bar = n.api.nvim_win_get_config(bars[1])
-    eq({ 1, 61, "NE", 40, 8 }, { #bars, bar.zindex, bar.anchor, bar.col, bar.height })
+  t.it("the scrollbar ends at the last line of text in a window with a winbar", function()
+    searched({ "foo", "x", "foo", "x" }, "foo")
+    n.api.nvim_set_option_value("winbar", "title", { win = 0 })
+    refresh()
+
+    eq(n.api.nvim_win_get_height(0) - 1, bar_of(n.api.nvim_get_current_win()).height)
   end)
 
   t.it("scrollbar = false shows no scrollbar", function()

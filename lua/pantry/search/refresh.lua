@@ -7,8 +7,8 @@ local work_window = require("pantry.work_window")
 
 return function(view_of, scrollbar, number, limit, publish, is_running)
   local draw_scrollbar = function(win, opts)
-    local height = vim.api.nvim_win_get_height(win)
-    local text_width = vim.api.nvim_win_get_width(win) - vim.fn.getwininfo(win)[1].textoff
+    local info = vim.fn.getwininfo(win)[1]
+    local height, text_width = info.height, info.width - info.textoff
     local seen = strip.visible(text_width, height, opts.scrollbar) and view_of(win, opts)
     if not (seen and seen.matches) then
       return scrollbar.hide(win)
