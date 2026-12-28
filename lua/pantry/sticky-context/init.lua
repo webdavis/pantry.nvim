@@ -8,12 +8,9 @@ local path = require("pantry.sticky-context.present.path")
 local Dials = require("pantry.sticky-context.core.dials")
 local keys = require("pantry.keys")
 local lines = require("pantry.sticky-context.core.lines")
-local tab_stops = require("pantry.sticky-context.core.tab_stops")
 local pins = require("pantry.sticky-context.core.pins")
 local placing = require("pantry.sticky-context.present.placing")
 local Breakpoints = require("pantry.sticky-context.read.breakpoints")
-local Covered = require("pantry.sticky-context.read.covered")
-local ScreenRows = require("pantry.sticky-context.read.screen_rows")
 local SearchMatches = require("pantry.sticky-context.read.search_matches")
 local wording = require("pantry.sticky-context.present.wording")
 local fact_row = require("pantry.sticky-context.present.fact_row")
@@ -26,6 +23,7 @@ local Git = require("pantry.sticky-context.read.git")
 local Idle = require("pantry.sticky-context.read.idle")
 local Redraws = require("pantry.sticky-context.read.redraws")
 local Unlocked = require("pantry.sticky-context.read.unlocked")
+local WindowEditor = require("pantry.sticky-context.read.window_editor")
 local defer = require("pantry.defer")(vim.defer_fn)
 
 local M = {}
@@ -193,77 +191,17 @@ local copy_path = function()
   vim.api.nvim_echo({ { found } }, false, {})
 end
 
-local rows_between = function(win, from, to)
-  return vim.api.nvim_win_call(win, function()
-    local rows = 0
-    local line = from
-    while line < to do
-      local fold_end = vim.fn.foldclosedend(line)
-      line = (fold_end == -1 and line or fold_end) + 1
-      rows = rows + 1
-    end
-    return rows
-  end)
-end
-
-local screen_rows_of = ScreenRows.new({
-  win_call = vim.api.nvim_win_call,
-  win_get_height = vim.api.nvim_win_get_height,
-  win_text_height = vim.api.nvim_win_text_height,
-  winsaveview = vim.fn.winsaveview,
-})
-
-local windows = function()
-  return vim.api.nvim_tabpage_list_wins(0)
-end
-
-local is_covered = Covered.new({
-  windows = windows,
-  get_current_win = vim.api.nvim_get_current_win,
-  win_get_config = vim.api.nvim_win_get_config,
-  win_get_position = vim.api.nvim_win_get_position,
-})
-local covered = function(win)
+local window_editor = WindowEditor.new(function(win)
   local buf = vim.api.nvim_win_get_buf(win)
-  return is_covered(win, dials.height(file_of(buf), vim.bo[buf].filetype) + FACT_ROWS + TEETH_ROWS)
-end
+  return dials.height(file_of(buf), vim.bo[buf].filetype) + FACT_ROWS + TEETH_ROWS
+end)
 
 local short_windows = short_window.new()
 
-local tab_stops_of = function(win)
-  local buf = vim.api.nvim_win_get_buf(win)
-  local info = vim.fn.getwininfo(win)[1]
-  local own = vim.bo[buf].vartabstop
-  local widths = own ~= "" and vim.tbl_map(tonumber, vim.split(own, ",")) or { vim.bo[buf].tabstop }
-  return tab_stops.behind(widths, info.textoff, info.leftcol)
-end
-
--- A fold further than this above the window changes the numbers only when the cursor moves, so
--- that a redraw stays fast in a block of many thousands of lines.
-local LINES_COMPARED = 2000
-
 local redraws = Redraws.new({
   schedule = vim.schedule,
-  windows = windows,
-  view_of = function(win, first_line)
-    local top = vim.fn.line("w0", win)
-    local cursor = vim.api.nvim_win_get_cursor(win)[1]
-    local first = math.max(math.min(first_line or top, top), top - LINES_COMPARED)
-    local rows = rows_between(win, first, math.min(cursor, vim.fn.line("w$", win)))
-    local buf = vim.api.nvim_win_get_buf(win)
-    local place = vim.api.nvim_win_get_config(win)
-    return table.concat({
-      rows,
-      screen_rows_of(win)(cursor),
-      tab_stops_of(win),
-      vim.api.nvim_buf_get_changedtick(buf),
-      tostring(place.hide),
-      tostring(place.zindex),
-      table.concat(vim.fn.win_screenpos(win), ","),
-      vim.v.hlsearch,
-      tostring(covered(win)),
-    }, ":")
-  end,
+  windows = window_editor.windows,
+  view_of = window_editor.view_of,
   changed = function(win)
     refresh(win)
   end,
@@ -416,7 +354,7 @@ local draw_header = function(win, check_reports)
     redraws.forget(win)
     return draw.hide(win)
   end
-  if covered(win) then
+  if window_editor.is_covered(win) then
     redraws.remember(win)
     return draw.hide(win)
   end
@@ -432,7 +370,7 @@ local draw_header = function(win, check_reports)
   with_text(buf, chain)
   local pinnable = lines.worth_pinning(chain, cursor[1])
   local height = dials.height(file, vim.bo[buf].filetype)
-  local row_of = screen_rows_of(win)
+  local row_of = window_editor.screen_rows_of(win)
   for _, scope in ipairs(pinnable) do
     scope.row = row_of(scope.line)
   end
@@ -480,7 +418,7 @@ local draw_header = function(win, check_reports)
     local cut, padding = clip_at(win, scope.line, info.leftcol, #scope.text)
     lines[index] = {
       line = scope.line,
-      number = rows_between(win, scope.line, cursor[1]),
+      number = window_editor.rows_between(win, scope.line, cursor[1]),
       text = scope.text,
       cut = cut,
       padding = padding,
@@ -498,7 +436,7 @@ local draw_header = function(win, check_reports)
       facts = found,
       test_facts = report,
     }),
-    tab_stops_of(win)
+    window_editor.tab_stops_of(win)
   )
 end
 
