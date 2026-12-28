@@ -136,6 +136,13 @@ t.describe("search refresh", function()
     eq({ 1, 0 }, n.exec_lua("return { _G.after - _G.before, #vim.api.nvim_list_bufs() - _G.before }"))
   end)
 
+  t.it("the scrollbar of a split lies under every pop-up", function()
+    searched({ "foo", "x", "foo", "x" }, "foo")
+    refresh()
+
+    eq(1, bar_of(n.api.nvim_get_current_win()).zindex)
+  end)
+
   t.it("a zoomed float gets a scrollbar of its own, above the float", function()
     searched({ "foo", "x", "foo", "x" }, "foo")
     refresh()

@@ -39,7 +39,7 @@ end
 
 local WORD_SHARE = 0.4
 -- Keeps the header of a split above the search scrollbar and under the floats that open over it.
-local SPLIT_HEADER_ZINDEX = 21
+local SPLIT_HEADER_ZINDEX = 2
 -- A new float takes the values that `:set` gave these.
 local WINDOW_OPTIONS = {
   cursorbind = false,

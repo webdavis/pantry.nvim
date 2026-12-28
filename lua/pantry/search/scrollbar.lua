@@ -36,7 +36,7 @@ local at_the_right_edge = function(win, height)
     focusable = false,
     style = "minimal",
     border = "none",
-    zindex = own.zindex and own.zindex + 1 or 20,
+    zindex = own.zindex and own.zindex + 1 or 1,
     hide = own.hide,
   }
 end

@@ -223,4 +223,13 @@ t.describe("sticky-context header and floating windows", function()
 
     eq("8 M.run = function(items)", screen.line(1))
   end)
+
+  t.it("stays under a pop-up that sits lower than most", function()
+    local notes = n.api.nvim_create_buf(false, true)
+    n.api.nvim_buf_set_lines(notes, 0, -1, false, { "notes" })
+
+    open_float({ zindex = 5 }, notes, false)
+
+    eq("notes", screen.line(1):match("%a+"))
+  end)
 end)
