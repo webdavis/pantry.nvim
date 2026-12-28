@@ -535,7 +535,10 @@ history_buffer   in the buffer view
 
 The buffer view opens a read-only buffer in a split, one line per message
 with its time, level and kind. A message of several lines continues on
-indented lines. `q` closes the buffer. The buffer has the filetype
+indented lines, and a message wider than the window wraps. `q` closes the
+buffer, or goes back to the buffer before it when its window is the only one.
+Showing the history again refreshes the open window. When the screen has no
+room for another window, a notice says so. The buffer has the filetype
 `pantry-messages`. The level is `error` for errors, `warn` for warnings and
 `info` for every other message.
 

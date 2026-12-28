@@ -85,7 +85,11 @@ The buffer view opens a read-only buffer in a split:
 - Each line shows the time, the level, the kind and the message.
 - A message with no time shows `--:--:--` in place of the time.
 - A message of several lines continues on indented lines.
-- Press `q` to close the buffer.
+- A message wider than the window wraps, whatever `wrap` you set.
+- Press `q` to close the buffer. When its window is the only one, `q` goes back to the buffer the
+  history opened from.
+- Showing the history again while it is open refreshes its window.
+- When the screen has no room for another window, a notice says so and nothing opens.
 - The buffer has the filetype `pantry-messages`, so a `FileType` autocmd can set its options or
   replace `q`.
 
