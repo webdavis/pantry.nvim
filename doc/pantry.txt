@@ -1690,7 +1690,8 @@ PantryClipboardPaste  The flash of a paste. Links to |hl-Cursor|, or to
                       'termguicolors' and terminal colors without. The
                       link follows a new colorscheme and a change of
                       'termguicolors'.
-A colorscheme can set its own color for each.
+A colorscheme can set its own color for each. Both show over the highlights
+of other plugins.
 <
 
 ==============================================================================
