@@ -20,7 +20,8 @@ local show = function(source, place)
   if vim.api.nvim_win_get_buf(source) ~= place.buf then
     vim.api.nvim_win_set_buf(source, place.buf)
   end
-  vim.api.nvim_win_set_cursor(source, { place.match.row + 1, place.match.col })
+  local line = math.min(place.match.row + 1, vim.api.nvim_buf_line_count(place.buf))
+  vim.api.nvim_win_set_cursor(source, { line, place.match.col })
   vim.api.nvim_win_call(source, function()
     vim.cmd("normal! zvzz")
   end)

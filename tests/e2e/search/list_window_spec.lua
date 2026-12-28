@@ -208,6 +208,16 @@ t.describe("search list window", function()
     eq({ source, other }, { n.api.nvim_get_current_win(), n.api.nvim_get_current_buf() })
   end)
 
+  t.it("a match past the end of a buffer that lost lines goes to its last line", function()
+    searched({ "foo", "x", "foo" }, "foo")
+    list()
+    n.api.nvim_buf_set_lines(n.api.nvim_win_get_buf(source), 1, -1, false, {})
+
+    Helpers.type_keys("G")
+
+    eq({ 1, 0 }, n.api.nvim_win_get_cursor(source))
+  end)
+
   t.it("the list itself gets no hints", function()
     searched({ "foo", "x", "  foo" }, "foo")
     list()
