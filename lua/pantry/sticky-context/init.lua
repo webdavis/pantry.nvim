@@ -21,6 +21,7 @@ local Memory = require("pantry.sticky-context.read.memory")
 local Git = require("pantry.sticky-context.read.git")
 local Idle = require("pantry.sticky-context.read.idle")
 local Redraws = require("pantry.sticky-context.read.redraws")
+local Unlocked = require("pantry.sticky-context.read.unlocked")
 local defer = require("pantry.defer")(vim.defer_fn)
 
 local M = {}
@@ -79,6 +80,7 @@ local run_process = function(command, options, done)
   end
 end
 
+local unlocked = Unlocked.new(defer)
 local refresh, refresh_visible
 local reports_after_rest
 local git = Idle.new({
@@ -238,6 +240,7 @@ local related = Idle.new({
     connections = connections
       or require("pantry.sticky-context.read.lsp_editor").new({
         blocks = blocks,
+        defer = defer,
         run = run_process,
         project_root = function(file)
           return vim.fs.root(file, ".git")
@@ -352,7 +355,7 @@ local facts_of = function(win, buf, file, cursor, chain, steps, pinned, room)
   return placed, report
 end
 
-refresh = function(win, check_reports)
+local draw_header = function(win, check_reports)
   if not vim.api.nvim_win_is_valid(win) then
     return
   end
@@ -431,6 +434,10 @@ refresh = function(win, check_reports)
       test_facts = report,
     })
   )
+end
+
+refresh = function(win, check_reports)
+  unlocked.run(win, draw_header, check_reports)
 end
 
 refresh_visible = function()
@@ -513,8 +520,12 @@ local click = function(lhs)
       return lhs
     end
     vim.schedule(function()
-      vim.api.nvim_set_current_win(mouse.winid)
-      require("pantry.cursor").jump_to_row(line)
+      unlocked.run("click", function()
+        if vim.api.nvim_win_is_valid(mouse.winid) then
+          vim.api.nvim_set_current_win(mouse.winid)
+          require("pantry.cursor").jump_to_row(line)
+        end
+      end)
     end)
     return ""
   end
@@ -723,6 +734,7 @@ M.disable = function()
   related.clear()
   vim.api.nvim_set_decoration_provider(redraw_namespace, {})
   redraws.clear()
+  unlocked.clear()
   draw.hide_all()
   draw.clear_highlights()
   dials = nil

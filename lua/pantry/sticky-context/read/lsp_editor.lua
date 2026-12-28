@@ -1,4 +1,5 @@
 local Lsp = require("pantry.sticky-context.read.lsp")
+local Unlocked = require("pantry.sticky-context.read.unlocked")
 local treesitter = require("pantry.treesitter")
 
 local M = {}
@@ -104,6 +105,20 @@ M.new = function(deps)
     end)
   end
   local temporary = {}
+  local unlocked = Unlocked.new(deps.defer)
+  local function in_use(buf, entry)
+    return #vim.fn.win_findbuf(buf) > 0 or vim.bo[buf].modified or entry.created and vim.bo[buf].buflisted
+  end
+  local function close_unused(buf)
+    local entry = temporary[buf]
+    if not entry or entry.users > 0 then
+      return
+    end
+    if entry.created and vim.api.nvim_buf_is_valid(buf) and not in_use(buf, entry) then
+      vim.api.nvim_buf_delete(buf, {})
+    end
+    temporary[buf] = nil
+  end
   local function attach_file(client, doc)
     local existing = doc.buf or vim.fn.bufnr(doc.file)
     if existing ~= -1 and client.attached_buffers[existing] and not temporary[existing] then
@@ -126,20 +141,19 @@ M.new = function(deps)
     local function release()
       held.users = held.users - 1
       entry.users = entry.users - 1
-      local valid = vim.api.nvim_buf_is_valid(buf)
-      local used = valid
-        and (#vim.fn.win_findbuf(buf) > 0 or vim.bo[buf].modified or entry.created and vim.bo[buf].buflisted)
       if held.users == 0 then
-        if held.owned and valid and not used and client.attached_buffers[buf] then
+        if
+          held.owned
+          and vim.api.nvim_buf_is_valid(buf)
+          and not in_use(buf, entry)
+          and client.attached_buffers[buf]
+        then
           vim.lsp.buf_detach_client(buf, client.id)
         end
         entry.clients[client.id] = nil
       end
       if entry.users == 0 then
-        if entry.created and valid and not used then
-          vim.api.nvim_buf_delete(buf, {})
-        end
-        temporary[buf] = nil
+        unlocked.run(buf, close_unused)
       end
     end
     return release, buf

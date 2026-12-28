@@ -47,6 +47,8 @@ M.new = function()
   local pinned_lines = {}
   local owned = {}
   local legible = {}
+  -- Neovim can refuse to open a window for a while, so the next try uses the same buffer.
+  local unshown
 
   local define = function(group, definition)
     local current = definition_of(group)
@@ -194,9 +196,12 @@ M.new = function()
       vim.api.nvim_win_set_config(header, place)
     else
       place.noautocmd = true
-      local buf = vim.api.nvim_create_buf(false, true)
-      vim.bo[buf].bufhidden = "wipe"
-      header = vim.api.nvim_open_win(buf, false, place)
+      if not (unshown and vim.api.nvim_buf_is_valid(unshown)) then
+        unshown = vim.api.nvim_create_buf(false, true)
+        vim.bo[unshown].bufhidden = "wipe"
+      end
+      header = vim.api.nvim_open_win(unshown, false, place)
+      unshown = nil
       vim.wo[header].wrap = false
       vim.wo[header].winhighlight = "NormalFloat:PantryStickyContext"
       -- Without this, `:fclose` and `:only` close the header.
