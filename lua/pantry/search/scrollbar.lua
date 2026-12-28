@@ -38,9 +38,17 @@ local at_the_right_edge = function(win, height)
   }
 end
 
+local scratch = function()
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  return buf
+end
+
 M.new = function(window_cache)
   local strips = window_cache(close)
   local scrollbar = {}
+  -- A completion lets no window open and no buffer go, so the next try uses the same buffer.
+  local unshown
 
   local strip_of = function(win, height)
     local strip = strips[win]
@@ -48,9 +56,10 @@ M.new = function(window_cache)
       vim.api.nvim_win_set_config(strip.win, at_the_right_edge(win, height))
       return strip
     end
-    local buf = vim.api.nvim_create_buf(false, true)
-    vim.bo[buf].bufhidden = "wipe"
+    unshown = unshown and vim.api.nvim_buf_is_valid(unshown) and unshown or scratch()
+    local buf = unshown
     local float = vim.api.nvim_open_win(buf, false, at_the_right_edge(win, height))
+    unshown = nil
     vim.wo[float].winhighlight = "NormalFloat:Normal"
     -- Without this, `:only` and `:fclose` close the scrollbar.
     if vim.fn.exists("+winpinned") == 1 then
@@ -67,15 +76,18 @@ M.new = function(window_cache)
       return
     end
     local strip = strip_of(win, #cells)
-    strip.drawn = drawn
     paint(strip.buf, cells)
+    strip.drawn = drawn
   end
 
   scrollbar.hide = function(win)
-    local strip = strips[win]
-    strips[win] = nil
-    if strip then
-      close(strip)
+    if unshown and vim.api.nvim_buf_is_valid(unshown) then
+      vim.api.nvim_buf_delete(unshown, { force = true })
+    end
+    unshown = nil
+    if strips[win] then
+      close(strips[win])
+      strips[win] = nil
     end
   end
 

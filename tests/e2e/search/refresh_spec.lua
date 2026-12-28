@@ -69,6 +69,67 @@ t.describe("search refresh", function()
     eq(before, floats())
   end)
 
+  t.it("the scrollbar waits for the end of a completion that lets no window change", function()
+    searched({ "foo", "x", "foo", "x" }, "foo")
+    refresh()
+    n.exec_lua([[
+      _G.complete = function(find_start)
+        if find_start == 1 then
+          return 0
+        end
+        vim.v.hlsearch = 0
+        vim.cmd("redraw!")
+        vim.wait(50)
+        _G.completed = true
+        return { "foo" }
+      end
+      vim.bo.completefunc = "v:lua.complete"
+    ]])
+
+    Helpers.type_keys("i<C-x><C-u>")
+    t.retry(nil, 2000, function()
+      eq(true, n.exec_lua("return _G.completed"))
+    end)
+    Helpers.type_keys("<Esc>")
+    n.command("nohlsearch")
+    refresh()
+
+    eq({ "", {} }, { n.api.nvim_exec2("messages", { output = true }).output, floats() })
+  end)
+
+  t.it("a scrollbar that cannot open during a completion makes one buffer and leaves none behind", function()
+    searched({ "foo", "x", "foo", "x" }, "foo")
+    n.command("nohlsearch")
+    refresh()
+    n.exec_lua([[
+      _G.complete = function(find_start)
+        if find_start == 1 then
+          return 0
+        end
+        _G.before = #vim.api.nvim_list_bufs()
+        vim.v.hlsearch = 1
+        for _ = 1, 5 do
+          vim.cmd("redraw!")
+          vim.wait(20)
+        end
+        _G.after = #vim.api.nvim_list_bufs()
+        return { "foo" }
+      end
+      vim.bo.completefunc = "v:lua.complete"
+    ]])
+
+    Helpers.type_keys("i<C-x><C-u>")
+    t.retry(nil, 2000, function()
+      eq("number", n.exec_lua("return type(_G.after)"))
+    end)
+
+    Helpers.type_keys("<Esc>")
+    n.command("nohlsearch")
+    refresh()
+
+    eq({ 1, 0 }, n.exec_lua("return { _G.after - _G.before, #vim.api.nvim_list_bufs() - _G.before }"))
+  end)
+
   t.it("scrollbar = false shows no scrollbar", function()
     setup(false)
     searched({ "foo", "x", "foo", "x" }, "foo")
