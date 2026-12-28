@@ -3,6 +3,7 @@ local strip = require("pantry.search.strip")
 
 local numbers = require("pantry.search.numbers")
 local probe = require("pantry.search.probe")
+local work_window = require("pantry.work_window")
 
 return function(view_of, scrollbar, number, limit, publish, is_running)
   local draw_scrollbar = function(win, opts)
@@ -26,7 +27,7 @@ return function(view_of, scrollbar, number, limit, publish, is_running)
     end
     local numbered = {}
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-      if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).relative == "" then
+      if vim.api.nvim_win_is_valid(win) and work_window.is(win) then
         draw_scrollbar(win, opts)
         local shown = opts.numbers ~= false and view_of(win, opts)
         if shown and shown.matches then

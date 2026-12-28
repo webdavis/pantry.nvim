@@ -1,6 +1,7 @@
 local cursor_of = require("pantry.search.cursor")
 local locate = require("pantry.search.locate")
 local source = require("pantry.search.source")
+local work_window = require("pantry.work_window")
 
 local M = {}
 
@@ -20,7 +21,7 @@ M.new = function(prepare, label)
   return function(win, opts)
     local now = state()
     local pattern = source.pattern(now, opts)
-    if not pattern or vim.api.nvim_win_get_config(win).relative ~= "" then
+    if not pattern or not work_window.is(win) then
       return nil
     end
     local buf = vim.api.nvim_win_get_buf(win)

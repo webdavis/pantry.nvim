@@ -1,5 +1,6 @@
 local cursor_of = require("pantry.search.cursor")
 local motion = require("pantry.search.wrap")
+local work_window = require("pantry.work_window")
 
 local M = {}
 
@@ -70,6 +71,8 @@ M.new = function(view_of, redraw, wrap, invalidate_native, dialect)
         end
       end,
     })
+    work_window.enter()
+    vim.api.nvim_create_autocmd("WinEnter", { group = group, callback = work_window.enter })
     vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertLeave" }, {
       group = group,
       callback = function()

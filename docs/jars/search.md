@@ -20,7 +20,8 @@ The jar shows the count at the end of the line, so it hides Neovim's own `[1/10]
 ## What it draws
 
 After a search, every window that shows the buffer gets these pieces, each counted from that
-window's own cursor:
+window's own cursor. A floating window gets them only when it shows a file and the cursor has been in
+it, such as a zoomed window. A preview stays as it is until you enter it.
 
 - **Position**, on by default. The line of the current match ends with `4/12`: the match is the
   4th of 12. When the cursor is off a match, the current match is the last one before the cursor,

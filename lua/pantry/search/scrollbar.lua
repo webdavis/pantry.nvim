@@ -22,6 +22,12 @@ local paint = function(buf, cells)
   end
 end
 
+-- Lies under every float that opens over a split, and right above the float it belongs to.
+local layer_of = function(win)
+  local own = vim.api.nvim_win_get_config(win).zindex
+  return own and own + 1 or 20
+end
+
 local at_the_right_edge = function(win, height)
   return {
     relative = "win",
@@ -34,7 +40,7 @@ local at_the_right_edge = function(win, height)
     focusable = false,
     style = "minimal",
     border = "none",
-    zindex = 20,
+    zindex = layer_of(win),
   }
 end
 

@@ -130,6 +130,21 @@ t.describe("search refresh", function()
     eq({ 1, 0 }, n.exec_lua("return { _G.after - _G.before, #vim.api.nvim_list_bufs() - _G.before }"))
   end)
 
+  t.it("a zoomed float gets a scrollbar of its own, above the float", function()
+    searched({ "foo", "x", "foo", "x" }, "foo")
+    refresh()
+    local place = { relative = "editor", row = 0, col = 0, width = 40, height = 8, zindex = 60 }
+    local zoomed = n.api.nvim_open_win(0, true, place)
+    refresh()
+
+    local bars = vim.tbl_filter(function(win)
+      return n.api.nvim_win_get_config(win).win == zoomed
+    end, floats())
+
+    local bar = n.api.nvim_win_get_config(bars[1])
+    eq({ 1, 61, "NE", 40, 8 }, { #bars, bar.zindex, bar.anchor, bar.col, bar.height })
+  end)
+
   t.it("scrollbar = false shows no scrollbar", function()
     setup(false)
     searched({ "foo", "x", "foo", "x" }, "foo")

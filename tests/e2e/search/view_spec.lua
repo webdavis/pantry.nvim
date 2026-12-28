@@ -23,6 +23,26 @@ t.describe("search view", function()
     eq("", status(float))
   end)
 
+  t.it("a float that shows a file counts once the cursor is in it, and keeps its labels when it leaves", function()
+    searched({ "foo", "x", "foo" }, "foo")
+    local float = n.api.nvim_open_win(0, true, { relative = "editor", row = 1, col = 1, width = 10, height = 2 })
+    local inside = status(float)
+
+    n.command("wincmd p")
+
+    eq({ "1/2", "1/2" }, { inside, status(float) })
+  end)
+
+  t.it("a float with a scratch buffer is left alone", function()
+    searched({ "foo", "x", "foo" }, "foo")
+    local scratch = n.api.nvim_create_buf(false, true)
+    n.api.nvim_buf_set_lines(scratch, 0, -1, false, { "foo" })
+
+    local float = n.api.nvim_open_win(scratch, true, { relative = "editor", row = 1, col = 1, width = 10, height = 2 })
+
+    eq("", status(float))
+  end)
+
   t.it("a window whose filetype is in skip is left alone", function()
     searched({ "foo", "x", "foo" }, "foo")
     local win = n.api.nvim_get_current_win()
