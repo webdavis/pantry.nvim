@@ -2,6 +2,7 @@ local context = require("pantry.clipboard.context")
 local copy = require("pantry.clipboard.copy")
 local flash = require("pantry.clipboard.flash")
 local health = require("pantry.clipboard.health")
+local highlight = require("pantry.highlight")
 local keys = require("pantry.keys")
 local line_flash = require("pantry.line_flash")
 local operator = require("pantry.clipboard.operator")
@@ -12,20 +13,13 @@ local M = {}
 
 local defaults = { keys = {}, flash = true }
 local config = defaults
-local cursor_draws = function()
-  local cursor = vim.api.nvim_get_hl(0, { name = "Cursor", link = false })
-  if vim.o.termguicolors then
-    return cursor.bg ~= nil or cursor.reverse == true
-  end
-  return cursor.ctermbg ~= nil or (cursor.cterm or {}).reverse == true
-end
 
 local default_highlights = {
   PantryClipboardCopy = function()
     return { link = "IncSearch", default = true }
   end,
   PantryClipboardPaste = function()
-    return { link = cursor_draws() and "Cursor" or "DiffAdd", default = true }
+    return { link = highlight.draws_background("Cursor") and "Cursor" or "DiffAdd", default = true }
   end,
 }
 local owned_highlights = {}

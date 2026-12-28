@@ -1,3 +1,4 @@
+local highlight = require("pantry.highlight")
 local line_flash = require("pantry.line_flash")
 
 local M = {}
@@ -19,17 +20,9 @@ local is_ours = function()
   return target ~= nil and current().link == target
 end
 
-local draws = function(name)
-  local look = vim.api.nvim_get_hl(0, { name = name, link = false })
-  if vim.o.termguicolors then
-    return look.bg ~= nil or look.reverse == true
-  end
-  return look.ctermbg ~= nil or (look.cterm or {}).reverse == true
-end
-
 M.define = function()
   if is_ours() or next(current()) == nil then
-    target = draws("DiffChange") and "DiffChange" or "DiffAdd"
+    target = highlight.draws_background("DiffChange") and "DiffChange" or "DiffAdd"
     vim.api.nvim_set_hl(0, GROUP, { link = target, default = true, force = true })
   end
 end
