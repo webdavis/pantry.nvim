@@ -18,6 +18,7 @@ local refresh = require("pantry.search.refresh")
 local redraw = require("pantry.search.redraw")
 local scope = require("pantry.search.scope")
 local status = require("pantry.search.status")
+local unless_locked = require("pantry.unless_locked")
 local view = require("pantry.search.view")
 local wrap = require("pantry.search.wrap")
 
@@ -26,14 +27,6 @@ local M = {}
 local publish = status.new(function()
   vim.api.nvim_exec_autocmds("User", { pattern = "PantrySearch", modeline = false })
 end)
-
--- Neovim lets no window or text change while it computes a completion. The redraw that ends it updates again.
-local unless_locked = function(update, config)
-  local ok, problem = pcall(update, config)
-  if not ok and not problem:find("E565:", 1, true) then
-    error(problem, 0)
-  end
-end
 
 local new_session = function()
   local registry = cache.new()
@@ -65,6 +58,7 @@ local new_session = function()
     vim.schedule(function()
       queued = false
       if running then
+        -- The redraw that ends the lock updates again.
         unless_locked(update, instance.config)
       end
     end)
