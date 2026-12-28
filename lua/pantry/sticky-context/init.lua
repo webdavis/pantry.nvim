@@ -239,6 +239,7 @@ local redraws = Redraws.new({
       vim.api.nvim_buf_get_changedtick(buf),
       tostring(place.hide),
       tostring(place.zindex),
+      vim.v.hlsearch,
     }, ":")
   end,
   changed = function(win)

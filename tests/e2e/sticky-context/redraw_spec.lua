@@ -104,4 +104,17 @@ t.describe("sticky-context header when the cursor does not move", function()
       { wide, screen.line(2) }
     )
   end)
+
+  t.it("drops the count of matches after :nohlsearch", function()
+    n.api.nvim_buf_set_lines(0, 9, 10, false, { "      item:close()", "      item:finish()" })
+    header.scroll_to(6, 11)
+    n.fn.setreg("/", "item")
+    n.command("set hlsearch")
+    header.scroll_to(6, 11)
+    local searching = header.shows("matches", 500)
+
+    n.command("nohlsearch")
+
+    eq({ true, false }, { searching, shows_after_redraw("matches") })
+  end)
 end)
