@@ -9,6 +9,9 @@ M.new = function(keymaps, actions)
   local mappings = {}
 
   mappings.map = function(buf, off)
+    if vim.bo[buf].buftype ~= "" then
+      return
+    end
     local occupied = {}
     for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
       occupied[vim.keycode(mapping.lhs)] = true

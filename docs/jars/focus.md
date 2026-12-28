@@ -26,7 +26,7 @@ vim.keymap.set("n", "<leader>uf", require("pantry.focus").toggle)
 ## Keys
 
 The keys work in normal mode. They exist only while focus is on, and only in the buffers you visit
-while it is on. Turning focus off removes them.
+while it is on that have no `buftype`. Turning focus off removes them.
 
 | Key     | Action                    |
 | ------- | ------------------------- |

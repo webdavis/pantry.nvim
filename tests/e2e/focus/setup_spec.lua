@@ -47,6 +47,13 @@ t.describe("focus setup", function()
     eq(false, mapped("<M-o>"))
   end)
 
+  t.it("a buffer that focus never dims gets no keys", function()
+    n.exec_lua([[require("pantry.focus").setup()]])
+    f.call("enable")
+    n.api.nvim_set_current_buf(n.api.nvim_create_buf(false, true))
+    eq(false, mapped("<M-o>"))
+  end)
+
   t.it("the keys come back when Neovim reuses an empty buffer", function()
     n.exec_lua([[require("pantry.focus").setup()]])
     f.call("enable")

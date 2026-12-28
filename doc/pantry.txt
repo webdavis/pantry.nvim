@@ -397,7 +397,7 @@ Key       Mode     Action ~
 <M-i>     normal   show less, one level in
 
 The keys exist only while focus is on, in the buffers you visit while it is
-on. The jar has no key to turn it on. Map |pantry.focus.toggle()| yourself:
+on that have no 'buftype'. The jar has no key to turn it on. Map |pantry.focus.toggle()| yourself:
 >lua
     vim.keymap.set("n", "<leader>uf", require("pantry.focus").toggle)
 <
