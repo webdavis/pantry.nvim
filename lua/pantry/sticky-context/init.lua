@@ -228,11 +228,13 @@ local redraws = Redraws.new({
   end,
   view_of = function(win, first_line)
     local top = vim.fn.line("w0", win)
-    local rows = rows_between(win, math.min(first_line or top, top), vim.api.nvim_win_get_cursor(win)[1])
+    local cursor = vim.api.nvim_win_get_cursor(win)[1]
+    local rows = rows_between(win, math.min(first_line or top, top), cursor)
     local buf = vim.api.nvim_win_get_buf(win)
     local place = vim.api.nvim_win_get_config(win)
     return table.concat({
       rows,
+      screen_rows_of(win)(cursor),
       tab_stops_of(win),
       vim.api.nvim_buf_get_changedtick(buf),
       tostring(place.hide),
