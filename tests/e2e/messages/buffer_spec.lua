@@ -96,6 +96,19 @@ t.describe("messages buffer", function()
     eq(windows, #n.api.nvim_tabpage_list_wins(0))
   end)
 
+  t.it("a message wider than the window wraps, whatever 'wrap' is", function()
+    m.with_ui()
+    m.setup({ view = "buffer" })
+    n.command("set nowrap columns=40")
+    n.command("echomsg repeat('word ', 20)")
+
+    m.history()
+
+    eq(true, n.api.nvim_win_text_height(0, {}).all > n.api.nvim_buf_line_count(0))
+    n.command("enew")
+    eq(false, n.api.nvim_get_option_value("wrap", { win = 0 }))
+  end)
+
   t.it("messages from before setup stay listed below the recorded ones", function()
     n.command("echomsg 'early'")
     m.with_ui()
