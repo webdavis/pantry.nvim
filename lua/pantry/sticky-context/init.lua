@@ -411,7 +411,8 @@ local draw_header = function(win, check_reports)
   for _, scope in ipairs(pinnable) do
     scope.row = row_of(scope.line)
   end
-  local room_above = row_of(cursor[1]) - TEETH_ROWS
+  -- The cursor of a window that is not current can be outside it.
+  local room_above = math.min(row_of(cursor[1]), info.height - 1) - TEETH_ROWS
   local short = short_window.is(info.height)
   if short then
     room_above = short_windows.steady_room(win, cursor[1], room_above)

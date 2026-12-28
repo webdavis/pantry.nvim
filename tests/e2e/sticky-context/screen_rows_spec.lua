@@ -104,4 +104,19 @@ t.describe("sticky-context header and the rows on the screen", function()
 
     eq({ "+3", "7         if b then" }, { screen.line(3):match("%+%d+"), screen.line(4) })
   end)
+
+  t.it("leaves a row of a small window that is not current", function()
+    n.api.nvim_set_option_value("splitkeep", "screen", {})
+    header.scroll_to(6, 12)
+    local upper = n.api.nvim_get_current_win()
+    n.command("belowright split")
+
+    n.api.nvim_win_set_height(upper, 3)
+    n.command("redraw")
+    n.exec_lua("vim.wait(20)")
+    n.command("redraw")
+
+    t.matches("M.run", (screen.line(1)))
+    t.matches("item", (screen.line(3)))
+  end)
 end)
