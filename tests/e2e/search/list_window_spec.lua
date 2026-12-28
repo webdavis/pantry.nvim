@@ -218,6 +218,29 @@ t.describe("search list window", function()
     eq({ 1, 0 }, n.api.nvim_win_get_cursor(source))
   end)
 
+  t.it("list() in a screen with no room for a split says so and opens nothing", function()
+    searched({ "foo", "foo" }, "foo")
+    n.api.nvim_set_option_value("lines", 3, {})
+    local bufs = #n.api.nvim_list_bufs()
+
+    list()
+
+    eq({ 1, bufs }, { #n.api.nvim_list_wins(), #n.api.nvim_list_bufs() })
+    eq("No room for the list of matches", n.api.nvim_exec2("messages", { output = true }).output)
+  end)
+
+  t.it("list() in a screen with room for one row shows the row without its title", function()
+    searched({ "foo", "foo" }, "foo")
+    n.api.nvim_set_option_value("lines", 5, {})
+
+    list()
+
+    eq({ "pantry-search", "" }, {
+      n.api.nvim_get_option_value("filetype", { buf = 0 }),
+      n.api.nvim_get_option_value("winbar", { win = 0 }),
+    })
+  end)
+
   t.it("the list itself gets no hints", function()
     searched({ "foo", "x", "  foo" }, "foo")
     list()

@@ -41,11 +41,26 @@ local view_of = function(win)
   return { win = win, buf = vim.api.nvim_win_get_buf(win), view = vim.api.nvim_win_call(win, vim.fn.winsaveview) }
 end
 
+local open_split = function(buf, height)
+  local ok, win = pcall(vim.api.nvim_open_win, buf, true, { split = "below", win = -1, height = height })
+  if ok then
+    return win
+  end
+  vim.api.nvim_buf_delete(buf, { force = true })
+  if not win:find("E36:", 1, true) then
+    error(win, 0)
+  end
+  vim.notify("No room for the list of matches")
+end
+
 M.open = function(source, laid, title, line)
   local height = math.max(1, math.min(#laid.lines, 10)) + 1
   local buf = buffer_of(laid)
   local origin = view_of(source)
-  local win = vim.api.nvim_open_win(buf, true, { split = "below", win = -1, height = height })
+  local win = open_split(buf, height)
+  if not win then
+    return nil
+  end
   vim.api.nvim_set_hl(ns, "Search", {})
   vim.api.nvim_win_set_hl_ns(win, ns)
   local target_and_place = function()
@@ -91,7 +106,9 @@ M.open = function(source, laid, title, line)
       end
     end,
   })
-  vim.wo[win].winbar = "%#PantrySearchListTitle#" .. title:gsub("%%", "%%%%")
+  if vim.api.nvim_win_get_height(win) > 1 then
+    vim.wo[win].winbar = "%#PantrySearchListTitle#" .. title:gsub("%%", "%%%%")
+  end
   vim.wo[win].cursorline = true
   vim.wo[win].winfixheight = true
   vim.api.nvim_win_set_cursor(win, { line or 1, 0 })

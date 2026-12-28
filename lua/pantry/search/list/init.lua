@@ -48,7 +48,7 @@ M.new = function(prepare)
     if groups then
       local source = vim.api.nvim_get_current_win()
       local laid = render.rows(groups, opts.all_buffers)
-      close = window.open(source, laid, title, render.line_of(laid.places, current_match(source, find)))
+      close = window.open(source, laid, title, render.line_of(laid.places, current_match(source, find))) or close
     end
   end
 
