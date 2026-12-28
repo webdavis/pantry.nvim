@@ -3,7 +3,7 @@ local words = require("pantry.ansible.vault.present.notices")
 
 local M = {}
 
-local CLOSE_ON = { "CursorMoved", "CursorMovedI", "InsertEnter", "BufLeave", "WinLeave" }
+local CLOSE_ON = { "CursorMoved", "CursorMovedI", "InsertEnter", "BufLeave", "WinLeave", "VimResized" }
 
 M.new = function(deps)
   local float = {}

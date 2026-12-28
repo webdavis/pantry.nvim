@@ -272,12 +272,12 @@ vault ID the project does not name saves under that ID with the project's passwo
 password file, such a vault opens read-only, and a notice says why. After a rekey with a password
 file, put the new password in that file.
 
-| Key  | Where                    | What it does                                                |
-| ---- | ------------------------ | ----------------------------------------------------------- |
-| `K`  | an inline `!vault` value | Show the value in a float that closes when the cursor moves |
-| `K`  | a `vault_` variable      | Name the vault and line that define it, without the value   |
-| `gf` | a `vault_` variable      | Open the vault that defines it, at that line                |
-| `q`  | the vault diff           | Close the diff tab                                          |
+| Key  | Where                    | What it does                                                                           |
+| ---- | ------------------------ | -------------------------------------------------------------------------------------- |
+| `K`  | an inline `!vault` value | Show the value in a float that closes when the cursor moves or the editor changes size |
+| `K`  | a `vault_` variable      | Name the vault and line that define it, without the value                              |
+| `gf` | a `vault_` variable      | Open the vault that defines it, at that line                                           |
+| `q`  | the vault diff           | Close the diff tab                                                                     |
 
 A file named like a vault, such as `vault.yml`, that is not encrypted gets a warning on its first
 line.
