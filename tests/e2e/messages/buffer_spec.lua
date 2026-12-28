@@ -42,6 +42,18 @@ t.describe("messages buffer", function()
     eq(windows - 1, #n.api.nvim_tabpage_list_wins(0))
   end)
 
+  t.it("q in the last window goes back to the buffer the history was opened from", function()
+    m.with_ui()
+    m.setup({ view = "buffer" })
+    n.api.nvim_buf_set_name(0, "work.txt")
+    m.history()
+    n.command("only")
+
+    Helpers.type_keys("q")
+
+    eq("work.txt", n.fn.expand("%:t"))
+  end)
+
   t.it("messages from before setup stay listed below the recorded ones", function()
     n.command("echomsg 'early'")
     m.with_ui()
