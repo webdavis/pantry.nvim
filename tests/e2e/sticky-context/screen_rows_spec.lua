@@ -1,0 +1,63 @@
+local t = require("test.testutil")
+local Helpers = require("tests.helpers")
+local header = require("tests.helpers.sticky_header")
+local n = Helpers.n
+local screen = Helpers.screen()
+local eq = t.eq
+
+local mark = function(line, options)
+  n.exec_lua(
+    [[
+    local line, options = ...
+    vim.api.nvim_buf_set_extmark(0, vim.api.nvim_create_namespace("test"), line - 1, 0, options)
+  ]],
+    line,
+    options
+  )
+end
+
+local virtual_lines = function(count)
+  local lines = {}
+  for index = 1, count do
+    lines[index] = { { "virtual " .. index } }
+  end
+  return lines
+end
+
+t.describe("sticky-context header and the rows on the screen", function()
+  Helpers.new_child([[require("pantry.sticky-context").setup()]])
+
+  t.before_each(header.open_source)
+
+  t.it("leaves the cursor visible when lines above it are concealed", function()
+    n.exec_lua([[vim.wo.conceallevel, vim.wo.concealcursor = 2, "n"]])
+    for line = 6, 9 do
+      mark(line, { end_col = 1, conceal_lines = "" })
+    end
+
+    header.scroll_to(6, 10)
+
+    eq("10       item:close()", screen.line(1))
+  end)
+
+  t.it("counts the virtual lines above the first line of the window as room", function()
+    mark(5, { virt_lines = virtual_lines(3), virt_lines_above = true })
+
+    n.fn.winrestview({ topline = 5, topfill = 3, lnum = 6 })
+    n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
+
+    eq("3 M.run = function(items)", screen.line(1))
+    t.matches("^6 ", (screen.line(5)))
+  end)
+
+  t.it("leaves the cursor visible under a first line that is scrolled off in part", function()
+    n.api.nvim_set_option_value("smoothscroll", true, { win = 0 })
+    n.api.nvim_buf_set_lines(0, 5, 6, false, { "      item:go('" .. ("long "):rep(50) .. "')" })
+
+    n.fn.winrestview({ topline = 6, skipcol = 160, lnum = 8 })
+    n.exec_lua([[vim.api.nvim_exec_autocmds("WinScrolled", {})]])
+
+    local cursor = n.fn.screenpos(0, 8, 1).row
+    t.matches("^8 ", (screen.line(cursor)))
+  end)
+end)

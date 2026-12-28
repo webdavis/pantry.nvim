@@ -358,7 +358,7 @@ t.describe("sticky-context header", function()
     eq("▼", screen.cell(pos[1] + 3, pos[2] + 54))
   end)
 
-  t.it("keeps all pins and the separator on their own rows in a narrow split", function()
+  t.it("keeps all pins, the facts and the separator on their own rows in a narrow split", function()
     open_source()
     n.command("vsplit")
     n.command("vertical resize 18")
@@ -366,7 +366,8 @@ t.describe("sticky-context header", function()
 
     scroll_to(6, 10)
 
-    eq("▼", screen.cell(pos[1] + 3, pos[2] + 4))
+    t.matches("^run: 11 lines", (screen.line(pos[1] + 3)))
+    eq("▼", screen.cell(pos[1] + 4, pos[2] + 4))
   end)
 
   t.it("greys the teeth of a split that is not the current one", function()

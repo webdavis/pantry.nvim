@@ -12,12 +12,14 @@ local tab_stops = require("pantry.sticky-context.core.tab_stops")
 local pins = require("pantry.sticky-context.core.pins")
 local placing = require("pantry.sticky-context.present.placing")
 local Breakpoints = require("pantry.sticky-context.read.breakpoints")
+local ScreenRows = require("pantry.sticky-context.read.screen_rows")
 local SearchMatches = require("pantry.sticky-context.read.search_matches")
 local wording = require("pantry.sticky-context.present.wording")
 local fact_row = require("pantry.sticky-context.present.fact_row")
 local calls = require("pantry.sticky-context.read.calls")
 local colours = require("pantry.sticky-context.read.colours")
 local views = require("pantry.sticky-context.core.views")
+local short_window = require("pantry.sticky-context.core.short_window")
 local Memory = require("pantry.sticky-context.read.memory")
 local Git = require("pantry.sticky-context.read.git")
 local Idle = require("pantry.sticky-context.read.idle")
@@ -202,6 +204,14 @@ local rows_between = function(win, from, to)
     return rows
   end)
 end
+
+local screen_rows_of = ScreenRows.new({
+  win_call = vim.api.nvim_win_call,
+  win_text_height = vim.api.nvim_win_text_height,
+  winsaveview = vim.fn.winsaveview,
+})
+
+local short_windows = short_window.new()
 
 local tab_stops_of = function(win)
   local buf = vim.api.nvim_win_get_buf(win)
@@ -393,7 +403,12 @@ local draw_header = function(win, check_reports)
   with_text(buf, chain)
   local pinnable = lines.worth_pinning(chain, cursor[1])
   local height = dials.height(file, vim.bo[buf].filetype)
-  local room_above = rows_between(win, info.topline, cursor[1]) - TEETH_ROWS
+  local row_of = screen_rows_of(win)
+  local room_above = row_of(cursor[1]) - TEETH_ROWS
+  local short = short_window.is(info.height)
+  if short then
+    room_above = short_windows.steady_room(win, cursor[1], room_above)
+  end
   local choose = function(covered_rows)
     return pins.choose(peeked and pinnable or views.show(pinnable, dials.view(file)), {
       height = height,
@@ -409,7 +424,7 @@ local draw_header = function(win, check_reports)
         beside = text_columns - math.max(0, vim.fn.strdisplaywidth(scope.text) - info.leftcol),
         below = text_columns,
         height = height,
-        free_rows = room_above - #pinned,
+        free_rows = short and 0 or room_above - #pinned,
       }
     end)
   end
@@ -712,6 +727,7 @@ M.enable = function()
       end
       related.forget(win)
       redraws.forget(win)
+      short_windows.forget(win)
       draw.hide(win)
     end,
   })
