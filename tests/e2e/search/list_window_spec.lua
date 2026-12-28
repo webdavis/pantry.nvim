@@ -135,7 +135,7 @@ t.describe("search list window", function()
     list()
     n.command("only")
 
-    Helpers.type_keys("j", "<CR>", "q")
+    Helpers.type_keys("j", "q")
 
     eq({ 1, "" }, { #n.api.nvim_list_wins(), n.api.nvim_get_option_value("filetype", { buf = 0 }) })
   end)
@@ -151,6 +151,33 @@ t.describe("search list window", function()
     Helpers.type_keys("<CR>")
 
     eq({ { 3, 2 }, source, 1 }, { previewed, n.api.nvim_get_current_win(), #n.api.nvim_list_wins() })
+  end)
+
+  t.it("Enter opens the match above the list when no window can show it", function()
+    searched({ "foo", "x", "  foo" }, "foo")
+    local buf = n.api.nvim_get_current_buf()
+    list()
+    n.command("only")
+
+    Helpers.type_keys("j", "<CR>")
+
+    eq({ buf, { 3, 2 }, 1 }, { n.api.nvim_get_current_buf(), n.api.nvim_win_get_cursor(0), #n.api.nvim_list_wins() })
+  end)
+
+  t.it("a window with 'winfixbuf' keeps its buffer, and Enter opens the match in a window of its own", function()
+    searched({ "foo a" }, "foo")
+    local other = n.api.nvim_create_buf(true, false)
+    n.api.nvim_buf_set_lines(other, 0, -1, false, { "x", "foo b" })
+    n.api.nvim_set_option_value("winfixbuf", true, { win = source })
+    local kept = n.api.nvim_win_get_buf(source)
+    list({ all_buffers = true })
+
+    Helpers.type_keys("G")
+    local previewed = n.api.nvim_win_get_buf(source)
+    Helpers.type_keys("<CR>")
+
+    eq({ kept, kept, other }, { previewed, n.api.nvim_win_get_buf(source), n.api.nvim_get_current_buf() })
+    eq({ 2, 0 }, n.api.nvim_win_get_cursor(0))
   end)
 
   t.it("the list itself gets no hints", function()

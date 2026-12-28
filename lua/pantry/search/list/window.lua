@@ -32,6 +32,10 @@ local window_of = function(buf)
   end)
 end
 
+local can_show = function(win, buf)
+  return vim.api.nvim_win_is_valid(win) and (vim.api.nvim_win_get_buf(win) == buf or not vim.wo[win].winfixbuf)
+end
+
 local view_of = function(win)
   return { win = win, buf = vim.api.nvim_win_get_buf(win), view = vim.api.nvim_win_call(win, vim.fn.winsaveview) }
 end
@@ -49,9 +53,8 @@ M.open = function(source, laid, title, line)
       local other = window_of(place.buf)
       origin = other and view_of(other) or origin
     end
-    if place and vim.api.nvim_win_is_valid(origin.win) then
-      return origin.win, place
-    end
+    local target = place and can_show(origin.win, place.buf) and origin.win or nil
+    return target, place
   end
   local leave = function()
     if not vim.api.nvim_win_is_valid(origin.win) then
@@ -65,8 +68,10 @@ M.open = function(source, laid, title, line)
   vim.keymap.set("n", "q", leave, { buffer = buf, nowait = true })
   vim.keymap.set("n", "<CR>", function()
     local target, place = target_and_place()
-    if target then
+    if place then
+      target = target or vim.api.nvim_open_win(place.buf, false, { split = "above", win = win })
       leave()
+      vim.api.nvim_set_current_win(target)
       vim.cmd("normal! m'")
       show(target, place)
     end
