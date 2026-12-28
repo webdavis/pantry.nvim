@@ -26,41 +26,57 @@ local show = function(source, place)
   end)
 end
 
+local window_of = function(buf)
+  return vim.iter(vim.api.nvim_tabpage_list_wins(0)):find(function(win)
+    return vim.api.nvim_win_get_buf(win) == buf and vim.api.nvim_win_get_config(win).relative == ""
+  end)
+end
+
+local view_of = function(win)
+  return { win = win, buf = vim.api.nvim_win_get_buf(win), view = vim.api.nvim_win_call(win, vim.fn.winsaveview) }
+end
+
 M.open = function(source, laid, title, line)
   local height = math.max(1, math.min(#laid.lines, 10)) + 1
   local buf = buffer_of(laid)
-  local origin_buf = vim.api.nvim_win_get_buf(source)
-  local origin = vim.api.nvim_win_call(source, vim.fn.winsaveview)
+  local origin = view_of(source)
   local win = vim.api.nvim_open_win(buf, true, { split = "below", win = -1, height = height })
   vim.api.nvim_set_hl(ns, "Search", {})
   vim.api.nvim_win_set_hl_ns(win, ns)
-  local under_cursor = function()
-    return vim.api.nvim_win_is_valid(source) and laid.places[vim.api.nvim_win_get_cursor(win)[1]]
+  local target_and_place = function()
+    local place = laid.places[vim.api.nvim_win_get_cursor(win)[1]]
+    if place and not vim.api.nvim_win_is_valid(origin.win) then
+      local other = window_of(place.buf)
+      origin = other and view_of(other) or origin
+    end
+    if place and vim.api.nvim_win_is_valid(origin.win) then
+      return origin.win, place
+    end
   end
   local leave = function()
-    if not vim.api.nvim_win_is_valid(source) then
+    if not vim.api.nvim_win_is_valid(origin.win) then
       return vim.api.nvim_buf_delete(buf, { force = true })
     end
     vim.api.nvim_win_close(win, true)
-    vim.api.nvim_set_current_win(source)
-    vim.api.nvim_win_set_buf(source, origin_buf)
-    vim.fn.winrestview(origin)
+    vim.api.nvim_set_current_win(origin.win)
+    vim.api.nvim_win_set_buf(origin.win, origin.buf)
+    vim.fn.winrestview(origin.view)
   end
   vim.keymap.set("n", "q", leave, { buffer = buf, nowait = true })
   vim.keymap.set("n", "<CR>", function()
-    local place = under_cursor()
-    if place then
+    local target, place = target_and_place()
+    if target then
       leave()
       vim.cmd("normal! m'")
-      show(source, place)
+      show(target, place)
     end
   end, { buffer = buf, nowait = true })
   vim.api.nvim_create_autocmd("CursorMoved", {
     buffer = buf,
     callback = function()
-      local place = under_cursor()
-      if place then
-        show(source, place)
+      local target, place = target_and_place()
+      if target then
+        show(target, place)
       end
     end,
   })

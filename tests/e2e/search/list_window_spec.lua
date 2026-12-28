@@ -140,6 +140,19 @@ t.describe("search list window", function()
     eq({ 1, "" }, { #n.api.nvim_list_wins(), n.api.nvim_get_option_value("filetype", { buf = 0 }) })
   end)
 
+  t.it("a list whose source window closed moves another window that shows the buffer", function()
+    searched({ "foo", "x", "  foo" }, "foo")
+    n.command("split")
+    list()
+    n.api.nvim_win_close(n.fn.win_getid(1), true)
+
+    Helpers.type_keys("j")
+    local previewed = n.api.nvim_win_get_cursor(source)
+    Helpers.type_keys("<CR>")
+
+    eq({ { 3, 2 }, source, 1 }, { previewed, n.api.nvim_get_current_win(), #n.api.nvim_list_wins() })
+  end)
+
   t.it("the list itself gets no hints", function()
     searched({ "foo", "x", "  foo" }, "foo")
     list()
