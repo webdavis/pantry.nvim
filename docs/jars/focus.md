@@ -46,8 +46,10 @@ When you turn focus on, it starts at the first syntax block around the cursor th
 one line. If only a single-line node is available, it starts there. If the parser finds no node,
 focus lights the whole buffer.
 
-The lit lines follow the cursor at the same level. If the new position has fewer levels, focus uses
-the widest one available.
+As the cursor moves, focus lights the block around it by the same rule. Once you press a key to show
+more or less, the lit lines follow the cursor at that level instead. If the new position has fewer
+levels, focus uses the widest one available. To go back to the block around the cursor, turn focus off
+and on again.
 
 Without a parser, focus starts at the paragraph under the cursor. Blank lines separate paragraphs.
 Widening lights the whole buffer if the paragraph does not already fill it.

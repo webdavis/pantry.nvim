@@ -58,6 +58,18 @@ t.describe("focus dim", function()
     eq({ 2, 3, 4, 5, 6 }, lit)
   end)
 
+  t.it("lights the block around each new cursor line until a level is chosen", function()
+    f.open("lua", lua)
+    f.at(4)
+    f.call("enable")
+    f.lit()
+
+    f.at(1)
+    Helpers.type_keys("l")
+
+    eq({ 1, 2, 3, 4, 5, 6, 7 }, f.lit())
+  end)
+
   t.it("the lit range follows the cursor at the same level", function()
     f.open("json", json)
     f.at(4)

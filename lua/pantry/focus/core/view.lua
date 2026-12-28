@@ -10,7 +10,9 @@ M.new = function(read, moved)
   local select = function(win, buf, delta)
     local chain, start = read.window(win, buf)
     local range, level = ranges.select(chain, start, levels[buf], delta)
-    levels[buf] = level
+    if delta then
+      levels[buf] = level
+    end
     return range
   end
 

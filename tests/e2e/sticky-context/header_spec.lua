@@ -238,7 +238,7 @@ t.describe("sticky-context header", function()
     open_source()
     scroll_to(6, 10)
 
-    Helpers.type_keys("<M-o>", "<M-o>", "<M-o>")
+    Helpers.type_keys("<M-o>", "<M-o>")
 
     rgb:expect({ any = "{2:6}" })
   end)
