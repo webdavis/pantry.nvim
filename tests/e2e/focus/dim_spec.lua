@@ -70,6 +70,30 @@ t.describe("focus dim", function()
     eq({ 5 }, lit)
   end)
 
+  t.it("dims a closed fold with one mark, however many lines it holds", function()
+    local lines = {}
+    for row = 1, 5000 do
+      lines[row] = row == 4998 and "" or "x"
+    end
+    f.open("text", lines)
+    n.command("set foldmethod=manual | 1,4990fold")
+    f.at(5000)
+    f.call("enable")
+    n.command("redraw")
+    n.exec_lua([[
+      _G.marks = 0
+      local set_mark = vim.api.nvim_buf_set_extmark
+      vim.api.nvim_buf_set_extmark = function(...)
+        _G.marks = _G.marks + 1
+        return set_mark(...)
+      end
+    ]])
+
+    n.command("redraw!")
+
+    eq(1, n.exec_lua("return _G.marks"))
+  end)
+
   t.it("uses paragraphs when a real buffer has no parser", function()
     f.open("text", { "a", "b", "", "c", "d" })
     f.at(4)

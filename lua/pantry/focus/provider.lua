@@ -3,13 +3,15 @@ local ranges = require("pantry.focus.core.ranges")
 
 local M = {}
 
-local dim = function(ns, buf, row)
-  vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
-    end_row = row + 1,
-    end_col = 0,
-    hl_group = "PantryFocusDim",
-    ephemeral = true,
-  })
+local dim = function(ns, buf, first, last)
+  if first <= last then
+    vim.api.nvim_buf_set_extmark(buf, ns, first, 0, {
+      end_row = last + 1,
+      end_col = 0,
+      hl_group = "PantryFocusDim",
+      ephemeral = true,
+    })
+  end
 end
 
 M.new = function(lit_range)
@@ -23,12 +25,8 @@ M.new = function(lit_range)
           return false
         end
         local above_last, below_first = ranges.dim_bounds(lit_range(win, buf), top, bottom)
-        for row = top, above_last do
-          dim(ns, buf, row)
-        end
-        for row = below_first, bottom do
-          dim(ns, buf, row)
-        end
+        dim(ns, buf, top, above_last)
+        dim(ns, buf, below_first, bottom)
         return false
       end,
     })
