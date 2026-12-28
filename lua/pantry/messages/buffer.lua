@@ -3,6 +3,12 @@ local Presentation = require("pantry.messages.core.presentation")
 local M = {}
 
 M.new = function(deps)
+  local write = function(buf, lines)
+    deps.bo[buf].modifiable = true
+    deps.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    deps.bo[buf].modifiable = false
+  end
+
   return function(entries)
     local lines = {}
     for _, entry in ipairs(entries) do
@@ -11,10 +17,18 @@ M.new = function(deps)
         lines[#lines + 1] = line
       end
     end
+    for _, win in ipairs(deps.api.nvim_tabpage_list_wins(0)) do
+      local open = deps.api.nvim_win_get_buf(win)
+      if deps.bo[open].filetype == "pantry-messages" then
+        write(open, lines)
+        deps.api.nvim_set_current_win(win)
+        deps.api.nvim_win_set_cursor(win, { 1, 0 })
+        return
+      end
+    end
     local before = deps.api.nvim_get_current_buf()
     local buf = deps.api.nvim_create_buf(false, true)
-    deps.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    deps.bo[buf].modifiable = false
+    write(buf, lines)
     deps.bo[buf].bufhidden = "wipe"
     local opened, problem = pcall(deps.api.nvim_open_win, buf, true, { split = "below", win = -1 })
     if not opened then

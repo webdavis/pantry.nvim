@@ -67,6 +67,35 @@ t.describe("messages buffer", function()
     eq({ windows, buffers }, { #n.api.nvim_tabpage_list_wins(0), #n.api.nvim_list_bufs() })
   end)
 
+  t.it("showing the history again refreshes its window and opens no second one", function()
+    m.with_ui()
+    m.setup({ view = "buffer" })
+    n.command("echomsg 'first'")
+    m.history()
+    local windows = n.api.nvim_tabpage_list_wins(0)
+    n.command("wincmd p | echomsg 'second'")
+
+    matches(m.history(), { time .. " info echomsg second", time .. " info echomsg first" })
+
+    eq(windows, n.api.nvim_tabpage_list_wins(0))
+    eq({ "pantry-messages", 1 }, { n.api.nvim_get_option_value("filetype", { buf = 0 }), n.fn.line(".") })
+  end)
+
+  t.it("each tab refreshes the history window of its own", function()
+    m.with_ui()
+    m.setup({ view = "buffer" })
+    n.command("echomsg 'first'")
+    m.history()
+    local windows = #n.api.nvim_tabpage_list_wins(0)
+    n.command("tabnew")
+    m.history()
+    n.command("tabprevious | echomsg 'second'")
+
+    matches(m.history(), { time .. " info echomsg second", time .. " info echomsg first" })
+
+    eq(windows, #n.api.nvim_tabpage_list_wins(0))
+  end)
+
   t.it("messages from before setup stay listed below the recorded ones", function()
     n.command("echomsg 'early'")
     m.with_ui()
