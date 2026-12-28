@@ -51,6 +51,11 @@ local settings_of = function(win, buf, opts)
   }
 end
 
+local tab_widths = function(buf)
+  local widths = vim.bo[buf].vartabstop
+  return widths == "" and { vim.bo[buf].tabstop } or vim.tbl_map(tonumber, vim.split(widths, ","))
+end
+
 M.attach = function(opts)
   vim.api.nvim_set_decoration_provider(ns, {
     on_win = function(_, win, buf)
@@ -63,7 +68,7 @@ M.attach = function(opts)
             width = info.width - info.textoff,
             wrap = vim.wo[win].wrap,
             conceals = vim.wo[win].conceallevel > 0,
-            tabstop = vim.bo[buf].tabstop,
+            tab_widths = tab_widths(buf),
           }
         or nil
       return views[win] ~= nil
@@ -71,7 +76,7 @@ M.attach = function(opts)
     on_line = function(_, win, buf, row)
       local view = views[win]
       local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
-      local found = line and measure(line, view.limit, opts.near, view.tabstop)
+      local found = line and measure(line, view.limit, opts.near, view.tab_widths)
       if found then
         draw(win, buf, row, found, view)
       end

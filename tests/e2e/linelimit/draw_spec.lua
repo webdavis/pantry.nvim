@@ -45,6 +45,12 @@ t.describe("linelimit draw", function()
     eq(" +7", screen.line(2):sub(-3))
   end)
 
+  t.it("a tab is as wide as 'vartabstop' makes it", function()
+    show({ "\t" .. ("a"):rep(8) })
+    n.api.nvim_set_option_value("vartabstop", "15,4", { buf = 0 })
+    eq(" +3", screen.line(1):sub(-3))
+  end)
+
   t.it("the mark follows a horizontal scroll", function()
     show({ ("a"):rep(15) .. "b", ("a"):rep(80) })
     n.api.nvim_set_option_value("wrap", false, { win = 0 })
