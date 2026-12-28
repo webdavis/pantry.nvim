@@ -21,7 +21,7 @@ t.describe("clipboard flash", function()
         group = "PantryClipboardCopy",
         start = { 0, 5 },
         finish = { 0, 14 },
-        opts = { regtype = "v", inclusive = true, timeout = 200 },
+        opts = { regtype = "v", inclusive = true, timeout = 200, priority = 10000 },
       },
     }, shown(word, true))
   end)
