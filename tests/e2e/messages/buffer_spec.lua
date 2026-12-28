@@ -54,6 +54,19 @@ t.describe("messages buffer", function()
     eq("work.txt", n.fn.expand("%:t"))
   end)
 
+  t.it("a screen with no room for the history says so and opens nothing", function()
+    m.with_ui()
+    m.setup({ view = "buffer" })
+    n.api.nvim_set_option_value("lines", 3, {})
+    n.exec_lua([[vim.notify = function(message) _G.notice = message end]])
+    local windows, buffers = #n.api.nvim_tabpage_list_wins(0), #n.api.nvim_list_bufs()
+
+    n.exec_lua([[require("pantry.messages").history()]])
+
+    eq("No room for the message history", n.exec_lua("return _G.notice"))
+    eq({ windows, buffers }, { #n.api.nvim_tabpage_list_wins(0), #n.api.nvim_list_bufs() })
+  end)
+
   t.it("messages from before setup stay listed below the recorded ones", function()
     n.command("echomsg 'early'")
     m.with_ui()

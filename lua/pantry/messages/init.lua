@@ -32,6 +32,9 @@ local open_history_buffer = Buffer.new({
   api = vim.api,
   bo = vim.bo,
   keymap = vim.keymap,
+  notify = function(message, level)
+    vim.notify(message, level)
+  end,
 })
 
 local show = function(view)

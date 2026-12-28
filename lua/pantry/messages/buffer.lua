@@ -16,7 +16,15 @@ M.new = function(deps)
     deps.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     deps.bo[buf].modifiable = false
     deps.bo[buf].bufhidden = "wipe"
-    deps.api.nvim_open_win(buf, true, { split = "below", win = -1 })
+    local opened, problem = pcall(deps.api.nvim_open_win, buf, true, { split = "below", win = -1 })
+    if not opened then
+      deps.api.nvim_buf_delete(buf, { force = true })
+      if not problem:find("E36:", 1, true) then
+        error(problem, 0)
+      end
+      deps.notify("No room for the message history", vim.log.levels.WARN)
+      return
+    end
     deps.keymap.set("n", "q", function()
       if not pcall(deps.api.nvim_win_close, 0, false) then
         deps.api.nvim_win_set_buf(
