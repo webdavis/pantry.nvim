@@ -22,13 +22,9 @@ local paint = function(buf, cells)
   end
 end
 
--- Lies under every float that opens over a split, and right above the float it belongs to.
-local layer_of = function(win)
-  local own = vim.api.nvim_win_get_config(win).zindex
-  return own and own + 1 or 20
-end
-
+-- In a split it lies under every float that opens over it, and in a float right above that float.
 local at_the_right_edge = function(win, height)
+  local own = vim.api.nvim_win_get_config(win)
   return {
     relative = "win",
     win = win,
@@ -40,7 +36,8 @@ local at_the_right_edge = function(win, height)
     focusable = false,
     style = "minimal",
     border = "none",
-    zindex = layer_of(win),
+    zindex = own.zindex and own.zindex + 1 or 20,
+    hide = own.hide,
   }
 end
 
@@ -56,15 +53,15 @@ M.new = function(window_cache)
   -- A completion lets no window open and no buffer go, so the next try uses the same buffer.
   local unshown
 
-  local strip_of = function(win, height)
+  local strip_of = function(win, place)
     local strip = strips[win]
     if strip and vim.api.nvim_win_is_valid(strip.win) then
-      vim.api.nvim_win_set_config(strip.win, at_the_right_edge(win, height))
+      vim.api.nvim_win_set_config(strip.win, place)
       return strip
     end
     unshown = unshown and vim.api.nvim_buf_is_valid(unshown) and unshown or scratch()
     local buf = unshown
-    local float = vim.api.nvim_open_win(buf, false, at_the_right_edge(win, height))
+    local float = vim.api.nvim_open_win(buf, false, place)
     unshown = nil
     vim.wo[float].winhighlight = "NormalFloat:Normal"
     -- Without this, `:only` and `:fclose` close the scrollbar.
@@ -76,12 +73,13 @@ M.new = function(window_cache)
   end
 
   scrollbar.show = function(win, cells)
-    local drawn = vim.api.nvim_win_get_width(win) .. " " .. table.concat(vim.tbl_map(tostring, cells), " ")
+    local place = at_the_right_edge(win, #cells)
+    local drawn = ("%d %d %s "):format(place.col, place.zindex, place.hide) .. table.concat(cells, " ")
     local old = strips[win]
     if old and old.drawn == drawn and vim.api.nvim_win_is_valid(old.win) then
       return
     end
-    local strip = strip_of(win, #cells)
+    local strip = strip_of(win, place)
     paint(strip.buf, cells)
     strip.drawn = drawn
   end

@@ -155,6 +155,18 @@ t.describe("search refresh", function()
     eq(n.api.nvim_win_get_height(0) - 1, bar_of(n.api.nvim_get_current_win()).height)
   end)
 
+  t.it("the scrollbar hides with the float it belongs to", function()
+    searched({ "foo", "x", "foo", "x" }, "foo")
+    local place = { relative = "editor", row = 0, col = 0, width = 40, height = 8 }
+    local zoomed = n.api.nvim_open_win(0, true, place)
+    refresh()
+
+    n.api.nvim_win_set_config(zoomed, { hide = true })
+    refresh()
+
+    eq(true, bar_of(zoomed).hide)
+  end)
+
   t.it("scrollbar = false shows no scrollbar", function()
     setup(false)
     searched({ "foo", "x", "foo", "x" }, "foo")
