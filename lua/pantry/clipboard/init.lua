@@ -3,6 +3,7 @@ local copy = require("pantry.clipboard.copy")
 local flash = require("pantry.clipboard.flash")
 local health = require("pantry.clipboard.health")
 local keys = require("pantry.keys")
+local line_flash = require("pantry.line_flash")
 local operator = require("pantry.clipboard.operator")
 local paste = require("pantry.clipboard.paste")
 local registry = require("pantry.clipboard.registry")
@@ -28,9 +29,9 @@ local default_highlights = {
   end,
 }
 local owned_highlights = {}
-local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), "PantryClipboardCopy", vim.hl.range)
+local flasher = flash.new(vim.api.nvim_create_namespace("pantry.clipboard.flash"), "PantryClipboardCopy", line_flash)
 local paste_flasher =
-  flash.new(vim.api.nvim_create_namespace("pantry.clipboard.paste"), "PantryClipboardPaste", vim.hl.range)
+  flash.new(vim.api.nvim_create_namespace("pantry.clipboard.paste"), "PantryClipboardPaste", line_flash)
 
 local flash_paste = function(buf, range)
   paste_flasher.clear()
