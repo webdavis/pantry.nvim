@@ -32,6 +32,16 @@ t.describe("search scrollbar float", function()
     eq(true, n.api.nvim_get_current_win() ~= float)
   end)
 
+  t.it("stays one column wide when 'winborder' gives every float a border", function()
+    n.api.nvim_set_option_value("columns", 40, {})
+    n.api.nvim_set_option_value("winborder", "rounded", {})
+
+    show({ "track", "match", "track", "current" })
+    n.command("redraw")
+
+    eq({ 1, 40 }, n.fn.win_screenpos(floats()[1]))
+  end)
+
   t.it("show() colours the track, the thumb and the ticks", function()
     show({ "track", "thumb", "match", "current" })
     local buf = n.api.nvim_win_get_buf(floats()[1])

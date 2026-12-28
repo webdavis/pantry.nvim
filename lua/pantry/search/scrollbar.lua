@@ -33,6 +33,7 @@ local at_the_right_edge = function(win, height)
     height = height,
     focusable = false,
     style = "minimal",
+    border = "none",
     zindex = 20,
   }
 end
