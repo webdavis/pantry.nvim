@@ -50,6 +50,29 @@ fold between a pinned line and the cursor counts as one line.
 
 Each window has its own header. The teeth of a window that is not the current one are grey.
 
+## With other things on the screen
+
+The header counts the rows that the screen shows. Virtual lines, wrapped text, closed folds,
+concealed lines and the empty rows of a diff all count. A block that you can still see below the
+header is not pinned.
+
+- **Pop-ups:** Every pop-up over a split shows above the header, such as a completion menu, a hover
+  or a picker. The scrollbar of the search jar is under the header.
+- **Floats that show code:** A float gets its own header once the cursor has been in it, such as a
+  zoomed window. The header moves, hides and closes with its float.
+- **Pop-ups over such a float:** The header is one level (`zindex`) above its float. A pop-up two
+  or more levels above the float shows over the header. Neovim draws a pop-up at the level of the
+  float under it while the cursor is in the float. When the cursor is in such a pop-up and it lies
+  over the header, the header goes away until you leave the pop-up. A pop-up exactly one level
+  above the float shows over the header only when it opened after the header.
+- **Other floats:** A preview that the cursor has not been in gets no header. A float that shows no
+  file, such as a scratch float, a terminal or a help page, gets none either.
+- **Small windows:** The header leaves at least one row of the text. In a window under eight rows
+  it has no row of facts, and it grows only after four lines that leave it more room.
+
+The header shows the plain text of a line. Virtual text, inlay hints and concealing do not show in
+it.
+
 ## Facts
 
 The header also shows facts about the place the cursor is in. They sit on their own row under the
@@ -128,7 +151,8 @@ Syntax facts come from the file's tree-sitter tree. Markdown counts include subs
 
 `3 of 17 matches` means that three of the buffer's 17 search matches are in the function.
 The header skips the search fact if Neovim cannot finish counting within its time limit.
-Breakpoint and search counts update on the next cursor move.
+Breakpoint and search counts update on the next cursor move. `:nohlsearch` takes the search count
+away at once.
 
 Git facts do not show outside a repository or when Git is not installed.
 The uncommitted count compares the current buffer, including unsaved edits, with `HEAD`. It counts

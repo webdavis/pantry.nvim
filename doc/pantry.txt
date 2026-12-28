@@ -1740,6 +1740,14 @@ three blocks are not shown. The header never covers the cursor line. A
 closed fold counts as one line. Each window has its own header, and the
 teeth of a window that is not the current one are grey.
 
+Every pop-up over a split shows above the header. A float that shows a file
+gets its own header once the cursor has been in it, one level (`zindex`)
+above the float. A pop-up two or more levels above the float shows over the
+header. While the cursor is in a pop-up at the level of the float that lies
+over the header, the header goes away. In a window under eight rows the
+header has no row of facts and grows only after four lines that leave it
+more room.
+
 Key           Mode     Action ~
 <M-->         normal   show fewer lines; at 0 the header goes
 <M-=>         normal   show more lines
