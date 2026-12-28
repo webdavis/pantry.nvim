@@ -67,6 +67,33 @@ t.describe("ansible failures", function()
     eq({ 1, "" }, { n.fn.winnr("$"), n.fn.reg_recording() })
   end)
 
+  t.it("q in the failures' window goes back to the file when it is the only window", function()
+    local command = ansible.needs_ansible()
+    failing(command)
+    n.command("Ansible run")
+    ansible.wait_notice("ansible #1 site.yml failed")
+    n.command("Ansible failures")
+    n.command("only")
+
+    Helpers.type_keys("q")
+
+    eq({ 1, "site.yml" }, { n.fn.winnr("$"), n.fn.expand("%:t") })
+  end)
+
+  t.it("q goes back to the file when the failures were opened again from their own window", function()
+    local command = ansible.needs_ansible()
+    failing(command)
+    n.command("Ansible run")
+    ansible.wait_notice("ansible #1 site.yml failed")
+    n.command("Ansible failures")
+    n.command("Ansible failures")
+    n.command("only")
+
+    Helpers.type_keys("q")
+
+    eq({ 1, "site.yml" }, { n.fn.winnr("$"), n.fn.expand("%:t") })
+  end)
+
   t.it(":Ansible failures makes the run's list current and opens it", function()
     local command = ansible.needs_ansible()
     failing(command)
